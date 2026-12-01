@@ -992,6 +992,7 @@
     const langBtns = document.querySelectorAll('.lang-btn');
     
     function switchLanguage(lang) {
+      document.documentElement.lang = lang;
       document.querySelectorAll(`[data-${lang}]`).forEach(el => {
         if (el.tagName === 'INPUT') {
           el.placeholder = el.getAttribute(`data-${lang}`);
@@ -1060,13 +1061,31 @@
       });
     });
 
-    // 4. СЧЁТЧИК ПОСЕЩЕНИЙ
+    // 4. ОБЩИЙ СЧЁТЧИК ПОСЕЩЕНИЙ ЧЕРЕЗ GOOGLE APPS SCRIPT
     const visitCounterEl = document.getElementById('visit-counter');
     if (visitCounterEl) {
-      const storageKey = 'gup69_physics_lab_visits';
-      const nextCount = Number(localStorage.getItem(storageKey) || '0') + 1;
-      localStorage.setItem(storageKey, String(nextCount));
-      visitCounterEl.textContent = String(nextCount);
+      const GOOGLE_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxTYEvRnf3K0NtxIxDDLERI2_HQ3fEDgEz-TeyOlC7oLRCdN5JvZCyn6KKczab5Ee9n/exec';
+
+      fetch(GOOGLE_APPS_SCRIPT_URL)
+        .then(res => res.text())
+        .then(raw => {
+          try {
+            const data = JSON.parse(raw);
+            if (data && data.count !== undefined) {
+              visitCounterEl.textContent = String(data.count);
+              return;
+            }
+          } catch (e) {
+            // Если скрипт возвращает просто число текстом
+          }
+          const cleaned = raw.trim();
+          if (/^\d+$/.test(cleaned)) {
+            visitCounterEl.textContent = cleaned;
+          }
+        })
+        .catch(() => {
+          visitCounterEl.textContent = '—';
+        });
     }
   </script>
 </body>
