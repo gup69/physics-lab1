@@ -1,0 +1,2167 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Интерактивный стенд: Свободное падение и вертикальное движение</title>
+  <style>
+    /* =========================================================================
+       БАЗОВЫЕ ПЕРЕМЕННЫЕ И СТИЛИ (СВЕТЛАЯ АКАДЕМИЧЕСКАЯ ТЕМА)
+       ========================================================================= */
+    :root {
+      --bg-main: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-panel: #f8fafc;
+      --bg-input: #f1f5f9;
+      --border-color: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+      --accent-sky: #0284c7;
+      --accent-amber: #d97706;
+      --accent-emerald: #059669;
+      --accent-rose: #e11d48;
+      --accent-indigo: #4f46e5;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      background: rgba(2, 132, 199, 0.2);
+      color: #0369a1;
+    }
+
+    /* =========================================================================
+       ШАПКА И НАВИГАЦИЯ (АДАПТИВНАЯ ПОД СМАРТФОНЫ)
+       ========================================================================= */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+    }
+
+    .container {
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 14px;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0284c7, #059669);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.24);
+      flex-shrink: 0;
+      color: #fff;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .brand-badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(5, 150, 105, 0.12);
+      color: #047857;
+      border: 1px solid rgba(5, 150, 105, 0.28);
+    }
+
+    .brand-subtitle {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .nav-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    @media (min-width: 900px) {
+      .nav-controls {
+        width: auto;
+      }
+    }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      gap: 4px;
+      flex: 1 1 auto;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+      flex: 1 1 auto;
+    }
+
+    .tab-btn:hover {
+      color: #0f172a;
+      background: rgba(15, 23, 42, 0.05);
+    }
+
+    .tab-btn.active {
+      background: var(--accent-sky);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.28);
+    }
+
+    .lang-group {
+      display: flex;
+      align-items: center;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      gap: 4px;
+    }
+
+    .lang-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .lang-btn.active {
+      background: #ffffff;
+      color: #0284c7;
+      border-color: #bae6fd;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    /* =========================================================================
+       МАКЕТ, СЕТКА И КАРТОЧКИ
+       ========================================================================= */
+    .main-content {
+      flex: 1;
+      padding: 16px 0 64px 0;
+    }
+
+    .tab-section {
+      display: none;
+      animation: fadeIn 0.2s ease-out;
+    }
+    .tab-section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .col-span-8 { grid-column: span 8; }
+    .col-span-7 { grid-column: span 7; }
+    .col-span-6 { grid-column: span 6; }
+    .col-span-5 { grid-column: span 5; }
+    .col-span-4 { grid-column: span 4; }
+    .col-span-12 { grid-column: span 12; }
+
+    @media (max-width: 1024px) {
+      .col-span-8, .col-span-7, .col-span-6, .col-span-5, .col-span-4 {
+        grid-column: span 12;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .header {
+        position: static;
+      }
+      .tab-bar {
+        flex-direction: column;
+        width: 100%;
+      }
+      .tab-btn {
+        width: 100%;
+        justify-content: flex-start;
+        white-space: normal;
+        text-align: left;
+      }
+      .lang-group {
+        width: 100%;
+      }
+      .lang-btn {
+        flex: 1;
+        text-align: center;
+      }
+      .telemetry-grid {
+        grid-template-columns: 1fr;
+      }
+      .math-block {
+        flex-direction: column;
+        align-items: flex-start;
+        font-size: 1.02rem;
+      }
+      .card-body {
+        padding: 12px;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 11px 16px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px rgba(5, 150, 105, 0.45);
+    }
+
+    .card-body { padding: 16px; }
+    .mt-4 { margin-top: 16px; }
+
+    /* =========================================================================
+       КНОПКИ И ЭЛЕМЕНТЫ УПРАВЛЕНИЯ
+       ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: #1e293b;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--accent-sky);
+      color: #ffffff;
+      border-color: var(--accent-sky);
+      box-shadow: 0 2px 10px rgba(2, 132, 199, 0.25);
+    }
+    .btn-primary:hover { background: #0369a1; border-color: #0369a1; }
+
+    .btn-emerald {
+      background: rgba(5, 150, 105, 0.1);
+      color: #047857;
+      border-color: rgba(5, 150, 105, 0.35);
+    }
+
+    .btn-amber {
+      background: rgba(217, 119, 6, 0.1);
+      color: #b45309;
+      border-color: rgba(217, 119, 6, 0.35);
+    }
+
+    .btn-rose {
+      background: rgba(225, 29, 72, 0.1);
+      color: #be123c;
+      border-color: rgba(225, 29, 72, 0.35);
+    }
+
+    .btn-indigo {
+      background: rgba(79, 70, 229, 0.1);
+      color: #4338ca;
+      border-color: rgba(79, 70, 229, 0.35);
+    }
+
+    .btn-group-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .mode-bar {
+      padding: 10px 14px;
+      background: #f0f9ff;
+      border-bottom: 1px solid #bae6fd;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .num-input-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 3px 8px;
+    }
+
+    .num-input {
+      width: 66px;
+      background: transparent;
+      border: none;
+      color: #0f172a;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-align: right;
+      outline: none;
+    }
+
+    .num-unit {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    select.styled-select {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      color: #0f172a;
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      border: 1px solid #94a3b8;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 17px;
+      width: 17px;
+      border-radius: 50%;
+      background: var(--accent-sky);
+      border: 2px solid #ffffff;
+      margin-top: -6px;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45);
+    }
+
+    /* =========================================================================
+       ВИЗУАЛИЗАЦИЯ (SVG СЦЕНА + SVG ГРАФИКИ — 100% НАДЁЖНО НА ВСЕХ ЭКРАНАХ)
+       ========================================================================= */
+    .stage-wrapper {
+      width: 100%;
+      height: 360px;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 90%, #dcfce7 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (max-width: 640px) {
+      .stage-wrapper { height: 320px; }
+    }
+
+    .graph-svg-wrapper {
+      width: 100%;
+      height: 225px;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .hud-footer-bar {
+      background: #f8fafc;
+      border-top: 1px solid var(--border-color);
+      padding: 9px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.74rem;
+    }
+
+    .hud-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+    }
+
+    .dot-indicator {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .telemetry-grid {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .telemetry-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .telemetry-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .telemetry-val {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .live-eq-box {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-left: 4px solid var(--accent-sky);
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: #0369a1;
+      font-weight: 600;
+      line-height: 1.55;
+    }
+
+    .energy-box {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      border-radius: 11px;
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .energy-track {
+      width: 100%;
+      height: 9px;
+      background: #cbd5e1;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .status-pill {
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .pill-sky { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+    .pill-emerald { background: #d1fae5; color: #047857; border-color: #a7f3d0; }
+    .pill-amber { background: #fef3c7; color: #b45309; border-color: #fde68a; }
+    .pill-rose { background: #ffe4e6; color: #be123c; border-color: #fecdd3; }
+
+    /* Математическая типографика */
+    .math-inline {
+      font-family: "Times New Roman", Georgia, serif;
+      font-style: italic;
+      font-size: 1.08em;
+      color: #0369a1;
+      font-weight: 600;
+      padding: 0 2px;
+    }
+
+    .vec {
+      position: relative;
+      display: inline-block;
+      font-style: italic;
+      padding-top: 2px;
+    }
+
+    .vec::before {
+      content: "→";
+      position: absolute;
+      top: -0.58em;
+      left: 50%;
+      transform: translateX(-50%);
+      font-style: normal;
+      font-size: 0.72em;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .math-block {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid var(--accent-sky);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-family: "Times New Roman", Georgia, serif;
+      font-size: 1.15rem;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .math-block.amber { border-left-color: var(--accent-amber); background: #fffbeb; }
+    .math-block.emerald { border-left-color: var(--accent-emerald); background: #ecfdf5; }
+    .math-block.rose { border-left-color: var(--accent-rose); background: #fff1f2; }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 4px;
+      font-size: 0.92em;
+    }
+
+    .frac > span:first-child {
+      border-bottom: 1.5px solid #334155;
+      padding: 0 5px 1px 5px;
+      line-height: 1.15;
+    }
+
+    .frac > span:last-child {
+      padding: 1px 5px 0 5px;
+      line-height: 1.15;
+    }
+
+    .theory-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .theory-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .theory-grid-2, .theory-grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .sub-card {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .sub-card h3, .sub-card h4 { margin-bottom: 8px; color: #0f172a; }
+    .sub-card p, .sub-card li { font-size: 0.87rem; color: #334155; line-height: 1.6; }
+    .sub-card ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid #38bdf8;
+      color: #0369a1;
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+      transition: all 0.25s ease;
+    }
+
+    .toast.success { border-color: #10b981; color: #047857; }
+
+    .footer {
+      border-top: 1px solid var(--border-color);
+      background: #ffffff;
+      padding: 16px;
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-dim);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ВЕРХНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
+  <header class="header">
+    <div class="container">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="12" y1="22" x2="12" y2="3" />
+              <polyline points="9 6 12 3 15 6" />
+              <circle cx="12" cy="8" r="2.2" fill="currentColor" />
+              <circle cx="12" cy="14" r="2" fill="currentColor" fill-opacity="0.55" />
+              <circle cx="12" cy="19" r="1.8" fill="currentColor" fill-opacity="0.3" />
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title-row">
+              <h1 id="header-title" class="brand-title">Свободное падение и вертикальное движение</h1>
+              <span id="header-badge" class="brand-badge">Интерактивный стенд</span>
+            </div>
+            <p id="header-subtitle" class="brand-subtitle">Движение тела вертикально вверх и вниз, свободное падение (aᵧ = −g), графики y(t), vᵧ(t) и конструктор задач</p>
+          </div>
+        </div>
+
+        <div class="nav-controls">
+          <nav class="tab-bar" role="tablist">
+            <button id="tab-btn-stand" class="tab-btn active" onclick="switchTab('stand')">
+              <span>▶</span>
+              <span id="nav-stand-text">1. Интерактивный стенд</span>
+            </button>
+            <button id="tab-btn-calc" class="tab-btn" onclick="switchTab('calc')">
+              <span>🧮</span>
+              <span id="nav-calc-text">2. Конструктор задач</span>
+            </button>
+            <button id="tab-btn-theory" class="tab-btn" onclick="switchTab('theory')">
+              <span>📘</span>
+              <span id="nav-theory-text">3. Краткая теория</span>
+            </button>
+          </nav>
+
+          <div class="lang-group" role="group" aria-label="Language selector">
+            <button id="lang-btn-ru" class="lang-btn active" onclick="setLanguage('ru')">РУС</button>
+            <button id="lang-btn-kk" class="lang-btn" onclick="setLanguage('kk')">ҚАЗ</button>
+            <button id="lang-btn-en" class="lang-btn" onclick="setLanguage('en')">ENG</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <main class="main-content">
+    <div class="container">
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 1: ИНТЕРАКТИВНЫЙ СТЕНД И ГРАФИКИ                           -->
+      <!-- =================================================================== -->
+      <section id="tab-stand" class="tab-section active">
+
+        <div class="grid-12">
+
+          <!-- Левая колонка (8/12): Вертикальная шахта OY и траектория развёртки -->
+          <div class="col-span-8 card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="pulse-dot"></span>
+                <span id="arena-title">Вертикальная ось OY и стробоскоп (Δt = 0.5 с)</span>
+              </div>
+              <div class="btn-group-wrap">
+                <button id="btn-play" class="btn btn-primary" onclick="togglePlay()">
+                  <span id="play-icon">▶</span>
+                  <span id="play-text">Пуск</span>
+                </button>
+                <button class="btn" onclick="stepTime(-0.25)">−0.25 с</button>
+                <button class="btn" onclick="stepTime(0.25)">+0.25 с</button>
+                <button class="btn btn-amber" onclick="jumpToApex()" id="btn-apex" style="display: none;">
+                  <span>▲</span>
+                  <span id="apex-text">К верхней точке</span>
+                </button>
+                <button class="btn" onclick="resetMotion()" id="btn-reset">↺ Сброс (t = 0)</button>
+              </div>
+            </div>
+
+            <!-- Быстрый выбор 4 режимов движения -->
+            <div class="mode-bar">
+              <button class="btn btn-sky" onclick="applyPreset('freefall')" id="preset-ff">1. Свободное падение (v₀ᵧ = 0)</button>
+              <button class="btn btn-emerald" onclick="applyPreset('up_ground')" id="preset-up">2. Бросок вверх с земли (y₀ = 0, v₀ᵧ &gt; 0)</button>
+              <button class="btn btn-amber" onclick="applyPreset('up_tower')" id="preset-tower">3. Бросок вверх с башни (y₀ &gt; 0, v₀ᵧ &gt; 0)</button>
+              <button class="btn btn-rose" onclick="applyPreset('down_tower')" id="preset-down">4. Бросок вниз с высоты (v₀ᵧ &lt; 0)</button>
+            </div>
+
+            <!-- Живая SVG-визуализация (плавно работает в любом мобильном браузере) -->
+            <div class="stage-wrapper">
+              <svg id="stageSvg" viewBox="0 0 680 340" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: 100%; display: block;"></svg>
+            </div>
+
+            <!-- Легенда под холстом -->
+            <div class="hud-footer-bar">
+              <div class="hud-legend">
+                <span class="legend-item" style="color: #0284c7;">
+                  <span class="dot-indicator" style="background: #0284c7;"></span>
+                  <span id="legend-body">Тело</span>
+                </span>
+                <span class="legend-item" style="color: #d97706;">
+                  <span class="dot-indicator" style="background: #d97706;"></span>
+                  <span id="legend-vel">Вектор скорости vᵧ(t)</span>
+                </span>
+                <span class="legend-item" style="color: #e11d48;">
+                  <span class="dot-indicator" style="background: #e11d48;"></span>
+                  <span id="legend-g">Ускорение g</span>
+                </span>
+                <span class="legend-item" style="color: #059669;">
+                  <span class="dot-indicator" style="background: #059669;"></span>
+                  <span id="legend-disp">Перемещение sᵧ = y − y₀</span>
+                </span>
+              </div>
+              <div style="font-family: var(--font-mono); color: #334155;">
+                <span id="hud-t-lbl">Время t:</span>
+                <span id="hud-t-val" style="color: #0284c7; font-weight: 700;">0.00 с</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Правая колонка (4/12): Телеметрия и энергия -->
+          <div class="col-span-4 card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="card-header">
+              <div id="tele-title" class="card-title" style="text-transform: none; font-size: 0.9rem;">Кинематика в момент t</div>
+              <span id="phase-badge" class="status-pill pill-emerald">Подъём вверх (vᵧ &gt; 0)</span>
+            </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+
+              <div id="live-eq-box" class="live-eq-box">
+                y(t) = 0.0 + 25.0·t − 4.91·t²<br />
+                vᵧ(t) = 25.0 − 9.81·t
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="lbl-cur-y" class="telemetry-label">Высота y(t) над землёй</span>
+                  <span id="val-cur-y" class="telemetry-val" style="color: #0284c7;">0.00 м</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="lbl-cur-vy" class="telemetry-label">Проекция скорости vᵧ(t)</span>
+                  <span id="val-cur-vy" class="telemetry-val" style="color: #b45309;">+25.00 м/с</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="lbl-cur-sy" class="telemetry-label">Перемещение sᵧ = y − y₀</span>
+                  <span id="val-cur-sy" class="telemetry-val" style="color: #059669;">0.00 м</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="lbl-cur-path" class="telemetry-label">Пройденный путь l(t)</span>
+                  <span id="val-cur-path" class="telemetry-val" style="color: #4f46e5;">0.00 м</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="lbl-hmax" class="telemetry-label">Макс. высота H<sub>max</sub> (t<sub>под</sub>)</span>
+                  <span id="val-hmax" class="telemetry-val" style="color: #0369a1;">31.86 м (2.55 с)</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="lbl-tfall" class="telemetry-label">Полное время t<sub>пол</sub> / v<sub>пад</sub></span>
+                  <span id="val-tfall" class="telemetry-val" style="color: #be123c;">5.10 с / 25.0 м/с</span>
+                </div>
+              </div>
+
+              <!-- Баланс энергии -->
+              <div class="energy-box">
+                <div style="display: flex; justify-content: space-between; font-size: 0.72rem;">
+                  <span id="lbl-energy" style="font-weight: 700; color: #047857;">Закон сохранения энергии (m = 1 кг):</span>
+                  <span id="val-etot" style="font-family: var(--font-mono); font-weight: 700; color: #065f46;">E = 312.5 Дж</span>
+                </div>
+                <div class="energy-track">
+                  <div id="bar-ek" style="width: 100%; background: #0284c7; transition: width 0.08s linear;"></div>
+                  <div id="bar-ep" style="width: 0%; background: #d97706; transition: width 0.08s linear;"></div>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.71rem;">
+                  <span style="color: #0369a1;">E<sub>k</sub> = <span id="val-ek">312.5</span> Дж</span>
+                  <span style="color: #b45309;">E<sub>p</sub> = <span id="val-ep">0.0</span> Дж</span>
+                </div>
+              </div>
+
+              <!-- Перемотка времени -->
+              <div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.74rem; margin-bottom: 4px;">
+                  <span id="lbl-scrub-t" style="color: var(--text-muted);">Ручная перемотка времени t:</span>
+                  <span id="val-scrub-t" style="font-family: var(--font-mono); color: #0284c7; font-weight: 700;">0.00 с / 5.10 с</span>
+                </div>
+                <input id="slider-time" type="range" min="0" max="5.1" step="0.02" value="0" />
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Средний ряд: Ввод начальных условий (y0, v0y, g) -->
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-header">
+              <div id="inputs-panel-title" class="card-title">Ввод начальных данных: высота y₀, скорость v₀ᵧ и ускорение g</div>
+            </div>
+            <div class="card-body">
+              <div class="theory-grid-3">
+
+                <!-- 1. Начальная высота y0 -->
+                <div class="sub-card" style="background: #f0f9ff; border-color: #bae6fd;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <label for="input-y0" id="lbl-y0" style="font-size: 0.82rem; font-weight: 700; color: #0369a1;">
+                      Начальная высота <span class="math-inline">y₀</span>:
+                    </label>
+                    <div class="num-input-box">
+                      <input id="input-y0" class="num-input" type="number" min="0" max="150" step="1" value="0" />
+                      <span class="num-unit" id="unit-y0">м</span>
+                    </div>
+                  </div>
+                  <input id="slider-y0" type="range" min="0" max="150" step="1" value="0" />
+                </div>
+
+                <!-- 2. Начальная вертикальная скорость v0y -->
+                <div class="sub-card" style="background: #fffbeb; border-color: #fde68a;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <label for="input-v0y" id="lbl-v0y" style="font-size: 0.82rem; font-weight: 700; color: #b45309;">
+                      Начальная скорость <span class="math-inline">v₀ᵧ</span>:
+                    </label>
+                    <div class="num-input-box">
+                      <input id="input-v0y" class="num-input" type="number" min="-40" max="45" step="0.5" value="25" />
+                      <span class="num-unit" id="unit-v0y">м/с</span>
+                    </div>
+                  </div>
+                  <input id="slider-v0y" type="range" min="-40" max="45" step="0.5" value="25" />
+                  <div style="display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--text-dim); margin-top: 3px;">
+                    <span id="hint-v-down">−40 (вниз)</span>
+                    <span>0</span>
+                    <span id="hint-v-up">+45 (вверх)</span>
+                  </div>
+                </div>
+
+                <!-- 3. Ускорение свободного падения g -->
+                <div class="sub-card" style="background: #fff1f2; border-color: #fecdd3;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <label for="input-g" id="lbl-g" style="font-size: 0.82rem; font-weight: 700; color: #be123c;">
+                      Ускорение <span class="math-inline">g</span> (<span class="math-inline">aᵧ = −g</span>):
+                    </label>
+                    <div class="num-input-box">
+                      <input id="input-g" class="num-input" type="number" min="1" max="25" step="0.01" value="9.81" />
+                      <span class="num-unit" id="unit-g">м/с²</span>
+                    </div>
+                  </div>
+                  <input id="slider-g" type="range" min="1" max="25" step="0.01" value="9.81" />
+                  <div class="btn-group-wrap" style="margin-top: 6px;">
+                    <button class="btn" style="padding: 3px 8px; font-size: 0.7rem;" onclick="setGravity(1.62)" id="btn-moon">Луна (1.62)</button>
+                    <button class="btn" style="padding: 3px 8px; font-size: 0.7rem;" onclick="setGravity(3.72)" id="btn-mars">Марс (3.72)</button>
+                    <button class="btn btn-primary" style="padding: 3px 8px; font-size: 0.7rem;" onclick="setGravity(9.81)" id="btn-earth">Земля (9.81)</button>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Нижний ряд: Два синхронных графика y(t) и vy(t) -->
+        <div class="grid-12 mt-4">
+
+          <div class="col-span-6 card">
+            <div class="card-header">
+              <div>
+                <div id="gy-title" class="card-title">График высоты y(t) = y₀ + v₀ᵧt − ½gt²</div>
+                <div id="gy-sub" style="font-size: 0.72rem; color: var(--text-muted);">Парабола с вершиной в точке максимального подъёма H<sub>max</sub></div>
+              </div>
+              <span id="badge-hmax" class="status-pill pill-sky">H_max = 31.9 м</span>
+            </div>
+            <div class="card-body">
+              <div class="graph-svg-wrapper">
+                <svg id="graphYSvg" viewBox="0 0 500 220" preserveAspectRatio="none" style="width: 100%; height: 100%; display: block;"></svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-span-6 card">
+            <div class="card-header">
+              <div>
+                <div id="gv-title" class="card-title">График проекции скорости vᵧ(t) = v₀ᵧ − gt</div>
+                <div id="gv-sub" style="font-size: 0.72rem; color: var(--text-muted);">Пересечение с осью t — момент верхней точки (vᵧ = 0)</div>
+              </div>
+              <span id="badge-sy" class="status-pill pill-emerald">Площадь S = sᵧ = 0.0 м</span>
+            </div>
+            <div class="card-body">
+              <div class="graph-svg-wrapper">
+                <svg id="graphVSvg" viewBox="0 0 500 220" preserveAspectRatio="none" style="width: 100%; height: 100%; display: block;"></svg>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 2: КОНСТРУКТОР ЗАДАЧ                                        -->
+      <!-- =================================================================== -->
+      <section id="tab-calc" class="tab-section">
+        <div class="card">
+          <div class="card-body" style="padding: 20px; display: flex; flex-direction: column; gap: 20px;">
+
+            <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+              <span class="status-pill pill-emerald" id="calc-pill">Решатель задач вертикального движения</span>
+              <h2 id="calc-main-title" style="font-size: 1.45rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Конструктор задач: свободное падение, бросок вверх и вниз</h2>
+              <p id="calc-main-desc" style="color: var(--text-muted); font-size: 0.88rem; margin-top: 4px;">
+                Выберите тип задачи, введите известные параметры и нажмите «Рассчитать и визуализировать на стенде».
+              </p>
+            </div>
+
+            <div class="grid-12">
+              <div class="col-span-7 sub-card" style="display: flex; flex-direction: column; gap: 14px;">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+                  <label for="select-target" id="lbl-select-target" style="font-weight: 700; font-size: 0.9rem; color: #0369a1;">
+                    Тип задачи:
+                  </label>
+                  <select id="select-target" class="styled-select" onchange="updateCalculatorFields()">
+                    <option value="freefall_h" id="opt-ff-h">1. Свободное падение с высоты H: найти время t и скорость v</option>
+                    <option value="freefall_t" id="opt-ff-t">2. Свободное падение в течение времени t: найти высоту H и скорость v</option>
+                    <option value="up_v0" id="opt-up-v0">3. Бросок вертикально вверх со скоростью v₀: найти H_max, t_под и t_пол</option>
+                    <option value="up_hmax" id="opt-up-hmax">4. Тело подброшено вверх на высоту H_max: найти начальную скорость v₀</option>
+                    <option value="tower_up" id="opt-tower-up">5. Бросок вверх с башни высоты y₀: найти H_max, время падения и скорость удара</option>
+                    <option value="tower_down" id="opt-tower-down">6. Бросок вертикально вниз с высоты y₀: найти время падения и конечную скорость</option>
+                  </select>
+                </div>
+
+                <div id="calc-inputs-grid" class="theory-grid-2" style="gap: 12px;"></div>
+
+                <div class="btn-group-wrap">
+                  <button class="btn btn-primary" style="padding: 9px 16px;" onclick="solveAndApplyToStand()" id="btn-solve-apply">
+                    ⚡ Рассчитать и визуализировать на стенде
+                  </button>
+                  <button class="btn" style="padding: 9px 14px;" onclick="solveOnly()" id="btn-solve-only">
+                    Рассчитать здесь
+                  </button>
+                </div>
+
+                <div id="calc-solution-box" class="live-eq-box" style="font-family: var(--font-sans); font-size: 0.86rem; line-height: 1.7;"></div>
+              </div>
+
+              <div class="col-span-5 sub-card" style="display: flex; flex-direction: column; gap: 10px; justify-content: center;">
+                <div style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #b45309;" id="map-title">
+                  Ключевые формулы вертикального движения
+                </div>
+
+                <div class="math-block" style="margin-top: 2px; padding: 10px 14px; font-size: 1.04rem;">
+                  <span><span class="math-inline">t<sub>пад</sub> = √(2H / g)</span> &nbsp;|&nbsp; <span class="math-inline">v<sub>пад</sub> = √(2gH)</span></span>
+                  <span style="font-family: var(--font-sans); font-size: 0.72rem; color: var(--text-muted);" id="tag-ff">Свободное падение</span>
+                </div>
+
+                <div class="math-block emerald" style="margin-top: 2px; padding: 10px 14px; font-size: 1.04rem;">
+                  <span><span class="math-inline">H<sub>max</sub> = v₀² / (2g)</span> &nbsp;|&nbsp; <span class="math-inline">t<sub>под</sub> = v₀ / g</span></span>
+                  <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #059669;" id="tag-up">Бросок вверх с земли</span>
+                </div>
+
+                <div class="math-block amber" style="margin-top: 2px; padding: 10px 14px; font-size: 1.04rem;">
+                  <span><span class="math-inline">y(t) = y₀ + v₀ᵧt − ½gt²</span></span>
+                  <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #d97706;" id="tag-gen">Общий закон</span>
+                </div>
+
+                <div class="math-block rose" style="margin-top: 2px; padding: 10px 14px; font-size: 1.04rem;">
+                  <span><span class="math-inline">v<sub>кон</sub> = √(v₀ᵧ² + 2g y₀)</span></span>
+                  <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #e11d48;" id="tag-energy">Из закона сохр. энергии</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 3: КРАТКАЯ ТЕОРИЯ                                           -->
+      <!-- =================================================================== -->
+      <section id="tab-theory" class="tab-section">
+        <div id="theory-container" class="card">
+          <div class="card-body" style="padding: 20px; display: flex; flex-direction: column; gap: 20px;"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer id="footer-bar" class="footer">
+    Интерактивный физический стенд • Свободное падение и вертикальное движение • <span style="font-family: var(--font-mono); color: #475569;">y(t) = y₀ + v₀ᵧt − ½gt²</span>
+  </footer>
+
+  <!-- =================================================================== -->
+  <!-- ЛОКАЛИЗАЦИЯ, ФИЗИКА ДВИЖЕНИЯ И SVG-РЕНДЕРИНГ                       -->
+  <!-- =================================================================== -->
+  <script>
+    const I18N = {
+      ru: {
+        pageTitle: 'Интерактивный стенд: Свободное падение и вертикальное движение',
+        headerTitle: 'Свободное падение и вертикальное движение',
+        headerBadge: 'Интерактивный стенд',
+        headerSubtitle: 'Движение тела вертикально вверх и вниз, свободное падение (aᵧ = −g), графики y(t), vᵧ(t) и конструктор задач',
+        navStand: '1. Интерактивный стенд',
+        navCalc: '2. Конструктор задач',
+        navTheory: '3. Краткая теория',
+        arenaTitle: 'Вертикальная ось OY и стробоскоп (Δt = 0.5 с)',
+        play: 'Пуск',
+        pause: 'Пауза',
+        apexBtn: 'К верхней точке',
+        resetBtn: '↺ Сброс (t = 0)',
+        legendBody: 'Тело',
+        legendVel: 'Вектор скорости vᵧ(t)',
+        legendG: 'Ускорение g',
+        legendDisp: 'Перемещение sᵧ = y − y₀',
+        hudTLbl: 'Время t:',
+        teleTitle: 'Кинематика в момент t',
+        phases: {
+          rising: 'Подъём вверх (vᵧ > 0)',
+          apex: 'Верхняя точка (vᵧ = 0)',
+          falling: 'Падение вниз (vᵧ < 0)',
+          landed: 'Упало на землю (y = 0)'
+        },
+        lblCurY: 'Высота y(t) над землёй',
+        lblCurVy: 'Проекция скорости vᵧ(t)',
+        lblCurSx: 'Перемещение sᵧ = y − y₀',
+        lblCurPath: 'Пройденный путь l(t)',
+        lblHmax: 'Макс. высота H<sub>max</sub> (t<sub>под</sub>)',
+        lblTfall: 'Полное время t<sub>пол</sub> / v<sub>пад</sub>',
+        lblEnergy: 'Закон сохранения энергии (m = 1 кг):',
+        lblScrubT: 'Ручная перемотка времени t:',
+        inputsPanelTitle: 'Ввод начальных данных: высота y₀, скорость v₀ᵧ и ускорение g',
+        presetFF: '1. Свободное падение (v₀ᵧ = 0)',
+        presetUp: '2. Бросок вверх с земли (y₀ = 0, v₀ᵧ > 0)',
+        presetTower: '3. Бросок вверх с башни (y₀ > 0, v₀ᵧ > 0)',
+        presetDown: '4. Бросок вниз с высоты (v₀ᵧ < 0)',
+        lblY0: 'Начальная высота <span class="math-inline">y₀</span>:',
+        lblV0y: 'Начальная скорость <span class="math-inline">v₀ᵧ</span>:',
+        hintVDown: '−40 (вниз)',
+        hintVUp: '+45 (вверх)',
+        lblG: 'Ускорение <span class="math-inline">g</span> (<span class="math-inline">aᵧ = −g</span>):',
+        btnMoon: 'Луна (1.62)',
+        btnMars: 'Марс (3.72)',
+        btnEarth: 'Земля (9.81)',
+        gyTitle: 'График высоты y(t) = y₀ + v₀ᵧt − ½gt²',
+        gySub: 'Парабола с вершиной в точке максимального подъёма H<sub>max</sub>',
+        gvTitle: 'График проекции скорости vᵧ(t) = v₀ᵧ − gt',
+        gvSub: 'Пересечение с осью t — момент верхней точки (vᵧ = 0)',
+        units: { m: 'м', s: 'с', ms: 'м/с', ms2: 'м/с²', j: 'Дж' },
+        svgCurveLabel: 'Развёртка во времени t (с)',
+        calc: {
+          pill: 'Решатель задач вертикального движения',
+          title: 'Конструктор задач: свободное падение, бросок вверх и вниз',
+          desc: 'Выберите тип задачи, введите известные параметры и нажмите «Рассчитать и визуализировать на стенде».',
+          selectLabel: 'Тип задачи:',
+          opts: {
+            freefall_h: '1. Свободное падение с высоты H: найти время t и скорость v',
+            freefall_t: '2. Свободное падение в течение времени t: найти высоту H и скорость v',
+            up_v0: '3. Бросок вертикально вверх со скоростью v₀: найти H_max, t_под и t_пол',
+            up_hmax: '4. Тело подброшено вверх на высоту H_max: найти начальную скорость v₀',
+            tower_up: '5. Бросок вверх с башни высоты y₀: найти H_max, время падения и скорость удара',
+            tower_down: '6. Бросок вертикально вниз с высоты y₀: найти время падения и конечную скорость'
+          },
+          fields: {
+            y0: 'Начальная высота y₀ (м)',
+            v0: 'Начальная скорость v₀ (м/с)',
+            t: 'Время падения t (с)',
+            hmax: 'Максимальная высота H_max (м)',
+            g: 'Ускорение g (м/с²)'
+          },
+          btnApply: '⚡ Рассчитать и визуализировать на стенде',
+          btnOnly: 'Рассчитать здесь',
+          mapTitle: 'Ключевые формулы вертикального движения',
+          tagFF: 'Свободное падение',
+          tagUp: 'Бросок вверх с земли',
+          tagGen: 'Общий закон',
+          tagEnergy: 'Из закона сохр. энергии',
+          toastApplied: 'Параметры задачи перенесены на стенд!'
+        },
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Кинематика и динамика вертикального движения</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Свободное падение и движение тела вертикально вверх и вниз</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              <strong>Определение:</strong> <strong>Свободным падением</strong> называют движение тела только под действием силы тяжести (в отсутствие сопротивления воздуха). Все тела вблизи поверхности планеты падают с одинаковым ускорением свободного падения <span class="math-inline"><span class="vec">g</span></span>, направленным вертикально вниз.
+            </p>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.05rem;">1. Общие уравнения (ось OY направлена вверх)</h3>
+              <p>Если ось <span class="math-inline">OY</span> направлена вертикально вверх от поверхности земли (<span class="math-inline">y = 0</span>), то проекция ускорения равна <span class="math-inline">aᵧ = −g</span>:</p>
+              <div class="math-block">
+                <span><span class="math-inline">y(t) = y₀ + v₀ᵧ · t − </span><span class="frac"><span>g t²</span><span>2</span></span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #0284c7; font-weight: 600;">Высота</span>
+              </div>
+              <div class="math-block amber">
+                <span><span class="math-inline">vᵧ(t) = v₀ᵧ − g · t</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #d97706; font-weight: 600;">Скорость</span>
+              </div>
+              <div class="math-block rose">
+                <span><span class="math-inline">vᵧ² − v₀ᵧ² = −2 g (y − y₀) = −2 g sᵧ</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #e11d48; font-weight: 600;">Без времени t</span>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #059669; font-size: 1.05rem;">2. Три основных частных случая</h3>
+              <ul>
+                <li><strong>Свободное падение без начальной скорости (<span class="math-inline">y₀ = H, v₀ᵧ = 0</span>):</strong> время падения <span class="math-inline">t<sub>пад</sub> = √(2H/g)</span>, скорость удара о землю <span class="math-inline">v<sub>пад</sub> = g·t<sub>пад</sub> = √(2gH)</span>.</li>
+                <li><strong>Бросок вертикально вверх с земли (<span class="math-inline">y₀ = 0, v₀ᵧ = v₀ &gt; 0</span>):</strong> в верхней точке траектории скорость <span class="math-inline">vᵧ = 0</span>. Время подъёма равно времени спуска: <span class="math-inline">t<sub>под</sub> = t<sub>спуск</sub> = v₀/g</span>, полное время полёта <span class="math-inline">t<sub>пол</sub> = 2v₀/g</span>, максимальная высота подъёма <span class="math-inline">H<sub>max</sub> = v₀²/(2g)</span>.</li>
+                <li><strong>Бросок вертикально вниз (<span class="math-inline">y₀ = H, v₀ᵧ = −v₀ &lt; 0</span>):</strong> тело сразу движется вниз с возрастающей скоростью, конечная скорость при ударе о землю <span class="math-inline">v<sub>кон</sub> = √(v₀² + 2gH)</span>.</li>
+              </ul>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Интерактивный физический стенд • Свободное падение и вертикальное движение • <span style="font-family: var(--font-mono); color: #475569;">y(t) = y₀ + v₀ᵧt − ½gt²</span>'
+      },
+
+      kk: {
+        pageTitle: 'Интерактивті стенд: Еркін түсу және вертикаль қозғалыс',
+        headerTitle: 'Еркін түсу және вертикаль қозғалыс',
+        headerBadge: 'Интерактивті стенд',
+        headerSubtitle: 'Дененің тік жоғары және төмен қозғалысы, еркін түсу (aᵧ = −g), y(t), vᵧ(t) графиктері және есептер конструкторы',
+        navStand: '1. Интерактивті стенд',
+        navCalc: '2. Есептер конструкторы',
+        navTheory: '3. Қысқаша теория',
+        arenaTitle: 'OY вертикаль осі және стробоскоп (Δt = 0.5 с)',
+        play: 'Іске қосу',
+        pause: 'Кідірту',
+        apexBtn: 'Ең жоғарғы нүктеге',
+        resetBtn: '↺ Бастапқы күй (t = 0)',
+        legendBody: 'Дене',
+        legendVel: 'Жылдамдық векторы vᵧ(t)',
+        legendG: 'Үдеу g',
+        legendDisp: 'Орын ауыстыру sᵧ = y − y₀',
+        hudTLbl: 'Уақыт t:',
+        teleTitle: 't сәтіндегі кинематика',
+        phases: {
+          rising: 'Жоғары көтерілу (vᵧ > 0)',
+          apex: 'Ең жоғарғы нүкте (vᵧ = 0)',
+          falling: 'Төмен құлау (vᵧ < 0)',
+          landed: 'Жерге түсті (y = 0)'
+        },
+        lblCurY: 'Жерден биіктігі y(t)',
+        lblCurVy: 'Жылдамдық проекциясы vᵧ(t)',
+        lblCurSx: 'Орын ауыстыру sᵧ = y − y₀',
+        lblCurPath: 'Жүрілген жол l(t)',
+        lblHmax: 'Макс. биіктік H<sub>max</sub> (t<sub>көт</sub>)',
+        lblTfall: 'Толық уақыт t<sub>толық</sub> / v<sub>соң</sub>',
+        lblEnergy: 'Энергияның сақталу заңы (m = 1 кг):',
+        lblScrubT: 'Уақытты қолмен жылжыту t:',
+        inputsPanelTitle: 'Бастапқы деректерді енгізу: биіктік y₀, жылдамдық v₀ᵧ және үдеу g',
+        presetFF: '1. Еркін түсу (v₀ᵧ = 0)',
+        presetUp: '2. Жерден тік жоғары лақтыру (y₀ = 0, v₀ᵧ > 0)',
+        presetTower: '3. Мұнарадан тік жоғары лақтыру (y₀ > 0, v₀ᵧ > 0)',
+        presetDown: '4. Биіктіктен тік төмен лақтыру (v₀ᵧ < 0)',
+        lblY0: 'Бастапқы биіктік <span class="math-inline">y₀</span>:',
+        lblV0y: 'Бастапқы жылдамдық <span class="math-inline">v₀ᵧ</span>:',
+        hintVDown: '−40 (төмен)',
+        hintVUp: '+45 (жоғары)',
+        lblG: 'Үдеу <span class="math-inline">g</span> (<span class="math-inline">aᵧ = −g</span>):',
+        btnMoon: 'Ай (1.62)',
+        btnMars: 'Марс (3.72)',
+        btnEarth: 'Жер (9.81)',
+        gyTitle: 'Биіктік графигі y(t) = y₀ + v₀ᵧt − ½gt²',
+        gySub: 'Төбесі H<sub>max</sub> максимал көтерілу нүктесіндегі парабола',
+        gvTitle: 'Жылдамдық проекциясының графигі vᵧ(t) = v₀ᵧ − gt',
+        gvSub: 't осімен қиылысуы — ең жоғарғы нүкте сәті (vᵧ = 0)',
+        units: { m: 'м', s: 'с', ms: 'м/с', ms2: 'м/с²', j: 'Дж' },
+        svgCurveLabel: 'Уақыт бойынша жайма t (с)',
+        calc: {
+          pill: 'Вертикаль қозғалыс есептерінің шешушісі',
+          title: 'Есептер конструкторы: еркін түсу, жоғары және төмен лақтыру',
+          desc: 'Есеп түрін таңдап, белгілі параметрлерді енгізіңіз де «Есептеу және стендте көрсету» батырмасын басыңыз.',
+          selectLabel: 'Есеп түрі:',
+          opts: {
+            freefall_h: '1. H биіктіктен еркін түсу: t уақыты мен v жылдамдығын табу',
+            freefall_t: '2. t уақыт бойы еркін түсу: H биіктігі мен v жылдамдығын табу',
+            up_v0: '3. v₀ жылдамдықпен тік жоғары лақтыру: H_max, t_көт және t_толық табу',
+            up_hmax: '4. Дене H_max биіктікке лақтырылды: бастапқы v₀ жылдамдығын табу',
+            tower_up: '5. y₀ мұнарадан тік жоғары лақтыру: H_max, құлау уақыты мен жылдамдығын табу',
+            tower_down: '6. y₀ биіктіктен тік төмен лақтыру: құлау уақыты мен соңғы жылдамдықты табу'
+          },
+          fields: {
+            y0: 'Бастапқы биіктік y₀ (м)',
+            v0: 'Бастапқы жылдамдық v₀ (м/с)',
+            t: 'Құлау уақыты t (с)',
+            hmax: 'Максимал биіктік H_max (м)',
+            g: 'Үдеу g (м/с²)'
+          },
+          btnApply: '⚡ Есептеу және стендте көрсету',
+          btnOnly: 'Осында есептеу',
+          mapTitle: 'Вертикаль қозғалыстың негізгі формулалары',
+          tagFF: 'Еркін түсу',
+          tagUp: 'Жерден жоғары лақтыру',
+          tagGen: 'Жалпы заң',
+          tagEnergy: 'Энергия сақталу заңынан',
+          toastApplied: 'Есеп параметрлері стендке көшірілді!'
+        },
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Вертикаль қозғалыс кинематикасы мен динамикасы</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Еркін түсу және дененің тік жоғары және төмен қозғалысы</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              <strong>Анықтама:</strong> Дененің тек ауырлық күшінің әсерінен (ауа кедергісі болмағанда) қозғалуын <strong>еркін түсу</strong> деп атайды. Ғаламшар бетіне жақын барлық денелер тік төмен бағытталған бірдей <span class="math-inline"><span class="vec">g</span></span> еркін түсу үдеуімен құлайды.
+            </p>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.05rem;">1. Жалпы теңдеулер (OY осі жоғары бағытталған)</h3>
+              <p>Егер <span class="math-inline">OY</span> осі жер бетінен (<span class="math-inline">y = 0</span>) тік жоғары бағытталса, үдеу проекциясы <span class="math-inline">aᵧ = −g</span> болады:</p>
+              <div class="math-block">
+                <span><span class="math-inline">y(t) = y₀ + v₀ᵧ · t − </span><span class="frac"><span>g t²</span><span>2</span></span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #0284c7; font-weight: 600;">Биіктік</span>
+              </div>
+              <div class="math-block amber">
+                <span><span class="math-inline">vᵧ(t) = v₀ᵧ − g · t</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #d97706; font-weight: 600;">Жылдамдық</span>
+              </div>
+              <div class="math-block rose">
+                <span><span class="math-inline">vᵧ² − v₀ᵧ² = −2 g (y − y₀) = −2 g sᵧ</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #e11d48; font-weight: 600;">Уақытсыз t</span>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #059669; font-size: 1.05rem;">2. Үш негізгі дербес жағдай</h3>
+              <ul>
+                <li><strong>Бастапқы жылдамдықсыз еркін түсу (<span class="math-inline">y₀ = H, v₀ᵧ = 0</span>):</strong> құлау уақыты <span class="math-inline">t<sub>құл</sub> = √(2H/g)</span>, жерге соғылу жылдамдығы <span class="math-inline">v<sub>құл</sub> = √(2gH)</span>.</li>
+                <li><strong>Жерден тік жоғары лақтыру (<span class="math-inline">y₀ = 0, v₀ᵧ = v₀ &gt; 0</span>):</strong> ең жоғарғы нүктеде <span class="math-inline">vᵧ = 0</span>. Көтерілу уақыты түсу уақытына тең: <span class="math-inline">t<sub>көт</sub> = v₀/g</span>, толық ұшу уақыты <span class="math-inline">t<sub>толық</sub> = 2v₀/g</span>, максимал биіктік <span class="math-inline">H<sub>max</sub> = v₀²/(2g)</span>.</li>
+                <li><strong>Тік төмен лақтыру (<span class="math-inline">y₀ = H, v₀ᵧ = −v₀ &lt; 0</span>):</strong> жерге соғылу сәтіндегі соңғы жылдамдық <span class="math-inline">v<sub>соң</sub> = √(v₀² + 2gH)</span>.</li>
+              </ul>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Интерактивті физикалық стенд • Еркін түсу және вертикаль қозғалыс • <span style="font-family: var(--font-mono); color: #475569;">y(t) = y₀ + v₀ᵧt − ½gt²</span>'
+      },
+
+      en: {
+        pageTitle: 'Interactive Stand: Free Fall & Vertical Projectile Motion',
+        headerTitle: 'Free Fall & Vertical Motion',
+        headerBadge: 'Interactive Stand',
+        headerSubtitle: 'Vertical motion upward and downward, free fall (aᵧ = −g), y(t) & vᵧ(t) graphs, and problem builder',
+        navStand: '1. Interactive Stand',
+        navCalc: '2. Problem Builder',
+        navTheory: '3. Concise Theory',
+        arenaTitle: 'Vertical OY Axis & Stroboscope (Δt = 0.5 s)',
+        play: 'Start',
+        pause: 'Pause',
+        apexBtn: 'Jump to Apex',
+        resetBtn: '↺ Reset (t = 0)',
+        legendBody: 'Body',
+        legendVel: 'Velocity vector vᵧ(t)',
+        legendG: 'Gravity g',
+        legendDisp: 'Displacement sᵧ = y − y₀',
+        hudTLbl: 'Time t:',
+        teleTitle: 'Kinematics at Instant t',
+        phases: {
+          rising: 'Rising Upward (vᵧ > 0)',
+          apex: 'At Apex (vᵧ = 0)',
+          falling: 'Falling Downward (vᵧ < 0)',
+          landed: 'Landed on Ground (y = 0)'
+        },
+        lblCurY: 'Height y(t) above ground',
+        lblCurVy: 'Velocity component vᵧ(t)',
+        lblCurSx: 'Displacement sᵧ = y − y₀',
+        lblCurPath: 'Total path traveled l(t)',
+        lblHmax: 'Max height H<sub>max</sub> (t<sub>up</sub>)',
+        lblTfall: 'Total time t<sub>flight</sub> / v<sub>impact</sub>',
+        lblEnergy: 'Conservation of Energy (m = 1 kg):',
+        lblScrubT: 'Manual time scrubber t:',
+        inputsPanelTitle: 'Initial Conditions: Height y₀, Velocity v₀ᵧ & Gravity g',
+        presetFF: '1. Free Fall from Rest (v₀ᵧ = 0)',
+        presetUp: '2. Thrown Upward from Ground (y₀ = 0, v₀ᵧ > 0)',
+        presetTower: '3. Thrown Upward from Tower (y₀ > 0, v₀ᵧ > 0)',
+        presetDown: '4. Thrown Downward from Height (v₀ᵧ < 0)',
+        lblY0: 'Initial height <span class="math-inline">y₀</span>:',
+        lblV0y: 'Initial velocity <span class="math-inline">v₀ᵧ</span>:',
+        hintVDown: '−40 (down)',
+        hintVUp: '+45 (up)',
+        lblG: 'Gravity <span class="math-inline">g</span> (<span class="math-inline">aᵧ = −g</span>):',
+        btnMoon: 'Moon (1.62)',
+        btnMars: 'Mars (3.72)',
+        btnEarth: 'Earth (9.81)',
+        gyTitle: 'Height Graph y(t) = y₀ + v₀ᵧt − ½gt²',
+        gySub: 'Parabola with vertex at peak height H<sub>max</sub>',
+        gvTitle: 'Velocity Graph vᵧ(t) = v₀ᵧ − gt',
+        gvSub: 'Crossing the t-axis marks the apex (vᵧ = 0)',
+        units: { m: 'm', s: 's', ms: 'm/s', ms2: 'm/s²', j: 'J' },
+        svgCurveLabel: 'Time-expanded trajectory t (s)',
+        calc: {
+          pill: 'Vertical Motion Problem Solver',
+          title: 'Problem Builder: Free Fall, Upward & Downward Throws',
+          desc: 'Select a problem type, enter known values, and click "Calculate & Visualize on Stand".',
+          selectLabel: 'Problem type:',
+          opts: {
+            freefall_h: '1. Free fall from height H: find fall time t & impact speed v',
+            freefall_t: '2. Free fall for duration t: find height H & impact speed v',
+            up_v0: '3. Thrown upward at speed v₀: find H_max, t_up & total flight time',
+            up_hmax: '4. Thrown upward to reach H_max: find launch speed v₀',
+            tower_up: '5. Thrown upward from tower height y₀: find H_max, fall time & impact speed',
+            tower_down: '6. Thrown downward from height y₀: find fall time & impact speed'
+          },
+          fields: {
+            y0: 'Initial height y₀ (m)',
+            v0: 'Initial speed v₀ (m/s)',
+            t: 'Fall duration t (s)',
+            hmax: 'Maximum height H_max (m)',
+            g: 'Gravity g (m/s²)'
+          },
+          btnApply: '⚡ Calculate & Visualize on Stand',
+          btnOnly: 'Calculate Here',
+          mapTitle: 'Key Vertical Motion Equations',
+          tagFF: 'Free Fall',
+          tagUp: 'Upward from Ground',
+          tagGen: 'General Law',
+          tagEnergy: 'Energy Conservation',
+          toastApplied: 'Problem parameters applied to the stand!'
+        },
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Kinematics & Dynamics of Vertical Motion</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Free Fall & Vertical Motion Upward and Downward</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              <strong>Definition:</strong> <strong>Free fall</strong> is the motion of a body solely under the influence of gravity (neglecting air drag). Near a planet’s surface, all bodies accelerate downward at the same constant acceleration <span class="math-inline"><span class="vec">g</span></span>.
+            </p>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.05rem;">1. General Equations (OY Axis Pointing Upward)</h3>
+              <p>With the <span class="math-inline">OY</span> axis pointing vertically upward from the ground (<span class="math-inline">y = 0</span>), acceleration is <span class="math-inline">aᵧ = −g</span>:</p>
+              <div class="math-block">
+                <span><span class="math-inline">y(t) = y₀ + v₀ᵧ · t − </span><span class="frac"><span>g t²</span><span>2</span></span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #0284c7; font-weight: 600;">Height</span>
+              </div>
+              <div class="math-block amber">
+                <span><span class="math-inline">vᵧ(t) = v₀ᵧ − g · t</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #d97706; font-weight: 600;">Velocity</span>
+              </div>
+              <div class="math-block rose">
+                <span><span class="math-inline">vᵧ² − v₀ᵧ² = −2 g (y − y₀) = −2 g sᵧ</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #e11d48; font-weight: 600;">Time-independent</span>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #059669; font-size: 1.05rem;">2. Three Fundamental Special Cases</h3>
+              <ul>
+                <li><strong>Free fall from rest (<span class="math-inline">y₀ = H, v₀ᵧ = 0</span>):</strong> fall time <span class="math-inline">t<sub>fall</sub> = √(2H/g)</span>, impact speed <span class="math-inline">v<sub>impact</sub> = g·t<sub>fall</sub> = √(2gH)</span>.</li>
+                <li><strong>Thrown vertically upward from ground (<span class="math-inline">y₀ = 0, v₀ᵧ = v₀ &gt; 0</span>):</strong> at the peak, <span class="math-inline">vᵧ = 0</span>. Time to rise equals time to fall: <span class="math-inline">t<sub>up</sub> = v₀/g</span>, total flight time <span class="math-inline">t<sub>flight</sub> = 2v₀/g</span>, and peak height <span class="math-inline">H<sub>max</sub> = v₀²/(2g)</span>.</li>
+                <li><strong>Thrown vertically downward (<span class="math-inline">y₀ = H, v₀ᵧ = −v₀ &lt; 0</span>):</strong> impact speed upon hitting the ground is <span class="math-inline">v<sub>final</sub> = √(v₀² + 2gH)</span>.</li>
+              </ul>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Interactive Physics Stand • Free Fall & Vertical Motion • <span style="font-family: var(--font-mono); color: #475569;">y(t) = y₀ + v₀ᵧt − ½gt²</span>'
+      }
+    };
+
+    // =========================================================================
+    // СОСТОЯНИЕ СТЕНДА И РАСЧЁТ ВЕРТИКАЛЬНОГО ДВИЖЕНИЯ
+    // =========================================================================
+    const state = {
+      lang: 'ru',
+      t: 0.0,
+      isPlaying: false,
+      lastTimestamp: 0,
+      y0: 0.0,
+      v0y: 25.0,
+      g: 9.81,
+      calcTarget: 'freefall_h',
+      calcValues: { y0: 45, v0: 20, t: 3, hmax: 20, g: 9.81 }
+    };
+
+    const stageSvg = document.getElementById('stageSvg');
+    const graphYSvg = document.getElementById('graphYSvg');
+    const graphVSvg = document.getElementById('graphVSvg');
+
+    const sliderTime = document.getElementById('slider-time');
+    const sliderY0 = document.getElementById('slider-y0');
+    const inputY0 = document.getElementById('input-y0');
+    const sliderV0y = document.getElementById('slider-v0y');
+    const inputV0y = document.getElementById('input-v0y');
+    const sliderG = document.getElementById('slider-g');
+    const inputG = document.getElementById('input-g');
+
+    function getFlightSummary() {
+      const g = Math.max(0.1, state.g);
+      const disc = state.v0y * state.v0y + 2 * g * state.y0;
+      const tLand = Math.max(0.1, (state.v0y + Math.sqrt(Math.max(0, disc))) / g);
+
+      const hasApex = state.v0y > 0;
+      const tApex = hasApex ? state.v0y / g : 0;
+      const hMax = hasApex ? state.y0 + (state.v0y * state.v0y) / (2 * g) : state.y0;
+      const vImpact = Math.sqrt(Math.max(0, disc));
+
+      return { tLand, hasApex, tApex, hMax, vImpact };
+    }
+
+    function getKinematicsAt(t) {
+      const sum = getFlightSummary();
+      const tc = Math.max(0, Math.min(t, sum.tLand));
+      const y = Math.max(0, state.y0 + state.v0y * tc - 0.5 * state.g * tc * tc);
+      const vy = state.v0y - state.g * tc;
+      const sy = y - state.y0;
+
+      let path = Math.abs(sy);
+      if (sum.hasApex && tc > sum.tApex) {
+        path = (sum.hMax - state.y0) + (sum.hMax - y);
+      }
+
+      const landed = t >= sum.tLand - 1e-4 && (state.y0 > 0 || state.v0y !== 0);
+      return { y, vy, sy, path, landed, ...sum };
+    }
+
+    // =========================================================================
+    // ПЕРЕКЛЮЧЕНИЕ ЯЗЫКОВ И ОБНОВЛЕНИЕ ИНТЕРФЕЙСА
+    // =========================================================================
+    function setLanguage(lang) {
+      if (!I18N[lang]) return;
+      state.lang = lang;
+      document.documentElement.lang = lang;
+      ['ru', 'kk', 'en'].forEach((code) => {
+        const btn = document.getElementById(`lang-btn-${code}`);
+        if (btn) btn.classList.toggle('active', code === lang);
+      });
+      applyTranslations();
+      updateCalculatorFields();
+      updateAllUI();
+    }
+
+    function applyTranslations() {
+      const t = I18N[state.lang];
+      document.title = t.pageTitle;
+      document.getElementById('header-title').textContent = t.headerTitle;
+      document.getElementById('header-badge').textContent = t.headerBadge;
+      document.getElementById('header-subtitle').textContent = t.headerSubtitle;
+
+      document.getElementById('nav-stand-text').textContent = t.navStand;
+      document.getElementById('nav-calc-text').textContent = t.navCalc;
+      document.getElementById('nav-theory-text').textContent = t.navTheory;
+
+      document.getElementById('arena-title').textContent = t.arenaTitle;
+      document.getElementById('play-text').textContent = state.isPlaying ? t.pause : t.play;
+      document.getElementById('apex-text').textContent = t.apexBtn;
+      document.getElementById('btn-reset').textContent = t.resetBtn;
+
+      document.getElementById('legend-body').textContent = t.legendBody;
+      document.getElementById('legend-vel').textContent = t.legendVel;
+      document.getElementById('legend-g').textContent = t.legendG;
+      document.getElementById('legend-disp').textContent = t.legendDisp;
+      document.getElementById('hud-t-lbl').textContent = t.hudTLbl;
+
+      document.getElementById('tele-title').textContent = t.teleTitle;
+      document.getElementById('lbl-cur-y').textContent = t.lblCurY;
+      document.getElementById('lbl-cur-vy').textContent = t.lblCurVy;
+      document.getElementById('lbl-cur-sy').textContent = t.lblCurSx;
+      document.getElementById('lbl-cur-path').textContent = t.lblCurPath;
+      document.getElementById('lbl-hmax').innerHTML = t.lblHmax;
+      document.getElementById('lbl-tfall').innerHTML = t.lblTfall;
+      document.getElementById('lbl-energy').textContent = t.lblEnergy;
+      document.getElementById('lbl-scrub-t').textContent = t.lblScrubT;
+
+      document.getElementById('inputs-panel-title').textContent = t.inputsPanelTitle;
+      document.getElementById('preset-ff').textContent = t.presetFF;
+      document.getElementById('preset-up').textContent = t.presetUp;
+      document.getElementById('preset-tower').textContent = t.presetTower;
+      document.getElementById('preset-down').textContent = t.presetDown;
+
+      document.getElementById('lbl-y0').innerHTML = t.lblY0;
+      document.getElementById('lbl-v0y').innerHTML = t.lblV0y;
+      document.getElementById('hint-v-down').textContent = t.hintVDown;
+      document.getElementById('hint-v-up').textContent = t.hintVUp;
+      document.getElementById('lbl-g').innerHTML = t.lblG;
+      document.getElementById('btn-moon').textContent = t.btnMoon;
+      document.getElementById('btn-mars').textContent = t.btnMars;
+      document.getElementById('btn-earth').textContent = t.btnEarth;
+
+      document.getElementById('gy-title').textContent = t.gyTitle;
+      document.getElementById('gy-sub').innerHTML = t.gySub;
+      document.getElementById('gv-title').textContent = t.gvTitle;
+      document.getElementById('gv-sub').textContent = t.gvSub;
+
+      document.getElementById('unit-y0').textContent = t.units.m;
+      document.getElementById('unit-v0y').textContent = t.units.ms;
+      document.getElementById('unit-g').textContent = t.units.ms2;
+
+      document.getElementById('calc-pill').textContent = t.calc.pill;
+      document.getElementById('calc-main-title').textContent = t.calc.title;
+      document.getElementById('calc-main-desc').textContent = t.calc.desc;
+      document.getElementById('lbl-select-target').textContent = t.calc.selectLabel;
+      document.getElementById('opt-ff-h').textContent = t.calc.opts.freefall_h;
+      document.getElementById('opt-ff-t').textContent = t.calc.opts.freefall_t;
+      document.getElementById('opt-up-v0').textContent = t.calc.opts.up_v0;
+      document.getElementById('opt-up-hmax').textContent = t.calc.opts.up_hmax;
+      document.getElementById('opt-tower-up').textContent = t.calc.opts.tower_up;
+      document.getElementById('opt-tower-down').textContent = t.calc.opts.tower_down;
+      document.getElementById('btn-solve-apply').textContent = t.calc.btnApply;
+      document.getElementById('btn-solve-only').textContent = t.calc.btnOnly;
+      document.getElementById('map-title').textContent = t.calc.mapTitle;
+      document.getElementById('tag-ff').textContent = t.calc.tagFF;
+      document.getElementById('tag-up').textContent = t.calc.tagUp;
+      document.getElementById('tag-gen').textContent = t.calc.tagGen;
+      document.getElementById('tag-energy').textContent = t.calc.tagEnergy;
+
+      document.querySelector('#theory-container .card-body').innerHTML = t.theoryHtml;
+      document.getElementById('footer-bar').innerHTML = t.footerHtml;
+    }
+
+    function fmtSign(val, dec = 1) {
+      const s = val >= 0 ? '+' : '−';
+      return `${s} ${Math.abs(val).toFixed(dec)}`;
+    }
+
+    function updateAllUI() {
+      const t = I18N[state.lang];
+      const kin = getKinematicsAt(state.t);
+
+      sliderY0.value = Math.max(0, Math.min(150, state.y0));
+      inputY0.value = state.y0;
+      sliderV0y.value = Math.max(-40, Math.min(45, state.v0y));
+      inputV0y.value = state.v0y;
+      sliderG.value = Math.max(1, Math.min(25, state.g));
+      inputG.value = state.g;
+
+      sliderTime.max = kin.tLand.toFixed(2);
+      sliderTime.value = Math.min(state.t, kin.tLand);
+
+      const apexBtn = document.getElementById('btn-apex');
+      apexBtn.style.display = kin.hasApex ? 'inline-flex' : 'none';
+
+      const phaseBadge = document.getElementById('phase-badge');
+      if (kin.landed) {
+        phaseBadge.textContent = t.phases.landed;
+        phaseBadge.className = 'status-pill pill-rose';
+      } else if (kin.hasApex && Math.abs(kin.vy) < 0.25) {
+        phaseBadge.textContent = t.phases.apex;
+        phaseBadge.className = 'status-pill pill-amber';
+      } else if (kin.vy > 0) {
+        phaseBadge.textContent = t.phases.rising;
+        phaseBadge.className = 'status-pill pill-emerald';
+      } else {
+        phaseBadge.textContent = t.phases.falling;
+        phaseBadge.className = 'status-pill pill-sky';
+      }
+
+      const halfG = 0.5 * state.g;
+      document.getElementById('live-eq-box').innerHTML =
+        `y(t) = ${state.y0.toFixed(1)} ${fmtSign(state.v0y, 1)}·t − ${halfG.toFixed(2)}·t²<br/>` +
+        `vᵧ(t) = ${state.v0y.toFixed(1)} − ${state.g.toFixed(2)}·t`;
+
+      document.getElementById('hud-t-val').textContent = `${state.t.toFixed(2)} ${t.units.s}`;
+      document.getElementById('val-scrub-t').textContent = `${state.t.toFixed(2)} ${t.units.s} / ${kin.tLand.toFixed(2)} ${t.units.s}`;
+      document.getElementById('val-cur-y').textContent = `${kin.y.toFixed(2)} ${t.units.m}`;
+      document.getElementById('val-cur-vy').textContent = `${kin.vy >= 0 ? '+' : ''}${kin.vy.toFixed(2)} ${t.units.ms}`;
+      document.getElementById('val-cur-sy').textContent = `${kin.sy >= 0 ? '+' : ''}${kin.sy.toFixed(2)} ${t.units.m}`;
+      document.getElementById('val-cur-path').textContent = `${kin.path.toFixed(2)} ${t.units.m}`;
+      document.getElementById('val-hmax').textContent = `${kin.hMax.toFixed(2)} ${t.units.m} (${kin.tApex.toFixed(2)} ${t.units.s})`;
+      document.getElementById('val-tfall').textContent = `${kin.tLand.toFixed(2)} ${t.units.s} / ${kin.vImpact.toFixed(1)} ${t.units.ms}`;
+
+      const ek = 0.5 * kin.vy * kin.vy;
+      const ep = state.g * kin.y;
+      const etot = ek + ep;
+      const ekPct = etot > 0 ? Math.min(100, Math.max(0, (ek / etot) * 100)) : 0;
+      document.getElementById('val-etot').textContent = `E = ${etot.toFixed(1)} ${t.units.j}`;
+      document.getElementById('val-ek').textContent = ek.toFixed(1);
+      document.getElementById('val-ep').textContent = ep.toFixed(1);
+      document.getElementById('bar-ek').style.width = `${ekPct.toFixed(1)}%`;
+      document.getElementById('bar-ep').style.width = `${(100 - ekPct).toFixed(1)}%`;
+
+      document.getElementById('badge-hmax').textContent = `H_max = ${kin.hMax.toFixed(1)} ${t.units.m}`;
+      document.getElementById('badge-sy').textContent = `S = sᵧ = ${kin.sy.toFixed(1)} ${t.units.m}`;
+
+      renderStageSvg(kin);
+      renderGraphsSvg(kin);
+    }
+
+    // Привязка ползунков и полей ввода
+    sliderY0.addEventListener('input', (e) => { state.y0 = parseFloat(e.target.value); state.t = 0; updateAllUI(); });
+    inputY0.addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (!isNaN(v)) { state.y0 = Math.max(0, v); state.t = 0; updateAllUI(); } });
+
+    sliderV0y.addEventListener('input', (e) => { state.v0y = parseFloat(e.target.value); state.t = 0; updateAllUI(); });
+    inputV0y.addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (!isNaN(v)) { state.v0y = v; state.t = 0; updateAllUI(); } });
+
+    sliderG.addEventListener('input', (e) => { state.g = parseFloat(e.target.value); state.t = 0; updateAllUI(); });
+    inputG.addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (!isNaN(v) && v >= 0.5) { state.g = v; state.t = 0; updateAllUI(); } });
+
+    sliderTime.addEventListener('input', (e) => {
+      state.t = parseFloat(e.target.value);
+      updateAllUI();
+    });
+
+    // =========================================================================
+    // УПРАВЛЕНИЕ ВОСПРОИЗВЕДЕНИЕМ И ПРЕСЕТАМИ
+    // =========================================================================
+    function togglePlay() {
+      const t = I18N[state.lang];
+      const sum = getFlightSummary();
+      if (!state.isPlaying && state.t >= sum.tLand - 0.01) {
+        state.t = 0;
+      }
+      state.isPlaying = !state.isPlaying;
+      state.lastTimestamp = performance.now();
+      document.getElementById('play-icon').textContent = state.isPlaying ? '⏸' : '▶';
+      document.getElementById('play-text').textContent = state.isPlaying ? t.pause : t.play;
+      updateAllUI();
+    }
+
+    function stepTime(delta) {
+      const sum = getFlightSummary();
+      state.isPlaying = false;
+      document.getElementById('play-icon').textContent = '▶';
+      document.getElementById('play-text').textContent = I18N[state.lang].play;
+      state.t = Math.max(0, Math.min(sum.tLand, +(state.t + delta).toFixed(2)));
+      updateAllUI();
+    }
+
+    function jumpToApex() {
+      const sum = getFlightSummary();
+      if (sum.hasApex) {
+        state.isPlaying = false;
+        document.getElementById('play-icon').textContent = '▶';
+        document.getElementById('play-text').textContent = I18N[state.lang].play;
+        state.t = +sum.tApex.toFixed(2);
+        updateAllUI();
+      }
+    }
+
+    function setGravity(val) {
+      state.g = val;
+      state.t = 0;
+      updateAllUI();
+    }
+
+    function resetMotion() {
+      state.isPlaying = false;
+      state.t = 0;
+      document.getElementById('play-icon').textContent = '▶';
+      document.getElementById('play-text').textContent = I18N[state.lang].play;
+      updateAllUI();
+    }
+
+    function applyPreset(name) {
+      state.t = 0;
+      if (name === 'freefall') {
+        state.y0 = 80; state.v0y = 0; state.g = 9.81;
+      } else if (name === 'up_ground') {
+        state.y0 = 0; state.v0y = 25; state.g = 9.81;
+      } else if (name === 'up_tower') {
+        state.y0 = 35; state.v0y = 20; state.g = 9.81;
+      } else if (name === 'down_tower') {
+        state.y0 = 80; state.v0y = -15; state.g = 9.81;
+      }
+
+      state.isPlaying = true;
+      state.lastTimestamp = performance.now();
+      document.getElementById('play-icon').textContent = '⏸';
+      document.getElementById('play-text').textContent = I18N[state.lang].pause;
+      updateAllUI();
+    }
+
+    // =========================================================================
+    // ЖИВАЯ SVG-ОТРИСОВКА ВЕРТИКАЛЬНОЙ ШАХТЫ И ТРАЕКТОРИИ РАЗВЁРТКИ
+    // =========================================================================
+    function buildArrowSvg(x1, y1, x2, y2, color, width = 2.6) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 3) return '';
+      const ang = Math.atan2(dy, dx);
+      const hl = Math.min(10, len * 0.35);
+      const p1x = x2 - hl * Math.cos(ang - Math.PI / 6);
+      const p1y = y2 - hl * Math.sin(ang - Math.PI / 6);
+      const p2x = x2 - hl * Math.cos(ang + Math.PI / 6);
+      const p2y = y2 - hl * Math.sin(ang + Math.PI / 6);
+      return `
+        <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>
+        <polygon points="${x2.toFixed(1)},${y2.toFixed(1)} ${p1x.toFixed(1)},${p1y.toFixed(1)} ${p2x.toFixed(1)},${p2y.toFixed(1)}" fill="${color}"/>
+      `;
+    }
+
+    function renderStageSvg(kin) {
+      const W = 680;
+      const H = 340;
+      const padT = 26;
+      const padB = 34;
+      const groundY = H - padB;
+      const plotH = groundY - padT;
+
+      const maxY = Math.max(20, kin.hMax * 1.15, state.y0 * 1.15);
+      const toPxY = (ym) => groundY - (ym / maxY) * plotH;
+
+      const shaftX = 115;
+      const curveStartX = 215;
+      const curveEndX = 635;
+      const curveW = curveEndX - curveStartX;
+      const toCurveX = (ti) => curveStartX + (ti / kin.tLand) * curveW;
+
+      let svg = '';
+
+      // 1. Горизонтальная сетка высот
+      const stepY = maxY <= 35 ? 5 : (maxY <= 85 ? 10 : 20);
+      for (let ym = 0; ym <= maxY; ym += stepY) {
+        const py = toPxY(ym);
+        svg += `<line x1="${shaftX - 15}" y1="${py.toFixed(1)}" x2="${curveEndX}" y2="${py.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+        svg += `<text x="${shaftX - 22}" y="${(py + 3.5).toFixed(1)}" fill="#475569" font-family="monospace" font-size="11" text-anchor="end">${ym}м</text>`;
+      }
+
+      // 2. Земля (y = 0)
+      svg += `<rect x="0" y="${groundY}" width="${W}" height="${H - groundY}" fill="#dcfce7"/>`;
+      svg += `<line x1="0" y1="${groundY}" x2="${W}" y2="${groundY}" stroke="#059669" stroke-width="2.5"/>`;
+      svg += `<text x="${(curveStartX + curveEndX) / 2}" y="${groundY + 20}" fill="#475569" font-family="sans-serif" font-size="11" font-weight="600" text-anchor="middle">${I18N[state.lang].svgCurveLabel}</text>`;
+
+      // 3. Башня / платформа высотой y0
+      const y0Px = toPxY(state.y0);
+      if (state.y0 > 0.5) {
+        svg += `<rect x="${shaftX - 42}" y="${y0Px.toFixed(1)}" width="32" height="${(groundY - y0Px).toFixed(1)}" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" rx="3"/>`;
+        svg += `<text x="${shaftX - 46}" y="${((y0Px + groundY) / 2).toFixed(1)}" fill="#0369a1" font-family="monospace" font-size="11" font-weight="bold" text-anchor="end">y₀=${state.y0}</text>`;
+      }
+
+      // 4. Вертикальная ось OY
+      svg += buildArrowSvg(shaftX, groundY + 4, shaftX, padT - 12, '#334155', 2.2);
+      svg += `<text x="${shaftX}" y="${padT - 15}" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">Y (м)</text>`;
+
+      // 5. Пунктирный уровень H_max
+      if (kin.hasApex) {
+        const hMaxPx = toPxY(kin.hMax);
+        svg += `<line x1="${shaftX}" y1="${hMaxPx.toFixed(1)}" x2="${curveEndX}" y2="${hMaxPx.toFixed(1)}" stroke="#d97706" stroke-width="1.4" stroke-dasharray="5,4"/>`;
+        svg += `<text x="${curveEndX}" y="${(hMaxPx - 5).toFixed(1)}" fill="#b45309" font-family="monospace" font-size="11" font-weight="bold" text-anchor="end">H_max = ${kin.hMax.toFixed(1)} м</text>`;
+      }
+
+      // 6. Полная пунктирная парабола развёртки y(t) и пройденная сплошная кривая
+      let fullPts = '';
+      let activePts = '';
+      const steps = 60;
+      for (let i = 0; i <= steps; i++) {
+        const ti = (i / steps) * kin.tLand;
+        const yi = Math.max(0, state.y0 + state.v0y * ti - 0.5 * state.g * ti * ti);
+        fullPts += `${toCurveX(ti).toFixed(1)},${toPxY(yi).toFixed(1)} `;
+      }
+      svg += `<polyline points="${fullPts.trim()}" fill="none" stroke="rgba(2,132,199,0.28)" stroke-width="2" stroke-dasharray="5,4"/>`;
+
+      const curSteps = Math.max(2, Math.round((state.t / kin.tLand) * steps));
+      for (let i = 0; i <= curSteps; i++) {
+        const ti = (i / curSteps) * state.t;
+        const yi = Math.max(0, state.y0 + state.v0y * ti - 0.5 * state.g * ti * ti);
+        activePts += `${toCurveX(ti).toFixed(1)},${toPxY(yi).toFixed(1)} `;
+      }
+      svg += `<polyline points="${activePts.trim()}" fill="none" stroke="#0284c7" stroke-width="2.8"/>`;
+
+      // 7. Стробоскопические точки (каждые 0.5 с)
+      for (let ts = 0; ts <= state.t + 1e-6; ts += 0.5) {
+        const ys = Math.max(0, state.y0 + state.v0y * ts - 0.5 * state.g * ts * ts);
+        const py = toPxY(ys);
+        const cx = toCurveX(ts);
+        svg += `<circle cx="${shaftX}" cy="${py.toFixed(1)}" r="3.6" fill="rgba(2,132,199,0.35)"/>`;
+        svg += `<circle cx="${cx.toFixed(1)}" cy="${py.toFixed(1)}" r="3.6" fill="#0284c7"/>`;
+      }
+
+      // 8. Вектор перемещения sy = y - y0
+      const ballY = toPxY(kin.y);
+      if (Math.abs(ballY - y0Px) > 4) {
+        svg += buildArrowSvg(shaftX + 18, y0Px, shaftX + 18, ballY, '#059669', 2.5);
+      }
+
+      // 9. Горизонтальный пунктир связи между осью OY и графиком развёртки
+      const curCurveX = toCurveX(Math.min(state.t, kin.tLand));
+      svg += `<line x1="${shaftX}" y1="${ballY.toFixed(1)}" x2="${curCurveX.toFixed(1)}" y2="${ballY.toFixed(1)}" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,3"/>`;
+
+      // 10. Вектор скорости vy(t) и ускорения g
+      if (Math.abs(kin.vy) > 0.15) {
+        const vLen = -Math.sign(kin.vy) * Math.min(62, Math.max(18, Math.abs(kin.vy) * 1.6));
+        svg += buildArrowSvg(shaftX, ballY, shaftX, ballY + vLen, '#d97706', 2.8);
+        svg += `<text x="${shaftX + 13}" y="${(ballY + vLen * 0.55).toFixed(1)}" fill="#b45309" font-family="sans-serif" font-size="11" font-weight="bold">vᵧ=${kin.vy.toFixed(1)}</text>`;
+      }
+
+      const gLen = Math.min(42, Math.max(18, state.g * 2.1));
+      svg += buildArrowSvg(shaftX - 16, ballY, shaftX - 16, ballY + gLen, '#e11d48', 2.2);
+      svg += `<text x="${shaftX - 28}" y="${(ballY + gLen * 0.65).toFixed(1)}" fill="#be123c" font-family="sans-serif" font-size="11" font-weight="bold">g</text>`;
+
+      // 11. Шарик на оси OY и на кривой развёртки
+      svg += `<circle cx="${shaftX}" cy="${ballY.toFixed(1)}" r="9" fill="#0284c7" stroke="#ffffff" stroke-width="2"/>`;
+      svg += `<circle cx="${curCurveX.toFixed(1)}" cy="${ballY.toFixed(1)}" r="5.5" fill="#0284c7" stroke="#ffffff" stroke-width="1.5"/>`;
+
+      stageSvg.innerHTML = svg;
+    }
+
+    // =========================================================================
+    // ЖИВАЯ SVG-ОТРИСОВКА СИНХРОННЫХ ГРАФИКОВ y(t) И vy(t)
+    // =========================================================================
+    function renderGraphsSvg(kin) {
+      const W = 500;
+      const H = 220;
+      const padL = 44, padR = 16, padT = 16, padB = 26;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const tMax = Math.max(0.5, kin.tLand);
+      const toX = (ti) => padL + (ti / tMax) * plotW;
+
+      // --- График y(t) ---
+      const yTop = Math.max(20, kin.hMax * 1.15);
+      const toYy = (yv) => padT + plotH * (1 - yv / yTop);
+      let svgY = '';
+      for (let i = 0; i <= 4; i++) {
+        const val = (yTop * i) / 4;
+        const py = toYy(val);
+        svgY += `<line x1="${padL}" y1="${py.toFixed(1)}" x2="${padL + plotW}" y2="${py.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+        svgY += `<text x="${padL - 6}" y="${(py + 3).toFixed(1)}" fill="#475569" font-family="monospace" font-size="10" text-anchor="end">${val.toFixed(0)}</text>`;
+      }
+      for (let i = 0; i <= 4; i++) {
+        const ti = (tMax * i) / 4;
+        const px = toX(ti);
+        svgY += `<text x="${px.toFixed(1)}" y="${padT + plotH + 15}" fill="#475569" font-family="monospace" font-size="10" text-anchor="middle">${ti.toFixed(1)}s</text>`;
+      }
+      let ptsY = '';
+      for (let i = 0; i <= 60; i++) {
+        const ti = (i / 60) * tMax;
+        const yi = Math.max(0, state.y0 + state.v0y * ti - 0.5 * state.g * ti * ti);
+        ptsY += `${toX(ti).toFixed(1)},${toYy(yi).toFixed(1)} `;
+      }
+      svgY += `<polyline points="${ptsY.trim()}" fill="none" stroke="#0284c7" stroke-width="2.5"/>`;
+      const cx = toX(Math.min(state.t, tMax));
+      const cy = toYy(kin.y);
+      svgY += `<line x1="${cx.toFixed(1)}" y1="${padT}" x2="${cx.toFixed(1)}" y2="${padT + plotH}" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3,3"/>`;
+      svgY += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="#0284c7"/>`;
+      graphYSvg.innerHTML = svgY;
+
+      // --- График vy(t) ---
+      const vMinVal = state.v0y - state.g * tMax;
+      const absV = Math.max(15, Math.abs(state.v0y), Math.abs(vMinVal)) * 1.15;
+      const toYv = (vv) => padT + plotH * (1 - (vv + absV) / (2 * absV));
+      const y0Line = toYv(0);
+      let svgV = '';
+      for (let i = 0; i <= 4; i++) {
+        const val = -absV + (2 * absV * i) / 4;
+        const py = toYv(val);
+        svgV += `<line x1="${padL}" y1="${py.toFixed(1)}" x2="${padL + plotW}" y2="${py.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+        svgV += `<text x="${padL - 6}" y="${(py + 3).toFixed(1)}" fill="#475569" font-family="monospace" font-size="10" text-anchor="end">${val.toFixed(0)}</text>`;
+      }
+      svgV += `<line x1="${padL}" y1="${y0Line.toFixed(1)}" x2="${padL + plotW}" y2="${y0Line.toFixed(1)}" stroke="#94a3b8" stroke-width="1.3"/>`;
+
+      const x0P = toX(0);
+      const xCurP = cx;
+      const yV0 = toYv(state.v0y);
+      const yVCur = toYv(kin.vy);
+      if (state.t > 0.01) {
+        if (kin.hasApex && state.t > kin.tApex) {
+          const xApexP = toX(kin.tApex);
+          svgV += `<polygon points="${x0P},${y0Line.toFixed(1)} ${x0P},${yV0.toFixed(1)} ${xApexP.toFixed(1)},${y0Line.toFixed(1)}" fill="rgba(5,150,105,0.2)"/>`;
+          svgV += `<polygon points="${xApexP.toFixed(1)},${y0Line.toFixed(1)} ${xCurP.toFixed(1)},${yVCur.toFixed(1)} ${xCurP.toFixed(1)},${y0Line.toFixed(1)}" fill="rgba(225,29,72,0.2)"/>`;
+        } else {
+          const fillCol = (state.v0y + kin.vy) >= 0 ? 'rgba(5,150,105,0.2)' : 'rgba(225,29,72,0.2)';
+          svgV += `<polygon points="${x0P},${y0Line.toFixed(1)} ${x0P},${yV0.toFixed(1)} ${xCurP.toFixed(1)},${yVCur.toFixed(1)} ${xCurP.toFixed(1)},${y0Line.toFixed(1)}" fill="${fillCol}"/>`;
+        }
+      }
+      svgV += `<line x1="${x0P}" y1="${yV0.toFixed(1)}" x2="${toX(tMax).toFixed(1)}" y2="${toYv(vMinVal).toFixed(1)}" stroke="#d97706" stroke-width="2.5"/>`;
+      svgV += `<line x1="${cx.toFixed(1)}" y1="${padT}" x2="${cx.toFixed(1)}" y2="${padT + plotH}" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3,3"/>`;
+      svgV += `<circle cx="${cx.toFixed(1)}" cy="${yVCur.toFixed(1)}" r="5" fill="#d97706"/>`;
+      graphVSvg.innerHTML = svgV;
+    }
+
+    // =========================================================================
+    // КОНСТРУКТОР ЗАДАЧ
+    // =========================================================================
+    function updateCalculatorFields() {
+      const t = I18N[state.lang];
+      const target = document.getElementById('select-target').value;
+      state.calcTarget = target;
+      const grid = document.getElementById('calc-inputs-grid');
+
+      const neededMap = {
+        freefall_h: ['y0', 'g'],
+        freefall_t: ['t', 'g'],
+        up_v0: ['v0', 'g'],
+        up_hmax: ['hmax', 'g'],
+        tower_up: ['y0', 'v0', 'g'],
+        tower_down: ['y0', 'v0', 'g']
+      };
+
+      const keys = neededMap[target];
+      grid.innerHTML = keys.map((k) => `
+        <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+          <label for="cfield-${k}" style="font-size: 0.79rem; font-weight: 600; color: #334155;">${t.calc.fields[k]}</label>
+          <input id="cfield-${k}" type="number" step="0.1" value="${state.calcValues[k]}"
+            oninput="state.calcValues['${k}'] = parseFloat(this.value) || 0; solveOnly();"
+            style="width: 82px; background: #f8fafc; border: 1px solid var(--border-color); color: #0f172a; padding: 5px 8px; border-radius: 7px; font-family: var(--font-mono); font-weight: 700; text-align: right;" />
+        </div>
+      `).join('');
+
+      solveOnly();
+    }
+
+    function solveOnly() {
+      const t = I18N[state.lang];
+      const target = state.calcTarget;
+      const v = state.calcValues;
+      const g = Math.max(0.5, v.g);
+      const box = document.getElementById('calc-solution-box');
+
+      let html = '';
+      let res = { y0: 45, v0y: 0, g };
+
+      if (target === 'freefall_h') {
+        const H = Math.max(0, v.y0);
+        const tFall = Math.sqrt((2 * H) / g);
+        const vImp = Math.sqrt(2 * g * H);
+        res = { y0: H, v0y: 0, g };
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">t<sub>пад</sub> = √(2H / g) = √(2·${H} / ${g}) = <strong style="color:#0284c7;">${tFall.toFixed(2)} ${t.units.s}</strong></span></div>
+          <div><strong>2.</strong> <span class="math-inline">v<sub>пад</sub> = g·t<sub>пад</sub> = √(2gH) = <strong style="color:#e11d48;">${vImp.toFixed(2)} ${t.units.ms}</strong></span></div>
+        `;
+      } else if (target === 'freefall_t') {
+        const tf = Math.max(0, v.t);
+        const H = 0.5 * g * tf * tf;
+        const vImp = g * tf;
+        res = { y0: H, v0y: 0, g };
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">H = ½ g t² = 0.5 · ${g} · ${tf}² = <strong style="color:#0284c7;">${H.toFixed(2)} ${t.units.m}</strong></span></div>
+          <div><strong>2.</strong> <span class="math-inline">v<sub>пад</sub> = g · t = ${g} · ${tf} = <strong style="color:#e11d48;">${vImp.toFixed(2)} ${t.units.ms}</strong></span></div>
+        `;
+      } else if (target === 'up_v0') {
+        const v0 = Math.max(0, v.v0);
+        const hMax = (v0 * v0) / (2 * g);
+        const tUp = v0 / g;
+        const tTot = 2 * tUp;
+        res = { y0: 0, v0y: v0, g };
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">H<sub>max</sub> = v₀² / (2g) = ${v0}² / (2·${g}) = <strong style="color:#0284c7;">${hMax.toFixed(2)} ${t.units.m}</strong></span></div>
+          <div><strong>2.</strong> <span class="math-inline">t<sub>под</sub> = v₀ / g = ${tUp.toFixed(2)} ${t.units.s}</span>, &nbsp; <span class="math-inline">t<sub>пол</sub> = 2t<sub>под</sub> = <strong style="color:#059669;">${tTot.toFixed(2)} ${t.units.s}</strong></span></div>
+        `;
+      } else if (target === 'up_hmax') {
+        const H = Math.max(0, v.hmax);
+        const v0 = Math.sqrt(2 * g * H);
+        const tTot = (2 * v0) / g;
+        res = { y0: 0, v0y: v0, g };
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">v₀ = √(2 g H<sub>max</sub>) = √(2·${g}·${H}) = <strong style="color:#b45309;">${v0.toFixed(2)} ${t.units.ms}</strong></span></div>
+          <div><strong>2.</strong> <span class="math-inline">t<sub>пол</sub> = 2v₀ / g = <strong style="color:#059669;">${tTot.toFixed(2)} ${t.units.s}</strong></span></div>
+        `;
+      } else if (target === 'tower_up') {
+        const y0 = Math.max(0, v.y0);
+        const v0 = Math.max(0, v.v0);
+        const hMax = y0 + (v0 * v0) / (2 * g);
+        const tLand = (v0 + Math.sqrt(v0 * v0 + 2 * g * y0)) / g;
+        const vImp = Math.sqrt(v0 * v0 + 2 * g * y0);
+        res = { y0, v0y: v0, g };
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">H<sub>max</sub> = y₀ + v₀²/(2g) = <strong style="color:#0284c7;">${hMax.toFixed(2)} ${t.units.m}</strong></span></div>
+          <div><strong>2.</strong> <span class="math-inline">t<sub>пол</sub> = <strong style="color:#059669;">${tLand.toFixed(2)} ${t.units.s}</strong></span>, &nbsp; <span class="math-inline">v<sub>кон</sub> = √(v₀² + 2gy₀) = <strong style="color:#e11d48;">${vImp.toFixed(2)} ${t.units.ms}</strong></span></div>
+        `;
+      } else if (target === 'tower_down') {
+        const y0 = Math.max(0, v.y0);
+        const v0 = Math.abs(v.v0);
+        const tLand = (-v0 + Math.sqrt(v0 * v0 + 2 * g * y0)) / g;
+        const vImp = Math.sqrt(v0 * v0 + 2 * g * y0);
+        res = { y0, v0y: -v0, g };
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">v<sub>кон</sub> = √(v₀² + 2gy₀) = <strong style="color:#e11d48;">${vImp.toFixed(2)} ${t.units.ms}</strong></span></div>
+          <div><strong>2.</strong> <span class="math-inline">t<sub>пад</sub> = (v<sub>кон</sub> − v₀) / g = <strong style="color:#0284c7;">${tLand.toFixed(2)} ${t.units.s}</strong></span></div>
+        `;
+      }
+
+      box.innerHTML = html;
+      return res;
+    }
+
+    function solveAndApplyToStand() {
+      const res = solveOnly();
+      state.y0 = +res.y0.toFixed(1);
+      state.v0y = +res.v0y.toFixed(2);
+      state.g = +res.g.toFixed(2);
+      state.t = 0;
+      state.isPlaying = true;
+      state.lastTimestamp = performance.now();
+      document.getElementById('play-icon').textContent = '⏸';
+      document.getElementById('play-text').textContent = I18N[state.lang].pause;
+      switchTab('stand');
+      updateAllUI();
+      showToast(I18N[state.lang].calc.toastApplied, 'success');
+    }
+
+    // =========================================================================
+    // ЦИКЛ АНИМАЦИИ, ВКЛАДКИ И УВЕДОМЛЕНИЯ
+    // =========================================================================
+    function tickAnimation(dt) {
+      if (!state.isPlaying) return;
+      const sum = getFlightSummary();
+      state.t += dt;
+      if (state.t >= sum.tLand) {
+        state.t = sum.tLand;
+        state.isPlaying = false;
+        document.getElementById('play-icon').textContent = '▶';
+        document.getElementById('play-text').textContent = I18N[state.lang].play;
+      }
+      updateAllUI();
+    }
+
+    function animate(timestamp) {
+      const now = timestamp || performance.now();
+      if (!state.lastTimestamp) state.lastTimestamp = now;
+      const dt = Math.min(0.05, Math.max(0.001, (now - state.lastTimestamp) / 1000));
+      state.lastTimestamp = now;
+      tickAnimation(dt);
+      requestAnimationFrame(animate);
+    }
+
+    function switchTab(tabName) {
+      ['stand', 'calc', 'theory'].forEach((name) => {
+        document.getElementById(`tab-${name}`).classList.toggle('active', name === tabName);
+        document.getElementById(`tab-btn-${name}`).classList.toggle('active', name === tabName);
+      });
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    let initialized = false;
+    function initApp() {
+      if (initialized) return;
+      initialized = true;
+      state.lastTimestamp = performance.now();
+      applyTranslations();
+      updateCalculatorFields();
+      updateAllUI();
+      requestAnimationFrame(animate);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+    window.addEventListener('load', initApp);
+  </script>
+</body>
+</html>

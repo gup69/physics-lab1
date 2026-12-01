@@ -1,0 +1,1480 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Электродинамика — ҰБТ Физика (40 сұрақ / 50 балл)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --paper: #fefce8;
+  --card: #ffffff;
+  --ink: #1c1917;
+  --ink2: #44403c;
+  --muted: #78716c;
+  --line: #fde047;
+  --acc: #d97706;
+  --acc-soft: #fef3c7;
+  --sky: #b45309;
+  --sky-soft: #fde68a;
+  --ok: #15803d;
+  --ok-soft: #dcfce7;
+  --bad: #b91c1c;
+  --bad-soft: #fee2e2;
+  --gold: #d97706;
+  --hint: #fffbeb;
+  --glow1: rgba(217, 119, 6, .12);
+  --glow2: rgba(180, 83, 9, .10);
+  --disp: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --sans: "Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --math: "STIX Two Text", "Cambria Math", "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #1c1917; --card: #292524; --ink: #fef08a; --ink2: #fde047; --muted: #a8a29e; --line: #44403c;
+    --acc: #f59e0b; --acc-soft: #451a03; --sky: #fbbf24; --sky-soft: #78350f;
+    --ok: #4ade80; --ok-soft: #052e16; --bad: #f87171; --bad-soft: #450a0a; --gold: #fbbf24; --hint: #292524;
+    --glow1: rgba(245, 158, 11, .12); --glow2: rgba(251, 191, 36, .10);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--sans); min-height: 100vh; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(1100px 480px at 90% -10%, var(--glow1), transparent 60%), radial-gradient(900px 420px at -10% 110%, var(--glow2), transparent 60%); }
+.app { max-width: 980px; margin: 0 auto; padding: 18px 16px 56px; }
+button { font-family: inherit; }
+:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+
+.top { display: grid; gap: 14px; grid-template-columns: 1fr; align-items: end; }
+@media (min-width: 760px) { .top { grid-template-columns: 1fr auto; } }
+.kicker { margin: 0 0 6px; font: 700 12px/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--acc); }
+h1 { margin: 0; font: 800 clamp(1.4rem, 4.5vw, 2.2rem)/1.08 var(--disp); text-wrap: balance; }
+.stats { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+.stat { background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; padding: 7px 12px; min-width: 86px; }
+.stat b { font: 800 19px/1.1 var(--disp); }
+.stat span { font-size: 13px; color: var(--muted); }
+.stat small { display: block; font-size: 11px; color: var(--muted); letter-spacing: .04em; }
+.linkbtn { background: none; border: 0; color: var(--muted); font-size: 12px; cursor: pointer; text-decoration: underline; align-self: end; padding: 6px 2px; }
+
+.trail { margin: 16px 0; background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 12px 14px 8px;
+  display: flex; gap: 26px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: thin; }
+.zone { flex: none; }
+.zone-h { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); margin-bottom: 4px; }
+.zone-h b { font-family: var(--disp); color: var(--acc); margin-right: 4px; }
+.nodes { display: flex; gap: 10px; position: relative; padding: 22px 2px 18px; }
+.nodes::before { content: ""; position: absolute; left: 16px; right: 16px; top: 40px; border-top: 3px dashed var(--line); }
+.node { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--ink2); background: var(--card);
+  color: var(--ink); font: 800 12px var(--disp); cursor: pointer; padding: 0; flex: none; }
+.node.done { background: var(--ok); border-color: var(--ok); color: #fff; }
+.node.now { background: var(--acc); border-color: var(--acc); color: #fff; animation: pulse 1.8s ease-out infinite; }
+.node.lock { border-style: dashed; border-color: var(--line); color: var(--muted); cursor: not-allowed; }
+.node.view { outline: 3px solid var(--acc); outline-offset: 3px; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(217, 119, 6, .5); } 100% { box-shadow: 0 0 0 10px rgba(217, 119, 6, 0); } }
+
+.card { background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 22px; position: relative;
+  box-shadow: 0 1px 0 rgba(28, 25, 23, .06), 0 14px 30px -18px rgba(28, 25, 23, .25); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 600 12px/1 var(--sans); padding: 6px 10px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--ink2); }
+.chip.acc { background: var(--acc-soft); border-color: transparent; color: var(--acc); }
+.chip.sky { background: var(--sky-soft); border-color: transparent; color: var(--sky); }
+h2.lt { margin: 12px 0 0; font: 800 clamp(1.2rem, 3.2vw, 1.55rem)/1.15 var(--disp); }
+.perf { position: relative; border-top: 2px dashed var(--line); margin: 16px -22px; }
+.perf::before, .perf::after { content: ""; position: absolute; top: -9px; width: 16px; height: 16px; border-radius: 50%; background: var(--paper); border: 1.5px solid var(--line); }
+.perf::before { left: -9px; clip-path: inset(0 0 0 50%); }
+.perf::after { right: -9px; clip-path: inset(0 50% 0 0); }
+
+.ctx { background: var(--acc-soft); border-left: 4px solid var(--acc); border-radius: 10px; padding: 14px 16px; margin: 0 0 16px; }
+.ctx .tag { display: block; font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--acc); margin-bottom: 6px; }
+.ctx p { margin: 0 0 6px; }
+.ctx p:last-child { margin-bottom: 0; }
+
+.part + .part { margin-top: 20px; padding-top: 18px; border-top: 1.5px solid var(--line); }
+.qhead { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 6px; }
+.qno { font: 700 12px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.timer { font: 600 12px/1 var(--sans); color: var(--muted); }
+.stem { font-size: 17px; margin: 8px 0 14px; font-weight: 500; }
+.stem sub, .stem sup, .tx sub, .tx sup, .sol sub, .sol sup, .opt sub, .opt sup { line-height: 0; }
+.howto { margin: -4px 0 10px; font-size: 13px; color: var(--muted); }
+.opts { display: grid; gap: 8px; }
+.opt { display: flex; gap: 12px; align-items: flex-start; text-align: left; width: 100%; padding: 10px 12px; border: 1.5px solid var(--line);
+  border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; transition: border-color .12s, background .12s; }
+.opt .lt { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font: 800 13px var(--disp); background: var(--paper); border: 1.5px solid var(--line); }
+.opt .tx { padding-top: 2px; }
+.opt .why { display: block; margin-top: 4px; font-size: 13px; color: var(--ink2); }
+.opt:hover:not(:disabled) { border-color: var(--acc); }
+.opt.sel { border-color: var(--acc); background: var(--acc-soft); }
+.opt.sel .lt { background: var(--acc); border-color: var(--acc); color: #fff; }
+.opt.bad { border-color: var(--bad); background: var(--bad-soft); }
+.opt.bad .lt { background: var(--bad); border-color: var(--bad); color: #fff; }
+.opt.ok { border-color: var(--ok); background: var(--ok-soft); }
+.opt.ok .lt { background: var(--ok); border-color: var(--ok); color: #fff; }
+.opt.miss { border-style: dashed; border-color: var(--ok); }
+.opt.miss .lt { border-color: var(--ok); color: var(--ok); }
+.opt:disabled { cursor: default; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.btn { font: 700 15px/1 var(--sans); padding: 12px 18px; border-radius: 12px; border: 2px solid var(--ink); background: var(--card); color: var(--ink);
+  cursor: pointer; box-shadow: 0 3px 0 var(--ink); transition: transform .08s, box-shadow .08s; min-height: 44px; }
+.btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); }
+.btn.pri { background: var(--acc); color: #fff; border-color: var(--ink); }
+.btn:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; transform: none; }
+.btn.small { padding: 9px 12px; font-size: 13px; min-height: 38px; }
+
+.hintbox { margin-top: 12px; background: var(--hint); border: 1.5px solid var(--gold); border-radius: 12px; padding: 10px 14px; }
+.hintbox .k { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); display: block; margin-bottom: 4px; }
+.fx { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 8px; }
+.fx span { font: italic 500 15px var(--math); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; }
+.fb { margin-top: 12px; border-radius: 12px; padding: 11px 14px; border: 1.5px solid; }
+.fb.bad { background: var(--bad-soft); border-color: var(--bad); }
+.fb.warn { background: var(--hint); border-color: var(--gold); }
+.fb.ok { background: var(--ok-soft); border-color: var(--ok); }
+.sol { margin-top: 14px; background: var(--paper); border-left: 4px solid var(--ok); border-radius: 10px; padding: 12px 14px; }
+.sol .k { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ok); display: block; margin-bottom: 6px; }
+.sol p { margin: 0 0 6px; } .sol p:last-child { margin-bottom: 0; }
+.res-line { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.pill { font: 700 12px/1 var(--sans); padding: 5px 9px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
+.pill.warn { background: var(--hint); color: var(--gold); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.neutral { background: var(--paper); color: var(--ink2); border: 1px solid var(--line); }
+.locked { color: var(--muted); font-size: 14px; border: 1.5px dashed var(--line); border-radius: 12px; padding: 12px 14px; }
+.navrow { display: flex; justify-content: space-between; gap: 10px; margin-top: 22px; padding-top: 16px; border-top: 2px dashed var(--line); }
+
+.grid3 { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0; }
+.big { background: var(--paper); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.big b { display: block; font: 800 clamp(1.3rem, 4vw, 1.8rem)/1.1 var(--disp); }
+.big span { font-size: 13px; color: var(--muted); }
+.rtable { display: grid; gap: 6px; margin-top: 8px; max-height: 380px; overflow-y: auto; padding-right: 4px; }
+.rrow { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--card); }
+.rrow .no { font: 800 12px var(--disp); color: var(--muted); }
+.rrow .nm small { display: block; color: var(--muted); font-size: 12px; }
+.rrow button { all: unset; cursor: pointer; font-size: 13px; color: var(--acc); text-decoration: underline; }
+@media (max-width: 560px) {
+  .card { padding: 16px; }
+  .grid3 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div>
+      <p class="kicker">ҰБТ · Физика · Тұрақты ток заңдары</p>
+      <h1>Электродинамика</h1>
+    </div>
+    <div class="stats" aria-label="Прогресс">
+      <div class="stat"><b id="s-pts">0</b><span> / 50</span><small>ҰБТ БАЛЫ</small></div>
+      <div class="stat"><b id="s-q">0</b><span> / 40</span><small>ТАПСЫРМАЛАР</small></div>
+      <div class="stat"><b id="s-star">0</b><span> ★</span><small>ЖҰЛДЫЗДАР</small></div>
+      <button class="linkbtn" id="reset" type="button">Қайта бастау</button>
+    </div>
+  </header>
+
+  <nav class="trail" id="trail" aria-label="Маршрут бағыты"></nav>
+  <main id="stage"></main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LET = 'ABCDEFGH';
+  var KEY = 'electrodynamics_ent_50pts_v1_kz';
+
+  function $(id) { return document.getElementById(id); }
+  function nb(s) { return String(s).replace(/(\d) (?=[A-Za-zА-Яа-яӘәІіҢңҒғҮүҰұҚқӨөҺһ°·%])/g, '$1\u00A0'); }
+  function fmtT(ms) { var s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function randChoice(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  /* ================= 1. ТІЗБЕК БӨЛІГІ ҮШІН ОМ ЗАҢЫ ЖӘНЕ КЕДЕРГІ (1–13) ================= */
+
+  // 1. Ток күшінің анықтамасы (I = q / t)
+  function genQ1() {
+    var q = randChoice([30, 60, 90, 120]); // Кл
+    var t_min = randChoice([1, 2]); // мин
+    var t_sec = t_min * 60;
+    var I = +(q / t_sec).toFixed(2);
+    var opts = [
+      { t: I + ' А', correct: true },
+      { t: +(q / t_min).toFixed(1) + ' А', why: 'Минутты секундқа айналдыру ұмытылған (1 мин = 60 с).' },
+      { t: +(I * 2).toFixed(2) + ' А', why: 'Екі есе артық ток күші.' },
+      { t: +(I / 2).toFixed(2) + ' А', why: 'Кем алынған мән.' },
+      { t: (q * t_sec) + ' А', why: 'Заряд уақытқа көбейтілудің орнына бөлінуі тиіс.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Өткізгіштің көлденең қимасы арқылы ' + t_min + ' минутта q = ' + q + ' Кл электр заряды өтсе, өткізгіштегі ток күші қандай болады?',
+      opts: opts,
+      hint: 'Ток күшінің анықтамасы: I = q / t. Уақытты секундпен есептеңіз.',
+      formulas: ['I = q / t', '1 мин = 60 с'],
+      sol: ['t = ' + t_min + ' · 60 = ' + t_sec + ' с.', 'I = ' + q + ' / ' + t_sec + ' = ' + I + ' А.']
+    };
+  }
+
+  // 2. Өткізгіш кедергісі (R = rho * l / S)
+  function genQ2() {
+    var l = randChoice([50, 100, 200]); // м
+    var S_mm2 = randChoice([0.5, 1.0, 2.0]); // мм²
+    var rho = 0.017; // мыс (Ом·мм²/м)
+    var R = +(rho * l / S_mm2).toFixed(2);
+    var opts = [
+      { t: R + ' Ом', correct: true },
+      { t: +(R * 10).toFixed(2) + ' Ом', why: 'Реттік қателік жіберілген.' },
+      { t: +(R / 2).toFixed(2) + ' Ом', why: 'Кем алынған кедергі.' },
+      { t: +(R * 2).toFixed(2) + ' Ом', why: 'Артық кедергі.' },
+      { t: (l * S_mm2).toFixed(2) + ' Ом', why: 'Меншікті кедергі ескерілмеген.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Ұзындығы ' + l + ' м, көлденең қимасының ауданы ' + S_mm2 + ' мм² мыс сымның электрлік кедергісі қандай? Мыстың меншікті кедергісі ρ = 0,017 Ом·мм²/м.',
+      opts: opts,
+      hint: 'Өткізгіштің кедергісі: R = ρ · l / S.',
+      formulas: ['R = ρ · l / S'],
+      sol: ['R = (0,017 · ' + l + ') / ' + S_mm2 + ' = ' + R + ' Ом.']
+    };
+  }
+
+  // 3. Тізбек бөлігі үшін Ом заңы (I = U / R)
+  function genQ3() {
+    var U = randChoice([12, 24, 36, 48]);
+    var R = randChoice([4, 6, 8, 12]);
+    var I = +(U / R).toFixed(1);
+    var opts = [
+      { t: I + ' А', correct: true },
+      { t: (U * R) + ' А', why: 'Кернеу кедергіге көбейтілген (I = U / R болуы керек).' },
+      { t: +(I / 2).toFixed(1) + ' А', why: 'Кем алынған ток күші.' },
+      { t: +(I * 2).toFixed(1) + ' А', why: 'Артық ток күші.' },
+      { t: (R / U).toFixed(2) + ' А', why: 'Формула кері жазылған.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Кедергісі R = ' + R + ' Ом реостат ұштарындағы кернеу U = ' + U + ' В. Реостаттан өтетін ток күші неге тең?',
+      opts: opts,
+      hint: 'Тізбек бөлігі үшін Ом заңы: I = U / R.',
+      formulas: ['I = U / R'],
+      sol: ['I = ' + U + ' / ' + R + ' = ' + I + ' А.']
+    };
+  }
+
+  // 4. Тізбектей жалғаудағы кедергі (R = R1 + R2)
+  function genQ4() {
+    var R1 = randChoice([3, 5, 8]);
+    var R2 = randChoice([7, 10, 12]);
+    var R_tot = R1 + R2;
+    var opts = [
+      { t: R_tot + ' Ом', correct: true },
+      { t: +((R1 * R2) / (R1 + R2)).toFixed(2) + ' Ом', why: 'Бұл параллель жалғаудың формуласы.' },
+      { t: (R_tot * 2) + ' Ом', why: 'Артық кедергі.' },
+      { t: Math.abs(R1 - R2) + ' Ом', why: 'Кедергілер азайтылмайды, қосылады.' },
+      { t: (R1 * R2) + ' Ом', why: 'Қате көбейту.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Кедергілері R₁ = ' + R1 + ' Ом және R₂ = ' + R2 + ' Ом екі резистор өзара тізбектей жалғанған. Тізбектің жалпы кедергісі неге тең?',
+      opts: opts,
+      hint: 'Тізбектей қосқанда кедергілер жай қосылады: R = R₁ + R₂.',
+      formulas: ['R_тіз = R₁ + R₂'],
+      sol: ['R = ' + R1 + ' + ' + R2 + ' = ' + R_tot + ' Ом.']
+    };
+  }
+
+  // 5. Параллель жалғаудағы кедергі (1/R = 1/R1 + 1/R2)
+  function genQ5() {
+    var R_one = randChoice([6, 10, 20, 50]); // бірдей екі резистор
+    var R_par = R_one / 2;
+    var opts = [
+      { t: R_par + ' Ом', correct: true },
+      { t: (R_one * 2) + ' Ом', why: 'Бұл тізбектей жалғаудың кедергісі.' },
+      { t: R_one + ' Ом', why: 'Параллель қосқанда жалпы кедергі әрқашан азаяды.' },
+      { t: (R_par / 2) + ' Ом', why: 'Кем алынған мән.' },
+      { t: (R_one * R_one) + ' Ом', why: 'Қате есептеу.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Әрқайсысының кедергісі ' + R_one + ' Ом болатын бірдей екі өткізгіш параллель жалғанған. Олардың жалпы кедергісі қандай?',
+      opts: opts,
+      hint: 'Бірдей n өткізгіш параллель жалғанғанда: R = R₁ / n = R₁ / 2.',
+      formulas: ['1/R = 1/R₁ + 1/R₂ ⇒ R = R₁R₂ / (R₁ + R₂)'],
+      sol: ['R = ' + R_one + ' / 2 = ' + R_par + ' Ом.']
+    };
+  }
+
+  // 6. Сымды созғандағы кедергінің өзгеруі (көлем сақталады)
+  function genQ6() {
+    var n = randChoice([2, 3]);
+    var opts = [
+      { t: (n * n) + ' есе артады', correct: true },
+      { t: n + ' есе артады', why: 'Ұзындық өскенде қима ауданы да кемиді (V = l · S = const), сондықтан R = ρl/S n² есе артады.' },
+      { t: (n * n) + ' есе азаяды', why: 'Кедергі созылғанда кеми алмайды, сым ұзарып әрі жіңішкереді.' },
+      { t: 'Өзгермейді', why: 'Кедергі өлшемдерге тәуелді өзгереді.' },
+      { t: (n * 2) + ' есе артады', why: 'Қате көбейткіш.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Біртекті сымды созып, оның ұзындығын бастапқысынан ' + n + ' есе арттырды (көлемі өзгермеді). Сымның электрлік кедергісі қалай өзгереді?',
+      opts: opts,
+      hint: 'Сым көлемі V = S · l тұрақты. Ұзындық n есе артқанда аудан n есе кемиді. Сондықтан R = ρ · (nl) / (S/n) = n² · R₀.',
+      formulas: ['R ∝ l / S', 'V = S · l = const ⇒ R ∝ l²'],
+      sol: ['Ұзындық ' + n + ' есе ұзарса, аудан ' + n + ' есе жіңішкереді. Демек кедергі ' + n + '² = ' + (n * n) + ' есе артады.']
+    };
+  }
+
+  // 7. Металдар кедергісінің температураға тәуелділігі
+  function genQ7() {
+    var opts = [
+      { t: 'Сызықты түрде артады: R = R₀(1 + α·Δt)', correct: true },
+      { t: 'Сызықты түрде кемиді', why: 'Металдарда температура өскенде кристалл торындағы иондардың тербелісі күшейіп, кедергі артады (кему жартылай өткізгіштерге тән).' },
+      { t: 'Температураға мүлдем тәуелсіз болады', why: 'Кедергінің температуралық коэффициенті α > 0.' },
+      { t: 'Шексіздікке дейін күрт секіреді', why: 'Сызықты бірқалыпты өсім байқалады.' },
+      { t: 'Нөлге тең болады', why: 'Нөлге салқындағанда (критикалық нүктеде) асқын өткізгіштік кезінде келеді.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Металл өткізгіштерді қыздырған кезде олардың электрлік кедергісі қалай өзгереді?',
+      opts: opts,
+      hint: 'Металдар үшін R = R₀(1 + αΔt), мұндағы α > 0 — кедергінің температуралық коэффициенті. Қызғанда кедергі артады.',
+      formulas: ['R = R₀(1 + α·Δt)'],
+      sol: ['Металдарды қыздырғанда иондардың жылулық тербелісі электрондар қозғалысына көбірек кедергі жасайды, сондықтан кедергі сызықты түрде артады.']
+    };
+  }
+
+  // 8. Вольтметр мен амперметрді тізбекке жалғау ережесі
+  function genQ8() {
+    var opts = [
+      { t: 'Амперметр — тізбектей, ал вольтметр — параллель', correct: true },
+      { t: 'Амперметр — параллель, ал вольтметр — тізбектей', why: 'Амперметр кедергісі өте аз, оны параллель қосса қысқа тұйықталу орын алады.' },
+      { t: 'Екеуі де тек тізбектей қосылады', why: 'Вольтметр үлкен кедергіге ие болғандықтан тізбектей қосылса токты бұғаттайды.' },
+      { t: 'Екеуі де тек параллель қосылады', why: 'Амперметр токты өлшеу үшін ток оның ішінен өтуі керек.' },
+      { t: 'Қосу тәртібі маңызды емес', why: 'Қате қосу аспаптардың күйіп кетуіне әкеледі.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Электр тізбегінде ток күші мен кернеуді дұрыс өлшеу үшін амперметр мен вольтметрді қалай жалғайды?',
+      opts: opts,
+      hint: 'Амперметрдің кедергісі өте кіші (R_A ≈ 0), ол тізбектей қосылады. Вольтметрдің кедергісі өте үлкен (R_V ≈ ∞), ол элементке параллель қосылады.',
+      formulas: ['Амперметр → Тізбектей; Вольтметр → Параллель'],
+      sol: ['Ток күшін өлшейтін амперметр тізбекке тізбектей, ал кернеуді өлшейтін вольтметр өлшенетін бөлікке параллель қосылады.']
+    };
+  }
+
+  // 9. Өткізгіштердің параллель тармақталуындағы токтар қатынасы
+  function genQ9() {
+    var opts = [
+      { t: 'I₁ / I₂ = R₂ / R₁ (кедергілерге кері пропорционал)', correct: true },
+      { t: 'I₁ / I₂ = R₁ / R₂ (кедергілерге тура пропорционал)', why: 'Кедергісі үлкен тармақ арқылы азырақ ток өтеді (кері пропорционал).' },
+      { t: 'I₁ = I₂ (кедергілерге қарамастан әрқашан тең)', why: 'Токтар тек кедергілер бірдей болғанда ғана тең болады.' },
+      { t: 'I₁ · I₂ = R₁ · R₂', why: 'Қате қатынас.' },
+      { t: 'I₁ / I₂ = (R₂ / R₁)² ', why: 'Квадраттық тәуелділік емес, сызықты байланыс.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Параллель жалғанған екі өткізгіш арқылы өтетін ток күштерінің қатынасы олардың кедергілеріне қалай байланысты?',
+      opts: opts,
+      hint: 'Параллель тармақтарда кернеу бірдей: U = I₁R₁ = I₂R₂ ⇒ I₁ / I₂ = R₂ / R₁.',
+      formulas: ['U₁ = U₂ ⇒ I₁R₁ = I₂R₂'],
+      sol: ['Кернеулер тең болғандықтан ток күштері кедергілерге кері пропорционал бөлінеді: I₁ / I₂ = R₂ / R₁.']
+    };
+  }
+
+  // 10. Меншікті кедергінің өлшем бірлігі
+  function genQ10() {
+    var opts = [
+      { t: 'Ом·м (немесе Ом·мм²/м)', correct: true },
+      { t: 'Ом / м', why: 'Бұл сызықтық кедергі бірлігі.' },
+      { t: 'Ом·м²', why: 'Қате дәреже.' },
+      { t: 'В / А', why: 'Бұл кедергінің өлшем бірлігі Ом.' },
+      { t: 'А / В', why: 'Бұл өткізгіштік бірлігі Сименс (См).' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Халықаралық СИ жүйесінде меншікті кедергінің ρ өлшем бірлігі қандай?',
+      opts: opts,
+      hint: 'R = ρ · l / S формуласынан: ρ = R · S / l ⇒ [ρ] = Ом · м² / м = Ом · м.',
+      formulas: ['ρ = R · S / l ⇒ [ρ] = Ом · м'],
+      sol: ['СИ жүйесінде меншікті кедергінің өлшем бірлігі Ом·м болып табылады.']
+    };
+  }
+
+  // 11. Электр кернеуінің анықтамасы (U = A / q)
+  function genQ11() {
+    var A = randChoice([60, 120, 240]); // Дж
+    var q = randChoice([5, 10, 20]); // Кл
+    var U = A / q;
+    var opts = [
+      { t: U + ' В', correct: true },
+      { t: (A * q) + ' В', why: 'Жұмыс зарядқа бөлінуі керек: U = A / q.' },
+      { t: (U * 2) + ' В', why: 'Артық кернеу.' },
+      { t: +(U / 2).toFixed(1) + ' В', why: 'Кем кернеу.' },
+      { t: (q / A).toFixed(2) + ' В', why: 'Формула бұрмаланған.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Тізбек бөлігі арқылы q = ' + q + ' Кл заряд орын ауыстырғанда электр өрісі A = ' + A + ' Дж жұмыс атқарды. Осы бөліктегі кернеу қандай?',
+      opts: opts,
+      hint: 'Электр кернеуінің физикалық анықтамасы: U = A / q.',
+      formulas: ['U = A / q'],
+      sol: ['U = ' + A + ' / ' + q + ' = ' + U + ' В.']
+    };
+  }
+
+  // 12. Тізбектей жалғаудағы кернеулер
+  function genQ12() {
+    var U1 = randChoice([10, 15, 20]);
+    var U2 = randChoice([20, 25, 30]);
+    var U_tot = U1 + U2;
+    var opts = [
+      { t: U_tot + ' В', correct: true },
+      { t: Math.abs(U1 - U2) + ' В', why: 'Кернеулер қосылады.' },
+      { t: U1 + ' В', why: 'Тізбектей жалғауда кернеулер бірдей болмайды, бөлінеді.' },
+      { t: (U_tot * 2) + ' В', why: 'Артық мән.' },
+      { t: (U1 * U2) + ' В', why: 'Қате көбейту.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Тізбектей жалғанған екі резистордағы кернеулер U₁ = ' + U1 + ' В және U₂ = ' + U2 + ' В. Тізбектің толық кернеуі неге тең?',
+      opts: opts,
+      hint: 'Тізбектей жалғанғанда кернеулер қосылады: U = U₁ + U₂.',
+      formulas: ['U_жалпы = U₁ + U₂'],
+      sol: ['U = ' + U1 + ' + ' + U2 + ' = ' + U_tot + ' В.']
+    };
+  }
+
+  // 13. Сымның массасын өзгертпей ұзартқандағы кедергі
+  function genQ13() {
+    var opts = [
+      { t: '9 есе артады', correct: true },
+      { t: '3 есе артады', why: 'Ұзындық 3 есе артқанда көлем сақталу үшін аудан 3 есе кемиді: R ∝ l².' },
+      { t: '9 есе азаяды', why: 'Ұзарғанда кедергі өседі.' },
+      { t: 'Өзгермейді', why: 'Кедергі пішінге өте тәуелді.' },
+      { t: '6 есе артады', why: 'Қате көбейткіш.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Массасы өзгермейтін мыс сымды созып, ұзындығын 3 есе ұзартты. Сымның кедергісі неше есе өзгереді?',
+      opts: opts,
+      hint: 'Масса мен тығыздық тұрақты болғандықтан, V = S · l = const. Демек R ∝ l² = 3² = 9.',
+      formulas: ['R ∝ l²'],
+      sol: ['Ұзындығы 3 есе ұзарса, қимасы 3 есе жіңішкереді, кедергі 3² = 9 есе артады.']
+    };
+  }
+
+  /* ================= 2. ТОЛЫҚ ТІЗБЕК, ЖҰМЫС ЖӘНЕ ҚУАТ (14–25) ================= */
+
+  // 14. Толық тізбек үшін Ом заңы (I = E / (R + r))
+  function genQ14() {
+    var E = randChoice([12, 24]); // В
+    var R = randChoice([4, 5, 10]); // Ом
+    var r = randChoice([1, 2]); // Ом
+    var I = +(E / (R + r)).toFixed(1);
+    var opts = [
+      { t: I + ' А', correct: true },
+      { t: +(E / R).toFixed(1) + ' А', why: 'Ток көзінің ішкі кедергісі r ескерілмеген.' },
+      { t: +(E / r).toFixed(1) + ' А', why: 'Бұл қысқа тұйықталу тогы I_қт.' },
+      { t: +(I * 2).toFixed(1) + ' А', why: 'Артық мән.' },
+      { t: (E * (R + r)) + ' А', why: 'Формула бұрмаланған.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'ЭҚК-і ' + E + ' В және ішкі кедергісі ' + r + ' Ом ток көзіне кедергісі ' + R + ' Ом сыртқы жүктеме жалғанған. Тізбектегі ток күші қандай?',
+      opts: opts,
+      hint: 'Толық тізбек үшін Ом заңы: I = ℰ / (R + r).',
+      formulas: ['I = ℰ / (R + r)'],
+      sol: ['I = ' + E + ' / (' + R + ' + ' + r + ') = ' + E + ' / ' + (R + r) + ' = ' + I + ' А.']
+    };
+  }
+
+  // 15. Қысқа тұйықталу тогы (I_kt = E / r)
+  function genQ15() {
+    var E = randChoice([6, 12, 24]);
+    var r = randChoice([0.2, 0.5, 1.0]);
+    var I_kt = Math.round(E / r);
+    var opts = [
+      { t: I_kt + ' А', correct: true },
+      { t: Math.round(I_kt / 2) + ' А', why: 'Кем алынған ток.' },
+      { t: (I_kt * 2) + ' А', why: 'Артық мән.' },
+      { t: (E * r).toFixed(1) + ' А', why: 'ЭҚК ішкі кедергіге бөлінуі керек: I_қт = ℰ / r.' },
+      { t: E + ' А', why: 'Ішкі кедергі ескерілмеген.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'ЭҚК-і ℰ = ' + E + ' В және ішкі кедергісі r = ' + r + ' Ом аккумулятордың қысқа тұйықталу тогы неге тең?',
+      opts: opts,
+      hint: 'Қысқа тұйықталу кезінде сыртқы кедергі R = 0 болады: I_қт = ℰ / r.',
+      formulas: ['I_қт = ℰ / r'],
+      sol: ['I_қт = ' + E + ' / ' + r + ' = ' + I_kt + ' А.']
+    };
+  }
+
+  // 16. Электр тогының қуаты (P = I * U)
+  function genQ16() {
+    var I = randChoice([2, 4, 5]);
+    var U = randChoice([110, 220]);
+    var P = I * U;
+    var opts = [
+      { t: P + ' Вт', correct: true },
+      { t: (P / 2) + ' Вт', why: 'Кем қуат.' },
+      { t: (P * 2) + ' Вт', why: 'Артық қуат.' },
+      { t: (U / I).toFixed(1) + ' Вт', why: 'Бұл кедергінің мәні R = U / I.' },
+      { t: (P / 1000) + ' Вт', why: 'Киловатт ретінде шатастырылған.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Кернеуі ' + U + ' В желіге қосылған қыздырғыш құрал арқылы ' + I + ' А ток өтеді. Құралдың тұтынатын электрлік қуаты қандай?',
+      opts: opts,
+      hint: 'Тұрақты ток қуаты: P = I · U.',
+      formulas: ['P = I · U = I²R = U² / R'],
+      sol: ['P = ' + I + ' · ' + U + ' = ' + P + ' Вт.']
+    };
+  }
+
+  // 17. Джоуль — Ленц заңы (Q = I^2 * R * t)
+  function genQ17() {
+    var I = randChoice([2, 3]);
+    var R = randChoice([10, 20]);
+    var t = 10; // с
+    var Q = (I * I) * R * t;
+    var opts = [
+      { t: Q + ' Дж', correct: true },
+      { t: (I * R * t) + ' Дж', why: 'Ток күші квадратталуы тиіс (Q = I²Rt).' },
+      { t: (Q * 2) + ' Дж', why: 'Артық жылу.' },
+      { t: Math.round(Q / 2) + ' Дж', why: 'Кем алынған мән.' },
+      { t: (Q / 10) + ' Дж', why: 'Уақыт дұрыс көбейтілмеген.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Кедергісі R = ' + R + ' Ом өткізгіштен I = ' + I + ' А ток 10 секунд бойы өткенде бөлінетін жылу мөлшері қандай?',
+      opts: opts,
+      hint: 'Джоуль — Ленц заңы: Q = I² · R · t.',
+      formulas: ['Q = I² · R · t'],
+      sol: ['Q = (' + I + ')² · ' + R + ' · 10 = ' + (I * I) + ' · ' + R + ' · 10 = ' + Q + ' Дж.']
+    };
+  }
+
+  // 18. Тұйық тізбектің ПӘК-і (eta = R / (R + r))
+  function genQ18() {
+    var R = randChoice([8, 12, 18]);
+    var r = 2; // Ом
+    var eta_pct = Math.round((R / (R + r)) * 100);
+    var opts = [
+      { t: eta_pct + ' %', correct: true },
+      { t: Math.round((r / (R + r)) * 100) + ' %', why: 'Бұл ток көзінің ішіндегі шығын үлесі.' },
+      { t: (100 - eta_pct) + ' %', why: 'Қате есептеу.' },
+      { t: Math.round(eta_pct / 2) + ' %', why: 'Кем ПӘК.' },
+      { t: '100 %', why: 'Ішкі кедергі r > 0 болғанда ПӘК ешқашан 100% бола алмайды.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Ішкі кедергісі r = 2 Ом ток көзіне кедергісі R = ' + R + ' Ом сыртқы жүктеме қосылған. Тізбектің пайдалы әсер коэффициенті (ПӘК) неге тең?',
+      opts: opts,
+      hint: 'Ток көзінің ПӘК-і пайдалы қуаттың толық қуатқа қатынасына тең: η = R / (R + r) · 100%.',
+      formulas: ['η = P_пайдалы / P_толық = R / (R + r)'],
+      sol: ['η = ' + R + ' / (' + R + ' + 2) = ' + R + ' / ' + (R + 2) + ' ≈ ' + eta_pct + ' %.']
+    };
+  }
+
+  // 19. Фарадейдің электролиз заңы (m = k * I * t)
+  function genQ19() {
+    var k_ec = 0.33; // мыс мг/Кл
+    var I = randChoice([2, 5]); // А
+    var t_s = randChoice([100, 200]); // с
+    var m_mg = +(k_ec * I * t_s).toFixed(1);
+    var opts = [
+      { t: m_mg + ' мг', correct: true },
+      { t: +(m_mg * 2).toFixed(1) + ' мг', why: 'Артық масса.' },
+      { t: +(m_mg / 2).toFixed(1) + ' мг', why: 'Кем алынған масса.' },
+      { t: (I * t_s).toFixed(1) + ' мг', why: 'Электрохимиялық эквивалент ескерілмеген.' },
+      { t: +(m_mg * 10).toFixed(1) + ' мг', why: 'Реттік қателік.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Электролит арқылы I = ' + I + ' А ток ' + t_s + ' с бойы өткенде катодта бөлінетін мыстың массасы қандай? Мыстың электрохимиялық эквиваленті k = 0,33 мг/Кл.',
+      opts: opts,
+      hint: 'Фарадейдің 1-заңы: m = k · q = k · I · t.',
+      formulas: ['m = k · I · t'],
+      sol: ['m = 0,33 мг/Кл · ' + I + ' А · ' + t_s + ' с = ' + m_mg + ' мг.']
+    };
+  }
+
+  // 20. Максимал пайдалы қуат шарты (R = r)
+  function genQ20() {
+    var opts = [
+      { t: 'Сыртқы кедергі ток көзінің ішкі кедергісіне тең болғанда (R = r)', correct: true },
+      { t: 'Сыртқы кедергі шексіз үлкен болғанда (R = ∞)', why: 'Бұл кезде тізбектегі ток нөлге тең болады, қуат та нөл.' },
+      { t: 'Қысқа тұйықталу кезінде (R = 0)', why: 'Бұл кезде барлық қуат көздің ішінде бөлінеді, сыртқы пайдалы қуат 0 болады.' },
+      { t: 'Сыртқы кедергі ішкі кедергіден 10 есе көп болғанда', why: 'Максимал қуат шарты: R = r.' },
+      { t: 'Кедергілердің қатынасына байланысты емес', why: 'Пайдалы қуат R-ге қатты тәуелді.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Ток көзінен сыртқы тізбекке берілетін пайдалы қуат қандай шарт орындалғанда ең максимал мәнге жетеді?',
+      opts: opts,
+      hint: 'P_пайд = I²R = ℰ²R / (R + r)². Бұл функцияның максимумы сыртқы және ішкі кедергілер теңескенде орын алады: R = r.',
+      formulas: ['P_max шарты: R = r'],
+      sol: ['Сыртқы тізбекте бөлінетін пайдалы қуат сыртқы кедергі ток көзінің ішкі кедергісіне тең болған кезде (R = r) максимал болады.']
+    };
+  }
+
+  // 21. Клеммалардағы кернеу (U = E - I*r)
+  function genQ21() {
+    var E = 12;
+    var r = 1;
+    var I = randChoice([2, 3, 4]);
+    var U = E - (I * r);
+    var opts = [
+      { t: U + ' В', correct: true },
+      { t: (E + I * r) + ' В', why: 'Ток өткенде клеммалардағы кернеу ЭҚК-тен ішкі кедергідегі кернеу түсуіне кемиді.' },
+      { t: E + ' В', why: 'Ішкі кедергіде кернеу түсуі орын алады.' },
+      { t: (I * r) + ' В', why: 'Бұл тек ішкі кедергідегі кернеу түсуі.' },
+      { t: (U / 2) + ' В', why: 'Қате бөлу.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'ЭҚК-і ℰ = 12 В және ішкі кедергісі r = 1 Ом ток көзі арқылы I = ' + I + ' А ток жүргенде оның қысқыштарындағы (клеммаларындағы) кернеу неге тең?',
+      opts: opts,
+      hint: 'Ток көзінің қысқыштарындағы кернеу: U = ℰ − I · r.',
+      formulas: ['U = ℰ − I · r'],
+      sol: ['U = 12 − ' + I + ' · 1 = ' + U + ' В.']
+    };
+  }
+
+  // 22. Электр тогының жұмысы (A = I * U * t)
+  function genQ22() {
+    var I = randChoice([2, 5]);
+    var U = 220;
+    var t_min = 1; // 60 с
+    var A_kj = +((I * U * 60) / 1000).toFixed(1);
+    var opts = [
+      { t: A_kj + ' кДж', correct: true },
+      { t: +(A_kj * 60).toFixed(1) + ' кДж', why: 'Уақыт екі рет көбейтілген.' },
+      { t: +(A_kj / 2).toFixed(1) + ' кДж', why: 'Кем алынған жұмыс.' },
+      { t: (I * U / 1000).toFixed(2) + ' кДж', why: 'Бұл қуат (кВт), 60 секундқа көбейтілуі тиіс.' },
+      { t: (A_kj * 2).toFixed(1) + ' кДж', why: 'Артық мән.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Кернеуі 220 В желіге қосылған электр құралы арқылы ' + I + ' А ток 1 минут бойы өткенде токтың атқаратын жұмысы қандай?',
+      opts: opts,
+      hint: 'Ток жұмысы: A = I · U · t. Минутты секундпен есептеңіз (1 мин = 60 с).',
+      formulas: ['A = I · U · t', '1 кДж = 1000 Дж'],
+      sol: ['t = 60 с.', 'A = ' + I + ' · 220 · 60 = ' + (I * 220 * 60) + ' Дж = ' + A_kj + ' кДж.']
+    };
+  }
+
+  // 23. Металдардағы электр тогын тасымалдаушылар
+  function genQ23() {
+    var opts = [
+      { t: 'Еркін электрондар', correct: true },
+      { t: 'Оң және теріс иондар', why: 'Бұл электролиттердегі және газдардағы ток тасымалдаушылар.' },
+      { t: 'Тек оң зарядталған кемтіктер', why: 'Бұл жартылай өткізгіштерге тән.' },
+      { t: 'Протондар мен нейтрондар', why: 'Олар ядро ішінде берік байланысқан.' },
+      { t: 'Бейтарап атомдар', why: 'Бейтарап бөлшектер ток тасымалдамайды.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Классикалық электрондық теория бойынша металдардағы электр тогын тасымалдайтын негізгі зарядты бөлшектер қандай?',
+      opts: opts,
+      hint: 'Металдардың кристалдық торында иондар түйіндерде орналасады, ал олардың арасында еркін қозғалатын электрондар («электрондық газ») токты құрайды.',
+      formulas: ['Металдар: еркін электрондар'],
+      sol: ['Металдардағы электр тогы — сыртқы өріс әсерінен еркін электрондардың реттелген қозғалысы.']
+    };
+  }
+
+  // 24. Жартылай өткізгіштердегі негізгі тасымалдаушылар
+  function genQ24() {
+    var opts = [
+      { t: 'Электрондар мен кемтіктер', correct: true },
+      { t: 'Тек қана еркін электрондар', why: 'Металдарға тән.' },
+      { t: 'Тек қана оң және теріс иондар', why: 'Электролиттерге тән.' },
+      { t: 'Нейтрондар', why: 'Зарядсыз бөлшек.' },
+      { t: 'Тек электрондар мен иондар', why: 'Газдарға тән.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Таза (меншікті) жартылай өткізгіштерде электр тогын қандай заряд тасымалдаушылар тудырады?',
+      opts: opts,
+      hint: 'Жартылай өткізгіштерде жылу немесе жарық әсерінен байланыс үзіліп, электрон-кемтік жұптары пайда болады (электрондық және кемтіктік өткізгіштік).',
+      formulas: ['Жартылай өткізгіштер: электрондар + кемтіктер'],
+      sol: ['Жартылай өткізгіштерде ток өткізгіштік еркін электрондар мен олар босатқан валенттік байланыс орындары — кемтіктердің қозғалысымен қамтамасыз етіледі.']
+    };
+  }
+
+  // 25. Электр қозғаушы күштің (ЭҚК) өлшем бірлігі
+  function genQ25() {
+    var opts = [
+      { t: 'Вольт (1 В = 1 Дж/Кл)', correct: true },
+      { t: 'Ньютон (Н)', why: 'Бұл механикалық күш бірлігі.' },
+      { t: 'Ватт (Вт)', why: 'Бұл қуат бірлігі.' },
+      { t: 'Ампер (А)', why: 'Бұл ток күші бірлігі.' },
+      { t: 'Джоуль (Дж)', why: 'Бұл жұмыс пен энергия бірлігі.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Ток көзінің электр қозғаушы күшінің (ЭҚК) Халықаралық СИ жүйесіндегі өлшем бірлігі қандай?',
+      opts: opts,
+      hint: 'ЭҚК бөгде күштердің бірлік оң зарядты тұйық тізбек бойымен тасымалдаудағы жұмысына тең: ℰ = A_бөгде / q, демек 1 В = 1 Дж/Кл.',
+      formulas: ['ℰ = A_бөг / q ⇒ [ℰ] = В'],
+      sol: ['Электр қозғаушы күш СИ жүйесінде Вольтпен (В) өлшенеді.']
+    };
+  }
+
+  /* ================= 3. МӘНМӘТІНДІК ТАПСЫРМА (26–30) ================= */
+
+  function makeContextBlock() {
+    var E_pv = randChoice([24, 28, 36]); // Күн батареясының ЭҚК-і (В)
+    var r_int = randChoice([0.5, 1.0]); // Ішкі кедергі (Ом)
+    var R_load = randChoice([5, 8, 11]); // Борттық жүктеме кедергісі (Ом)
+
+    // 26. Тізбектегі жұмыстық ток күші: I = E / (R + r)
+    var I_work = +(E_pv / (R_load + r_int)).toFixed(1);
+
+    // 27. Борттық құралдардағы кернеу: U = I * R
+    var U_load = +(I_work * R_load).toFixed(1);
+
+    // 28. Жүктеменің тұтынатын пайдалы қуаты: P = I^2 * R
+    var P_useful = +(I_work * I_work * R_load).toFixed(1);
+
+    // 29. Ток көзінің қысқа тұйықталу қауіпті тогы: I_kt = E / r
+    var I_short = Math.round(E_pv / r_int);
+
+    // 30. Тұйықталған күн батареясы жүйесінің ПӘК-і: eta = R / (R + r)
+    var eta_sys = Math.round((R_load / (R_load + r_int)) * 100);
+
+    var ctxText = 'Ғарыш аппаратының борттық электроникасы мен байланыс модульдерін электрмен қамтамасыз ету үшін фотоэлектрлік күн батареялары мен буферлік аккумулятор жүйесі қолданылады. Бұл жүйенің электр қозғаушы күші ℰ = ' + E_pv + ' В, ал ішкі кедергісі r = ' + r_int + ' Ом құрайды. Оған жалғанған борттық аппараттардың эквивалентті сыртқы кедергісі R = ' + R_load + ' Ом.';
+
+    // 26
+    var p1 = {
+      type: 'single',
+      stem: 'Борттық желідегі жұмыстық ток күші I неге тең?',
+      opts: [
+        { t: I_work + ' А', correct: true },
+        { t: +(E_pv / R_load).toFixed(1) + ' А', why: 'Ток көзінің ішкі кедергісі r ескерілмеген.' },
+        { t: +(I_work * 2).toFixed(1) + ' А', why: 'Артық ток мәні.' },
+        { t: +(I_work / 2).toFixed(1) + ' А', why: 'Кем алынған ток.' },
+        { t: (E_pv * (R_load + r_int)).toFixed(1) + ' А', why: 'Формула қате.' }
+      ],
+      hint: 'Толық тізбек үшін Ом заңы: I = ℰ / (R + r).',
+      formulas: ['I = ℰ / (R + r)'],
+      sol: ['I = ' + E_pv + ' / (' + R_load + ' + ' + r_int + ') = ' + E_pv + ' / ' + (R_load + r_int) + ' = ' + I_work + ' А.']
+    };
+
+    // 27
+    var p2 = {
+      type: 'single',
+      stem: 'Борттық құралдардың қысқыштарына түсетін U жұмыстық кернеуі қандай?',
+      opts: [
+        { t: U_load + ' В', correct: true },
+        { t: E_pv + ' В', why: 'Ішкі кедергіде кернеу түсуі ескерусіз қалған (U < ℰ).' },
+        { t: +(U_load / 2).toFixed(1) + ' В', why: 'Кем кернеу.' },
+        { t: (I_work * r_int).toFixed(1) + ' В', why: 'Бұл тек ішкі кедергідегі кернеу түсуі (U_ішкі = Ir).' },
+        { t: (U_load + 5).toFixed(1) + ' В', why: 'Арифметикалық қате.' }
+      ],
+      hint: 'Клеммалардағы кернеу: U = I · R немесе U = ℰ − I · r.',
+      formulas: ['U = I · R = ℰ − I · r'],
+      sol: ['U = ' + I_work + ' А · ' + R_load + ' Ом = ' + U_load + ' В.']
+    };
+
+    // 28
+    var p3 = {
+      type: 'single',
+      stem: 'Борттық аппараттардың тұтынатын пайдалы электрлік қуаты P қандай?',
+      opts: [
+        { t: P_useful + ' Вт', correct: true },
+        { t: +(P_useful * 2).toFixed(1) + ' Вт', why: 'Артық қуат.' },
+        { t: +(P_useful / 2).toFixed(1) + ' Вт', why: 'Кем алынған қуат.' },
+        { t: (E_pv * I_work).toFixed(1) + ' Вт', why: 'Бұл ток көзінің толық қуаты (P_толық = ℰI).' },
+        { t: (P_useful / 10).toFixed(1) + ' Вт', why: 'Реттік қате.' }
+      ],
+      hint: 'Пайдалы қуат: P = I · U = I² · R.',
+      formulas: ['P = I² · R'],
+      sol: ['P = (' + I_work + ')² · ' + R_load + ' = ' + P_useful + ' Вт.']
+    };
+
+    // 29
+    var p4 = {
+      type: 'single',
+      stem: 'Борттық желіде байқаусызда қысқа тұйықталу (R = 0) орын алса, токтың максимал қауіпті мәні I_қт қандай болар еді?',
+      opts: [
+        { t: I_short + ' А', correct: true },
+        { t: Math.round(I_short / 2) + ' А', why: 'Кем алынған мән.' },
+        { t: (I_short * 2) + ' А', why: 'Артық ток.' },
+        { t: I_work + ' А', why: 'Қысқа тұйықталу тогы жұмыстық токтан әлдеқайда үлкен болады.' },
+        { t: (E_pv * r_int).toFixed(1) + ' А', why: 'ЭҚК кедергіге көбейтілмейді, бөлінеді.' }
+      ],
+      hint: 'Қысқа тұйықталу тогы: I_қт = ℰ / r.',
+      formulas: ['I_қт = ℰ / r'],
+      sol: ['I_қт = ' + E_pv + ' / ' + r_int + ' = ' + I_short + ' А.']
+    };
+
+    // 30
+    var p5 = {
+      type: 'single',
+      stem: 'Берілген жұмыс режиміндегі күн батареясы жүйесінің пайдалы әсер коэффициенті (ПӘК) неге тең?',
+      opts: [
+        { t: eta_sys + ' %', correct: true },
+        { t: (100 - eta_sys) + ' %', why: 'Бұл ішкі кедергіде шығындалатын энергия үлесі.' },
+        { t: Math.round(eta_sys / 2) + ' %', why: 'Кем ПӘК.' },
+        { t: '100 %', why: 'Ішкі кедергі r > 0 болғандықтан ПӘК 100% бола алмайды.' },
+        { t: '50 %', why: '50% тек максимал қуат бөлінгенде (R = r) болады.' }
+      ],
+      hint: 'ПӘК: η = (P_пайд / P_тол) · 100% = (R / (R + r)) · 100%.',
+      formulas: ['η = R / (R + r) · 100%'],
+      sol: ['η = (' + R_load + ' / (' + R_load + ' + ' + r_int + ')) · 100% = (' + R_load + ' / ' + (R_load + r_int) + ') · 100% ≈ ' + eta_sys + ' %.']
+    };
+
+    return {
+      context: ctxText,
+      parts: [p1, p2, p3, p4, p5]
+    };
+  }
+
+  /* ================= 4. БІРНЕШЕ ДҰРЫС ЖАУАПТЫ ТАПСЫРМАЛАР (31–40) ================= */
+
+  var MULTI_BANK = [
+    {
+      title: 'Түрлі ортадағы электр тогы',
+      stem: 'Әртүрлі орталардағы электр тогының өткізгіштік механизмдері туралы БАРЛЫҚ дұрыс тұжырымдарды таңдаңыз.',
+      options: [
+        { t: 'Металдарда электр тогын еркін электрондардың реттелген қозғалысы құрайды', correct: true, why: 'Дұрыс: электрондық өткізгіштік.' },
+        { t: 'Электролиттердегі ток еркін оң және теріс иондардың қозғалысынан пайда болады', correct: true, why: 'Дұрыс: иондық өткізгіштік және электролиз.' },
+        { t: 'Газдарда электр тогы оң иондар, теріс иондар және еркін электрондар арқылы жүреді', correct: true, why: 'Дұрыс: газдардың иондалуы.' },
+        { t: 'Вакуумде ток болмайды және оны арнайы тәсілмен де тудыру мүмкін емес', correct: false, why: 'Қате: термоэлектрондық эмиссия есебінен вакуумде еркін электрондар ағыны туады.' },
+        { t: 'Жартылай өткізгіштерде меншікті өткізгіштік электрондар мен кемтіктердің қозғалысына негізделген', correct: true, why: 'Дұрыс: электрон-кемтіктік механизм.' },
+        { t: 'Металдарды қыздырған кезде олардың электр өткізгіштігі артады', correct: false, why: 'Қате: металдар қызғанда кедергісі артып, өткізгіштігі кемиді.' },
+        { t: 'Жартылай өткізгіштерді қыздырған кезде еркін зарядтар саны күрт өсіп, кедергісі кемиді', correct: true, why: 'Дұрыс: жартылай өткізгіштердің басты ерекшелігі (α < 0).' },
+        { t: 'Электролит арқылы ток өткенде электродтарда зат бөлінуі (электролиз) жүреді', correct: true, why: 'Дұрыс: Фарадей заңы.' }
+      ],
+      hint: 'Металдар (электрондар), электролиттер (иондар), газдар (иондар+электрондар), жартылай өткізгіштер (электрондар+кемтіктер) ерекшеліктерін еске түсіріңіз.',
+      sol: ['Дұрыс жауаптар: A, B, C, E, G, H.']
+    },
+    {
+      title: 'Толық тізбек үшін Ом заңы және қысқа тұйықталу',
+      stem: 'Толық тұйықталған электр тізбегі және ток көздері туралы БАРЛЫҚ дұрыс тұжырымдарды анықтаңыз.',
+      options: [
+        { t: 'Толық тізбектегі ток күші ток көзінің ЭҚК-іне тура, ал тізбектің толық кедергісіне кері пропорционал: I = ℰ / (R + r)', correct: true, why: 'Дұрыс: толық тізбек үшін Ом заңы.' },
+        { t: 'Сыртқы кедергі R = 0 болған кездегі тізбектің күйі қысқа тұйықталу деп аталады', correct: true, why: 'Дұрыс: ток көзінің шектік режимі.' },
+        { t: 'Қысқа тұйықталу кезіндегі ток күші I_қт = ℰ / r өрнегімен анықталады және өте үлкен мәнге жетеді', correct: true, why: 'Дұрыс: қауіпті жоғары ток.' },
+        { t: 'Тізбек ажыратылған кезде (R = ∞) ток көзінің клеммаларындағы кернеу ЭҚК-ке тең болады (U = ℰ)', correct: true, why: 'Дұрыс: бос жүріс кернеуі.' },
+        { t: 'Ток көзінің ішкі кедергісі өткен сайын ток көзінің ПӘК-і артады', correct: false, why: 'Қате: ішкі кедергі r өскенде ішкі шығындар көбейіп, ПӘК кемиді.' },
+        { t: 'Сыртқы кедергі ішкі кедергіге тең болғанда (R = r) сыртқы тізбекке берілетін қуат максимал болады', correct: true, why: 'Дұрыс: максимал пайдалы қуат шарты.' },
+        { t: 'Электр қозғаушы күш тізбекке қосылған сыртқы жүктеменің кедергісіне тәуелді өзгереді', correct: false, why: 'Қате: ЭҚК — ток көзінің ішкі химиялық немесе физикалық табиғатына ғана байланысты тұрақты сипаттама.' },
+        { t: 'Қысқа тұйықталудан қорғау үшін электр тізбектеріне балқымалы сақтандырғыштар немесе автоматты ажыратқыштар қойылады', correct: true, why: 'Дұрыс: өрт қауіпсіздігі шарасы.' }
+      ],
+      hint: 'I = ℰ / (R + r), қысқа тұйықталу I_қт = ℰ/r және R = r максимал қуат шарттарын талдаңыз.',
+      sol: ['Дұрыс жауаптар: A, B, C, D, F, H.']
+    },
+    {
+      title: 'Джоуль — Ленц заңы және токтың жылулық әсері',
+      stem: 'Электр тогының жұмысы, қуаты және Джоуль — Ленц заңы туралы дұрыс тұжырымдарды табыңыз.',
+      options: [
+        { t: 'Тогы бар өткізгіште бөлінетін жылу мөлшері ток күшінің квадратына тура пропорционал: Q = I² · R · t', correct: true, why: 'Дұрыс: Джоуль — Ленц заңы.' },
+        { t: 'Токтың қуаты кернеу мен ток күшінің көбейтіндісіне тең: P = I · U', correct: true, why: 'Дұрыс: электрлік қуат.' },
+        { t: '1 киловатт-сағат (кВт·сағ) энергия 3,6 · 10⁶ Дж-ге (3,6 МДж) тең', correct: true, why: 'Дұрыс: 1000 Вт · 3600 с = 3,6 МДж.' },
+        { t: 'Екі өткізгіш тізбектей жалғанғанда, кедергісі үлкен өткізгіште көбірек жылу бөлінеді (Q ∝ R)', correct: true, why: 'Дұрыс: I = const болғандықтан Q = I²Rt ∝ R.' },
+        { t: 'Екі өткізгіш параллель жалғанғанда, кедергісі үлкен өткізгіште көбірек жылу бөлінеді', correct: false, why: 'Қате: U = const болғанда Q = (U²/R)t ∝ 1/R, яғни кедергісі кіші өткізгіште көбірек жылу бөлінеді.' },
+        { t: 'Ток күші 2 есе артқан кезде өткізгіште бөлінетін жылу қуаты 4 есе артады', correct: true, why: 'Дұрыс: P ∝ I².' },
+        { t: 'Қуаттың өлшем бірлігі Джоуль бөлінген Вольтпен өрнектеледі', correct: false, why: 'Қате: қуат Ваттпен (Дж/с немесе В·А) өлшенеді.' },
+        { t: 'Электр қыздырғыш құралдарда (үтік, шәйнек) меншікті кедергісі үлкен және балқу температурасы жоғары қорытпалар (нихром) қолданылады', correct: true, why: 'Дұрыс: тұрмыстық техника қағидасы.' }
+      ],
+      hint: 'Тізбектей (I = const ⇒ Q ∝ R) және параллель (U = const ⇒ Q ∝ 1/R) қосу кезіндегі жылу бөлінуді салыстырыңыз.',
+      sol: ['Дұрыс жауаптар: A, B, C, D, F, H.']
+    },
+    {
+      title: 'Жартылай өткізгішті аспаптар және p-n өтуі',
+      stem: 'Жартылай өткізгіштердің қасиеттері мен қолданылуы туралы БАРЛЫҚ дұрыс тұжырымдарды анықтаңыз.',
+      options: [
+        { t: 'Электрондық өткізгіштігі басым жартылай өткізгіштер n-типті деп аталады (донорлық қоспа енгізілген)', correct: true, why: 'Дұрыс: теріс заряд тасымалдаушылар басым.' },
+        { t: 'Кемтіктік өткізгіштігі басым жартылай өткізгіштер p-типті деп аталады (акцепторлық қоспа енгізілген)', correct: true, why: 'Дұрыс: оң кемтіктер басым.' },
+        { t: 'p-n өтуі бір жақты өткізгіштік қасиетке ие (тура бағытта токты жақсы өткізеді, кері бағытта өткізбейді)', correct: true, why: 'Дұрыс: жартылай өткізгішті диодтың жұмыс принципі.' },
+        { t: 'Жартылай өткізгішті диод айнымалы токты тұрақты токқа түзету үшін қолданылады', correct: true, why: 'Дұрыс: түзеткіш ретінде.' },
+        { t: 'Термистор — температура өзгергенде кедергісі күрт өзгеретін жартылай өткізгішті резистор', correct: true, why: 'Дұрыс: температура датчигі.' },
+        { t: 'Фоторезистор — жарықтандыру деңгейіне қарай электрлік кедергісі кемитін аспап', correct: true, why: 'Дұрыс: фотоэффектіге негізделген.' },
+        { t: 'Транзистор үш қабатты жартылай өткізгішті құрылымнан (эмиттер, база, коллектор) тұрады және сигналдарды күшейтуге арналған', correct: true, why: 'Дұрыс: транзистор құрылысы.' },
+        { t: 'Жартылай өткізгіштер ток өткізгіштігі жағынан ешқашан температураға тәуелді болмайды', correct: false, why: 'Қате: жартылай өткізгіштердің кедергісі температураға өте қатты тәуелді.' }
+      ],
+      hint: 'p-n өтуінің бір жақты өткізгіштігін, диод, термистор және транзистордың қызметін еске түсіріңіз.',
+      sol: ['Дұрыс жауаптар: A, B, C, D, E, F, G.']
+    },
+    {
+      title: 'Асқын өткізгіштік құбылысы',
+      stem: 'Асқын өткізгіштік құбылысы және оның қасиеттері туралы дұрыс тұжырымдарды табыңыз.',
+      options: [
+        { t: 'Асқын өткізгіштік — белгілі бір кризистік температурадан төмен салқындағанда заттың кедергісінің нөлге дейін секірмелі құлауы', correct: true, why: 'Дұрыс: Камерлинг-Оннес ашқан құбылыс (1911 ж.).' },
+        { t: 'Асқын өткізгіш күйде өткізгіште ток жүргенде мүлдем Джоульдік жылу бөлінбейді (Q = 0)', correct: true, why: 'Дұрыс: R = 0 болғандықтан жылу шығыны нөл.' },
+        { t: 'Мейснер эффектісі — асқын өткізгіштің өз ішінен магнит өрісін толық ығыстырып шығаруы (идеал диамагнетизм)', correct: true, why: 'Дұрыс: магниттік левитация негізі.' },
+        { t: 'Асқын өткізгіш күйді күшті сыртқы магнит өрісі арқылы бұзып, қалыпты күйге қайтаруға болады', correct: true, why: 'Дұрыс: кризистік магнит өрісі B_кр.' },
+        { t: 'Асқын өткізгіштерде токты тұйық сақина бойымен жылдар бойы ешқандай ток көзінсіз ұстап тұруға болады', correct: true, why: 'Дұрыс: өшпейтін токтар.' },
+        { t: 'Асқын өткізгіштік кез келген металда бөлме температурасында (300 К) өздігінен байқалады', correct: false, why: 'Қате: тек өте төмен криогендік температураларда ғана орын алады.' },
+        { t: 'Асқын өткізгіш кабельдер аса күшті магнит өрістерін (МРТ томографтары, Үлкен адрон коллайдері) жасау үшін қолданылады', correct: true, why: 'Дұрыс: практикалық қолданылуы.' },
+        { t: 'Асқын өткізгіштік күйде заттың электрлік кедергісі шексіз үлкен мәнге ұмтылады', correct: false, why: 'Қате: кедергі нөлге тең болады (R = 0).' }
+      ],
+      hint: 'R = 0, Мейснер эффектісін және критикалық температура мен магнит өрісінің рөлін талдаңыз.',
+      sol: ['Дұрыс жауаптар: A, B, C, D, E, G.']
+    },
+    {
+      title: 'Фарадейдің электролиз заңдары',
+      stem: 'Электролиттердегі ток және электролиз заңдары туралы БАРЛЫҚ дұрыс тұжырымдарды анықтаңыз.',
+      options: [
+        { t: 'Электролит арқылы ток өткенде электродта бөлінетін заттың массасы ерітінді арқылы өткен зарядқа тура пропорционал: m = k · q = k · I · t', correct: true, why: 'Дұрыс: Фарадейдің бірінші заңы.' },
+        { t: 'Электрохимиялық эквивалент k СИ жүйесінде кг/Кл-мен (немесе мг/Кл) өлшенеді', correct: true, why: 'Дұрыс: [k] = кг/Кл.' },
+        { t: 'Заттың электрохимиялық эквиваленті оның химиялық эквивалентіне тура пропорционал: k = (1 / F_A) · (M / n)', correct: true, why: 'Дұрыс: Фарадейдің екінші заңы.' },
+        { t: 'Фарадей тұрақтысы F ≈ 96500 Кл/моль — 1 моль бір валентті затты бөлуге қажетті электр заряды', correct: true, why: 'Дұрыс: F = e · N_A ≈ 96500 Кл/моль.' },
+        { t: 'Электролиттік диссоциация — еріткіштің әсерінен молекулалардың иондарға ыдырау процесі', correct: true, why: 'Дұрыс: ерітіндіде иондардың түзілуі.' },
+        { t: 'Электролиттердің кедергісі температура артқан сайын артады', correct: false, why: 'Қате: электролиттерде қызған сайын диссоциация күшейіп, тұтқырлық кемиді, сондықтан кедергі азаяды.' },
+        { t: 'Электролиз өндірісте металдарды тазарту (рафинирлеу) және гальваностегия (алтынмен/күміспен қаптау) үшін кеңінен қолданылады', correct: true, why: 'Дұрыс: өндірістік маңызы.' },
+        { t: 'Катодқа оң зарядталған иондар (катиондар) тартылады', correct: true, why: 'Дұрыс: катод теріс полюс болғандықтан катиондарды тартады.' }
+      ],
+      hint: 'm = kIt, Фарадей тұрақтысы F = eN_A және электролиздің техникадағы қолданылуын тексеріңіз.',
+      sol: ['Дұрыс жауаптар: A, B, C, D, E, G, H.']
+    },
+    {
+      title: 'Өткізгіштерді аралас жалғау ережелері',
+      stem: 'Күрделі тізбектерді есептеу және өткізгіштерді қосу тәсілдері туралы дұрыс тұжырымдарды табыңыз.',
+      options: [
+        { t: 'Тізбектей жалғанған барлық өткізгіштер арқылы бірдей ток күші өтеді: I₁ = I₂ = I', correct: true, why: 'Дұрыс: зарядтың сақталу заңы.' },
+        { t: 'Параллель жалғанған барлық өткізгіштердегі кернеу бірдей болады: U₁ = U₂ = U', correct: true, why: 'Дұрыс: ортақ екі түйін арасындағы кернеу.' },
+        { t: 'Тізбектей қосқанда жалпы кедергі әрқашан тізбектегі ең үлкен кедергіден де үлкен болады', correct: true, why: 'Дұрыс: R = Σ R_i.' },
+        { t: 'Параллель қосқанда жалпы кедергі әрқашан кез келген тармақтың кедергісінен кіші болады', correct: true, why: 'Дұрыс: өткізгіштіктер қосылады.' },
+        { t: 'Тұрмыстық электр желісіне барлық құрылғылар (шамдар, тоңазытқыш) тек тізбектей жалғанады', correct: false, why: 'Қате: тұрмыста әр аспап дербес 220 В кернеу алу үшін параллель қосылады.' },
+        { t: 'Тізбектей қосылған шамдардың біреуі күйіп кетсе, қалған барлық шамдар сөнеді', correct: true, why: 'Дұрыс: тізбек үзіледі.' },
+        { t: 'Параллель қосылған аспаптардың біреуін өшіргенде қалғандары жұмысын жалғастыра береді', correct: true, why: 'Дұрыс: тармақтар бір-біріне тәуелсіз.' },
+        { t: 'Тізбектей қосқанда қуат кернеулердің айырымына тең', correct: false, why: 'Қате: қуаттар кез келген қосуда толық қосылады: P = P₁ + P₂.' }
+      ],
+      hint: 'Тізбектей және параллель жалғаудың қасиеттерін және тұрмыстық желінің параллель құрылымын талдаңыз.',
+      sol: ['Дұрыс жауаптар: A, B, C, D, F, G.']
+    },
+    {
+      title: 'Газдардағы электр разрядтары',
+      stem: 'Газдардағы электр тогы және разряд түрлері туралы БАРЛЫҚ дұрыс тұжырымдарды анықтаңыз.',
+      options: [
+        { t: 'Қалыпты жағдайда газдар бейтарап молекулалардан тұратындықтан тамаша диэлектриктер (оқшаулағыштар) болып табылады', correct: true, why: 'Дұрыс: газдарда еркін зарядтар жоқ.' },
+        { t: 'Газдар ток өткізуі үшін оларды иондау (қыздыру немесе сәулелендіру) қажет', correct: true, why: 'Дұрыс: сыртқы иондағыш қажет.' },
+        { t: 'Тәуелді разряд — сыртқы иондағышты алып тастаған соң бірден тоқтайтын разряд', correct: true, why: 'Дұрыс: тәуелді разряд анықтамасы.' },
+        { t: 'Тәуелсіз разряд — сыртқы иондағышсыз-ақ соқтығысу иондалуы есебінен өздігінен қолдау табатын разряд', correct: true, why: 'Дұрыс: тәуелсіз разряд табиғаты.' },
+        { t: 'Найзағай — табиғаттағы алып ұшқынды (искровой) разрядтың жарқын мысалы', correct: true, why: 'Дұрыс: жоғары кернеудегі ұшқын.' },
+        { t: 'Электр доғасы төмен кернеуде және өте үлкен ток күшінде байқалады (металдарды дәнекерлеуде қолданылады)', correct: true, why: 'Дұрыс: доғалық разряд (Петров доғасы).' },
+        { t: 'Тлеющий (солғын) разряд төмендетілген қысымдағы газдарда жүреді және жарнамалық газ түтіктерінде қолданылады', correct: true, why: 'Дұрыс: неон шамдары.' },
+        { t: 'Тәждік (коронный) разряд тек қана біртекті өрісте жазық пластиналар арасында жүреді', correct: false, why: 'Қате: тәждік разряд өткізгіштердің сүйір ұштарындағы күрт біртекті емес өрістерде байқалады.' }
+      ],
+      hint: 'Тәуелді және тәуелсіз разрядтарды, ұшқын, доға, солғын разрядтарының ерекшеліктерін еске түсіріңіз.',
+      sol: ['Дұрыс жауаптар: A, B, C, D, E, F, G.']
+    },
+    {
+      title: 'Тұрақты ток көздері және энергияның түрленуі',
+      stem: 'Электр энергиясының көздері және олардың ішіндегі процестер туралы дұрыс тұжырымдарды табыңыз.',
+      options: [
+        { t: 'Ток көздеріндегі бөгде күштер зарядталған бөлшектерді Кулон күштеріне қарсы тасымалдайды', correct: true, why: 'Дұрыс: бөгде күштердің табиғаты.' },
+        { t: 'Гальвани элементтері мен аккумуляторларда химиялық энергия электр энергиясына айналады', correct: true, why: 'Дұрыс: химиялық ток көздері.' },
+        { t: 'Фотоэлементтерде жарық энергиясы тікелей электр энергиясына түрленеді (ішкі фотоэффект)', correct: true, why: 'Дұрыс: күн панельдерінің жұмысы.' },
+        { t: 'Термоэлементтерде екі әртекті өткізгіштің түйіскен жерлерінің температуралар айырымынан ЭҚК пайда болады (Зеебек эффектісі)', correct: true, why: 'Дұрыс: термоэлектрлік құбылыс.' },
+        { t: 'Генераторларда механикалық энергия электромагниттік индукция арқылы электр энергиясына айналады', correct: true, why: 'Дұрыс: электр станциялары генераторлары.' },
+        { t: 'Ток көздерінің ішінде электростатикалық өріс ешқандай рөл атқармайды', correct: false, why: 'Қате: бөгде күштер зарядтарды ажыратқан соң клеммалар арасында электростатикалық өріс орнайды.' },
+        { t: 'Аккумуляторды зарядтаған кезде электр энергиясы қайтадан химиялық энергияға айналады', correct: true, why: 'Дұрыс: қайтымды химиялық процесс.' },
+        { t: 'Кез келген ток көзінің пайдалы әсер коэффициенті қатаң 100%-ға тең', correct: false, why: 'Қате: ішкі кедергі r салдарынан ПӘК < 100% болады.' }
+      ],
+      hint: 'Химиялық, жарық, жылулық және механикалық ток көздерінің жұмыс принциптерін қарастырыңыз.',
+      sol: ['Дұрыс жауаптар: A, B, C, D, E, G.']
+    },
+    {
+      title: 'Электродинамика формулалары мен өлшем бірліктері',
+      stem: 'Тұрақты ток бөліміндегі физикалық шамалар мен олардың СИ жүйесіндегі өлшем бірліктері туралы БАРЛЫҚ дұрыс тұжырымдарды анықтаңыз.',
+      options: [
+        { t: 'Ток күші СИ жүйесінің негізгі жеті өлшем бірлігінің бірі болып табылады (Ампер, А)', correct: true, why: 'Дұрыс: фундаменталды бірлік.' },
+        { t: 'Электрлік кедергінің өлшем бірлігі Ом (1 Ом = 1 В / 1 А)', correct: true, why: 'Дұрыс: [R] = Ом.' },
+        { t: 'Электрлік кернеу мен ЭҚК Вольтпен өлшенеді (1 В = 1 Дж / 1 Кл)', correct: true, why: 'Дұрыс: [U] = [ℰ] = В.' },
+        { t: 'Электрлік қуат Ваттпен өлшенеді (1 Вт = 1 Дж / с = 1 В · А)', correct: true, why: 'Дұрыс: [P] = Вт.' },
+        { t: 'Кедергінің температуралық коэффициенті α Кельвин минус бірінші дәрежемен (К⁻¹) өлшенеді', correct: true, why: 'Дұрыс: [α] = К⁻¹.' },
+        { t: 'Электрлік сыйымдылық Ом бөлінген метрмен өлшенеді', correct: false, why: 'Қате: сыйымдылық Фарадпен өлшенеді.' },
+        { t: 'Электр тогының жұмысы Джоульмен (Дж) немесе ватт-сағатпен өрнектеледі', correct: true, why: 'Дұрыс: энергия бірліктері.' },
+        { t: 'Меншікті өткізгіштік Сименс бөлінген метрмен (См/м) өлшенеді', correct: true, why: 'Дұрыс: меншікті кедергіге кері шама.' }
+      ],
+      hint: 'Ампер, Вольт, Ом, Ватт, Джоуль және α бірліктерін тексеріңіз.',
+      sol: ['Дұрыс жауаптар: A, B, C, D, E, G, H.']
+    }
+  ];
+
+  /* ================= 5. ТЕСТТІ ҚҰРАСТЫРУ ЖӘНЕ КЕЗДЕЙСОҚТЫҚ ================= */
+
+  var ZONES = [
+    { n: 'I', name: 'Тізбек бөлігі және кедергі', sub: '1–13 тапсырмалар' },
+    { n: 'II', name: 'Толық тізбек, жұмыс, қуат', sub: '14–25 тапсырмалар' },
+    { n: 'III', name: 'Мәнмәтін: Күн батареялары', sub: '26–30 тапсырмалар' },
+    { n: 'IV', name: 'Бірнеше дұрыс жауап', sub: '31–40 тапсырмалар (2 баллдан)' }
+  ];
+
+  function buildTestInstance() {
+    var levels = [];
+    var singleGenerators = [
+      genQ1, genQ2, genQ3, genQ4, genQ5, genQ6, genQ7, genQ8, genQ9, genQ10, genQ11, genQ12, genQ13,
+      genQ14, genQ15, genQ16, genQ17, genQ18, genQ19, genQ20, genQ21, genQ22, genQ23, genQ24, genQ25
+    ];
+
+    // 1–25: Бір дұрыс жауапты тапсырмалар
+    singleGenerators.forEach(function (fn, idx) {
+      var d = fn();
+      var shOpts = shuffle(d.opts);
+      var ansIdx = -1;
+      var optionsList = [];
+      var fbMap = {};
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        if (o.correct) ansIdx = oi;
+        else if (o.why) fbMap[oi] = o.why;
+      });
+
+      levels.push({
+        id: 'q_' + (idx + 1),
+        qNum: idx + 1,
+        zone: idx < 13 ? 0 : 1,
+        title: (idx + 1) + '-тапсырма',
+        parts: [{
+          type: 'single',
+          stem: d.stem,
+          options: optionsList,
+          ans: [ansIdx],
+          fb: fbMap,
+          hint: d.hint,
+          formulas: d.formulas,
+          sol: d.sol
+        }]
+      });
+    });
+
+    // 26–30: Мәнмәтіндік тапсырма (Күн батареялары)
+    var ctxData = makeContextBlock();
+    var ctxParts = ctxData.parts.map(function (p) {
+      var shOpts = shuffle(p.opts);
+      var ansIdx = -1;
+      var optionsList = [];
+      var fbMap = {};
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        if (o.correct) ansIdx = oi;
+        else if (o.why) fbMap[oi] = o.why;
+      });
+      return {
+        type: 'single',
+        stem: p.stem,
+        options: optionsList,
+        ans: [ansIdx],
+        fb: fbMap,
+        hint: p.hint,
+        formulas: p.formulas,
+        sol: p.sol
+      };
+    });
+
+    levels.push({
+      id: 'q_ctx',
+      qNum: 26,
+      isContext: true,
+      zone: 2,
+      title: 'Мәнмәтін: Күн батареясының электрмен жабдықтау жүйесі',
+      context: ctxData.context,
+      parts: ctxParts
+    });
+
+    // 31–40: Бірнеше дұрыс жауабы бар тапсырмалар
+    var multiShuffled = shuffle(MULTI_BANK);
+    multiShuffled.forEach(function (m, idx) {
+      var qNo = 31 + idx;
+      var shOpts = shuffle(m.options);
+      var ansIndices = [];
+      var optionsList = [];
+      var whyList = [];
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        whyList.push(o.why);
+        if (o.correct) ansIndices.push(oi);
+      });
+
+      levels.push({
+        id: 'q_' + qNo,
+        qNum: qNo,
+        zone: 3,
+        title: qNo + '-тапсырма: ' + m.title,
+        parts: [{
+          type: 'multi',
+          max: 2,
+          stem: m.stem,
+          options: optionsList,
+          ans: ansIndices,
+          why: whyList,
+          hint: m.hint,
+          sol: m.sol
+        }]
+      });
+    });
+
+    return levels;
+  }
+
+  /* ================= 6. ЖАДЫ ЖӘНЕ БАСҚАРУ КҮЙІ ================= */
+  var LEVELS = [];
+  var P = { started: false, view: 'intro', cur: 0, q: {} };
+  var SEL = [];
+  var T0 = Date.now();
+
+  function initTest(forceNew) {
+    if (!forceNew) {
+      try {
+        var raw = localStorage.getItem(KEY);
+        if (raw) {
+          var saved = JSON.parse(raw);
+          if (saved && saved.LEVELS && saved.LEVELS.length === 36) {
+            LEVELS = saved.LEVELS;
+            P = saved.P;
+            return;
+          }
+        }
+      } catch (e) {}
+    }
+    LEVELS = buildTestInstance();
+    P = { started: false, view: 'intro', cur: 0, q: {} };
+    save();
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ LEVELS: LEVELS, P: P }));
+    } catch (e) {}
+  }
+
+  function qkey(l, pi) { return l.id + '.' + pi; }
+  function Q(l, pi) {
+    var k = qkey(l, pi);
+    if (!P.q[k]) P.q[k] = { tries: 0, wrong: [], hint: false, done: false, rev: false, pts: 0, stars: 0, ms: 0, note: '' };
+    return P.q[k];
+  }
+  function pmax(p) { return p.type === 'multi' ? p.max : 1; }
+  function levelDone(i) {
+    var l = LEVELS[i];
+    return l.parts.every(function (p, pi) { return Q(l, pi).done; });
+  }
+  function firstOpen() {
+    for (var i = 0; i < LEVELS.length; i++) if (!levelDone(i)) return i;
+    return LEVELS.length;
+  }
+  function activePart(l) {
+    for (var pi = 0; pi < l.parts.length; pi++) if (!Q(l, pi).done) return pi;
+    return -1;
+  }
+
+  function totals() {
+    var pts = 0, stars = 0, doneQ = 0, maxp = 0, totalQ = 0;
+    LEVELS.forEach(function (l) {
+      l.parts.forEach(function (p, pi) {
+        var q = Q(l, pi);
+        pts += q.pts;
+        stars += q.stars;
+        maxp += pmax(p);
+        totalQ++;
+        if (q.done) doneQ++;
+      });
+    });
+    return { pts: pts, stars: stars, doneQ: doneQ, maxp: maxp, totalQ: totalQ };
+  }
+
+  /* ================= 7. ИНТЕРФЕЙСТІ ШЫҒАРУ ================= */
+  function renderHeader() {
+    var t = totals();
+    $('s-pts').textContent = t.pts;
+    $('s-q').textContent = t.doneQ;
+    $('s-star').textContent = t.stars;
+  }
+
+  function renderTrail() {
+    var first = firstOpen(), html = '', viewIdx = P.view === 'level' ? P.cur : -1;
+    ZONES.forEach(function (z, zi) {
+      html += '<div class="zone"><div class="zone-h"><b>' + z.n + '</b>' + z.name + '</div><div class="nodes">';
+      LEVELS.forEach(function (l, i) {
+        if (l.zone !== zi) return;
+        var done = levelDone(i), st = done ? 'done' : (i === first ? 'now' : 'lock');
+        var labelNo = l.isContext ? '26-30' : l.qNum;
+        html += '<button type="button" class="node ' + st + (i === viewIdx ? ' view' : '') + '" data-i="' + i + '"' + (st === 'lock' ? ' disabled' : '') + '>' + labelNo + '</button>';
+      });
+      html += '</div></div>';
+    });
+    var tr = $('trail');
+    var keep = tr.scrollLeft;
+    tr.innerHTML = html;
+    tr.scrollLeft = keep;
+    var target = tr.querySelector('.node.view') || tr.querySelector('.node.now');
+    if (target) {
+      var want = target.offsetLeft - tr.clientWidth / 2 + target.offsetWidth / 2;
+      tr.scrollTo({ left: Math.max(0, want) });
+    }
+  }
+
+  function optionsHTML(l, pi, mode) {
+    var p = l.parts[pi], q = Q(l, pi), h = '';
+    var multi = p.type === 'multi';
+    p.options.forEach(function (o, i) {
+      var cls = 'opt', dis = '', pressed = 'false', extra = '';
+      var isAns = p.ans.indexOf(i) >= 0;
+      if (mode === 'active') {
+        if (!multi && q.wrong.indexOf(i) >= 0) { cls += ' bad'; dis = ' disabled'; }
+        else if (SEL.indexOf(i) >= 0) { cls += ' sel'; pressed = 'true'; }
+      } else {
+        dis = ' disabled';
+        if (multi) {
+          var chosen = (q.lastSel || []).indexOf(i) >= 0;
+          if (isAns) cls += chosen ? ' ok' : ' miss';
+          else if (chosen) cls += ' bad';
+          extra = '<span class="why">' + nb(p.why[i]) + '</span>';
+        } else {
+          if (isAns) cls += ' ok';
+          else if (q.wrong.indexOf(i) >= 0) cls += ' bad';
+        }
+      }
+      h += '<button type="button" class="' + cls + '" data-o="' + i + '" aria-pressed="' + pressed + '"' + dis + '><span class="lt">' + LET[i] + '</span><span class="tx">' + nb(o) + extra + '</span></button>';
+    });
+    return h;
+  }
+
+  function partHTML(l, pi, total) {
+    var p = l.parts[pi], q = Q(l, pi), act = activePart(l);
+    var multi = p.type === 'multi';
+    var qTitle = l.isContext ? 'Сұрақ ' + (26 + pi) + ' (30-дан, мәнмәтін)' : 'Сұрақ';
+    var h = '<section class="part" data-pi="' + pi + '">';
+    if (q.done) {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span></div>';
+      h += '<p class="stem">' + nb(p.stem) + '</p>';
+      h += '<div class="opts">' + optionsHTML(l, pi, 'done') + '</div>';
+      h += '<div class="res-line">';
+      if (q.rev) h += '<span class="pill bad">Талдаумен ашылды</span>';
+      else if (q.tries === 1) h += '<span class="pill">1-талпыныстан дұрыс</span>';
+      else h += '<span class="pill warn">2-талпыныстан дұрыс</span>';
+      h += '<span class="pill ' + (q.pts > 0 ? '' : 'neutral') + '">+' + q.pts + ' / ' + pmax(p) + ' балл</span>';
+      h += '<span class="pill neutral">⏱ ' + fmtT(q.ms) + '</span></div>';
+      h += solHTML(p);
+    } else if (pi === act) {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span><span class="timer">⏱ <b id="tm">0:00</b></span></div>';
+      h += '<p class="stem">' + nb(p.stem) + '</p>';
+      if (multi) h += '<p class="howto">Барлық дұрыс тұжырымдарды таңдаңыз (толық дұрыс жауапқа 2 балл, бір қателікпен 1 балл беріледі).</p>';
+      h += '<div class="opts">' + optionsHTML(l, pi, 'active') + '</div>';
+      h += '<div class="actions"><button type="button" class="btn pri" id="submit">Жауап беру</button>' +
+           '<button type="button" class="btn small" id="hint"' + (q.hint ? ' disabled' : '') + '>' + (q.hint ? 'Көмек ашылды' : 'Көмек алу (−1 ★)') + '</button></div>';
+      if (q.hint) {
+        h += '<div class="hintbox"><span class="k">Нұсқаулық</span>' + nb(p.hint);
+        if (p.formulas && p.formulas.length) h += '<div class="fx">' + p.formulas.map(function (f) { return '<span>' + f + '</span>'; }).join('') + '</div>';
+        h += '</div>';
+      }
+      if (q.note) h += '<div class="fb ' + (q.noteCls || 'bad') + '">' + q.note + '</div>';
+    } else {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span></div>';
+      h += '<div class="locked">🔒 Бұл сұрақ алдыңғы сұраққа жауап берген соң ашылады.</div>';
+    }
+    return h + '</section>';
+  }
+
+  function solHTML(p) {
+    var h = '<div class="sol"><span class="k">Шешуі мен негіздемесі</span>';
+    p.sol.forEach(function (s) { h += '<p>' + nb(s) + '</p>'; });
+    return h + '</div>';
+  }
+
+  function renderLevel() {
+    var i = P.cur, l = LEVELS[i], zone = ZONES[l.zone];
+    var h = '<article class="card">';
+    h += '<div class="meta"><span class="chip acc">' + zone.name + '</span><span class="chip sky">' + (l.isContext ? 'Мәнмәтіндік тапсырма (5 сұрақ)' : (l.parts[0].type === 'multi' ? 'Бірнеше дұрыс жауап (2 баллға дейін)' : '1 балл')) + '</span></div>';
+    h += '<h2 class="lt">' + l.title + '</h2><div class="perf"></div>';
+    if (l.context) h += '<div class="ctx"><span class="tag">Мәнмәтін жағдаяты</span><p>' + nb(l.context) + '</p></div>';
+    l.parts.forEach(function (p, pi) { h += partHTML(l, pi, l.parts.length); });
+    h += '<div class="navrow"><button type="button" class="btn" id="prev"' + (i === 0 ? ' disabled' : '') + '>← Артқа</button>' +
+         '<button type="button" class="btn pri" id="next"' + (levelDone(i) ? '' : ' disabled') + '>' + (i === LEVELS.length - 1 ? 'Нәтижелер →' : 'Алға →') + '</button></div>';
+    h += '</article>';
+    $('stage').innerHTML = h;
+  }
+
+  function renderIntro() {
+    var h = '<article class="card">';
+    h += '<p class="kicker">ҰБТ толық тренажері</p>';
+    h += '<h2 class="lt">Электродинамика: 40 тапсырма / 50 балл</h2>';
+    h += '<div class="perf"></div>';
+    h += '<p>Қазақстан Республикасының ҰБТ спецификациясына сай тұрақты ток заңдары, тізбектерді есептеу, токтың жұмысы мен қуаты бойынша интерактивті симулятор:</p>';
+    h += '<ul style="margin: 12px 0 18px; padding-left: 20px; line-height: 1.8;">' +
+         '<li><b>1–13 тапсырмалар (Тізбек бөлігі):</b> Ом заңы, өткізгіш кедергісі, тізбектей және параллель жалғау, кернеу мен ток (1 баллдан).</li>' +
+         '<li><b>14–25 тапсырмалар (Толық тізбек және қуат):</b> ЭҚК, ішкі кедергі, толық тізбек үшін Ом заңы, Джоуль — Ленц заңы, электролиз (1 баллдан).</li>' +
+         '<li><b>26–30 тапсырмалар (Мәнмәтін):</b> Күн батареясының электрмен жабдықтау жүйесі (5 байланысты сұрақ, 1 баллдан).</li>' +
+         '<li><b>31–40 тапсырмалар (Бірнеше дұрыс жауап):</b> 8 нұсқа, бірнешеуін таңдау (толық жауапқа 2 балл, бір қатемен 1 балл).</li>' +
+         '<li><b>Барлық сандық мәндер</b> әр жаңа бастауда кездейсоқ өзгереді.</li>' +
+         '</ul>';
+    h += '<div class="actions"><button type="button" class="btn pri" id="go">Тестілеуді бастау</button></div>';
+    h += '</article>';
+    $('stage').innerHTML = h;
+  }
+
+  function renderFinal() {
+    var t = totals(), pct = Math.round((t.pts / 50) * 100);
+    var h = '<article class="card">';
+    h += '<p class="kicker">Емтихан аяқталды</p><h2 class="lt">ҰБТ хаттамасы: Электродинамика</h2>';
+    h += '<div class="grid3">' +
+         '<div class="big"><b>' + t.pts + ' / 50</b><span>жиналған ҰБТ балы</span></div>' +
+         '<div class="big"><b>' + pct + '%</b><span>орындалу пайызы</span></div>' +
+         '<div class="big"><b>' + t.stars + '</b><span>жиналған жұлдыздар</span></div>' +
+         '</div>';
+    h += '<div class="rtable">';
+    LEVELS.forEach(function (l, i) {
+      var pts = 0, mx = 0;
+      l.parts.forEach(function (p, pi) { var q = Q(l, pi); pts += q.pts; mx += pmax(p); });
+      h += '<div class="rrow"><span class="no">' + (i + 1) + '</span><span class="nm">' + l.title + '</span>' +
+           '<span><span class="pill ' + (pts === mx ? '' : 'warn') + '">' + pts + ' / ' + mx + ' б.</span> <button type="button" data-open="' + i + '">Талдау</button></span></div>';
+    });
+    h += '</div><div class="navrow"><button type="button" class="btn pri" id="again">Жаңа нұсқа құрастыру</button></div></article>';
+    $('stage').innerHTML = h;
+  }
+
+  function render() {
+    renderHeader();
+    renderTrail();
+    if (P.view === 'intro') renderIntro();
+    else if (P.view === 'final') renderFinal();
+    else renderLevel();
+  }
+
+  /* ================= 8. ӘРЕКЕТТЕР МЕН БАҒАЛАУ ================= */
+  function startQuestion() { SEL = []; T0 = Date.now(); }
+
+  function go(i) {
+    P.view = 'level'; P.cur = i; P.started = true; save(); startQuestion(); render();
+  }
+
+  function submit() {
+    var l = LEVELS[P.cur], pi = activePart(l);
+    if (pi < 0) return;
+    var p = l.parts[pi], q = Q(l, pi), multi = p.type === 'multi';
+    if (!SEL.length) {
+      q.note = '<b>Жауап нұсқасын таңдаңыз!</b>';
+      q.noteCls = 'warn';
+      render();
+      return;
+    }
+    var sel = SEL.slice().sort(function (a, b) { return a - b; });
+    q.tries++;
+    var right = sel.filter(function (i) { return p.ans.indexOf(i) >= 0; }).length;
+    var wrongN = sel.length - right, miss = p.ans.length - right;
+    var exact = wrongN === 0 && miss === 0;
+
+    if (q.tries === 1) {
+      if (multi) {
+        if (exact) q.pts = 2;
+        else if ((wrongN === 1 && miss === 0) || (wrongN === 0 && miss === 1)) q.pts = 1;
+        else q.pts = 0;
+      } else {
+        q.pts = exact ? 1 : 0;
+      }
+    }
+    q.ms += Date.now() - T0;
+    T0 = Date.now();
+
+    if (exact) {
+      q.done = true; q.rev = false; q.lastSel = sel;
+      q.stars = Math.max(1, 3 - (q.tries - 1) - (q.hint ? 1 : 0));
+      q.note = '';
+    } else if (q.tries >= 2) {
+      q.done = true; q.rev = true; q.stars = 0; q.lastSel = sel; q.note = '';
+      if (!multi && q.wrong.indexOf(sel[0]) < 0) q.wrong.push(sel[0]);
+    } else {
+      if (multi) {
+        q.note = '<b>Қателіктер бар.</b> Дұрыс табылғаны: ' + right + ' (барлығы ' + p.ans.length + '), артық таңдалғаны: ' + wrongN + '. Бір талпыныс қалды.';
+      } else {
+        q.wrong.push(sel[0]);
+        q.note = '<b>Қате жауап (' + LET[sel[0]] + ').</b> ' + nb(p.fb[sel[0]] || 'Формула мен есептеулерді қайта тексеріңіз.') + '<br>Бір талпыныс қалды.';
+        SEL = [];
+      }
+      q.noteCls = 'bad';
+    }
+    save();
+    if (q.done) { SEL = []; T0 = Date.now(); }
+    render();
+  }
+
+  function toggle(i) {
+    var l = LEVELS[P.cur], pi = activePart(l);
+    if (pi < 0) return;
+    var p = l.parts[pi];
+    if (p.type === 'multi') {
+      var k = SEL.indexOf(i);
+      if (k >= 0) SEL.splice(k, 1);
+      else SEL.push(i);
+    } else {
+      SEL = [i];
+    }
+    var opts = $('stage').querySelectorAll('.opt');
+    Array.prototype.forEach.call(opts, function (b) {
+      var idx = +b.dataset.o;
+      if (b.disabled) return;
+      var on = SEL.indexOf(idx) >= 0;
+      b.classList.toggle('sel', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  /* ================= 9. ОҚИҒАЛАРДЫ БАСҚАРУ ================= */
+  $('stage').addEventListener('click', function (e) {
+    var t = e.target.closest('button');
+    if (!t) return;
+    if (t.classList.contains('opt')) { toggle(+t.dataset.o); return; }
+    if (t.id === 'submit') { submit(); return; }
+    if (t.id === 'hint') {
+      var l = LEVELS[P.cur], pi = activePart(l);
+      if (pi < 0) return;
+      Q(l, pi).hint = true; save(); render(); return;
+    }
+    if (t.id === 'go') { P.started = true; go(Math.min(firstOpen(), LEVELS.length - 1)); return; }
+    if (t.id === 'next') {
+      if (P.cur === LEVELS.length - 1) { P.view = 'final'; save(); render(); }
+      else go(P.cur + 1);
+      return;
+    }
+    if (t.id === 'prev') {
+      if (P.view === 'final') go(LEVELS.length - 1);
+      else if (P.cur > 0) go(P.cur - 1);
+      return;
+    }
+    if (t.id === 'again') { doReset(true); return; }
+    if (t.dataset.open !== undefined) { go(+t.dataset.open); return; }
+  });
+
+  $('trail').addEventListener('click', function (e) {
+    var b = e.target.closest('.node');
+    if (!b || b.disabled) return;
+    go(+b.dataset.i);
+  });
+
+  function doReset(skipConfirm) {
+    if (!skipConfirm && !window.confirm('Барлық прогресті нөлдеп, кездейсоқ сандармен жаңа нұсқа құрастыру керек пе?')) return;
+    initTest(true);
+    startQuestion();
+    render();
+  }
+  $('reset').addEventListener('click', function () { doReset(false); });
+
+  setInterval(function () {
+    var tm = $('tm');
+    if (!tm || P.view !== 'level') return;
+    tm.textContent = fmtT((function () {
+      var l = LEVELS[P.cur], pi = activePart(l);
+      var q = pi >= 0 ? Q(l, pi) : null;
+      return (q ? q.ms : 0) + (Date.now() - T0);
+    })());
+  }, 1000);
+
+  initTest(false);
+  startQuestion();
+  render();
+})();
+</script>
+</body>
+</html>

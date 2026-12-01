@@ -1,0 +1,1926 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Интерактивный стенд: Законы Ома для участка цепи и полной цепи</title>
+  <style>
+    /* =========================================================================
+       БАЗОВЫЕ ПЕРЕМЕННЫЕ И КРАСОЧНАЯ ПАЛИТРА СТЕНДА
+       ========================================================================= */
+    :root {
+      --bg-main: #eef2ff;
+      --bg-card: #ffffff;
+      --bg-panel: #f8fafc;
+      --bg-input: #f1f5f9;
+      --border-color: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+      --accent-sky: #0284c7;
+      --accent-amber: #d97706;
+      --accent-emerald: #059669;
+      --accent-rose: #e11d48;
+      --accent-indigo: #4f46e5;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at 12% 8%, #e0f2fe 0%, #eef2ff 48%, #fdf2f8 100%);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      background: rgba(79, 70, 229, 0.22);
+      color: #3730a3;
+    }
+
+    /* =========================================================================
+       ШАПКА И НАВИГАЦИЯ (АДАПТИВНАЯ ПОД СМАРТФОНЫ И ПК)
+       ========================================================================= */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: linear-gradient(90deg, rgba(255,255,255,0.96) 0%, rgba(240,249,255,0.96) 50%, rgba(245,243,255,0.96) 100%);
+      backdrop-filter: blur(12px);
+      border-bottom: 2px solid #c7d2fe;
+      box-shadow: 0 4px 18px rgba(79, 70, 229, 0.08);
+    }
+
+    .container {
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 14px;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #0284c7 0%, #4f46e5 55%, #e11d48 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.32);
+      flex-shrink: 0;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.88rem;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #0f172a, #4338ca);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #fae8ff, #e0e7ff);
+      color: #6d28d9;
+      border: 1px solid #c4b5fd;
+    }
+
+    .brand-subtitle {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .nav-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    @media (min-width: 980px) {
+      .nav-controls { width: auto; }
+    }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 13px;
+      border: 1px solid #cbd5e1;
+      gap: 4px;
+      flex: 1 1 auto;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      font-size: 0.77rem;
+      font-weight: 700;
+      border: none;
+      background: transparent;
+      color: #334155;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+      flex: 1 1 auto;
+    }
+
+    .tab-btn:hover {
+      color: #0f172a;
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(79, 70, 229, 0.32);
+    }
+
+    .lang-group {
+      display: flex;
+      align-items: center;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 13px;
+      border: 1px solid #cbd5e1;
+      gap: 4px;
+    }
+
+    .lang-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .lang-btn.active {
+      background: #ffffff;
+      color: #4f46e5;
+      border-color: #c7d2fe;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.1);
+    }
+
+    /* =========================================================================
+       МАКЕТ, СЕТКА И КАРТОЧКИ
+       ========================================================================= */
+    .main-content {
+      flex: 1;
+      padding: 16px 0 64px 0;
+    }
+
+    .tab-section {
+      display: none;
+      animation: fadeIn 0.22s ease-out;
+    }
+    .tab-section.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .col-span-8 { grid-column: span 8; }
+    .col-span-7 { grid-column: span 7; }
+    .col-span-6 { grid-column: span 6; }
+    .col-span-5 { grid-column: span 5; }
+    .col-span-4 { grid-column: span 4; }
+    .col-span-12 { grid-column: span 12; }
+
+    @media (max-width: 1024px) {
+      .col-span-8, .col-span-7, .col-span-6, .col-span-5, .col-span-4 {
+        grid-column: span 12;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .header { position: static; }
+      .tab-bar { flex-direction: column; width: 100%; }
+      .tab-btn { width: 100%; justify-content: flex-start; white-space: normal; text-align: left; }
+      .lang-group { width: 100%; }
+      .lang-btn { flex: 1; text-align: center; }
+      .telemetry-grid { grid-template-columns: 1fr; }
+      .math-block { flex-direction: column; align-items: flex-start; font-size: 1.02rem; }
+      .card-body { padding: 12px; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid #c7d2fe;
+      border-radius: 18px;
+      box-shadow: 0 6px 24px rgba(30, 41, 59, 0.07);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 11px 16px;
+      background: linear-gradient(90deg, #f8fafc 0%, #eff6ff 100%);
+      border-bottom: 1px solid #dbeafe;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.84rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #10b981, #0284c7);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.65);
+    }
+
+    .card-body { padding: 16px; }
+    .mt-4 { margin-top: 16px; }
+
+    /* =========================================================================
+       КНОПКИ И ПОЛЗУНКИ
+       ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: #1e293b;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      color: #ffffff;
+      border-color: #4f46e5;
+      box-shadow: 0 3px 12px rgba(79, 70, 229, 0.28);
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+      color: #065f46;
+      border-color: #6ee7b7;
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #fffbeb, #fef3c7);
+      color: #92400e;
+      border-color: #fcd34d;
+    }
+
+    .btn-rose {
+      background: linear-gradient(135deg, #fff1f2, #ffe4e6);
+      color: #9f1239;
+      border-color: #fda4af;
+    }
+
+    .btn-group-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    select.styled-select {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      color: #0f172a;
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 7px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #bae6fd, #c7d2fe);
+      border: 1px solid #93c5fd;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border: 2px solid #ffffff;
+      margin-top: -6px;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.45);
+    }
+
+    /* =========================================================================
+       ВИЗУАЛИЗАЦИЯ (SVG СЦЕНЫ И ГРАФИКИ) И ТЕЛЕМЕТРИЯ
+       ========================================================================= */
+    .stage-wrapper {
+      width: 100%;
+      height: 345px;
+      background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f0f9ff 65%, #e0e7ff 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (max-width: 640px) {
+      .stage-wrapper { height: 295px; }
+    }
+
+    .graph-svg-wrapper {
+      width: 100%;
+      height: 225px;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .hud-footer-bar {
+      background: linear-gradient(90deg, #f8fafc, #eff6ff);
+      border-top: 1px solid #dbeafe;
+      padding: 9px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.74rem;
+    }
+
+    .hud-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 700;
+    }
+
+    .dot-indicator {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .telemetry-grid {
+      background: linear-gradient(145deg, #f8fafc, #f0f9ff);
+      border: 1px solid #bae6fd;
+      border-radius: 13px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .telemetry-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .telemetry-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .telemetry-val {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .live-eq-box {
+      background: linear-gradient(135deg, #eff6ff, #eef2ff);
+      border: 1px solid #a5b4fc;
+      border-left: 4px solid #4f46e5;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      color: #3730a3;
+      font-weight: 700;
+      line-height: 1.55;
+    }
+
+    .note-box {
+      background: linear-gradient(135deg, #fffbeb, #fef3c7);
+      border: 1px solid #fcd34d;
+      border-left: 4px solid #d97706;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 0.77rem;
+      color: #78350f;
+      line-height: 1.45;
+    }
+
+    .status-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .pill-sky { background: #e0f2fe; color: #0369a1; border-color: #7dd3fc; }
+    .pill-emerald { background: #d1fae5; color: #047857; border-color: #6ee7b7; }
+    .pill-amber { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
+    .pill-rose { background: #ffe4e6; color: #be123c; border-color: #fda4af; }
+
+    /* Математическая типографика */
+    .math-inline {
+      font-family: "Times New Roman", Georgia, serif;
+      font-style: italic;
+      font-size: 1.08em;
+      color: #4338ca;
+      font-weight: 700;
+      padding: 0 2px;
+    }
+
+    .math-block {
+      background: linear-gradient(135deg, #f8fafc, #eff6ff);
+      border: 1px solid #bfdbfe;
+      border-left: 4px solid #0284c7;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-family: "Times New Roman", Georgia, serif;
+      font-size: 1.15rem;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.06);
+    }
+
+    .math-block.amber { border-left-color: #d97706; background: linear-gradient(135deg, #fffbeb, #fef3c7); border-color: #fde68a; }
+    .math-block.emerald { border-left-color: #059669; background: linear-gradient(135deg, #ecfdf5, #d1fae5); border-color: #a7f3d0; }
+    .math-block.rose { border-left-color: #e11d48; background: linear-gradient(135deg, #fff1f2, #ffe4e6); border-color: #fecdd3; }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 4px;
+      font-size: 0.92em;
+    }
+
+    .frac > span:first-child {
+      border-bottom: 1.5px solid #334155;
+      padding: 0 5px 1px 5px;
+      line-height: 1.15;
+    }
+
+    .frac > span:last-child {
+      padding: 1px 5px 0 5px;
+      line-height: 1.15;
+    }
+
+    .theory-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .theory-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .theory-grid-2, .theory-grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .sub-card {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 15px;
+    }
+
+    .sub-card h3, .sub-card h4 { margin-bottom: 8px; color: #0f172a; }
+    .sub-card p, .sub-card li { font-size: 0.86rem; color: #334155; line-height: 1.58; }
+    .sub-card ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+
+    .footer {
+      border-top: 1px solid #c7d2fe;
+      background: #ffffff;
+      padding: 16px;
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-dim);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ВЕРХНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
+  <header class="header">
+    <div class="container">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">I=U/R</div>
+          <div>
+            <div class="brand-title-row">
+              <h1 id="header-title" class="brand-title">Законы Ома</h1>
+              <span id="header-badge" class="brand-badge">Электродинамика</span>
+            </div>
+            <p id="header-subtitle" class="brand-subtitle">Закон Ома для участка цепи I = U/R и закон Ома для полной цепи I = ℰ/(R + r) с анимацией</p>
+          </div>
+        </div>
+
+        <div class="nav-controls">
+          <nav class="tab-bar" role="tablist">
+            <button id="tab-btn-section" class="tab-btn active" onclick="switchTab('section')">
+              <span>⚡</span>
+              <span id="nav-sec-text">1. Участок цепи (I = U/R)</span>
+            </button>
+            <button id="tab-btn-complete" class="tab-btn" onclick="switchTab('complete')">
+              <span>🔋</span>
+              <span id="nav-comp-text">2. Полная цепь (I = ℰ/(R+r))</span>
+            </button>
+            <button id="tab-btn-calc" class="tab-btn" onclick="switchTab('calc')">
+              <span>🧮</span>
+              <span id="nav-calc-text">3. Конструктор задач</span>
+            </button>
+            <button id="tab-btn-theory" class="tab-btn" onclick="switchTab('theory')">
+              <span>📘</span>
+              <span id="nav-theory-text">4. Теория и формулы</span>
+            </button>
+          </nav>
+
+          <div class="lang-group" role="group" aria-label="Language selector">
+            <button id="lang-btn-ru" class="lang-btn active" onclick="setLanguage('ru')">РУС</button>
+            <button id="lang-btn-kk" class="lang-btn" onclick="setLanguage('kk')">ҚАЗ</button>
+            <button id="lang-btn-en" class="lang-btn" onclick="setLanguage('en')">ENG</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 1: ЗАКОН ОМА ДЛЯ УЧАСТКА ЦЕПИ (I = U / R)                   -->
+      <!-- =================================================================== -->
+      <section id="tab-section" class="tab-section active">
+        <div class="grid-12">
+
+          <!-- Левая колонка (8/12): Анимация участка цепи, амперметра и вольтметра -->
+          <div class="col-span-8 card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="pulse-dot"></span>
+                <span id="t1-arena-title">Закон Ома для участка цепи: зависимость I от U и R</span>
+              </div>
+              <div class="btn-group-wrap">
+                <button class="btn btn-sky" onclick="scaleSectionU(2)" id="t1-btn-u2">U → 2U (I × 2)</button>
+                <button class="btn btn-amber" onclick="scaleSectionR(2)" id="t1-btn-r2">R → 2R (I / 2)</button>
+                <button class="btn" onclick="resetSectionTab()" id="t1-btn-reset">↺ Сброс</button>
+              </div>
+            </div>
+
+            <div class="stage-wrapper">
+              <svg id="sectionStageSvg" viewBox="0 0 680 340" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: 100%; display: block;"></svg>
+            </div>
+
+            <div class="hud-footer-bar">
+              <div class="hud-legend">
+                <span class="legend-item" style="color: #0284c7;"><span class="dot-indicator" style="background: #0284c7;"></span><span id="t1-leg-a">Амперметр (A) — сила тока I</span></span>
+                <span class="legend-item" style="color: #e11d48;"><span class="dot-indicator" style="background: #e11d48;"></span><span id="t1-leg-v">Вольтметр (V) — напряжение U</span></span>
+                <span class="legend-item" style="color: #d97706;"><span class="dot-indicator" style="background: #d97706;"></span><span id="t1-leg-r">Резистор R (сопротивление)</span></span>
+              </div>
+              <div style="font-family: var(--font-mono); color: #334155;">
+                <span>I = </span><span id="t1-ihud" style="color: #0284c7; font-weight: 800;">2.00 А</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Правая колонка (4/12): Показания приборов -->
+          <div class="col-span-4 card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="card-header">
+              <div id="t1-tele-title" class="card-title" style="text-transform: none; font-size: 0.9rem;">Показания приборов на участке</div>
+              <span class="status-pill pill-sky">I = U / R</span>
+            </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+
+              <div id="t1-eq-box" class="live-eq-box">
+                I = U / R = 12.0 В / 6.0 Ом = 2.00 А<br/>
+                P = U · I = 24.0 Вт
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="t1-lbl-i" class="telemetry-label">Сила тока I (Амперметр)</span>
+                  <span id="t1-val-i" class="telemetry-val" style="color: #0284c7;">2.00 А</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-u" class="telemetry-label">Напряжение U (Вольтметр)</span>
+                  <span id="t1-val-u" class="telemetry-val" style="color: #e11d48;">12.0 В</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-r" class="telemetry-label">Сопротивление участка R</span>
+                  <span id="t1-val-r" class="telemetry-val" style="color: #d97706;">6.0 Ом</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-p" class="telemetry-label">Мощность тока P = U·I</span>
+                  <span id="t1-val-p" class="telemetry-val" style="color: #059669;">24.0 Вт</span>
+                </div>
+              </div>
+
+              <div class="note-box" id="t1-note">
+                <strong>Закон Ома для участка цепи:</strong> сила тока в участке цепи прямо пропорциональна напряжению на концах этого участка и обратно пропорциональна его сопротивлению (I = U / R).
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Ползунки U и R для участка цепи -->
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-header">
+              <div id="t1-ctrl-title" class="card-title">Регулировка напряжения U на участке и сопротивления резистора R</div>
+            </div>
+            <div class="card-body">
+              <div class="theory-grid-2">
+                <div class="sub-card" style="background: #fff1f2; border-color: #fecdd3;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t1-s-u" id="t1-lbl-su" style="font-size: 0.82rem; font-weight: 700; color: #be123c;">Напряжение на участке <span class="math-inline">U</span>:</label>
+                    <span id="t1-val-su" style="font-family: var(--font-mono); font-weight: 700; color: #e11d48;">12.0 В</span>
+                  </div>
+                  <input id="t1-s-u" type="range" min="0" max="36" step="1" value="12" />
+                </div>
+
+                <div class="sub-card" style="background: #fffbeb; border-color: #fde68a;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t1-s-r" id="t1-lbl-sr" style="font-size: 0.82rem; font-weight: 700; color: #b45309;">Сопротивление резистора <span class="math-inline">R</span>:</label>
+                    <span id="t1-val-sr" style="font-family: var(--font-mono); font-weight: 700; color: #d97706;">6.0 Ом</span>
+                  </div>
+                  <input id="t1-s-r" type="range" min="2" max="20" step="0.5" value="6" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- График ВАХ I(U) -->
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-header">
+              <div>
+                <div id="t1-graph-title" class="card-title">Вольт-амперная характеристика (ВАХ) участка цепи I(U)</div>
+                <div id="t1-graph-sub" style="font-size: 0.72rem; color: var(--text-muted);">Прямая пропорциональность I ~ U: чем меньше сопротивление R, тем круче вверх идёт прямая</div>
+              </div>
+              <span id="t1-graph-badge" class="status-pill pill-sky">tg α = 1 / R = 0.17 Ом⁻¹</span>
+            </div>
+            <div class="card-body">
+              <div class="graph-svg-wrapper">
+                <svg id="vahGraphSvg" viewBox="0 0 800 220" preserveAspectRatio="none" style="width: 100%; height: 100%; display: block;"></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 2: ЗАКОН ОМА ДЛЯ ПОЛНОЙ ЦЕПИ (I = ℰ / (R + r))              -->
+      <!-- =================================================================== -->
+      <section id="tab-complete" class="tab-section">
+        <div class="grid-12">
+
+          <!-- Левая колонка (8/12): Замкнутая цепь с ЭДС ℰ, внутренним r и внешним R -->
+          <div class="col-span-8 card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="pulse-dot"></span>
+                <span id="t2-arena-title">Замкнутая цепь: источник (ℰ, r) и внешняя нагрузка (R)</span>
+              </div>
+              <div class="btn-group-wrap">
+                <button class="btn btn-rose" onclick="triggerShortCircuit()" id="t2-btn-sc">⚡ Короткое замыкание (R → 0)</button>
+                <button class="btn btn-emerald" onclick="setMatchedLoad()" id="t2-btn-match">🎯 Макс. мощность (R = r)</button>
+                <button class="btn" onclick="resetCompleteTab()" id="t2-btn-reset">↺ Сброс</button>
+              </div>
+            </div>
+
+            <div class="stage-wrapper">
+              <svg id="completeStageSvg" viewBox="0 0 680 340" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: 100%; display: block;"></svg>
+            </div>
+
+            <div class="hud-footer-bar">
+              <div class="hud-legend">
+                <span class="legend-item" style="color: #4f46e5;"><span class="dot-indicator" style="background: #4f46e5;"></span><span id="t2-leg-src">Источник тока (ЭДС ℰ и внутр. сопр. r)</span></span>
+                <span class="legend-item" style="color: #d97706;"><span class="dot-indicator" style="background: #d97706;"></span><span id="t2-leg-ext">Внешняя нагрузка R</span></span>
+                <span class="legend-item" style="color: #e11d48;"><span class="dot-indicator" style="background: #e11d48;"></span><span id="t2-leg-u">Напряжение на зажимах U = ℰ − Ir</span></span>
+              </div>
+              <div style="font-family: var(--font-mono); color: #334155;">
+                <span>I = </span><span id="t2-ihud" style="color: #0284c7; font-weight: 800;">2.00 А</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Правая колонка (4/12): Показания полной цепи -->
+          <div class="col-span-4 card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="card-header">
+              <div id="t2-tele-title" class="card-title" style="text-transform: none; font-size: 0.9rem;">Баланс ЭДС и напряжений</div>
+              <span id="t2-mode-badge" class="status-pill pill-emerald">Нормальный режим</span>
+            </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+
+              <div id="t2-eq-box" class="live-eq-box">
+                I = ℰ / (R + r) = 12.0 / (4.0 + 2.0) = 2.00 А<br/>
+                ℰ = U_внеш + U_внутр = 8.0 В + 4.0 В
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="t2-lbl-i" class="telemetry-label">Ток в цепи I = ℰ/(R+r)</span>
+                  <span id="t2-val-i" class="telemetry-val" style="color: #0284c7;">2.00 А</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t2-lbl-uext" class="telemetry-label">Напряж. на зажимах U = I·R</span>
+                  <span id="t2-val-uext" class="telemetry-val" style="color: #e11d48;">8.00 В</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t2-lbl-uint" class="telemetry-label">Падение внутри U_внутр = I·r</span>
+                  <span id="t2-val-uint" class="telemetry-val" style="color: #d97706;">4.00 В</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t2-lbl-isc" class="telemetry-label">Ток короткого замык. I_кз = ℰ/r</span>
+                  <span id="t2-val-isc" class="telemetry-val" style="color: #be123c;">6.00 А</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t2-lbl-pext" class="telemetry-label">Полезная мощность P_внеш</span>
+                  <span id="t2-val-pext" class="telemetry-val" style="color: #059669;">16.0 Вт</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t2-lbl-eta" class="telemetry-label">КПД источника η = R/(R+r)</span>
+                  <span id="t2-val-eta" class="telemetry-val" style="color: #4f46e5;">66.7 %</span>
+                </div>
+              </div>
+
+              <div class="note-box" id="t2-note">
+                <strong>Закон Ома для полной цепи:</strong> сила тока в замкнутой цепи равна отношению ЭДС источника ℰ к полному сопротивлению цепи (R + r). При коротком замыкании (R → 0) ток достигает опасного максимума I_кз = ℰ / r!
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Ползунки ℰ, R, r для полной цепи -->
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-header">
+              <div id="t2-ctrl-title" class="card-title">Параметры полной цепи: ЭДС источника ℰ (В), внешнее сопротивление R (Ом) и внутреннее r (Ом)</div>
+            </div>
+            <div class="card-body">
+              <div class="theory-grid-3">
+                <div class="sub-card" style="background: #eef2ff; border-color: #c7d2fe;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t2-s-emf" id="t2-lbl-semf" style="font-size: 0.82rem; font-weight: 700; color: #3730a3;">ЭДС источника <span class="math-inline">ℰ</span>:</label>
+                    <span id="t2-val-semf" style="font-family: var(--font-mono); font-weight: 700; color: #4f46e5;">12.0 В</span>
+                  </div>
+                  <input id="t2-s-emf" type="range" min="3" max="24" step="0.5" value="12" />
+                </div>
+
+                <div class="sub-card" style="background: #fffbeb; border-color: #fde68a;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t2-s-rext" id="t2-lbl-srext" style="font-size: 0.82rem; font-weight: 700; color: #b45309;">Внешняя нагрузка <span class="math-inline">R</span>:</label>
+                    <span id="t2-val-srext" style="font-family: var(--font-mono); font-weight: 700; color: #d97706;">4.0 Ом</span>
+                  </div>
+                  <input id="t2-s-rext" type="range" min="0" max="20" step="0.2" value="4.0" />
+                </div>
+
+                <div class="sub-card" style="background: #fff1f2; border-color: #fecdd3;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t2-s-rint" id="t2-lbl-srint" style="font-size: 0.82rem; font-weight: 700; color: #be123c;">Внутреннее сопр. <span class="math-inline">r</span>:</label>
+                    <span id="t2-val-srint" style="font-family: var(--font-mono); font-weight: 700; color: #e11d48;">2.0 Ом</span>
+                  </div>
+                  <input id="t2-s-rint" type="range" min="0.5" max="6.0" step="0.1" value="2.0" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- График зависимости напряжения на зажимах U(I) = ℰ − I·r -->
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-header">
+              <div>
+                <div id="t2-graph-title" class="card-title">Нагрузочная характеристика источника U(I) = ℰ − I·r</div>
+                <div id="t2-graph-sub" style="font-size: 0.72rem; color: var(--text-muted);">При I = 0 (холостой ход) U = ℰ; при U = 0 (короткое замыкание) ток равен I_кз = ℰ / r</div>
+              </div>
+              <span id="t2-graph-badge" class="status-pill pill-rose">I_кз = 6.00 А</span>
+            </div>
+            <div class="card-body">
+              <div class="graph-svg-wrapper">
+                <svg id="uiGraphSvg" viewBox="0 0 800 220" preserveAspectRatio="none" style="width: 100%; height: 100%; display: block;"></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 3: КОНСТРУКТОР ЗАДАЧ ПО ЗАКОНАМ ОМА                         -->
+      <!-- =================================================================== -->
+      <section id="tab-calc" class="tab-section">
+        <div class="card">
+          <div class="card-body" style="padding: 20px; display: flex; flex-direction: column; gap: 20px;">
+
+            <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+              <span class="status-pill pill-emerald" id="calc-pill">Практикум по законам Ома</span>
+              <h2 id="calc-main-title" style="font-size: 1.45rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Калькулятор: участок цепи I = U/R и полная цепь I = ℰ/(R + r)</h2>
+              <p id="calc-main-desc" style="color: var(--text-muted); font-size: 0.88rem; margin-top: 4px;">
+                Выберите тип задачи, введите исходные данные и получите пошаговое решение.
+              </p>
+            </div>
+
+            <div class="grid-12">
+              <div class="col-span-7 sub-card" style="display: flex; flex-direction: column; gap: 14px;">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+                  <label for="select-target" id="lbl-select-target" style="font-weight: 700; font-size: 0.9rem; color: #0369a1;">
+                    Тип задачи:
+                  </label>
+                  <select id="select-target" class="styled-select" onchange="updateCalculatorFields()">
+                    <option value="sec_i" id="opt-seci">1. Участок цепи: найти силу тока I и мощность P (по U и R)</option>
+                    <option value="comp_i" id="opt-compi">2. Полная цепь: найти ток I, напряжение на зажимах U и КПД η (по ℰ, R, r)</option>
+                    <option value="comp_rint" id="opt-rint">3. Найти внутреннее сопротивление r и ток КЗ (по ℰ, U на зажимах и I)</option>
+                    <option value="two_loads" id="opt-two">4. Найти ЭДС ℰ и внутреннее r по двум опытам (R₁, I₁ и R₂, I₂)</option>
+                  </select>
+                </div>
+
+                <div id="calc-inputs-grid" class="theory-grid-2" style="gap: 12px;"></div>
+
+                <div id="calc-solution-box" class="live-eq-box" style="font-family: var(--font-sans); font-size: 0.86rem; line-height: 1.7;"></div>
+              </div>
+
+              <div class="col-span-5 sub-card" style="display: flex; flex-direction: column; gap: 10px; justify-content: center;">
+                <div style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #b45309;" id="map-title">
+                  Ключевые формулы законов Ома
+                </div>
+
+                <div class="math-block" style="margin-top: 2px; padding: 10px 14px; font-size: 1.05rem;">
+                  <span><span class="math-inline">I = </span><span class="frac"><span>U</span><span>R</span></span> &nbsp;⇔&nbsp; <span class="math-inline">U = I · R</span></span>
+                  <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #0284c7;" id="tag-sec">Участок цепи</span>
+                </div>
+
+                <div class="math-block emerald" style="margin-top: 2px; padding: 10px 14px; font-size: 1.05rem;">
+                  <span><span class="math-inline">I = </span><span class="frac"><span>ℰ</span><span>R + r</span></span> &nbsp;⇔&nbsp; <span class="math-inline">ℰ = I R + I r</span></span>
+                  <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #059669;" id="tag-comp">Полная цепь</span>
+                </div>
+
+                <div class="math-block rose" style="margin-top: 2px; padding: 10px 14px; font-size: 1.05rem;">
+                  <span><span class="math-inline">U = ℰ − I r</span> &nbsp;|&nbsp; <span class="math-inline">I<sub>кз</sub> = </span><span class="frac"><span>ℰ</span><span>r</span></span></span>
+                  <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #e11d48;" id="tag-sc">Зажимы и КЗ</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 4: КРАТКАЯ ТЕОРИЯ ЗАКОНОВ ОМА                               -->
+      <!-- =================================================================== -->
+      <section id="tab-theory" class="tab-section">
+        <div id="theory-container" class="card">
+          <div class="card-body" style="padding: 20px; display: flex; flex-direction: column; gap: 20px;"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer id="footer-bar" class="footer">
+    Интерактивный физический стенд • Законы Ома (Георг Симон Ом, 1826) • <span style="font-family: var(--font-mono); color: #475569;">I = U/R &nbsp;|&nbsp; I = ℰ/(R + r)</span>
+  </footer>
+
+  <!-- =================================================================== -->
+  <!-- ЛОКАЛИЗАЦИЯ, ФИЗИКА ЗАКОНОВ ОМА И АНИМИРОВАННЫЙ SVG-РЕНДЕРИНГ       -->
+  <!-- =================================================================== -->
+  <script>
+    const I18N = {
+      ru: {
+        pageTitle: 'Интерактивный стенд: Законы Ома для участка цепи и полной цепи',
+        headerTitle: 'Законы Ома',
+        headerBadge: 'Электродинамика',
+        headerSubtitle: 'Закон Ома для участка цепи I = U/R и закон Ома для полной цепи I = ℰ/(R + r) с анимацией',
+        navSec: '1. Участок цепи (I = U/R)',
+        navComp: '2. Полная цепь (I = ℰ/(R+r))',
+        navCalc: '3. Конструктор задач',
+        navTheory: '4. Теория и формулы',
+        units: { a: 'А', v: 'В', ohm: 'Ом', w: 'Вт' },
+
+        // Вкладка 1
+        t1ArenaTitle: 'Закон Ома для участка цепи: зависимость I от U и R',
+        t1BtnReset: '↺ Сброс',
+        t1LegA: 'Амперметр (A) — сила тока I',
+        t1LegV: 'Вольтметр (V) — напряжение U',
+        t1LegR: 'Резистор R (сопротивление)',
+        t1TeleTitle: 'Показания приборов на участке',
+        t1LblI: 'Сила тока I (Амперметр)',
+        t1LblU: 'Напряжение U (Вольтметр)',
+        t1LblR: 'Сопротивление участка R',
+        t1LblP: 'Мощность тока P = U·I',
+        t1Note: '<strong>Закон Ома для участка цепи:</strong> сила тока в участке цепи прямо пропорциональна напряжению на концах этого участка и обратно пропорциональна его сопротивлению (I = U / R).',
+        t1CtrlTitle: 'Регулировка напряжения U на участке и сопротивления резистора R',
+        t1LblSu: 'Напряжение на участке <span class="math-inline">U</span>:',
+        t1LblSr: 'Сопротивление резистора <span class="math-inline">R</span>:',
+        t1GraphTitle: 'Вольт-амперная характеристика (ВАХ) участка цепи I(U)',
+        t1GraphSub: 'Прямая пропорциональность I ~ U: чем меньше сопротивление R, тем круче вверх идёт прямая',
+
+        // Вкладка 2
+        t2ArenaTitle: 'Замкнутая цепь: источник (ℰ, r) и внешняя нагрузка (R)',
+        t2BtnSc: '⚡ Короткое замыкание (R → 0)',
+        t2BtnMatch: '🎯 Макс. мощность (R = r)',
+        t2BtnReset: '↺ Сброс',
+        t2LegSrc: 'Источник тока (ЭДС ℰ и внутр. сопр. r)',
+        t2LegExt: 'Внешняя нагрузка R',
+        t2LegU: 'Напряжение на зажимах U = ℰ − Ir',
+        t2TeleTitle: 'Баланс ЭДС и напряжений',
+        t2Modes: {
+          normal: 'Нормальный режим',
+          matched: 'Макс. полезная мощность (R = r)',
+          short: 'КОРОТКОЕ ЗАМЫКАНИЕ (R = 0)!'
+        },
+        t2LblI: 'Ток в цепи I = ℰ/(R+r)',
+        t2LblUext: 'Напряж. на зажимах U = I·R',
+        t2LblUint: 'Падение внутри U_внутр = I·r',
+        t2LblIsc: 'Ток короткого замык. I_кз = ℰ/r',
+        t2LblPext: 'Полезная мощность P_внеш',
+        t2LblEta: 'КПД источника η = R/(R+r)',
+        t2Note: '<strong>Закон Ома для полной цепи:</strong> сила тока в замкнутой цепи равна отношению ЭДС источника ℰ к полному сопротивлению цепи (R + r). При коротком замыкании (R → 0) ток достигает опасного максимума I_кз = ℰ / r!',
+        t2CtrlTitle: 'Параметры полной цепи: ЭДС источника ℰ (В), внешнее сопротивление R (Ом) и внутреннее r (Ом)',
+        t2LblSemf: 'ЭДС источника <span class="math-inline">ℰ</span>:',
+        t2LblSrext: 'Внешняя нагрузка <span class="math-inline">R</span>:',
+        t2LblSrint: 'Внутреннее сопр. <span class="math-inline">r</span>:',
+        t2GraphTitle: 'Нагрузочная характеристика источника U(I) = ℰ − I·r',
+        t2GraphSub: 'При I = 0 (холостой ход) U = ℰ; при U = 0 (короткое замыкание) ток равен I_кз = ℰ / r',
+        svgSourceBox: 'Источник (ℰ, r)',
+        svgLoadBox: 'Нагрузка R',
+
+        // Вкладка 3
+        calc: {
+          pill: 'Практикум по законам Ома',
+          title: 'Калькулятор: участок цепи I = U/R и полная цепь I = ℰ/(R + r)',
+          desc: 'Выберите тип задачи, введите исходные данные и получите пошаговое решение.',
+          selectLabel: 'Тип задачи:',
+          opts: {
+            sec_i: '1. Участок цепи: найти силу тока I и мощность P (по U и R)',
+            comp_i: '2. Полная цепь: найти ток I, напряжение на зажимах U и КПД η (по ℰ, R, r)',
+            comp_rint: '3. Найти внутреннее сопротивление r и ток КЗ (по ℰ, U на зажимах и I)',
+            two_loads: '4. Найти ЭДС ℰ и внутреннее r по двум опытам (R₁, I₁ и R₂, I₂)'
+          },
+          fields: {
+            u_v: 'Напряжение U (В)',
+            r_ohm: 'Сопротивление R (Ом)',
+            emf_v: 'ЭДС источника ℰ (В)',
+            rint_ohm: 'Внутреннее сопротивление r (Ом)',
+            i_a: 'Сила тока I (А)',
+            r1_ohm: 'Нагрузка в 1-м опыте R₁ (Ом)',
+            i1_a: 'Ток в 1-м опыте I₁ (А)',
+            r2_ohm: 'Нагрузка во 2-м опыте R₂ (Ом)',
+            i2_a: 'Ток во 2-м опыте I₂ (А)'
+          },
+          mapTitle: 'Ключевые формулы законов Ома',
+          tagSec: 'Участок цепи',
+          tagComp: 'Полная цепь',
+          tagSc: 'Зажимы и КЗ'
+        },
+
+        // Вкладка 4
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Основные законы электрических цепей постоянного тока</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Закон Ома для участка цепи и для полной (замкнутой) цепи</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              Законы, открытые немецким физиком Георгом Симоном Омом в 1826 году, связывают силу тока, напряжение, ЭДС и сопротивление в электрических цепях.
+            </p>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.05rem;">1. Закон Ома для однородного участка цепи</h3>
+              <p>Для участка цепи, не содержащего источников тока (ЭДС), сила тока <span class="math-inline">I</span> прямо пропорциональна приложенному напряжению <span class="math-inline">U</span> и обратно пропорциональна сопротивлению участка <span class="math-inline">R</span>:</p>
+              <div class="math-block">
+                <span><span class="math-inline">I = </span><span class="frac"><span>U</span><span>R</span></span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #0284c7;">R = const (металлы при T = const)</span>
+              </div>
+              <p style="margin-top: 8px;">График зависимости <span class="math-inline">I(U)</span> называется <strong>вольт-амперной характеристикой (ВАХ)</strong>. Для металлического проводника ВАХ — прямая линия, проходящая через начало координат.</p>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #059669; font-size: 1.05rem;">2. Закон Ома для полной (замкнутой) цепи</h3>
+              <p>В замкнутой цепи, состоящей из источника с ЭДС <span class="math-inline">ℰ</span> и внутренним сопротивлением <span class="math-inline">r</span>, а также внешней нагрузки <span class="math-inline">R</span>:</p>
+              <div class="math-block emerald">
+                <span><span class="math-inline">I = </span><span class="frac"><span>ℰ</span><span>R + r</span></span> &nbsp;⇒&nbsp; <span class="math-inline">ℰ = U<sub>внеш</sub> + U<sub>внутр</sub> = IR + Ir</span></span>
+              </div>
+              <ul>
+                <li><strong>Напряжение на зажимах источника:</strong> <span class="math-inline">U = ℰ − I·r</span>. При разомкнутой внешней цепи (<span class="math-inline">R → ∞, I = 0</span>) вольтметр на зажимах показывает ЭДС (<span class="math-inline">U = ℰ</span>).</li>
+                <li><strong>Короткое замыкание (<span class="math-inline">R → 0</span>):</strong> <span class="math-inline">U = 0</span>, а сила тока достигает максимального значения <span class="math-inline">I<sub>кз</sub> = ℰ / r</span>.</li>
+              </ul>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Интерактивный физический стенд • Законы Ома (Георг Симон Ом, 1826) • <span style="font-family: var(--font-mono); color: #475569;">I = U/R &nbsp;|&nbsp; I = ℰ/(R + r)</span>'
+      },
+
+      kk: {
+        pageTitle: 'Интерактивті стенд: Тізбек бөлігі және толық тізбек үшін Ом заңдары',
+        headerTitle: 'Ом заңдары',
+        headerBadge: 'Электродинамика',
+        headerSubtitle: 'Тізбек бөлігі үшін Ом заңы I = U/R және толық тізбек үшін Ом заңы I = ℰ/(R + r) анимациямен',
+        navSec: '1. Тізбек бөлігі (I = U/R)',
+        navComp: '2. Толық тізбек (I = ℰ/(R+r))',
+        navCalc: '3. Есептер конструкторы',
+        navTheory: '4. Теория және формулалар',
+        units: { a: 'А', v: 'В', ohm: 'Ом', w: 'Вт' },
+
+        t1ArenaTitle: 'Тізбек бөлігі үшін Ом заңы: I-дің U мен R-ге тәуелділігі',
+        t1BtnReset: '↺ Бастапқы күй',
+        t1LegA: 'Амперметр (A) — ток күші I',
+        t1LegV: 'Вольтметр (V) — кернеу U',
+        t1LegR: 'Резистор R (кедергі)',
+        t1TeleTitle: 'Бөліктегі аспаптар көрсеткіштері',
+        t1LblI: 'Ток күші I (Амперметр)',
+        t1LblU: 'Кернеу U (Вольтметр)',
+        t1LblR: 'Бөлік кедергісі R',
+        t1LblP: 'Ток қуаты P = U·I',
+        t1Note: '<strong>Тізбек бөлігі үшін Ом заңы:</strong> тізбек бөлігіндегі ток күші осы бөліктің ұштарындағы кернеуге тура пропорционал және оның кедергісіне кері пропорционал (I = U / R).',
+        t1CtrlTitle: 'Бөліктегі U кернеуін және резистордың R кедергісін реттеу',
+        t1LblSu: 'Бөліктегі кернеу <span class="math-inline">U</span>:',
+        t1LblSr: 'Резистор кедергісі <span class="math-inline">R</span>:',
+        t1GraphTitle: 'Тізбек бөлігінің вольт-амперлік сипаттамасы (ВАС) I(U)',
+        t1GraphSub: 'Тура пропорционалдық I ~ U: кедергі R неғұрлым аз болса, түзу соғұрлым тік жоғары бағытталады',
+
+        t2ArenaTitle: 'Тұйық тізбек: ток көзі (ℰ, r) және сыртқы жүктеме (R)',
+        t2BtnSc: '⚡ Қысқа тұйықталу (R → 0)',
+        t2BtnMatch: '🎯 Макс. қуат (R = r)',
+        t2BtnReset: '↺ Бастапқы күй',
+        t2LegSrc: 'Ток көзі (ЭҚК ℰ және ішкі кедергі r)',
+        t2LegExt: 'Сыртқы жүктеме R',
+        t2LegU: 'Қысқыштардағы кернеу U = ℰ − Ir',
+        t2TeleTitle: 'ЭҚК және кернеулер балансы',
+        t2Modes: {
+          normal: 'Қалыпты режим',
+          matched: 'Макс. пайдалы қуат (R = r)',
+          short: 'ҚЫСҚА ТҰЙЫҚТАЛУ (R = 0)!'
+        },
+        t2LblI: 'Тізбектегі ток I = ℰ/(R+r)',
+        t2LblUext: 'Қысқыштағы кернеу U = I·R',
+        t2LblUint: 'Ішкі кернеу түсуі U_ішкі = I·r',
+        t2LblIsc: 'Қысқа тұйықталу тогы I_қт = ℰ/r',
+        t2LblPext: 'Пайдалы қуат P_сырт',
+        t2LblEta: 'Ток көзінің ПӘК-і η = R/(R+r)',
+        t2Note: '<strong>Толық тізбек үшін Ом заңы:</strong> тұйық тізбектегі ток күші ток көзінің ЭҚК-інің ℰ тізбектің толық кедергісіне (R + r) қатынасына тең. Қысқа тұйықталу кезінде (R → 0) ток қауіпті максимумға жетеді: I_қт = ℰ / r!',
+        t2CtrlTitle: 'Толық тізбек параметрлері: ток көзінің ЭҚК-і ℰ (В), сыртқы кедергі R (Ом) және ішкі кедергі r (Ом)',
+        t2LblSemf: 'Ток көзінің ЭҚК-і <span class="math-inline">ℰ</span>:',
+        t2LblSrext: 'Сыртқы жүктеме <span class="math-inline">R</span>:',
+        t2LblSrint: 'Ішкі кедергі <span class="math-inline">r</span>:',
+        t2GraphTitle: 'Ток көзінің жүктемелік сипаттамасы U(I) = ℰ − I·r',
+        t2GraphSub: 'I = 0 (бос жүріс) кезінде U = ℰ; U = 0 (қысқа тұйықталу) кезінде ток I_қт = ℰ / r мәніне тең',
+        svgSourceBox: 'Ток көзі (ℰ, r)',
+        svgLoadBox: 'Жүктеме R',
+
+        calc: {
+          pill: 'Ом заңдары бойынша практикум',
+          title: 'Калькулятор: тізбек бөлігі I = U/R және толық тізбек I = ℰ/(R + r)',
+          desc: 'Есеп түрін таңдап, бастапқы деректерді енгізіңіз және қадамдық шешімді алыңыз.',
+          selectLabel: 'Есеп түрі:',
+          opts: {
+            sec_i: '1. Тізбек бөлігі: ток күшін I және қуатты P табу (U және R бойынша)',
+            comp_i: '2. Толық тізбек: токты I, қысқыштағы кернеуді U және ПӘК-ті η табу (ℰ, R, r бойынша)',
+            comp_rint: '3. Ішкі кедергіні r және ҚТ тогын табу (ℰ, қысқыштағы U және I бойынша)',
+            two_loads: '4. Екі тәжірибе бойынша (R₁, I₁ және R₂, I₂) ЭҚК ℰ мен ішкі кедергіні r табу'
+          },
+          fields: {
+            u_v: 'Кернеу U (В)',
+            r_ohm: 'Кедергі R (Ом)',
+            emf_v: 'Ток көзінің ЭҚК-і ℰ (В)',
+            rint_ohm: 'Ішкі кедергі r (Ом)',
+            i_a: 'Ток күші I (А)',
+            r1_ohm: '1-тәжірибедегі жүктеме R₁ (Ом)',
+            i1_a: '1-тәжірибедегі ток I₁ (А)',
+            r2_ohm: '2-тәжірибедегі жүктеме R₂ (Ом)',
+            i2_a: '2-тәжірибедегі ток I₂ (А)'
+          },
+          mapTitle: 'Ом заңдарының негізгі формулалары',
+          tagSec: 'Тізбек бөлігі',
+          tagComp: 'Толық тізбек',
+          tagSc: 'Қысқыштар және ҚТ'
+        },
+
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Тұрақты ток электр тізбектерінің негізгі заңдары</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Тізбек бөлігі және толық (тұйық) тізбек үшін Ом заңы</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              1826 жылы неміс физигі Георг Симон Ом ашқан заңдар электр тізбектеріндегі ток күші, кернеу, ЭҚК және кедергі арасындағы байланысты анықтайды.
+            </p>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.05rem;">1. Біртекті тізбек бөлігі үшін Ом заңы</h3>
+              <p>Ток көзі (ЭҚК) жоқ тізбек бөлігіндегі ток күші <span class="math-inline">I</span> түсірілген кернеуге <span class="math-inline">U</span> тура пропорционал және бөлік кедергісіне <span class="math-inline">R</span> кері пропорционал:</p>
+              <div class="math-block">
+                <span><span class="math-inline">I = </span><span class="frac"><span>U</span><span>R</span></span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #0284c7;">R = const (металдар T = const кезінде)</span>
+              </div>
+              <p style="margin-top: 8px;"><span class="math-inline">I(U)</span> тәуелділік графигі <strong>вольт-амперлік сипаттама (ВАС)</strong> деп аталады.</p>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #059669; font-size: 1.05rem;">2. Толық (тұйық) тізбек үшін Ом заңы</h3>
+              <p>ЭҚК-і <span class="math-inline">ℰ</span> және ішкі кедергісі <span class="math-inline">r</span> ток көзі мен сыртқы <span class="math-inline">R</span> жүктемесінен тұратын тұйық тізбекте:</p>
+              <div class="math-block emerald">
+                <span><span class="math-inline">I = </span><span class="frac"><span>ℰ</span><span>R + r</span></span> &nbsp;⇔&nbsp; <span class="math-inline">ℰ = U<sub>сырт</sub> + U<sub>ішкі</sub> = IR + Ir</span></span>
+              </div>
+              <ul>
+                <li><strong>Ток көзі қысқыштарындағы кернеу:</strong> <span class="math-inline">U = ℰ − I·r</span>. Сыртқы тізбек ажыратылғанда (<span class="math-inline">I = 0</span>) вольтметр ЭҚК-ті көрсетеді (<span class="math-inline">U = ℰ</span>).</li>
+                <li><strong>Қысқа тұйықталу (<span class="math-inline">R → 0</span>):</strong> <span class="math-inline">U = 0</span>, ал ток күші максимал мәнге жетеді: <span class="math-inline">I<sub>қт</sub> = ℰ / r</span>.</li>
+              </ul>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Интерактивті физикалық стенд • Ом заңдары (Георг Симон Ом, 1826) • <span style="font-family: var(--font-mono); color: #475569;">I = U/R &nbsp;|&nbsp; I = ℰ/(R + r)</span>'
+      },
+
+      en: {
+        pageTitle: 'Interactive Stand: Ohm’s Laws for a Circuit Section & Complete Circuit',
+        headerTitle: 'Ohm’s Laws',
+        headerBadge: 'Electrodynamics',
+        headerSubtitle: 'Ohm’s law for a circuit section I = U/R and for a complete circuit I = ℰ/(R + r) with animation',
+        navSec: '1. Circuit Section (I = U/R)',
+        navComp: '2. Complete Circuit (I = ℰ/(R+r))',
+        navCalc: '3. Problem Builder',
+        navTheory: '4. Theory & Formulas',
+        units: { a: 'A', v: 'V', ohm: 'Ω', w: 'W' },
+
+        t1ArenaTitle: 'Ohm’s Law for a Circuit Section: Dependence of I on U and R',
+        t1BtnReset: '↺ Reset',
+        t1LegA: 'Ammeter (A) — current I',
+        t1LegV: 'Voltmeter (V) — voltage U',
+        t1LegR: 'Resistor R (resistance)',
+        t1TeleTitle: 'Instrument Readings',
+        t1LblI: 'Current I (Ammeter)',
+        t1LblU: 'Voltage U (Voltmeter)',
+        t1LblR: 'Section resistance R',
+        t1LblP: 'Electric power P = U·I',
+        t1Note: '<strong>Ohm’s law for a circuit section:</strong> the electric current through a conductor between two points is directly proportional to the voltage across the two points and inversely proportional to its resistance (I = U / R).',
+        t1CtrlTitle: 'Adjust Section Voltage U & Resistor Resistance R',
+        t1LblSu: 'Voltage across section <span class="math-inline">U</span>:',
+        t1LblSr: 'Resistance <span class="math-inline">R</span>:',
+        t1GraphTitle: 'Current–Voltage Characteristic (I–V Curve) I(U)',
+        t1GraphSub: 'Direct proportionality I ~ U: lower resistance R yields a steeper slope (1/R)',
+
+        t2ArenaTitle: 'Closed Circuit: EMF Source (ℰ, r) & External Load (R)',
+        t2BtnSc: '⚡ Short Circuit (R → 0)',
+        t2BtnMatch: '🎯 Max Power (R = r)',
+        t2BtnReset: '↺ Reset',
+        t2LegSrc: 'Power source (EMF ℰ & internal resistance r)',
+        t2LegExt: 'External load R',
+        t2LegU: 'Terminal voltage U = ℰ − Ir',
+        t2TeleTitle: 'EMF & Voltage Balance',
+        t2Modes: {
+          normal: 'Normal Operation',
+          matched: 'Max External Power (R = r)',
+          short: 'SHORT CIRCUIT (R = 0)!'
+        },
+        t2LblI: 'Circuit current I = ℰ/(R+r)',
+        t2LblUext: 'Terminal voltage U = I·R',
+        t2LblUint: 'Internal drop U_int = I·r',
+        t2LblIsc: 'Short-circuit current I_sc = ℰ/r',
+        t2LblPext: 'Useful load power P_ext',
+        t2LblEta: 'Source efficiency η = R/(R+r)',
+        t2Note: '<strong>Ohm’s law for a complete circuit:</strong> the current in a closed loop equals the source EMF ℰ divided by total circuit resistance (R + r). During a short circuit (R → 0), current surges to I_sc = ℰ / r!',
+        t2CtrlTitle: 'Complete Circuit Parameters: Source EMF ℰ (V), External Load R (Ω) & Internal Resistance r (Ω)',
+        t2LblSemf: 'Source EMF <span class="math-inline">ℰ</span>:',
+        t2LblSrext: 'External load <span class="math-inline">R</span>:',
+        t2LblSrint: 'Internal resistance <span class="math-inline">r</span>:',
+        t2GraphTitle: 'Terminal Voltage Characteristic U(I) = ℰ − I·r',
+        t2GraphSub: 'At open circuit (I = 0), U = ℰ; at short circuit (U = 0), current reaches I_sc = ℰ / r',
+        svgSourceBox: 'Source (ℰ, r)',
+        svgLoadBox: 'Load R',
+
+        calc: {
+          pill: 'Ohm’s Laws Problem Solver',
+          title: 'Calculator: Section I = U/R & Complete Circuit I = ℰ/(R + r)',
+          desc: 'Choose a problem type, enter known values, and obtain a step-by-step solution.',
+          selectLabel: 'Problem type:',
+          opts: {
+            sec_i: '1. Circuit section: find current I & power P (from U and R)',
+            comp_i: '2. Complete circuit: find current I, terminal voltage U & efficiency η (from ℰ, R, r)',
+            comp_rint: '3. Find internal resistance r & short-circuit current (from ℰ, terminal U & I)',
+            two_loads: '4. Find EMF ℰ & internal resistance r from two load measurements (R₁, I₁ and R₂, I₂)'
+          },
+          fields: {
+            u_v: 'Voltage U (V)',
+            r_ohm: 'Resistance R (Ω)',
+            emf_v: 'Source EMF ℰ (V)',
+            rint_ohm: 'Internal resistance r (Ω)',
+            i_a: 'Current I (A)',
+            r1_ohm: 'Load in run 1, R₁ (Ω)',
+            i1_a: 'Current in run 1, I₁ (A)',
+            r2_ohm: 'Load in run 2, R₂ (Ω)',
+            i2_a: 'Current in run 2, I₂ (A)'
+          },
+          mapTitle: 'Core Formulas of Ohm’s Laws',
+          tagSec: 'Circuit Section',
+          tagComp: 'Complete Circuit',
+          tagSc: 'Terminals & Short'
+        },
+
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Fundamental Laws of DC Electric Circuits</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Ohm’s Law for a Circuit Section & Complete Closed Circuit</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              Formulated by German physicist Georg Simon Ohm in 1826, these laws relate current, voltage, electromotive force (EMF), and resistance.
+            </p>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.05rem;">1. Ohm’s Law for a Homogeneous Circuit Section</h3>
+              <p>For a passive conductor segment containing no EMF sources, current <span class="math-inline">I</span> is directly proportional to applied voltage <span class="math-inline">U</span> and inversely proportional to resistance <span class="math-inline">R</span>:</p>
+              <div class="math-block">
+                <span><span class="math-inline">I = </span><span class="frac"><span>U</span><span>R</span></span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #0284c7;">R = const (metals at constant T)</span>
+              </div>
+              <p style="margin-top: 8px;">The plot of <span class="math-inline">I(U)</span> is called the <strong>current–voltage characteristic (I–V curve)</strong>—a straight line through the origin for ohmic resistors.</p>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #059669; font-size: 1.05rem;">2. Ohm’s Law for a Complete Closed Circuit</h3>
+              <p>In a closed loop containing a power source of EMF <span class="math-inline">ℰ</span> and internal resistance <span class="math-inline">r</span> connected to an external load <span class="math-inline">R</span>:</p>
+              <div class="math-block emerald">
+                <span><span class="math-inline">I = </span><span class="frac"><span>ℰ</span><span>R + r</span></span> &nbsp;⇔&nbsp; <span class="math-inline">ℰ = U<sub>ext</sub> + U<sub>int</sub> = IR + Ir</span></span>
+              </div>
+              <ul>
+                <li><strong>Terminal voltage:</strong> <span class="math-inline">U = ℰ − I·r</span>. On open circuit (<span class="math-inline">R → ∞, I = 0</span>), terminal voltage equals EMF (<span class="math-inline">U = ℰ</span>).</li>
+                <li><strong>Short circuit (<span class="math-inline">R → 0</span>):</strong> <span class="math-inline">U = 0</span>, and current surges to its maximum possible value <span class="math-inline">I<sub>sc</sub> = ℰ / r</span>.</li>
+              </ul>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Interactive Physics Stand • Ohm’s Laws (Georg Simon Ohm, 1826) • <span style="font-family: var(--font-mono); color: #475569;">I = U/R &nbsp;|&nbsp; I = ℰ/(R + r)</span>'
+      }
+    };
+
+    // =========================================================================
+    // СОСТОЯНИЕ СТЕНДА
+    // =========================================================================
+    const state = {
+      lang: 'ru',
+      activeTab: 'section',
+      lastTimestamp: 0,
+      t1: { uVolts: 12.0, rOhm: 6.0, phase: 0 },
+      t2: { emfV: 12.0, rExt: 4.0, rInt: 2.0, phase: 0 },
+      calcTarget: 'sec_i',
+      calcValues: { u_v: 12, r_ohm: 6, emf_v: 12, rint_ohm: 2, i_a: 2, r1_ohm: 4, i1_a: 2, r2_ohm: 10, i2_a: 1 }
+    };
+
+    function buildArrowSvg(x1, y1, x2, y2, color, width = 2.6) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 4) return '';
+      const ang = Math.atan2(dy, dx);
+      const hl = Math.min(9, len * 0.35);
+      const p1x = x2 - hl * Math.cos(ang - Math.PI / 6);
+      const p1y = y2 - hl * Math.sin(ang - Math.PI / 6);
+      const p2x = x2 - hl * Math.cos(ang + Math.PI / 6);
+      const p2y = y2 - hl * Math.sin(ang + Math.PI / 6);
+      return `
+        <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>
+        <polygon points="${x2.toFixed(1)},${y2.toFixed(1)} ${p1x.toFixed(1)},${p1y.toFixed(1)} ${p2x.toFixed(1)},${p2y.toFixed(1)}" fill="${color}"/>
+      `;
+    }
+
+    // =========================================================================
+    // ВКЛАДКА 1: ЗАКОН ОМА ДЛЯ УЧАСТКА ЦЕПИ (I = U / R)
+    // =========================================================================
+    function scaleSectionU(factor) {
+      state.t1.uVolts = Math.min(36, Math.max(2, Math.round(state.t1.uVolts * factor)));
+      updateT1UI();
+    }
+
+    function scaleSectionR(factor) {
+      state.t1.rOhm = Math.min(20, Math.max(2, +(state.t1.rOhm * factor).toFixed(1)));
+      updateT1UI();
+    }
+
+    function resetSectionTab() {
+      state.t1.uVolts = 12.0;
+      state.t1.rOhm = 6.0;
+      updateT1UI();
+    }
+
+    document.getElementById('t1-s-u').addEventListener('input', (e) => {
+      state.t1.uVolts = parseFloat(e.target.value);
+      updateT1UI();
+    });
+    document.getElementById('t1-s-r').addEventListener('input', (e) => {
+      state.t1.rOhm = parseFloat(e.target.value);
+      updateT1UI();
+    });
+
+    function getT1Metrics() {
+      const s = state.t1;
+      const I = s.uVolts / s.rOhm;
+      const P = s.uVolts * I;
+      return { I, P };
+    }
+
+    function updateT1UI() {
+      const t = I18N[state.lang];
+      const s = state.t1;
+      const met = getT1Metrics();
+
+      document.getElementById('t1-s-u').value = s.uVolts;
+      document.getElementById('t1-s-r').value = s.rOhm;
+
+      document.getElementById('t1-val-su').textContent = `${s.uVolts.toFixed(1)} ${t.units.v}`;
+      document.getElementById('t1-val-sr').textContent = `${s.rOhm.toFixed(1)} ${t.units.ohm}`;
+
+      document.getElementById('t1-ihud').textContent = `${met.I.toFixed(2)} ${t.units.a}`;
+      document.getElementById('t1-val-i').textContent = `${met.I.toFixed(2)} ${t.units.a}`;
+      document.getElementById('t1-val-u').textContent = `${s.uVolts.toFixed(1)} ${t.units.v}`;
+      document.getElementById('t1-val-r').textContent = `${s.rOhm.toFixed(1)} ${t.units.ohm}`;
+      document.getElementById('t1-val-p').textContent = `${met.P.toFixed(1)} ${t.units.w}`;
+      document.getElementById('t1-graph-badge').textContent = `tg α = 1 / R = ${(1 / s.rOhm).toFixed(2)} Ом⁻¹`;
+
+      document.getElementById('t1-eq-box').innerHTML =
+        `I = U / R = ${s.uVolts.toFixed(1)} / ${s.rOhm.toFixed(1)} = ${met.I.toFixed(2)} ${t.units.a}<br/>` +
+        `P = U · I = ${met.P.toFixed(1)} ${t.units.w}`;
+
+      renderVahGraph(met);
+    }
+
+    function stepAndRenderSection(dt, met) {
+      const s = state.t1;
+      const speedPx = met.I * 28; // скорость бегущих зарядов прямо пропорциональна I!
+      s.phase = (s.phase + speedPx * dt) % 40;
+
+      const wireY = 185;
+      const resL = 290, resR = 500;
+      let svg = '';
+
+      // Провода контура
+      svg += `<path d="M 100 280 L 100 ${wireY} L 155 ${wireY}" fill="none" stroke="#334155" stroke-width="3"/>`;
+      svg += `<line x1="215" y1="${wireY}" x2="${resL}" y2="${wireY}" stroke="#334155" stroke-width="3"/>`;
+      svg += `<path d="M ${resR} ${wireY} L 580 ${wireY} L 580 280 L 100 280" fill="none" stroke="#334155" stroke-width="3"/>`;
+
+      // Регулируемый источник напряжения снизу
+      svg += `<rect x="295" y="262" width="90" height="36" rx="8" fill="#ffffff" stroke="#4f46e5" stroke-width="2.5"/>`;
+      svg += `<text x="340" y="284" fill="#3730a3" font-family="monospace" font-size="12" font-weight="bold" text-anchor="middle">U = ${s.uVolts.toFixed(0)} В</text>`;
+
+      // Амперметр (A) — последовательно
+      svg += `<circle cx="185" cy="${wireY}" r="30" fill="#ffffff" stroke="#0284c7" stroke-width="3"/>`;
+      svg += `<text x="185" y="${wireY - 4}" fill="#0284c7" font-family="sans-serif" font-size="14" font-weight="bold" text-anchor="middle">A</text>`;
+      svg += `<text x="185" y="${wireY + 14}" fill="#0f172a" font-family="monospace" font-size="10.5" font-weight="bold" text-anchor="middle">${met.I.toFixed(2)}А</text>`;
+
+      // Резистор R
+      svg += `<rect x="${resL}" y="${wireY - 22}" width="${resR - resL}" height="44" rx="7" fill="#fffbeb" stroke="#d97706" stroke-width="3"/>`;
+      svg += `<text x="${(resL + resR) / 2}" y="${wireY + 5}" fill="#b45309" font-family="monospace" font-size="13" font-weight="bold" text-anchor="middle">R = ${s.rOhm.toFixed(1)} Ом</text>`;
+
+      // Вольтметр (V) — параллельно резистору R
+      svg += `<path d="M 262 ${wireY} L 262 68 L 365 68" fill="none" stroke="#e11d48" stroke-width="2.2"/>`;
+      svg += `<path d="M 425 68 L 528 ${wireY}" fill="none" stroke="#e11d48" stroke-width="2.2"/>`;
+      svg += `<circle cx="262" cy="${wireY}" r="4.5" fill="#e11d48"/>`;
+      svg += `<circle cx="528" cy="${wireY}" r="4.5" fill="#e11d48"/>`;
+      svg += `<circle cx="395" cy="68" r="30" fill="#ffffff" stroke="#e11d48" stroke-width="3"/>`;
+      svg += `<text x="395" y="64" fill="#e11d48" font-family="sans-serif" font-size="14" font-weight="bold" text-anchor="middle">V</text>`;
+      svg += `<text x="395" y="82" fill="#0f172a" font-family="monospace" font-size="10.5" font-weight="bold" text-anchor="middle">${s.uVolts.toFixed(1)}В</text>`;
+
+      // Анимированные заряды, бегущие вдоль цепи со скоростью ~ I
+      if (met.I > 0.01) {
+        for (let px = 110 + s.phase; px < 570; px += 40) {
+          if ((px > 152 && px < 218) || (px > resL - 4 && px < resR + 4)) continue;
+          svg += `<circle cx="${px.toFixed(1)}" cy="${wireY}" r="5" fill="#0284c7"/>`;
+        }
+        svg += buildArrowSvg(225, wireY - 16, 255, wireY - 16, '#059669', 2.4);
+      }
+
+      document.getElementById('sectionStageSvg').innerHTML = svg;
+    }
+
+    function renderVahGraph(met) {
+      const s = state.t1;
+      const W = 800, H = 220, padL = 56, padR = 24, padT = 18, padB = 28;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const axisBot = padT + plotH;
+
+      const uMax = 36;
+      const iMax = 18;
+      const toX = (uv) => padL + (uv / uMax) * plotW;
+      const toY = (iv) => axisBot - Math.min(1, iv / iMax) * plotH;
+
+      let svg = '';
+      for (let iv = 0; iv <= 18; iv += 6) {
+        const py = toY(iv);
+        svg += `<line x1="${padL}" y1="${py.toFixed(1)}" x2="${padL + plotW}" y2="${py.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+        svg += `<text x="${padL - 8}" y="${(py + 3.5).toFixed(1)}" fill="#475569" font-family="monospace" font-size="10" text-anchor="end">${iv}А</text>`;
+      }
+      for (let uv = 0; uv <= 36; uv += 6) {
+        const px = toX(uv);
+        svg += `<line x1="${px.toFixed(1)}" y1="${padT}" x2="${px.toFixed(1)}" y2="${axisBot}" stroke="#e2e8f0" stroke-width="1"/>`;
+        svg += `<text x="${px.toFixed(1)}" y="${axisBot + 16}" fill="#475569" font-family="monospace" font-size="10" text-anchor="middle">${uv}В</text>`;
+      }
+
+      // Оси
+      svg += buildArrowSvg(padL, axisBot, padL, padT - 10, '#1e293b', 1.8);
+      svg += buildArrowSvg(padL, axisBot, padL + plotW + 10, axisBot, '#1e293b', 1.8);
+
+      // Прямая ВАХ I(U) = U / R
+      const uEnd = Math.min(uMax, iMax * s.rOhm);
+      const iEnd = uEnd / s.rOhm;
+      svg += `<line x1="${toX(0)}" y1="${toY(0)}" x2="${toX(uEnd).toFixed(1)}" y2="${toY(iEnd).toFixed(1)}" stroke="#0284c7" stroke-width="2.8"/>`;
+
+      const cx = toX(s.uVolts);
+      const cy = toY(met.I);
+      svg += `<line x1="${padL}" y1="${cy.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="#e11d48" stroke-width="1.2" stroke-dasharray="3,3"/>`;
+      svg += `<line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${axisBot}" stroke="#e11d48" stroke-width="1.2" stroke-dasharray="3,3"/>`;
+      svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5.5" fill="#e11d48" stroke="#ffffff" stroke-width="1.5"/>`;
+
+      document.getElementById('vahGraphSvg').innerHTML = svg;
+    }
+
+    // =========================================================================
+    // ВКЛАДКА 2: ЗАКОН ОМА ДЛЯ ПОЛНОЙ ЦЕПИ (I = ℰ / (R + r))
+    // =========================================================================
+    function triggerShortCircuit() {
+      state.t2.rExt = 0.0;
+      updateT2UI();
+    }
+
+    function setMatchedLoad() {
+      state.t2.rExt = state.t2.rInt;
+      updateT2UI();
+    }
+
+    function resetCompleteTab() {
+      state.t2 = { emfV: 12.0, rExt: 4.0, rInt: 2.0, phase: 0 };
+      updateT2UI();
+    }
+
+    ['t2-s-emf', 't2-s-rext', 't2-s-rint'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', () => {
+        state.t2.emfV = parseFloat(document.getElementById('t2-s-emf').value);
+        state.t2.rExt = parseFloat(document.getElementById('t2-s-rext').value);
+        state.t2.rInt = parseFloat(document.getElementById('t2-s-rint').value);
+        updateT2UI();
+      });
+    });
+
+    function getT2Metrics() {
+      const s = state.t2;
+      const I = s.emfV / (s.rExt + s.rInt);
+      const uExt = I * s.rExt;
+      const uInt = I * s.rInt;
+      const iSc = s.emfV / s.rInt;
+      const pExt = uExt * I;
+      const etaPct = (s.rExt / (s.rExt + s.rInt)) * 100;
+      return { I, uExt, uInt, iSc, pExt, etaPct };
+    }
+
+    function updateT2UI() {
+      const t = I18N[state.lang];
+      const s = state.t2;
+      const met = getT2Metrics();
+
+      document.getElementById('t2-s-emf').value = s.emfV;
+      document.getElementById('t2-s-rext').value = s.rExt;
+      document.getElementById('t2-s-rint').value = s.rInt;
+
+      document.getElementById('t2-val-semf').textContent = `${s.emfV.toFixed(1)} ${t.units.v}`;
+      document.getElementById('t2-val-srext').textContent = `${s.rExt.toFixed(1)} ${t.units.ohm}`;
+      document.getElementById('t2-val-srint').textContent = `${s.rInt.toFixed(1)} ${t.units.ohm}`;
+
+      document.getElementById('t2-ihud').textContent = `${met.I.toFixed(2)} ${t.units.a}`;
+      document.getElementById('t2-val-i').textContent = `${met.I.toFixed(2)} ${t.units.a}`;
+      document.getElementById('t2-val-uext').textContent = `${met.uExt.toFixed(2)} ${t.units.v}`;
+      document.getElementById('t2-val-uint').textContent = `${met.uInt.toFixed(2)} ${t.units.v}`;
+      document.getElementById('t2-val-isc').textContent = `${met.iSc.toFixed(2)} ${t.units.a}`;
+      document.getElementById('t2-val-pext').textContent = `${met.pExt.toFixed(1)} ${t.units.w}`;
+      document.getElementById('t2-val-eta').textContent = `${met.etaPct.toFixed(1)} %`;
+      document.getElementById('t2-graph-badge').textContent = `I_кз = ${met.iSc.toFixed(2)} ${t.units.a}`;
+
+      const badge = document.getElementById('t2-mode-badge');
+      if (s.rExt <= 0.05) {
+        badge.textContent = t.t2Modes.short;
+        badge.className = 'status-pill pill-rose';
+      } else if (Math.abs(s.rExt - s.rInt) < 0.15) {
+        badge.textContent = t.t2Modes.matched;
+        badge.className = 'status-pill pill-amber';
+      } else {
+        badge.textContent = t.t2Modes.normal;
+        badge.className = 'status-pill pill-emerald';
+      }
+
+      document.getElementById('t2-eq-box').innerHTML =
+        `I = ℰ / (R + r) = ${s.emfV.toFixed(1)} / (${s.rExt.toFixed(1)} + ${s.rInt.toFixed(1)}) = ${met.I.toFixed(2)} ${t.units.a}<br/>` +
+        `ℰ = U_внеш + U_внутр = ${met.uExt.toFixed(1)} ${t.units.v} + ${met.uInt.toFixed(1)} ${t.units.v}`;
+
+      renderUiGraph(met);
+    }
+
+    function stepAndRenderComplete(dt, met) {
+      const t = I18N[state.lang];
+      const s = state.t2;
+      const isShort = s.rExt <= 0.05;
+      const speedPx = Math.min(260, met.I * 26);
+      s.phase = (s.phase + speedPx * dt) % 40;
+
+      let svg = '';
+      const topY = 95, botY = 265, leftX = 135, rightX = 485, voltX = 580;
+
+      // Основной замкнутый контур проводов (последовательно: источник -> амперметр -> нагрузка R)
+      svg += `<rect x="${leftX}" y="${topY}" width="${rightX - leftX}" height="${botY - topY}" rx="12" fill="none" stroke="${isShort ? '#e11d48' : '#334155'}" stroke-width="3"/>`;
+
+      // Параллельное подключение вольтметра (V) к зажимам источника и внешней нагрузки
+      svg += `<path d="M ${rightX} ${topY} L ${voltX} ${topY} L ${voltX} 154" fill="none" stroke="#e11d48" stroke-width="2.2"/>`;
+      svg += `<path d="M ${voltX} 206 L ${voltX} ${botY} L ${rightX} ${botY}" fill="none" stroke="#e11d48" stroke-width="2.2"/>`;
+      svg += `<circle cx="${rightX}" cy="${topY}" r="4.5" fill="#e11d48"/>`;
+      svg += `<circle cx="${rightX}" cy="${botY}" r="4.5" fill="#e11d48"/>`;
+
+      // Пунктирный корпус реального источника тока снизу (ЭДС ℰ + внутреннее r)
+      const midX = (leftX + rightX) / 2;
+      svg += `<rect x="${midX - 125}" y="220" width="250" height="86" rx="14" fill="#eef2ff" stroke="#4f46e5" stroke-width="2.2" stroke-dasharray="6,4"/>`;
+      svg += `<text x="${midX}" y="322" fill="#3730a3" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">${t.svgSourceBox}</text>`;
+
+      // ЭДС ℰ (слева внутри блока источника)
+      svg += `<rect x="${midX - 102}" y="242" width="92" height="42" rx="8" fill="#ffffff" stroke="#4f46e5" stroke-width="2"/>`;
+      svg += `<text x="${midX - 56}" y="267" fill="#3730a3" font-family="monospace" font-size="12" font-weight="bold" text-anchor="middle">ℰ = ${s.emfV.toFixed(1)}В</text>`;
+
+      // Внутреннее сопротивление r (справа внутри блока источника)
+      svg += `<rect x="${midX + 10}" y="242" width="92" height="42" rx="8" fill="#fff1f2" stroke="#e11d48" stroke-width="2"/>`;
+      svg += `<text x="${midX + 56}" y="267" fill="#be123c" font-family="monospace" font-size="12" font-weight="bold" text-anchor="middle">r = ${s.rInt.toFixed(1)}Ом</text>`;
+
+      // Внешняя нагрузка R сверху
+      if (!isShort) {
+        svg += `<rect x="${midX - 75}" y="${topY - 22}" width="150" height="44" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="3"/>`;
+        svg += `<text x="${midX}" y="${topY + 5}" fill="#b45309" font-family="monospace" font-size="13" font-weight="bold" text-anchor="middle">${t.svgLoadBox} = ${s.rExt.toFixed(1)} Ом</text>`;
+      } else {
+        svg += `<line x1="${midX - 75}" y1="${topY}" x2="${midX + 75}" y2="${topY}" stroke="#e11d48" stroke-width="5"/>`;
+        svg += `<text x="${midX}" y="${topY - 12}" fill="#e11d48" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">⚡ R = 0 (КЗ!)</text>`;
+      }
+
+      // Амперметр слева (включён ПОСЛЕДОВАТЕЛЬНО в цепь)
+      svg += `<circle cx="${leftX}" cy="180" r="26" fill="#ffffff" stroke="#0284c7" stroke-width="3"/>`;
+      svg += `<text x="${leftX}" y="177" fill="#0284c7" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle">A</text>`;
+      svg += `<text x="${leftX}" y="192" fill="#0f172a" font-family="monospace" font-size="10" font-weight="bold" text-anchor="middle">${met.I.toFixed(2)}А</text>`;
+
+      // Вольтметр справа (включён ПАРАЛЛЕЛЬНО зажимам источника и внешней нагрузки)
+      svg += `<circle cx="${voltX}" cy="180" r="26" fill="#ffffff" stroke="#e11d48" stroke-width="3"/>`;
+      svg += `<text x="${voltX}" y="177" fill="#e11d48" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle">V</text>`;
+      svg += `<text x="${voltX}" y="192" fill="#0f172a" font-family="monospace" font-size="10" font-weight="bold" text-anchor="middle">${met.uExt.toFixed(1)}В</text>`;
+
+      // Бегущие заряды по верхней ветви основного контура
+      for (let px = leftX + 20 + s.phase; px < rightX - 15; px += 40) {
+        if (!isShort && px > midX - 80 && px < midX + 80) continue;
+        svg += `<circle cx="${px.toFixed(1)}" cy="${topY}" r="5" fill="${isShort ? '#e11d48' : '#0284c7'}"/>`;
+      }
+
+      document.getElementById('completeStageSvg').innerHTML = svg;
+    }
+
+    function renderUiGraph(met) {
+      const s = state.t2;
+      const W = 800, H = 220, padL = 56, padR = 24, padT = 18, padB = 28;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const axisBot = padT + plotH;
+
+      const iMax = Math.max(12, Math.ceil(met.iSc * 1.15));
+      const uMax = 24;
+      const toX = (iv) => padL + (iv / iMax) * plotW;
+      const toY = (uv) => axisBot - (uv / uMax) * plotH;
+
+      let svg = '';
+      for (let uv = 0; uv <= 24; uv += 6) {
+        const py = toY(uv);
+        svg += `<line x1="${padL}" y1="${py.toFixed(1)}" x2="${padL + plotW}" y2="${py.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+        svg += `<text x="${padL - 8}" y="${(py + 3.5).toFixed(1)}" fill="#475569" font-family="monospace" font-size="10" text-anchor="end">${uv}В</text>`;
+      }
+
+      // Оси
+      svg += buildArrowSvg(padL, axisBot, padL, padT - 10, '#1e293b', 1.8);
+      svg += buildArrowSvg(padL, axisBot, padL + plotW + 10, axisBot, '#1e293b', 1.8);
+
+      // Нагрузочная прямая U(I) = ℰ - I*r от (0, ℰ) до (I_кз, 0)
+      svg += `<line x1="${toX(0)}" y1="${toY(s.emfV).toFixed(1)}" x2="${toX(met.iSc).toFixed(1)}" y2="${toY(0)}" stroke="#4f46e5" stroke-width="2.8"/>`;
+
+      const cx = toX(met.I);
+      const cy = toY(met.uExt);
+      svg += `<line x1="${padL}" y1="${cy.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="#e11d48" stroke-width="1.2" stroke-dasharray="3,3"/>`;
+      svg += `<line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${axisBot}" stroke="#e11d48" stroke-width="1.2" stroke-dasharray="3,3"/>`;
+      svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5.5" fill="#e11d48" stroke="#ffffff" stroke-width="1.5"/>`;
+      svg += `<text x="${toX(met.iSc).toFixed(1)}" y="${axisBot + 16}" fill="#be123c" font-family="monospace" font-size="10" font-weight="bold" text-anchor="middle">I_кз=${met.iSc.toFixed(1)}А</text>`;
+
+      document.getElementById('uiGraphSvg').innerHTML = svg;
+    }
+
+    // =========================================================================
+    // КАЛЬКУЛЯТОР ЗАКОНОВ ОМА
+    // =========================================================================
+    function updateCalculatorFields() {
+      const t = I18N[state.lang];
+      const target = document.getElementById('select-target').value;
+      state.calcTarget = target;
+      const grid = document.getElementById('calc-inputs-grid');
+
+      const neededMap = {
+        sec_i: ['u_v', 'r_ohm'],
+        comp_i: ['emf_v', 'r_ohm', 'rint_ohm'],
+        comp_rint: ['emf_v', 'u_v', 'i_a'],
+        two_loads: ['r1_ohm', 'i1_a', 'r2_ohm', 'i2_a']
+      };
+
+      const keys = neededMap[target];
+      grid.innerHTML = keys.map((k) => `
+        <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+          <label for="cfield-${k}" style="font-size: 0.79rem; font-weight: 600; color: #334155;">${t.calc.fields[k]}</label>
+          <input id="cfield-${k}" type="number" step="0.1" value="${state.calcValues[k]}"
+            oninput="state.calcValues['${k}'] = parseFloat(this.value) || 0; solveOnly();"
+            style="width: 86px; background: #f8fafc; border: 1px solid var(--border-color); color: #0f172a; padding: 5px 8px; border-radius: 7px; font-family: var(--font-mono); font-weight: 700; text-align: right;" />
+        </div>
+      `).join('');
+
+      solveOnly();
+    }
+
+    function solveOnly() {
+      const t = I18N[state.lang];
+      const target = state.calcTarget;
+      const v = state.calcValues;
+      const box = document.getElementById('calc-solution-box');
+
+      let html = '';
+      if (target === 'sec_i') {
+        const R = Math.max(0.01, v.r_ohm);
+        const I = v.u_v / R;
+        const P = v.u_v * I;
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">I = U / R = <strong style="color:#0284c7;">${I.toFixed(2)} ${t.units.a}</strong></span></div>
+          <div><strong>2.</strong> <span class="math-inline">P = U · I = <strong style="color:#059669;">${P.toFixed(1)} ${t.units.w}</strong></span></div>
+        `;
+      } else if (target === 'comp_i') {
+        const denom = Math.max(0.01, v.r_ohm + v.rint_ohm);
+        const I = v.emf_v / denom;
+        const U = I * v.r_ohm;
+        const eta = (v.r_ohm / denom) * 100;
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">I = ℰ / (R + r) = <strong style="color:#0284c7;">${I.toFixed(2)} ${t.units.a}</strong></span></div>
+          <div><strong>2.</strong> <span class="math-inline">U = I·R = <strong style="color:#e11d48;">${U.toFixed(2)} ${t.units.v}</strong></span>, &nbsp; <span class="math-inline">η = <strong style="color:#4f46e5;">${eta.toFixed(1)}%</strong></span></div>
+        `;
+      } else if (target === 'comp_rint') {
+        const I = Math.max(0.01, v.i_a);
+        const rInt = Math.max(0, (v.emf_v - v.u_v) / I);
+        const iSc = rInt > 0 ? v.emf_v / rInt : Infinity;
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">r = (ℰ − U) / I = <strong style="color:#e11d48;">${rInt.toFixed(2)} ${t.units.ohm}</strong></span></div>
+          <div><strong>2.</strong> <span class="math-inline">I<sub>кз</sub> = ℰ / r = <strong style="color:#d97706;">${isFinite(iSc) ? iSc.toFixed(2) + ' ' + t.units.a : '∞'}</strong></span></div>
+        `;
+      } else if (target === 'two_loads') {
+        const dI = v.i1_a - v.i2_a;
+        if (Math.abs(dI) < 1e-4) {
+          html = `<div>I₁ = I₂</div>`;
+        } else {
+          const rInt = (v.i2_a * v.r2_ohm - v.i1_a * v.r1_ohm) / dI;
+          const emf = v.i1_a * (v.r1_ohm + rInt);
+          html = `
+            <div><strong>1.</strong> <span class="math-inline">r = (I₂R₂ − I₁R₁) / (I₁ − I₂) = <strong style="color:#e11d48;">${rInt.toFixed(2)} ${t.units.ohm}</strong></span></div>
+            <div><strong>2.</strong> <span class="math-inline">ℰ = I₁(R₁ + r) = <strong style="color:#4f46e5;">${emf.toFixed(2)} ${t.units.v}</strong></span></div>
+          `;
+        }
+      }
+
+      box.innerHTML = html;
+    }
+
+    // =========================================================================
+    // ЯЗЫКИ, ВКЛАДКИ И АНИМАЦИЯ
+    // =========================================================================
+    function setLanguage(lang) {
+      if (!I18N[lang]) return;
+      state.lang = lang;
+      document.documentElement.lang = lang;
+      ['ru', 'kk', 'en'].forEach((code) => {
+        const btn = document.getElementById(`lang-btn-${code}`);
+        if (btn) btn.classList.toggle('active', code === lang);
+      });
+      applyTranslations();
+      updateT1UI();
+      updateT2UI();
+      updateCalculatorFields();
+    }
+
+    function applyTranslations() {
+      const t = I18N[state.lang];
+      document.title = t.pageTitle;
+      document.getElementById('header-title').textContent = t.headerTitle;
+      document.getElementById('header-badge').textContent = t.headerBadge;
+      document.getElementById('header-subtitle').textContent = t.headerSubtitle;
+
+      document.getElementById('nav-sec-text').textContent = t.navSec;
+      document.getElementById('nav-comp-text').textContent = t.navComp;
+      document.getElementById('nav-calc-text').textContent = t.navCalc;
+      document.getElementById('nav-theory-text').textContent = t.navTheory;
+
+      // Вкладка 1
+      document.getElementById('t1-arena-title').textContent = t.t1ArenaTitle;
+      document.getElementById('t1-btn-reset').textContent = t.t1BtnReset;
+      document.getElementById('t1-leg-a').textContent = t.t1LegA;
+      document.getElementById('t1-leg-v').textContent = t.t1LegV;
+      document.getElementById('t1-leg-r').textContent = t.t1LegR;
+      document.getElementById('t1-tele-title').textContent = t.t1TeleTitle;
+      document.getElementById('t1-lbl-i').textContent = t.t1LblI;
+      document.getElementById('t1-lbl-u').textContent = t.t1LblU;
+      document.getElementById('t1-lbl-r').textContent = t.t1LblR;
+      document.getElementById('t1-lbl-p').textContent = t.t1LblP;
+      document.getElementById('t1-note').innerHTML = t.t1Note;
+      document.getElementById('t1-ctrl-title').textContent = t.t1CtrlTitle;
+      document.getElementById('t1-lbl-su').innerHTML = t.t1LblSu;
+      document.getElementById('t1-lbl-sr').innerHTML = t.t1LblSr;
+      document.getElementById('t1-graph-title').textContent = t.t1GraphTitle;
+      document.getElementById('t1-graph-sub').textContent = t.t1GraphSub;
+
+      // Вкладка 2
+      document.getElementById('t2-arena-title').textContent = t.t2ArenaTitle;
+      document.getElementById('t2-btn-sc').textContent = t.t2BtnSc;
+      document.getElementById('t2-btn-match').textContent = t.t2BtnMatch;
+      document.getElementById('t2-btn-reset').textContent = t.t2BtnReset;
+      document.getElementById('t2-leg-src').textContent = t.t2LegSrc;
+      document.getElementById('t2-leg-ext').textContent = t.t2LegExt;
+      document.getElementById('t2-leg-u').textContent = t.t2LegU;
+      document.getElementById('t2-tele-title').textContent = t.t2TeleTitle;
+      document.getElementById('t2-lbl-i').textContent = t.t2LblI;
+      document.getElementById('t2-lbl-uext').textContent = t.t2LblUext;
+      document.getElementById('t2-lbl-uint').textContent = t.t2LblUint;
+      document.getElementById('t2-lbl-isc').textContent = t.t2LblIsc;
+      document.getElementById('t2-lbl-pext').textContent = t.t2LblPext;
+      document.getElementById('t2-lbl-eta').textContent = t.t2LblEta;
+      document.getElementById('t2-note').innerHTML = t.t2Note;
+      document.getElementById('t2-ctrl-title').textContent = t.t2CtrlTitle;
+      document.getElementById('t2-lbl-semf').innerHTML = t.t2LblSemf;
+      document.getElementById('t2-lbl-srext').innerHTML = t.t2LblSrext;
+      document.getElementById('t2-lbl-srint').innerHTML = t.t2LblSrint;
+      document.getElementById('t2-graph-title').textContent = t.t2GraphTitle;
+      document.getElementById('t2-graph-sub').textContent = t.t2GraphSub;
+
+      // Вкладка 3
+      document.getElementById('calc-pill').textContent = t.calc.pill;
+      document.getElementById('calc-main-title').textContent = t.calc.title;
+      document.getElementById('calc-main-desc').textContent = t.calc.desc;
+      document.getElementById('lbl-select-target').textContent = t.calc.selectLabel;
+      document.getElementById('opt-seci').textContent = t.calc.opts.sec_i;
+      document.getElementById('opt-compi').textContent = t.calc.opts.comp_i;
+      document.getElementById('opt-rint').textContent = t.calc.opts.comp_rint;
+      document.getElementById('opt-two').textContent = t.calc.opts.two_loads;
+      document.getElementById('map-title').textContent = t.calc.mapTitle;
+      document.getElementById('tag-sec').textContent = t.calc.tagSec;
+      document.getElementById('tag-comp').textContent = t.calc.tagComp;
+      document.getElementById('tag-sc').textContent = t.calc.tagSc;
+
+      // Вкладка 4 и подвал
+      document.querySelector('#theory-container .card-body').innerHTML = t.theoryHtml;
+      document.getElementById('footer-bar').innerHTML = t.footerHtml;
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['section', 'complete', 'calc', 'theory'].forEach((name) => {
+        document.getElementById(`tab-${name}`).classList.toggle('active', name === tabName);
+        document.getElementById(`tab-btn-${name}`).classList.toggle('active', name === tabName);
+      });
+    }
+
+    function animate(timestamp) {
+      const now = timestamp || performance.now();
+      if (!state.lastTimestamp) state.lastTimestamp = now;
+      const dt = Math.min(0.05, Math.max(0.001, (now - state.lastTimestamp) / 1000));
+      state.lastTimestamp = now;
+
+      if (state.activeTab === 'section') {
+        stepAndRenderSection(dt, getT1Metrics());
+      } else if (state.activeTab === 'complete') {
+        stepAndRenderComplete(dt, getT2Metrics());
+      }
+      requestAnimationFrame(animate);
+    }
+
+    let initialized = false;
+    function initApp() {
+      if (initialized) return;
+      initialized = true;
+      state.lastTimestamp = performance.now();
+      applyTranslations();
+      updateT1UI();
+      updateT2UI();
+      updateCalculatorFields();
+      requestAnimationFrame(animate);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+    window.addEventListener('load', initApp);
+  </script>
+</body>
+</html>

@@ -1,0 +1,1479 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Термодинамика — ҰБТ Физика (40 сұрақ / 50 балл)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f9f4ee;
+  --card: #fffdfa;
+  --ink: #2b1708;
+  --ink2: #54371f;
+  --muted: #8d7058;
+  --line: #e6d3c0;
+  --acc: #dc2626;
+  --acc-soft: #fee2e2;
+  --sky: #ea580c;
+  --sky-soft: #ffedd5;
+  --ok: #15803d;
+  --ok-soft: #dcfce7;
+  --bad: #b91c1c;
+  --bad-soft: #fee2e2;
+  --gold: #d97706;
+  --hint: #fef3c7;
+  --glow1: rgba(220, 38, 38, .12);
+  --glow2: rgba(234, 88, 12, .10);
+  --disp: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --sans: "Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --math: "STIX Two Text", "Cambria Math", "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #180f08; --card: #28190e; --ink: #fef5ed; --ink2: #dfcebf; --muted: #a78e7c; --line: #452d1d;
+    --acc: #f87171; --acc-soft: #450a0a; --sky: #fb923c; --sky-soft: #431f08;
+    --ok: #4ade80; --ok-soft: #052e16; --bad: #f87171; --bad-soft: #450a0a; --gold: #fbbf24; --hint: #451a03;
+    --glow1: rgba(248, 113, 113, .12); --glow2: rgba(251, 146, 60, .10);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--sans); min-height: 100vh; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(1100px 480px at 90% -10%, var(--glow1), transparent 60%), radial-gradient(900px 420px at -10% 110%, var(--glow2), transparent 60%); }
+.app { max-width: 980px; margin: 0 auto; padding: 18px 16px 56px; }
+button { font-family: inherit; }
+:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+
+.top { display: grid; gap: 14px; grid-template-columns: 1fr; align-items: end; }
+@media (min-width: 760px) { .top { grid-template-columns: 1fr auto; } }
+.kicker { margin: 0 0 6px; font: 700 12px/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--acc); }
+h1 { margin: 0; font: 800 clamp(1.4rem, 4.5vw, 2.2rem)/1.08 var(--disp); text-wrap: balance; }
+.stats { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+.stat { background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; padding: 7px 12px; min-width: 86px; }
+.stat b { font: 800 19px/1.1 var(--disp); }
+.stat span { font-size: 13px; color: var(--muted); }
+.stat small { display: block; font-size: 11px; color: var(--muted); letter-spacing: .04em; }
+.linkbtn { background: none; border: 0; color: var(--muted); font-size: 12px; cursor: pointer; text-decoration: underline; align-self: end; padding: 6px 2px; }
+
+.trail { margin: 16px 0; background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 12px 14px 8px;
+  display: flex; gap: 26px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: thin; }
+.zone { flex: none; }
+.zone-h { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); margin-bottom: 4px; }
+.zone-h b { font-family: var(--disp); color: var(--acc); margin-right: 4px; }
+.nodes { display: flex; gap: 10px; position: relative; padding: 22px 2px 18px; }
+.nodes::before { content: ""; position: absolute; left: 16px; right: 16px; top: 40px; border-top: 3px dashed var(--line); }
+.node { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--ink2); background: var(--card);
+  color: var(--ink); font: 800 12px var(--disp); cursor: pointer; padding: 0; flex: none; }
+.node.done { background: var(--ok); border-color: var(--ok); color: #fff; }
+.node.now { background: var(--acc); border-color: var(--acc); color: #fff; animation: pulse 1.8s ease-out infinite; }
+.node.lock { border-style: dashed; border-color: var(--line); color: var(--muted); cursor: not-allowed; }
+.node.view { outline: 3px solid var(--acc); outline-offset: 3px; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, .5); } 100% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); } }
+
+.card { background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 22px; position: relative;
+  box-shadow: 0 1px 0 rgba(43, 23, 8, .06), 0 14px 30px -18px rgba(43, 23, 8, .35); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 600 12px/1 var(--sans); padding: 6px 10px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--ink2); }
+.chip.acc { background: var(--acc-soft); border-color: transparent; color: var(--acc); }
+.chip.sky { background: var(--sky-soft); border-color: transparent; color: var(--sky); }
+h2.lt { margin: 12px 0 0; font: 800 clamp(1.2rem, 3.2vw, 1.55rem)/1.15 var(--disp); }
+.perf { position: relative; border-top: 2px dashed var(--line); margin: 16px -22px; }
+.perf::before, .perf::after { content: ""; position: absolute; top: -9px; width: 16px; height: 16px; border-radius: 50%; background: var(--paper); border: 1.5px solid var(--line); }
+.perf::before { left: -9px; clip-path: inset(0 0 0 50%); }
+.perf::after { right: -9px; clip-path: inset(0 50% 0 0); }
+
+.ctx { background: var(--sky-soft); border-left: 4px solid var(--sky); border-radius: 10px; padding: 14px 16px; margin: 0 0 16px; }
+.ctx .tag { display: block; font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--sky); margin-bottom: 6px; }
+.ctx p { margin: 0 0 6px; }
+.ctx p:last-child { margin-bottom: 0; }
+
+.part + .part { margin-top: 20px; padding-top: 18px; border-top: 1.5px solid var(--line); }
+.qhead { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 6px; }
+.qno { font: 700 12px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.timer { font: 600 12px/1 var(--sans); color: var(--muted); }
+.stem { font-size: 17px; margin: 8px 0 14px; font-weight: 500; }
+.stem sub, .stem sup, .tx sub, .tx sup, .sol sub, .sol sup, .opt sub, .opt sup { line-height: 0; }
+.howto { margin: -4px 0 10px; font-size: 13px; color: var(--muted); }
+.opts { display: grid; gap: 8px; }
+.opt { display: flex; gap: 12px; align-items: flex-start; text-align: left; width: 100%; padding: 10px 12px; border: 1.5px solid var(--line);
+  border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; transition: border-color .12s, background .12s; }
+.opt .lt { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font: 800 13px var(--disp); background: var(--paper); border: 1.5px solid var(--line); }
+.opt .tx { padding-top: 2px; }
+.opt .why { display: block; margin-top: 4px; font-size: 13px; color: var(--ink2); }
+.opt:hover:not(:disabled) { border-color: var(--acc); }
+.opt.sel { border-color: var(--acc); background: var(--acc-soft); }
+.opt.sel .lt { background: var(--acc); border-color: var(--acc); color: #fff; }
+.opt.bad { border-color: var(--bad); background: var(--bad-soft); }
+.opt.bad .lt { background: var(--bad); border-color: var(--bad); color: #fff; }
+.opt.ok { border-color: var(--ok); background: var(--ok-soft); }
+.opt.ok .lt { background: var(--ok); border-color: var(--ok); color: #fff; }
+.opt.miss { border-style: dashed; border-color: var(--ok); }
+.opt.miss .lt { border-color: var(--ok); color: var(--ok); }
+.opt:disabled { cursor: default; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.btn { font: 700 15px/1 var(--sans); padding: 12px 18px; border-radius: 12px; border: 2px solid var(--ink); background: var(--card); color: var(--ink);
+  cursor: pointer; box-shadow: 0 3px 0 var(--ink); transition: transform .08s, box-shadow .08s; min-height: 44px; }
+.btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); }
+.btn.pri { background: var(--acc); color: #fff; }
+.btn:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; transform: none; }
+.btn.small { padding: 9px 12px; font-size: 13px; min-height: 38px; }
+
+.hintbox { margin-top: 12px; background: var(--hint); border: 1.5px solid var(--gold); border-radius: 12px; padding: 10px 14px; }
+.hintbox .k { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); display: block; margin-bottom: 4px; }
+.fx { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 8px; }
+.fx span { font: italic 500 15px var(--math); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; }
+.fb { margin-top: 12px; border-radius: 12px; padding: 11px 14px; border: 1.5px solid; }
+.fb.bad { background: var(--bad-soft); border-color: var(--bad); }
+.fb.warn { background: var(--hint); border-color: var(--gold); }
+.fb.ok { background: var(--ok-soft); border-color: var(--ok); }
+.sol { margin-top: 14px; background: var(--paper); border-left: 4px solid var(--ok); border-radius: 10px; padding: 12px 14px; }
+.sol .k { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ok); display: block; margin-bottom: 6px; }
+.sol p { margin: 0 0 6px; } .sol p:last-child { margin-bottom: 0; }
+.res-line { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.pill { font: 700 12px/1 var(--sans); padding: 5px 9px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
+.pill.warn { background: var(--hint); color: var(--gold); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.neutral { background: var(--paper); color: var(--ink2); border: 1px solid var(--line); }
+.locked { color: var(--muted); font-size: 14px; border: 1.5px dashed var(--line); border-radius: 12px; padding: 12px 14px; }
+.navrow { display: flex; justify-content: space-between; gap: 10px; margin-top: 22px; padding-top: 16px; border-top: 2px dashed var(--line); }
+
+.grid3 { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0; }
+.big { background: var(--paper); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.big b { display: block; font: 800 clamp(1.3rem, 4vw, 1.8rem)/1.1 var(--disp); }
+.big span { font-size: 13px; color: var(--muted); }
+.rtable { display: grid; gap: 6px; margin-top: 8px; max-height: 380px; overflow-y: auto; padding-right: 4px; }
+.rrow { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--card); }
+.rrow .no { font: 800 12px var(--disp); color: var(--muted); }
+.rrow .nm small { display: block; color: var(--muted); font-size: 12px; }
+.rrow button { all: unset; cursor: pointer; font-size: 13px; color: var(--acc); text-decoration: underline; }
+@media (max-width: 560px) {
+  .card { padding: 16px; }
+  .grid3 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div>
+      <p class="kicker">ҰБТ · Физика · Жылу құбылыстары</p>
+      <h1>Термодинамика</h1>
+    </div>
+    <div class="stats" aria-label="Прогресс">
+      <div class="stat"><b id="s-pts">0</b><span> / 50</span><small>ҰБТ БАЛЫ</small></div>
+      <div class="stat"><b id="s-q">0</b><span> / 40</span><small>ТАПСЫРМАЛАР</small></div>
+      <div class="stat"><b id="s-star">0</b><span> ★</span><small>ЖҰЛДЫЗДАР</small></div>
+      <button class="linkbtn" id="reset" type="button">Қайта бастау</button>
+    </div>
+  </header>
+
+  <nav class="trail" id="trail" aria-label="Маршрут бағыты"></nav>
+  <main id="stage"></main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LET = 'ABCDEFGH';
+  var KEY = 'thermo_ent_50pts_v1_kz';
+
+  function $(id) { return document.getElementById(id); }
+  function nb(s) { return String(s).replace(/(\d) (?=[A-Za-zА-Яа-яӘәІіҢңҒғҮүҰұҚқӨөҺһ°·%])/g, '$1\u00A0'); }
+  function fmtT(ms) { var s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function randChoice(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  /* ================= 1. ТЕРМОДИНАМИКАНЫҢ БІРІНШІ БАСТАМАСЫ (1–13) ================= */
+
+  // 1. Бір атомды идеал газдың ішкі энергиясы (U = 1.5 * nu * R * T)
+  function genQ1() {
+    var nu = randChoice([2, 4, 6]);
+    var T = randChoice([300, 400, 500]);
+    var R = 8.31;
+    var U_kj = +( (1.5 * nu * R * T) / 1000 ).toFixed(1);
+    var opts = [
+      { t: U_kj + ' кДж', correct: true },
+      { t: +(U_kj * 2).toFixed(1) + ' кДж', why: '3/2 коэффициентінің орнына 3 алынған.' },
+      { t: +(U_kj / 1.5).toFixed(1) + ' кДж', why: '3/2 көбейткіші ұмытылған (тек νRT).' },
+      { t: (nu * T).toFixed(1) + ' кДж', why: 'Газ тұрақтысы R ескерілмеген.' },
+      { t: +(U_kj * 10).toFixed(1) + ' кДж', why: 'Реттік қате.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Зат мөлшері ' + nu + ' моль бір атомды идеал газдың T = ' + T + ' К температурадағы ішкі энергиясын табыңыз. (R = 8,31 Дж/(моль·К)).',
+      opts: opts,
+      hint: 'Бір атомды идеал газдың ішкі энергиясы: U = (3/2) · ν · R · T.',
+      formulas: ['U = 3/2 νRT', '1 кДж = 1000 Дж'],
+      sol: ['U = 1,5 · ' + nu + ' · 8,31 · ' + T + ' = ' + (1.5 * nu * R * T) + ' Дж = ' + U_kj + ' кДж.']
+    };
+  }
+
+  // 2. Ішкі энергияның қысым мен көлем арқылы өрнектелуі (U = 1.5 * p * V)
+  function genQ2() {
+    var p_kpa = randChoice([100, 200, 400]);
+    var V_l = randChoice([10, 20, 50]);
+    var p_pa = p_kpa * 1000;
+    var V_m3 = V_l / 1000;
+    var U_j = Math.round(1.5 * p_pa * V_m3);
+    var opts = [
+      { t: U_j + ' Дж', correct: true },
+      { t: (U_j * 2) + ' Дж', why: '3/2 коэффициентінің орнына 3 көбейтілген.' },
+      { t: Math.round(U_j / 1.5) + ' Дж', why: '3/2 коэффициенті ескерусіз қалған (тек pV).' },
+      { t: (p_kpa * V_l) + ' Дж', why: 'Өлшем бірліктер СИ жүйесіне дұрыс аударылмаған.' },
+      { t: Math.round(U_j / 2) + ' Дж', why: 'Қате бөлу.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Қысымы ' + p_kpa + ' кПа және көлемі ' + V_l + ' л бір атомды газдың ішкі энергиясы қандай?',
+      opts: opts,
+      hint: 'Менделеев — Клапейрон теңдеуі бойынша pV = νRT, демек U = (3/2) · p · V. Литрді м³-ге, кПа-ны Па-ға айналдырыңыз.',
+      formulas: ['U = 3/2 pV'],
+      sol: ['U = 1,5 · ' + p_pa + ' Па · ' + V_m3 + ' м³ = ' + U_j + ' Дж.']
+    };
+  }
+
+  // 3. Изобаралық процестегі газ жұмысы (A = p * delta_V)
+  function genQ3() {
+    var p_kpa = randChoice([150, 200, 300]);
+    var dV_l = randChoice([2, 4, 6]);
+    var A_j = Math.round((p_kpa * 1000) * (dV_l / 1000));
+    var opts = [
+      { t: A_j + ' Дж', correct: true },
+      { t: (A_j * 1000) + ' Дж', why: 'Литрді м³-ге ауыстыру ұмытылған (1 л = 10⁻³ м³).' },
+      { t: (A_j * 2) + ' Дж', why: 'Артық мән.' },
+      { t: Math.round(A_j / 2) + ' Дж', why: 'Изобаралық жұмыста 2-ге бөлінбейді (A = pΔV).' },
+      { t: (p_kpa * dV_l) + ' Дж', why: 'Килопаскаль Па-ға дұрыс аударылмаған.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Қысымы ' + p_kpa + ' кПа тұрақты газда изобаралық ұлғаю нәтижесінде көлем ' + dV_l + ' л-ге артты. Газдың атқарған жұмысы қандай?',
+      opts: opts,
+      hint: 'Изобаралық ұлғаюдағы газ жұмысы: A = p · ΔV.',
+      formulas: ['A = p · ΔV', '1 л = 10⁻³ м³'],
+      sol: ['A = ' + (p_kpa * 1000) + ' Па · (' + dV_l + ' · 10⁻³ м³) = ' + A_j + ' Дж.']
+    };
+  }
+
+  // 4. Термодинамиканың бірінші бастамасы: жылу мөлшері (Q = delta_U + A)
+  function genQ4() {
+    var dU = randChoice([300, 500, 800]); // Дж
+    var A = randChoice([200, 400, 600]);  // Дж
+    var Q = dU + A;
+    var opts = [
+      { t: Q + ' Дж', correct: true },
+      { t: Math.abs(dU - A) + ' Дж', why: 'Газ жұмысы мен ішкі энергия өзгерісі азайтылмайды, қосылады.' },
+      { t: (Q * 2) + ' Дж', why: 'Артық мән.' },
+      { t: dU + ' Дж', why: 'Газдың атқарған механикалық жұмысы ескерілмеген.' },
+      { t: A + ' Дж', why: 'Ішкі энергия өзгерісі ескерусіз қалған.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Газ ұлғайғанда ' + A + ' Дж механикалық жұмыс атқарды, ал оның ішкі энергиясы ' + dU + ' Дж-ге артты. Газға сырттан қандай жылу мөлшері берілді?',
+      opts: opts,
+      hint: 'Термодинамиканың бірінші бастамасы: Q = ΔU + A.',
+      formulas: ['Q = ΔU + A'],
+      sol: ['Q = ' + dU + ' + ' + A + ' = ' + Q + ' Дж.']
+    };
+  }
+
+  // 5. Изотермалық процестегі бірінші бастама (delta_U = 0 => Q = A)
+  function genQ5() {
+    var Q_j = randChoice([250, 400, 750, 1000]);
+    var opts = [
+      { t: Q_j + ' Дж', correct: true },
+      { t: '0 Дж', why: 'Изотермалық процесте нөлге тең болатын жұмыс емес, ішкі энергияның өзгерісі (ΔU = 0).' },
+      { t: (Q_j * 2) + ' Дж', why: 'Энергияның сақталу заңы бұзылған.' },
+      { t: (Q_j / 2) + ' Дж', why: 'Кем алынған мән.' },
+      { t: (-Q_j) + ' Дж', why: 'Ұлғайған кезде газдың атқарған жұмысы оң болады.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Изотермалық ұлғаю кезінде (T = const) газға ' + Q_j + ' Дж жылу берілді. Осы процесте газ қандай механикалық жұмыс атқарды?',
+      opts: opts,
+      hint: 'Изотермалық процесте T = const, сондықтан ішкі энергия өзгермейді (ΔU = 0). Бірінші бастама бойынша: Q = A.',
+      formulas: ['T = const ⇒ ΔU = 0 ⇒ Q = A'],
+      sol: ['Температура тұрақты болғандықтан барлық берілген жылу толықтай жұмысқа айналады: A = Q = ' + Q_j + ' Дж.']
+    };
+  }
+
+  // 6. Изохоралық процестегі бірінші бастама (A = 0 => Q = delta_U)
+  function genQ6() {
+    var dU = randChoice([350, 600, 900]);
+    var opts = [
+      { t: dU + ' Дж', correct: true },
+      { t: '0 Дж', why: 'Бұл процесте жылу емес, жұмыс нөлге тең (A = 0).' },
+      { t: (dU * 1.5) + ' Дж', why: 'Артық есептелген.' },
+      { t: (dU / 2) + ' Дж', why: 'Кем мән.' },
+      { t: (dU + 100) + ' Дж', why: 'Арифметикалық қате.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Тұрақты көлемдегі (V = const) бір атомды идеал газды қыздырғанда оның ішкі энергиясы ' + dU + ' Дж-ге артты. Газ қандай жылу мөлшерін алды?',
+      opts: opts,
+      hint: 'Изохоралық процесте көлем өзгермейді (ΔV = 0), сондықтан газ жұмыс атқармайды (A = 0). Демек, Q = ΔU.',
+      formulas: ['V = const ⇒ A = 0 ⇒ Q = ΔU'],
+      sol: ['Көлем тұрақты болғандықтан A = 0. Газға берілген жылу толығымен ішкі энергияны арттыруға жұмсалады: Q = ' + dU + ' Дж.']
+    };
+  }
+
+  // 7. Адиабаталық сығу (Q = 0 => delta_U = A')
+  function genQ7() {
+    var A_prime = randChoice([150, 300, 450, 700]);
+    var opts = [
+      { t: A_prime + ' Дж-ге артады', correct: true },
+      { t: A_prime + ' Дж-ге азаяды', why: 'Сыртқы күштер газды сыққанда ішкі энергия азаймайды, артады (температура көтеріледі).' },
+      { t: 'Өзгермейді', why: 'Адиабаталық процесте Q = 0 болғанымен, жұмыс есебінен ішкі энергия өзгереді.' },
+      { t: (A_prime * 2) + ' Дж-ге артады', why: 'Артық мән.' },
+      { t: 'Нөлге тең болады', why: 'Ішкі энергия нөлге тең болмайды.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Адиабаталық сығу процесінде (Q = 0) сыртқы күштер газ үстінен ' + A_prime + ' Дж оң жұмыс атқарды. Газдың ішкі энергиясы қалай өзгерді?',
+      opts: opts,
+      hint: 'Адиабаталық процесте жылу алмасу жоқ (Q = 0). Бірінші бастама бойынша: ΔU = A\' (мұндағы A\' — сыртқы күштердің жұмысы).',
+      formulas: ['Q = 0 ⇒ ΔU = A\' = −A'],
+      sol: ['Сыртқы күштер газды қысқанда оның ішкі энергиясы жұмыс шамасына тең артады: ΔU = ' + A_prime + ' Дж.']
+    };
+  }
+
+  // 8. Изобаралық процестегі жылудың үлестері
+  function genQ8() {
+    var opts = [
+      { t: '60% ішкі энергияға, 40% жұмысқа', correct: true },
+      { t: '50% ішкі энергияға, 50% жұмысқа', why: 'Тең бөлінбейді: ΔU = 1,5νRΔT, ал A = νRΔT.' },
+      { t: '100% ішкі энергияға', why: 'Бұл изохоралық процеске сәйкес келеді.' },
+      { t: '100% жұмысқа', why: 'Бұл изотермалық процеске тән.' },
+      { t: '75% ішкі энергияға, 25% жұмысқа', why: 'Бір атомды газ үшін қатынас 3/5 және 2/5 құрайды.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Бір атомды идеал газды изобаралық қыздырған кезде берілген жылу мөлшерінің қандай бөлігі ішкі энергияны арттыруға, ал қандай бөлігі механикалық жұмыс атқаруға жұмсалады?',
+      opts: opts,
+      hint: 'Бір атомды газ үшін: ΔU = 1,5νRΔT, A = νRΔT, демек Q = 2,5νRΔT. Сонда ΔU/Q = 1,5/2,5 = 0,6 (60%), ал A/Q = 1/2,5 = 0,4 (40%).',
+      formulas: ['Q = ΔU + A = 2,5 νRΔT', 'ΔU / Q = 3/5 = 60%', 'A / Q = 2/5 = 40%'],
+      sol: ['ΔU = 1,5νRΔT (60%), ал A = νRΔT (40%).']
+    };
+  }
+
+  // 9. Сыртқы күштердің жұмысы мен газ жұмысы (A' = -A)
+  function genQ9() {
+    var A = randChoice([120, 250, 400]);
+    var opts = [
+      { t: (-A) + ' Дж', correct: true },
+      { t: A + ' Дж', why: 'Сыртқы күштердің жұмысы газ жұмысына қарама-қарсы таңбамен алынады: A\' = −A.' },
+      { t: '0 Дж', why: 'Газ көлемі өзгергендіктен жұмыс нөл емес.' },
+      { t: (A * 2) + ' Дж', why: 'Қате шама.' },
+      { t: (-A / 2) + ' Дж', why: 'Кем алынған мән.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Газ ұлғайып, поршеньді жылжытқан кезде ' + A + ' Дж жұмыс атқарды. Осы кезде сыртқы күштердің атқарған жұмысы A\' неге тең?',
+      opts: opts,
+      hint: 'Ньютонның үшінші заңы бойынша газдың атқарған жұмысы мен сыртқы күштердің жұмысы шамасы жағынан тең, таңбасы қарама-қарсы: A\' = −A.',
+      formulas: ['A\' = −A'],
+      sol: ['A\' = −A = −' + A + ' Дж.']
+    };
+  }
+
+  // 10. Температура өзгергендегі ішкі энергия өзгерісі
+  function genQ10() {
+    var nu = 2;
+    var dT = randChoice([20, 50, 100]);
+    var R = 8.31;
+    var dU = Math.round(1.5 * nu * R * dT);
+    var opts = [
+      { t: dU + ' Дж', correct: true },
+      { t: Math.round(dU * 2) + ' Дж', why: '3/2 коэффициенті ескерілмеген.' },
+      { t: Math.round(dU / 1.5) + ' Дж', why: 'Тек νRΔT есептелген.' },
+      { t: (nu * dT) + ' Дж', why: 'Газ тұрақтысы көбейтілмеген.' },
+      { t: Math.round(dU / 2) + ' Дж', why: 'Қате бөлу.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Зат мөлшері 2 моль бір атомды идеал газдың температурасы ' + dT + ' К-ге артты. Оның ішкі энергиясының өзгерісін анықтаңыз. (R = 8,31 Дж/(моль·К)).',
+      opts: opts,
+      hint: 'Ішкі энергия өзгерісі: ΔU = (3/2) · ν · R · ΔT.',
+      formulas: ['ΔU = 3/2 νRΔT'],
+      sol: ['ΔU = 1,5 · 2 · 8,31 · ' + dT + ' = 3 · 8,31 · ' + dT + ' = ' + dU + ' Дж.']
+    };
+  }
+
+  // 11. Адиабаталық ұлғаюдағы температура
+  function genQ11() {
+    var opts = [
+      { t: 'Төмендейді (газ салқындайды)', correct: true },
+      { t: 'Жоғарылайды (газ қызады)', why: 'Газ сығылғанда ғана қызады, ал ұлғайғанда өзінің ішкі энергиясы есебінен жұмыс атқарып, салқындайды.' },
+      { t: 'Тұрақты болып қалады', why: 'Бұл изотермалық процеске тән.' },
+      { t: 'Абсолют нөлге дейін түседі', why: 'Шекті салқындау шексіз үлкен көлемде ғана орын алар еді.' },
+      { t: 'Кездейсоқ тербеледі', why: 'Процесс бірқалыпты бағытта өтеді.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Жылу өткізбейтін қабырғалары бар ыдыстағы газ адиабаталық түрде ұлғайды (Q = 0). Газдың температурасы қалай өзгереді?',
+      opts: opts,
+      hint: 'Q = 0 болғанда A = −ΔU. Газ оң жұмыс атқарғандықтан (A > 0), оның ішкі энергиясы кемиді (ΔU < 0), демек температурасы төмендейді.',
+      formulas: ['A = −ΔU ⇒ ΔT < 0'],
+      sol: ['Газ ұлғайғанда өзінің ішкі энергиясын жұмсайды, сондықтан оның температурасы төмендейді.']
+    };
+  }
+
+  // 12. Майер қатынасы
+  function genQ12() {
+    var opts = [
+      { t: 'C_p − C_V = R', correct: true },
+      { t: 'C_p + C_V = R', why: 'Молярлық жылу сыйымдылықтардың айырымы R-ге тең.' },
+      { t: 'C_V − C_p = R', why: 'Тұрақты қысымдағы жылу сыйымдылық C_p әрқашан C_V-ден үлкен.' },
+      { t: 'C_p / C_V = R', why: 'C_p / C_V қатынасы — адиабата көрсеткіші γ (Пуассон коэффициенті).' },
+      { t: 'C_p · C_V = R', why: 'Қате қатынас.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Идеал газдың изобаралық (C_p) және изохоралық (C_V) молярлық жылу сыйымдылықтарын байланыстыратын Майер теңдеуі қалай жазылады?',
+      opts: opts,
+      hint: 'Изобаралық қыздыруда жылу ішкі энергиямен қатар сыртқы жұмысқа да жұмсалатындықтан: C_p = C_V + R ⇒ C_p − C_V = R.',
+      formulas: ['C_p − C_V = R'],
+      sol: ['Майер қатынасы: C_p − C_V = R.']
+    };
+  }
+
+  // 13. Изобаралық қыздырудағы жұмыс (A = nu * R * delta_T)
+  function genQ13() {
+    var nu = randChoice([1, 2, 3]);
+    var dT = randChoice([40, 50, 100]);
+    var R = 8.31;
+    var A = Math.round(nu * R * dT);
+    var opts = [
+      { t: A + ' Дж', correct: true },
+      { t: Math.round(A * 1.5) + ' Дж', why: 'Бұл ішкі энергия өзгерісі ΔU = 1,5νRΔT.' },
+      { t: Math.round(A * 2.5) + ' Дж', why: 'Бұл толық жылу мөлшері Q = 2,5νRΔT.' },
+      { t: (nu * dT) + ' Дж', why: 'R мәні көбейтілмеген.' },
+      { t: Math.round(A / 2) + ' Дж', why: 'Қате бөлу.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Зат мөлшері ' + nu + ' моль газды изобаралық түрде ' + dT + ' К-ге қыздырды. Газдың атқарған жұмысын табыңыз. (R = 8,31 Дж/(моль·К)).',
+      opts: opts,
+      hint: 'Изобаралық процесте Менделеев — Клапейрон теңдеуі бойынша A = pΔV = νRΔT.',
+      formulas: ['A = νRΔT'],
+      sol: ['A = ' + nu + ' · 8,31 · ' + dT + ' = ' + A + ' Дж.']
+    };
+  }
+
+  /* ================= 2. ЖЫЛУ ҚОЗҒАЛТҚЫШТАРЫ ЖӘНЕ ПӘК (14–25) ================= */
+
+  // 14. Жылу қозғалтқышының ПӘК-і (eta = (Q1 - Q2) / Q1)
+  function genQ14() {
+    var Q1 = randChoice([400, 500, 800, 1000]); // кДж
+    var Q2 = randChoice([200, 300, 400]);       // кДж
+    while (Q2 >= Q1) { Q2 = Math.round(Q1 * 0.6); }
+    var eta_pct = Math.round(((Q1 - Q2) / Q1) * 100);
+    var opts = [
+      { t: eta_pct + ' %', correct: true },
+      { t: Math.round((Q2 / Q1) * 100) + ' %', why: 'Бұл суытқышқа берілген жылудың үлесі (1 − η).' },
+      { t: (100 - eta_pct) + ' %', why: 'Бұл жоғалған жылу пайызы.' },
+      { t: Math.round(eta_pct / 2) + ' %', why: 'Кем есептелген.' },
+      { t: '100 %', why: 'ПӘК ешқашан 100% бола алмайды (термодинамиканың 2-бастамасы).' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Жылу қозғалтқышы бір циклде қыздырғыштан ' + Q1 + ' кДж жылу алып, суытқышқа ' + Q2 + ' кДж жылу береді. Қозғалтқыштың пайдалы әсер коэффициенті (ПӘК) неге тең?',
+      opts: opts,
+      hint: 'Жылу машинасының ПӘК-і: η = (Q₁ − Q₂) / Q₁ · 100%.',
+      formulas: ['η = (Q₁ − Q₂) / Q₁ = A / Q₁'],
+      sol: ['A = Q₁ − Q₂ = ' + Q1 + ' − ' + Q2 + ' = ' + (Q1 - Q2) + ' кДж.', 'η = (' + (Q1 - Q2) + ' / ' + Q1 + ') · 100% ≈ ' + eta_pct + ' %.']
+    };
+  }
+
+  // 15. Пайдалы механикалық жұмыс (A = eta * Q1)
+  function genQ15() {
+    var Q1_kj = randChoice([200, 400, 500]);
+    var eta_pct = randChoice([25, 30, 40]);
+    var A_kj = Math.round(Q1_kj * (eta_pct / 100));
+    var opts = [
+      { t: A_kj + ' кДж', correct: true },
+      { t: (Q1_kj - A_kj) + ' кДж', why: 'Бұл суытқышқа берілген жылу Q₂ = Q₁ − A.' },
+      { t: (A_kj * 2) + ' кДж', why: 'Артық жұмыс.' },
+      { t: (Q1_kj * eta_pct) + ' кДж', why: 'Пайыз санға айналдырылмаған (100-ге бөлу керек).' },
+      { t: Math.round(A_kj / 2) + ' кДж', why: 'Кем алынған мән.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'ПӘК-і ' + eta_pct + ' % жылу машинасы бір циклде қыздырғыштан ' + Q1_kj + ' кДж жылу алады. Қозғалтқыштың бір циклде атқаратын пайдалы механикалық жұмысы қандай?',
+      opts: opts,
+      hint: 'Пайдалы жұмыс: A = η · Q₁.',
+      formulas: ['A = η · Q₁'],
+      sol: ['A = (' + eta_pct + ' / 100) · ' + Q1_kj + ' = ' + A_kj + ' кДж.']
+    };
+  }
+
+  // 16. Карно циклінің максимал ПӘК-і (eta_max = (T1 - T2) / T1)
+  function genQ16() {
+    var T1 = randChoice([500, 600, 800]); // К
+    var T2 = randChoice([250, 300, 400]); // К
+    while (T2 >= T1) { T2 = 300; }
+    var eta_max_pct = Math.round(((T1 - T2) / T1) * 100);
+    var opts = [
+      { t: eta_max_pct + ' %', correct: true },
+      { t: Math.round((T2 / T1) * 100) + ' %', why: 'Бұл T₂/T₁ қатынасы, ПӘК-ті табу үшін оны 1-ден азайту қажет.' },
+      { t: (100 - eta_max_pct) + ' %', why: 'Қате алынған мән.' },
+      { t: Math.round(eta_max_pct * 1.5) + ' %', why: 'Артық ПӘК.' },
+      { t: '100 %', why: 'Идеал Карно циклінің де ПӘК-і 100%-ға жете алмайды (T₂ > 0 К).' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Идеал Карно жылу машинасының қыздырғыш температурасы T₁ = ' + T1 + ' К, ал суытқыш температурасы T₂ = ' + T2 + ' К. Машинаның максимал мүмкін ПӘК-ін табыңыз.',
+      opts: opts,
+      hint: 'Карно формуласы: η_max = (T₁ − T₂) / T₁ · 100%.',
+      formulas: ['η_max = (T₁ − T₂) / T₁ = 1 − T₂/T₁'],
+      sol: ['η_max = (' + T1 + ' − ' + T2 + ') / ' + T1 + ' = ' + (T1 - T2) + ' / ' + T1 + ' ≈ ' + (eta_max_pct / 100) + ' = ' + eta_max_pct + ' %.']
+    };
+  }
+
+  // 17. Цельсий бойынша берілген температуралармен Карно ПӘК-і
+  function genQ17() {
+    var t1_c = 227; // T1 = 500 K
+    var t2_c = 27;  // T2 = 300 K
+    var T1 = t1_c + 273;
+    var T2 = t2_c + 273;
+    var eta = Math.round(((T1 - T2) / T1) * 100); // 40%
+    var opts = [
+      { t: eta + ' %', correct: true },
+      { t: Math.round(((t1_c - t2_c) / t1_c) * 100) + ' %', why: 'Карно формуласына температураны Цельсиймен қоюға болмайды, тек Кельвинмен!' },
+      { t: (100 - eta) + ' %', why: 'Қате есептеу.' },
+      { t: (eta / 2) + ' %', why: 'Кем алынған ПӘК.' },
+      { t: '88 %', why: 'Шкалаларды ауыстыруда өрескел қате жіберілген.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Идеал жылу машинасында қыздырғыш температурасы ' + t1_c + ' °C, ал суытқыштікі ' + t2_c + ' °C. Машинаның ПӘК-і қандай?',
+      opts: opts,
+      hint: 'Алдымен температураларды Кельвин шкаласына ауыстырыңыз: T = t + 273. Содан соң Карно формуласын қолданыңыз.',
+      formulas: ['T₁ = t₁ + 273, T₂ = t₂ + 273', 'η = (T₁ − T₂) / T₁'],
+      sol: ['T₁ = 227 + 273 = 500 К, T₂ = 27 + 273 = 300 К.', 'η = (500 − 300) / 500 = 200 / 500 = 0,4 = 40 %.']
+    };
+  }
+
+  // 18. Карно циклінің кезеңдері
+  function genQ18() {
+    var opts = [
+      { t: 'Екі изотерма және екі адиабата', correct: true },
+      { t: 'Екі изобара және екі изохора', why: 'Бұл тіктөртбұрышты цикл, Карно циклі емес.' },
+      { t: 'Екі изотерма және екі изохора', why: 'Карно циклінде жылу жоғалтусыз процестер ретінде адиабаталар қолданылады.' },
+      { t: 'Екі изобара және екі адиабата', why: 'Изобаралар Карно цикліне кірмейді.' },
+      { t: 'Төрт изотерма', why: 'Цикл тұйықталу үшін түрлі процестерден құралуы тиіс.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Идеал Карно циклі жұмысшы дененің қандай дәйекті төрт процесінен тұрады?',
+      opts: opts,
+      hint: 'Карно циклі ең үлкен пайдалы әсерге жету үшін екі қайтымды изотермадан және екі қайтымды адиабатадан құралады.',
+      formulas: ['Карно циклі: Изотерма 1-2 → Адиабата 2-3 → Изотерма 3-4 → Адиабата 4-1'],
+      sol: ['Идеал Карно циклі кезектесіп келетін екі изотермалық және екі адиабаталық процестен тұрады.']
+    };
+  }
+
+  // 19. Термодинамиканың екінші бастамасы
+  function genQ19() {
+    var opts = [
+      { t: 'Жылу өздігінен тек жылырақ денеден суығырақ денеге беріледі (Клаузиус тұжырымы)', correct: true },
+      { t: 'Жылу өздігінен суық денеден ыстық денеге өте алады', why: 'Жылуды суықтан ыстыққа өткізу тек сыртқы жұмыс атқару арқылы ғана мүмкін (тоңазытқыш).' },
+      { t: 'ПӘК-і 100% болатын мәңгі қозғалтқыш жасауға болады', why: 'Екінші текті мәңгі қозғалтқыш жасау мүмкін емес (Томсон-Кельвин тұжырымы).' },
+      { t: 'Тұйықталған циклде барлық жылуды толықтай жұмысқа айналдыруға болады', why: 'Жылудың белгілі бір бөлігі сөзсіз суытқышқа берілуі керек.' },
+      { t: 'Оқшауланған жүйеде энтропия әрқашан кемиді', why: 'Оқшауланған жүйеде қайтымсыз процестер кезінде энтропия артады (ΔS ≥ 0).' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Термодинамиканың екінші бастамасының физикалық мағынасы қандай?',
+      opts: opts,
+      hint: 'Екінші бастама табиғаттағы жылу процестерінің қайтымсыздығы мен бағытын көрсетеді (жылу өздігінен тек ыстықтан суыққа қарай өтеді).',
+      formulas: ['Жылу: Ыстық дене → Суық дене (өздігінен)'],
+      sol: ['Термодинамиканың екінші заңы табиғи процестердің бір бағыттылығын тұжырымдайды: жылу өздігінен тек жоғарырақ температуралы денеден төменірек денеге ауысады.']
+    };
+  }
+
+  // 20. Суытқышқа берілген жылуды есептеу (Q2 = Q1 - A)
+  function genQ20() {
+    var Q1 = randChoice([600, 900, 1200]); // Дж
+    var A = randChoice([200, 300, 400]);   // Дж
+    var Q2 = Q1 - A;
+    var opts = [
+      { t: Q2 + ' Дж', correct: true },
+      { t: (Q1 + A) + ' Дж', why: 'Пайдалы жұмыс суытқышқа кететін шығынға қосылмайды, алынған жылудан азайтылады.' },
+      { t: A + ' Дж', why: 'Бұл пайдалы жұмыс, суытқышқа берілген жылу емес.' },
+      { t: (Q2 / 2) + ' Дж', why: 'Кем алынған мән.' },
+      { t: (Q1 * 2) + ' Дж', why: 'Артық шама.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Жылу қозғалтқышы қыздырғыштан ' + Q1 + ' Дж жылу алып, ' + A + ' Дж пайдалы жұмыс атқарды. Суытқыш қандай жылу мөлшерін алды?',
+      opts: opts,
+      hint: 'Энергияның сақталу заңы бойынша: Q₁ = A + Q₂ ⇒ Q₂ = Q₁ − A.',
+      formulas: ['Q₂ = Q₁ − A'],
+      sol: ['Q₂ = ' + Q1 + ' − ' + A + ' = ' + Q2 + ' Дж.']
+    };
+  }
+
+  // 21. Тоңазытқыш машинасының тоңазыту коэффициенті
+  function genQ21() {
+    var Q2 = randChoice([300, 400, 600]); // камерадан алынған жылу
+    var A = randChoice([100, 150, 200]);  // жұмсалған жұмыс
+    var epsilon = +(Q2 / A).toFixed(1);
+    var opts = [
+      { t: epsilon + '', correct: true },
+      { t: +(A / Q2).toFixed(2) + '', why: 'Қатынас кері айналдырылған (салқындату коэффициенті ε = Q₂ / A).' },
+      { t: +(epsilon * 2).toFixed(1) + '', why: 'Артық коэффициент.' },
+      { t: +(epsilon / 2).toFixed(1) + '', why: 'Кем алынған мән.' },
+      { t: '1,0', why: 'Тоңазыту коэффициенті 1-ден үлкен болуы мүмкін.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Тоңазытқыш қондырғы камерадан ' + Q2 + ' Дж жылуды бөліп алу үшін компрессор көмегімен ' + A + ' Дж электрлік жұмыс жұмсайды. Тоңазытқыштың салқындату коэффициенті неге тең?',
+      opts: opts,
+      hint: 'Тоңазытқыштың тиімділігі салқындату коэффициентімен анықталады: ε = Q₂ / A.',
+      formulas: ['ε = Q₂ / A'],
+      sol: ['ε = ' + Q2 + ' / ' + A + ' = ' + epsilon + '.']
+    };
+  }
+
+  // 22. Қыздырғыш температурасын арттырғандағы ПӘК өзгерісі
+  function genQ22() {
+    var opts = [
+      { t: 'Артады', correct: true },
+      { t: 'Азаяды', why: 'η = 1 − T₂/T₁. Егер T₁ өссе, T₂/T₁ бөлшегі азаяды, сондықтан ПӘК артады.' },
+      { t: 'Өзгермейді', why: 'ПӘК қыздырғыш температурасына тікелей тәуелді.' },
+      { t: 'Нөлге дейін түседі', why: 'ПӘК ешқашан оң мәннен нөлге құламайды.' },
+      { t: '100%-дан асып кетеді', why: 'ПӘК 100%-дан аса алмайды.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Идеал жылу машинасында суытқыш температурасы тұрақты болып қалғанда (T₂ = const), қыздырғыш температурасын T₁ арттырса, оның ПӘК-і қалай өзгереді?',
+      opts: opts,
+      hint: 'Карно формуласы: η = 1 − T₂ / T₁. Егер T₁ артса, T₂/T₁ қатынасы кемиді, яғни (1 − T₂/T₁) мәні артады.',
+      formulas: ['T₁ ↑ ⇒ η_max ↑'],
+      sol: ['Қыздырғыш температурасы артқан сайын жылу қозғалтқышының ПӘК-і артады.']
+    };
+  }
+
+  // 23. Меншікті жану жылуы және бөлінген жылу (Q = q * m)
+  function genQ23() {
+    var m_kg = randChoice([2, 5, 10]);
+    var q_mj = 40; // МДж/кг (отын)
+    var Q_mj = m_kg * q_mj;
+    var opts = [
+      { t: Q_mj + ' МДж', correct: true },
+      { t: (Q_mj / 2) + ' МДж', why: 'Кем алынған мән.' },
+      { t: (Q_mj * 2) + ' МДж', why: 'Артық жылу мөлшері.' },
+      { t: (q_mj / m_kg).toFixed(1) + ' МДж', why: 'Жану жылуы массаға бөлінбейді, көбейтіледі.' },
+      { t: (m_kg * 10) + ' МДж', why: 'Отынның меншікті жану жылуы ескерілмеген.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Меншікті жану жылуы q = 40 МДж/кг болатын ' + m_kg + ' кг отын толық жанғанда қанша жылу бөлінеді?',
+      opts: opts,
+      hint: 'Отын жанғанда бөлінетін жылу мөлшері: Q = q · m.',
+      formulas: ['Q = q · m'],
+      sol: ['Q = 40 МДж/кг · ' + m_kg + ' кг = ' + Q_mj + ' МДж.']
+    };
+  }
+
+  // 24. Жылу қозғалтқышының қуаты (N = A / t)
+  function genQ24() {
+    var A_kj = randChoice([60, 120, 180]); // бір циклде
+    var t_s = 2; // цикл уақыты
+    var N_kw = A_kj / t_s;
+    var opts = [
+      { t: N_kw + ' кВт', correct: true },
+      { t: (N_kw * 2) + ' кВт', why: 'Уақытқа бөлу ұмытылған.' },
+      { t: (N_kw / 2) + ' кВт', why: 'Қате бөлу.' },
+      { t: (A_kj * t_s) + ' кВт', why: 'Жұмыс уақытқа көбейтілудің орнына бөлінуі керек.' },
+      { t: (A_kj * 10) + ' кВт', why: 'Реттік қате.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Жылу қозғалтқышы ұзақтығы 2 с болатын бір цикл ішінде ' + A_kj + ' кДж пайдалы жұмыс атқарады. Қозғалтқыштың орташа механикалық қуаты қандай?',
+      opts: opts,
+      hint: 'Механикалық қуат: N = A / t.',
+      formulas: ['N = A / t'],
+      sol: ['N = ' + A_kj + ' кДж / 2 с = ' + N_kw + ' кВт.']
+    };
+  }
+
+  // 25. Изобаралық ұлғаюдағы жұмыс және қысым
+  function genQ25() {
+    var A_j = randChoice([600, 800, 1000]);
+    var p_kpa = randChoice([100, 200]);
+    var dV_l = +( (A_j / (p_kpa * 1000)) * 1000 ).toFixed(1); // литр
+    var opts = [
+      { t: dV_l + ' л', correct: true },
+      { t: (dV_l * 10).toFixed(1) + ' л', why: 'м³-ді литрге айналдыруда реттік қате жіберілген.' },
+      { t: (dV_l / 2).toFixed(1) + ' л', why: 'Кем алынған көлем.' },
+      { t: (dV_l * 2).toFixed(1) + ' л', why: 'Артық көлем.' },
+      { t: (A_j / p_kpa).toFixed(1) + ' л', why: 'Өлшем бірліктер қате қолданылған.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Тұрақты ' + p_kpa + ' кПа қысымда газ ұлғайып, ' + A_j + ' Дж жұмыс атқасты. Газдың көлемі неше литрге артты?',
+      opts: opts,
+      hint: 'A = p · ΔV ⇒ ΔV = A / p. Литрге айналдыру үшін 1000-ға көбейтіңіз.',
+      formulas: ['ΔV = A / p', '1 м³ = 1000 л'],
+      sol: ['ΔV = ' + A_j + ' / ' + (p_kpa * 1000) + ' м³ = ' + (A_j / (p_kpa * 1000)) + ' м³ = ' + dV_l + ' л.']
+    };
+  }
+
+  /* ================= 3. МӘНМӘТІНДІК ТАПСЫРМА (26–30) ================= */
+
+  function makeContextBlock() {
+    var T1_k = randChoice([600, 800, 1000]); // Қыздырғыш (Күн концентраторы)
+    var T2_k = randChoice([300, 400]);      // Суытқыш (радиатор)
+    while (T2_k >= T1_k) { T2_k = 300; }
+
+    var eta_ideal_pct = Math.round(((T1_k - T2_k) / T1_k) * 100);
+    var Q1_kj = randChoice([40, 50, 60]); // Бір циклдегі жылу
+    var A_kj = +(Q1_kj * (eta_ideal_pct / 100)).toFixed(1);
+    var Q2_kj = +(Q1_kj - A_kj).toFixed(1);
+
+    var cycle_freq = 10; // Гц (секундына 10 цикл)
+    var N_power_kw = +(A_kj * cycle_freq).toFixed(1);
+
+    var ctxText = 'Ғарыш аппаратының электр энергиясын өндіру үшін күн концентраторымен қыздырылатын және Карно циклі бойынша жұмыс істейтін идеал Стирлинг жылу қозғалтқышы қолданылады. Қыздырғыштың температурасы T₁ = ' + T1_k + ' К, ал ғарыш кеңістігіне қараған салқындатқыш радиатордың температурасы T₂ = ' + T2_k + ' К. Бір жұмыс циклінде газ қыздырғыштан Q₁ = ' + Q1_kj + ' кДж жылу алады. Қозғалтқыш секундына 10 цикл жиілікпен жұмыс істейді.';
+
+    // 26
+    var p1 = {
+      type: 'single',
+      stem: 'Осы идеал күн қозғалтқышының максимал мүмкін ПӘК-і қандай?',
+      opts: [
+        { t: eta_ideal_pct + ' %', correct: true },
+        { t: Math.round((T2_k / T1_k) * 100) + ' %', why: 'Бұл T₂/T₁ қатынасы, ПӘК-ті табу үшін оны 1-ден азайту қажет.' },
+        { t: (100 - eta_ideal_pct) + ' %', why: 'Қате алынған мән.' },
+        { t: Math.round(eta_ideal_pct * 1.3) + ' %', why: 'ПӘК заңды шектен асып кеткен.' },
+        { t: '100 %', why: 'Термодинамиканың 2-бастамасы бойынша ПӘК 100% бола алмайды.' }
+      ],
+      hint: 'Карно формуласы: η = (T₁ − T₂) / T₁ · 100%.',
+      formulas: ['η = (T₁ − T₂) / T₁'],
+      sol: ['η = (' + T1_k + ' − ' + T2_k + ') / ' + T1_k + ' · 100% = ' + eta_ideal_pct + ' %.']
+    };
+
+    // 27
+    var p2 = {
+      type: 'single',
+      stem: 'Қозғалтқыштың бір цикл ішінде атқаратын пайдалы механикалық жұмысы A неге тең?',
+      opts: [
+        { t: A_kj + ' кДж', correct: true },
+        { t: Q2_kj + ' кДж', why: 'Бұл радиаторға кететін жылу Q₂.' },
+        { t: +(A_kj * 2).toFixed(1) + ' кДж', why: 'Артық жұмыс.' },
+        { t: +(A_kj / 2).toFixed(1) + ' кДж', why: 'Кем алынған мән.' },
+        { t: Q1_kj + ' кДж', why: 'Алынған жылудың барлығы жұмысқа айнала алмайды.' }
+      ],
+      hint: 'Пайдалы жұмыс: A = η · Q₁.',
+      formulas: ['A = η · Q₁'],
+      sol: ['A = ' + (eta_ideal_pct / 100).toFixed(2) + ' · ' + Q1_kj + ' кДж = ' + A_kj + ' кДж.']
+    };
+
+    // 28
+    var p3 = {
+      type: 'single',
+      stem: 'Бір циклде салқындатқыш радиатор арқылы қоршаған ғарыш кеңістігіне қанша жылу Q₂ бөлінеді?',
+      opts: [
+        { t: Q2_kj + ' кДж', correct: true },
+        { t: A_kj + ' кДж', why: 'Бұл пайдалы механикалық жұмыс.' },
+        { t: (Q1_kj + A_kj).toFixed(1) + ' кДж', why: 'Жылу қосылмайды, алынған жылудан пайдалы жұмыс шегеріледі.' },
+        { t: +(Q2_kj / 2).toFixed(1) + ' кДж', why: 'Кем мән.' },
+        { t: '0 кДж', why: 'Суытқышқа жылу берілмесе, ПӘК 100% болар еді, бұл мүмкін емес.' }
+      ],
+      hint: 'Энергияның сақталу заңы бойынша: Q₂ = Q₁ − A.',
+      formulas: ['Q₂ = Q₁ − A'],
+      sol: ['Q₂ = ' + Q1_kj + ' − ' + A_kj + ' = ' + Q2_kj + ' кДж.']
+    };
+
+    // 29
+    var p4 = {
+      type: 'single',
+      stem: 'Қозғалтқыштың орташа пайдалы механикалық қуаты қандай (жиілігі секундына 10 цикл)?',
+      opts: [
+        { t: N_power_kw + ' кВт', correct: true },
+        { t: +(N_power_kw / 10).toFixed(1) + ' кВт', why: 'Секундына 10 цикл жасалатыны ескерілмеген.' },
+        { t: +(N_power_kw * 2).toFixed(1) + ' кВт', why: 'Артық қуат.' },
+        { t: +(N_power_kw / 2).toFixed(1) + ' кВт', why: 'Кем алынған мән.' },
+        { t: (Q1_kj * cycle_freq).toFixed(1) + ' кВт', why: 'Бұл пайдалы қуат емес, толық тұтынылатын жылу қуаты.' }
+      ],
+      hint: 'Қуат — бір секундта атқарылатын жұмыс: N = A · ν_цикл.',
+      formulas: ['N = A · ν'],
+      sol: ['N = ' + A_kj + ' кДж · 10 с⁻¹ = ' + N_power_kw + ' кВт.']
+    };
+
+    // 30
+    var p5 = {
+      type: 'single',
+      stem: 'Егер қыздырғыш температурасын 200 К-ге арттырса, Карно ПӘК-і қалай өзгереді?',
+      opts: [
+        { t: 'Артады', correct: true },
+        { t: 'Азаяды', why: 'T₁ артқан сайын Карно формуласындағы (1 − T₂/T₁) мәні өседі.' },
+        { t: 'Өзгермейді', why: 'ПӘК температуралар айырымына тікелей байланысты.' },
+        { t: '100% болады', why: '100% болу үшін T₂ = 0 К немесе T₁ = ∞ болуы керек.' },
+        { t: 'Нөлге тең болады', why: 'Қыздырғыш қызған сайын ПӘК төмендемейді.' }
+      ],
+      hint: 'η = 1 − T₂ / T₁. Егер T₁ өссе, T₂/T₁ бөлшегі кемиді, яғни ПӘК артады.',
+      formulas: ['T₁ ↑ ⇒ η ↑'],
+      sol: ['Қыздырғыш температурасы артқан сайын жылу қозғалтқышының ПӘК-і артады.']
+    };
+
+    return {
+      context: ctxText,
+      parts: [p1, p2, p3, p4, p5]
+    };
+  }
+
+  /* ================= 4. БІРНЕШЕ ДҰРЫС ЖАУАБЫ БАР ТАПСЫРМАЛАР (31–40) ================= */
+
+  var MULTI_BANK = [
+    {
+      title: 'Термодинамиканың бірінші бастамасы және изопроцестер',
+      stem: 'Термодинамиканың бірінші бастамасы және оның изопроцестерде қолданылуы туралы БАРЛЫҚ дұрыс тұжырымдарды таңдаңыз.',
+      options: [
+        { t: 'Термодинамиканың бірінші бастамасы механикалық және жылулық энергиялардың сақталу заңын білдіреді', correct: true, why: 'Дұрыс: Q = ΔU + A.' },
+        { t: 'Изохоралық процесте газ жұмыс атқармайды (A = 0), сондықтан берілген жылу тек ішкі энергияны арттыруға кетеді: Q = ΔU', correct: true, why: 'Дұрыс: көлем өзгермейді.' },
+        { t: 'Изотермалық процесте ішкі энергия өзгермейді (ΔU = 0), сондықтан берілген жылу толығымен жұмысқа айналады: Q = A', correct: true, why: 'Дұрыс: T = const.' },
+        { t: 'Адиабаталық процесте сыртқы ортамен жылу алмасу болмайды (Q = 0)', correct: true, why: 'Дұрыс: адиабата шарты.' },
+        { t: 'Адиабаталық ұлғаю кезінде газ қызады', correct: false, why: 'Қате: адиабаталық ұлғайғанда газ өз ішкі энергиясын жұмсап салқындайды.' },
+        { t: 'Бірінші бастама бірінші текті мәңгі қозғалтқыштың (энергия жұмсамай жұмыс істейтін) мүмкін еместігін дәлелдейді', correct: true, why: 'Дұрыс: жоқтан энергия пайда болмайды.' },
+        { t: 'Изобаралық процесте жұмыс әрқашан нөлге тең', correct: false, why: 'Қате: изобарада A = pΔV ≠ 0.' },
+        { t: 'Газдың ішкі энергиясы тек оның температурасына тәуелді күй функциясы болып табылады', correct: true, why: 'Дұрыс: идеал газ үшін Джоуль заңы.' }
+      ],
+      hint: 'Q = ΔU + A теңдеуін изопроцестер (изохора, изотерма, изобара, адиабата) үшін жеке-жеке талдаңыз.',
+      sol: ['Дұрыс жауаптар: A, B, C, D, F, H.']
+    },
+    {
+      title: 'Жылу қозғалтқыштарының жұмыс істеу принципі',
+      stem: 'Кез келген жылу қозғалтқышының құрылысы мен жұмыс істеуі туралы дұрыс тұжырымдарды анықтаңыз.',
+      options: [
+        { t: 'Жылу қозғалтқышы үш негізгі бөліктен тұрады: қыздырғыш, жұмысшы дене және суытқыш', correct: true, why: 'Дұрыс: циклдік жылу машинасының құрылымы.' },
+        { t: 'Жұмысшы дене ретінде көбінесе кеңейе алатын газ немесе бу қолданылады', correct: true, why: 'Дұрыс: кеңейгенде механикалық жұмыс атқарады.' },
+        { t: 'Жылу қозғалтқышының ПӘК-і 100%-ға тең немесе одан да үлкен бола алады', correct: false, why: 'Қате: ПӘК әрқашан 100%-дан кем болады (η < 1).' },
+        { t: 'Бір циклде атқарылатын пайдалы жұмыс A = Q₁ − Q₂ айырымына тең', correct: true, why: 'Дұрыс: цикл бойындағы энергия балансы.' },
+        { t: 'Жылу қозғалтқышының жұмыс істеуі үшін міндетті түрде суытқыш болуы қажет', correct: true, why: 'Дұрыс: суытқышсыз тұйықталған периодты цикл мүмкін емес.' },
+        { t: 'Суытқышқа берілген жылу мөлшері әрқашан қыздырғыштан алынған жылудан көп болады', correct: false, why: 'Қате: Q₂ < Q₁, өйткені айырымы жұмысқа кетеді.' },
+        { t: 'ПӘК өлшемсіз шама немесе пайызбен өрнектеледі', correct: true, why: 'Дұрыс: [η] = %.' },
+        { t: 'Іштен жанатын қозғалтқыштар (дизель, карбюратор) жылу қозғалтқыштарына жатады', correct: true, why: 'Дұрыс: химиялық отын энергиясын механикалық жұмысқа айналдырады.' }
+      ],
+      hint: 'Қыздырғыштан жылу алу, жұмыс атқару және суытқышқа жылу беру тізбегін еске түсіріңіз.',
+      sol: ['Дұрыс жауаптар: A, B, D, E, G, H.']
+    },
+    {
+      title: 'Карно циклі және оның қасиеттері',
+      stem: 'Сади Карноның идеал жылу циклі туралы БАРЛЫҚ дұрыс тұжырымдарды табыңыз.',
+      options: [
+        { t: 'Карно циклі берілген T₁ және T₂ температуралар аралығында мүмкін болатын ең үлкен ПӘК-ті береді', correct: true, why: 'Дұрыс: Карно теоремасы.' },
+        { t: 'Карно циклі екі изотермадан және екі адиабатадан тұрады', correct: true, why: 'Дұрыс: Карно циклінің құрылысы.' },
+        { t: 'Карно циклінің ПӘК-і тек қыздырғыш пен суытқыштың температураларына ғана тәуелді: η = (T₁ − T₂) / T₁', correct: true, why: 'Дұрыс: жұмысшы дененің тегіне тәуелсіз.' },
+        { t: 'Карно циклінің ПӘК-і жұмысшы дененің табиғатына (оттек, гелий немесе бу) қатты тәуелді', correct: false, why: 'Қате: Карно ПӘК-і жұмысшы дененің табиғатына мүлдем тәуелсіз.' },
+        { t: 'Суытқыш температурасын төмендеткен сайын Карно циклінің ПӘК-і артады', correct: true, why: 'Дұрыс: T₂ ↓ болса, (1 − T₂/T₁) ↑.' },
+        { t: 'Карно цикліндегі барлық процестер қайтымды деп есептеледі', correct: true, why: 'Дұрыс: термодинамикалық қайтымды цикл.' },
+        { t: 'Егер T₁ = T₂ болса, Карно циклінің ПӘК-і максимал мәнге жетеді', correct: false, why: 'Қате: температуралар тең болса, ПӘК нөлге тең болады.' },
+        { t: 'Нақты қозғалтқыштардың ПӘК-і дәл сол температуралар интервалындағы Карно ПӘК-інен кіші болады', correct: true, why: 'Дұрыс: үйкеліс пен жылу шашырауы есебінен.' }
+      ],
+      hint: 'Карно формуласын және қайтымды процестердің артықшылығын талдаңыз.',
+      sol: ['Дұрыс жауаптар: A, B, C, E, F, H.']
+    },
+    {
+      title: 'Жылу берілу түрлері және жылу тепе-теңдігі',
+      stem: 'Жылу алмасу түрлері және жылу тепе-теңдігінің теңдеуі туралы дұрыс тұжырымдарды анықтаңыз.',
+      options: [
+        { t: 'Жылу берілудің үш түрі бар: жылуөткізгіштік, конвекция және сәуле шығару', correct: true, why: 'Дұрыс: жылу берілу механизмдері.' },
+        { t: 'Конвекция тек сұйықтар мен газдарда ғана мүмкін болады, қатты денелерде жүрмейді', correct: true, why: 'Дұрыс: зат массасының ағыны арқылы тасымалдануы.' },
+        { t: 'Сәулелену арқылы жылу берілу тіпті абсолют вакуум арқылы да өте алады', correct: true, why: 'Дұрыс: мысалы, Күннен Жерге жылудың жетуі.' },
+        { t: 'Жылуөткізгіштік ең жақсы өтетін орта — вакуум', correct: false, why: 'Қате: вакуумде зат бөлшектері болмағандықтан жылуөткізгіштік ең нашар (термос принципі).' },
+        { t: 'Жылулық тепе-теңдік теңдеуі: бөлінген жылулар қосындысы алынған жылулар қосындысына тең (Σ Q_бер = Σ Q_ал)', correct: true, why: 'Дұрыс: жылу балансының теңдеуі.' },
+        { t: 'Металдардың жылуөткізгіштігі еркін электрондардың болуы салдарынан өте жоғары', correct: true, why: 'Дұрыс: жақсы өткізгіштік қасиеті.' },
+        { t: 'Жылу сыйымдылығы үлкен дене жылдамырақ қызады және жылдам суиды', correct: false, why: 'Қате: жылу сыйымдылығы үлкен дене керісінше баяу қызады және баяу суиды.' },
+        { t: 'Жылу мөлшері СИ жүйесінде Джоульмен өлшенеді', correct: true, why: 'Дұрыс: [Q] = Дж.' }
+      ],
+      hint: 'Жылу алмасу механизмдерін (конвекция, сәулелену, өткізгіштік) және жылу балансын еске түсіріңіз.',
+      sol: ['Дұрыс жауаптар: A, B, C, E, F, H.']
+    },
+    {
+      title: 'Термодинамиканың екінші бастамасы және энтропия',
+      stem: 'Термодинамиканың екінші бастамасы және қайтымсыздық құбылысы туралы БАРЛЫҚ дұрыс тұжырымдарды таңдаңыз.',
+      options: [
+        { t: 'Жалғыз нәтижесі қыздырғыштан алынған барлық жылуды толық жұмысқа айналдыру болатын периодты процесс мүмкін емес (Томсон-Кельвин)', correct: true, why: 'Дұрыс: екінші текті мәңгі қозғалтқыштың мүмкін еместігі.' },
+        { t: 'Табиғаттағы барлық нақты өздігінен жүретін жылу процестері қайтымсыз болып табылады', correct: true, why: 'Дұрыс: қайтымсыздық заңы.' },
+        { t: 'Оқшауланған жүйеде өздігінен жүретін процестер кезінде энтропия үнемі артады немесе тұрақты қалады (ΔS ≥ 0)', correct: true, why: 'Дұрыс: энтропияның өсу заңы.' },
+        { t: 'Жылуды суық денеден ыстық денеге ешқандай қосымша жұмыссыз өздігінен көшіруге болады', correct: false, why: 'Қате: бұл Клаузиус тұжырымына қарама-қайшы.' },
+        { t: 'Энтропия жүйенің хаостылығы мен бейберекеттігінің өлшемі болып табылады', correct: true, why: 'Дұрыс: Больцманның статистикалық түсіндірмесі.' },
+        { t: 'Үйкеліс күшінің әсерінен механикалық энергияның жылуға айналуы — қайтымды процесс', correct: false, why: 'Қате: үйкеліс жылуын өздігінен қайтадан механикалық қозғалысқа айналдыру мүмкін емес.' },
+        { t: 'Идеал қайтымды Карно циклі үшін энтропияның толық өзгерісі нөлге тең', correct: true, why: 'Дұрыс: тұйықталған қайтымды циклде ΔS = 0.' },
+        { t: 'Тоңазытқыш жұмыс істеуі үшін міндетті түрде сырттан механикалық немесе электрлік жұмыс жұмсалуы керек', correct: true, why: 'Дұрыс: термодинамиканың 2-бастамасына сәйкес.' }
+      ],
+      hint: 'Екінші бастаманың әртүрлі тұжырымдамаларын және энтропия ұғымын талдаңыз.',
+      sol: ['Дұрыс жауаптар: A, B, C, E, G, H.']
+    },
+    {
+      title: 'Фазалық ауысулар және жылу мөлшері',
+      stem: 'Заттың агрегаттық күйлерінің өзгеруі және фазалық ауысулар туралы дұрыс тұжырымдарды анықтаңыз.',
+      options: [
+        { t: 'Балқу кезінде заттың температурасы толық еріп біткенше тұрақты болып қалады', correct: true, why: 'Дұрыс: барлық берілген жылу кристалдық торды бұзуға кетеді.' },
+        { t: 'Кристалдану кезінде қоршаған ортаға балқу жылуына тең жылу бөлінеді: Q = λm', correct: true, why: 'Дұрыс: қату жылуы.' },
+        { t: 'Қайнау кезінде сұйықтың температурасы сыртқы қысым тұрақты болса, өзгермейді', correct: true, why: 'Дұрыс: қайнау температурасы тұрақты.' },
+        { t: 'Булану тек қайнау температурасында ғана жүреді', correct: false, why: 'Қате: еркін булану кез келген температурада жүреді.' },
+        { t: 'Будың сұйыққа айналу процесі конденсация деп аталады және ол жылу бөлумен қатар жүреді', correct: true, why: 'Дұрыс: Q = Lm жылуы бөлінеді.' },
+        { t: 'Заттың қатты күйден тікелей газ күйіне өтуі сублимация (айдалу) деп аталады', correct: true, why: 'Дұрыс: мысалы, құрғақ мұздың булануы.' },
+        { t: 'Меншікті булану жылуының өлшем бірлігі СИ жүйесінде Дж/кг болып табылады', correct: true, why: 'Дұрыс: [L] = Дж/кг.' },
+        { t: 'Балқу барысында дененің ішкі энергиясы кемиді', correct: false, why: 'Қате: жылу беріліп жатқандықтан ішкі энергия артады.' }
+      ],
+      hint: 'Балқу, қайнау, конденсация және сублимация кезіндегі температура мен жылу өзгерістерін еске түсіріңіз.',
+      sol: ['Дұрыс жауаптар: A, B, C, E, F, G.']
+    },
+    {
+      title: 'Газдың термодинамикалық жұмысы',
+      stem: 'Газдың жұмысы және оның геометриялық мағынасы туралы БАРЛЫҚ дұрыс тұжырымдарды таңдаңыз.',
+      options: [
+        { t: 'p-V диаграммасында газдың атқарған жұмысы процесс графигінің астындағы фигураның ауданына тең', correct: true, why: 'Дұрыс: термодинамикалық жұмыстың геометриялық мағынасы.' },
+        { t: 'Егер газ ұлғайса (ΔV > 0), оның атқарған жұмысы оң болады (A > 0)', correct: true, why: 'Дұрыс: поршень қозғалыс бағытымен сәйкес.' },
+        { t: 'Егер газ сығылса (ΔV < 0), газдың атқарған жұмысы теріс болады (A < 0)', correct: true, why: 'Дұрыс: сыртқы күштер жұмысы оң, газдікі теріс.' },
+        { t: 'Изохоралық процесте аудан нөлге тең болғандықтан, жұмыс атқарылмайды (A = 0)', correct: true, why: 'Дұрыс: ΔV = 0.' },
+        { t: 'Тұйықталған циклдегі толық жұмыс циклдік фигураның ішкі ауданына тең', correct: true, why: 'Дұрыс: сағат тілімен жүрсе A > 0.' },
+        { t: 'Изобаралық процесте жұмыс A = p / ΔV өрнегімен есептеледі', correct: false, why: 'Қате: жұмыс көбейтіндіге тең: A = p · ΔV.' },
+        { t: 'Газ жұмысы күй функциясы болып табылады және процесс жолына тәуелсіз', correct: false, why: 'Қате: жұмыс күй функциясы емес, ол процестің өту жолына тікелей тәуелді.' },
+        { t: 'Бір атомды газдың изобаралық ұлғаю жұмысы A = νRΔT түрінде жазылуы мүмкін', correct: true, why: 'Дұрыс: Менделеев — Клапейрон теңдеуінің салдары.' }
+      ],
+      hint: 'p-V графигіндегі ауданды, таңбалар ережесін және жұмыстың процесс түріне тәуелділігін қарастырыңыз.',
+      sol: ['Дұрыс жауаптар: A, B, C, D, E, H.']
+    },
+    {
+      title: 'Жылу сыйымдылық және газдың молярлық жылу сыйымдылығы',
+      stem: 'Газдардың жылу сыйымдылығы туралы дұрыс тұжырымдарды анықтаңыз.',
+      options: [
+        { t: 'Заттың меншікті жылу сыйымдылығы 1 кг затты 1 К-ге қыздыруға қажет жылу мөлшерін көрсетеді', correct: true, why: 'Дұрыс: меншікті жылу сыйымдылық анықтамасы [c] = Дж/(кг·К).' },
+        { t: 'Бір атомды идеал газ үшін тұрақты көлемдегі молярлық жылу сыйымдылығы C_V = 1,5 R', correct: true, why: 'Дұрыс: C_V = (3/2)R.' },
+        { t: 'Бір атомды идеал газ үшін тұрақты қысымдағы молярлық жылу сыйымдылығы C_p = 2,5 R', correct: true, why: 'Дұрыс: C_p = C_V + R = (5/2)R.' },
+        { t: 'Изотермалық процесте жылу сыйымдылығы нөлге тең', correct: false, why: 'Қате: изотермада ΔT = 0 болғандықтан жылу сыйымдылық шексіздікке ұмтылады (C = Q / 0 = ∞).' },
+        { t: 'Адиабаталық процесте жылу сыйымдылығы нөлге тең', correct: true, why: 'Дұрыс: өйткені Q = 0, C = Q / ΔT = 0.' },
+        { t: 'Адиабата көрсеткіші Пуассон коэффициенті γ = C_p / C_V қатынасына тең', correct: true, why: 'Дұрыс: бір атомды газ үшін γ = 5/3 ≈ 1,67.' },
+        { t: 'Тұрақты қысымдағы жылу сыйымдылық әрқашан тұрақты көлемдегіден аз болады', correct: false, why: 'Қате: C_p әрқашан C_V-ден үлкен.' },
+        { t: 'Денені қыздыруға қажет жылу мөлшері Q = c·m·ΔT формуласымен есептеледі', correct: true, why: 'Дұрыс: негізгі жылу формуласы.' }
+      ],
+      hint: 'C_V = 1,5R, C_p = 2,5R және изопроцестердегі жылу сыйымдылықтарды талдаңыз.',
+      sol: ['Дұрыс жауаптар: A, B, C, E, F, H.']
+    },
+    {
+      title: 'Термодинамикалық тепе-теңдік және релаксация',
+      stem: 'Термодинамикалық жүйелер мен тепе-теңдік күйлер туралы БАРЛЫҚ дұрыс тұжырымдарды табыңыз.',
+      options: [
+        { t: 'Термодинамикалық жүйенің өздігінен тепе-теңдік күйге келу процесі релаксация деп аталады', correct: true, why: 'Дұрыс: релаксация анықтамасы.' },
+        { t: 'Тепе-теңдік күйдегі жүйенің барлық нүктесінде қысым мен температура біркелкі болады', correct: true, why: 'Дұрыс: термодинамикалық тепе-теңдік шарты.' },
+        { t: 'Квазистатикалық процесс — бұл өте баяу жүретін, әрбір мезеті тепе-теңдік күйлерден тұратын процесс', correct: true, why: 'Дұрыс: қайтымды тепе-теңдік процесс.' },
+        { t: 'Оқшауланған жүйе өздігінен тепе-теңдік күйден шығып, реттелген күйге өте алады', correct: false, why: 'Қате: бұл термодинамиканың екінші бастамасына қайшы келеді.' },
+        { t: 'Адиабаталық қабырға жүйе мен сыртқы орта арасындағы кез келген жылу алмасуды болдырмайды', correct: true, why: 'Дұрыс: жылу өткізбейтін қабырға.' },
+        { t: 'Тұрақты қысымда температура теңескен соң денелер арасында жылу алмасу тоқтайды', correct: true, why: 'Дұрыс: жылулық тепе-теңдік орнайды.' },
+        { t: 'Термодинамикалық жүйенің параметрлеріне қысым, көлем және температура жатады', correct: true, why: 'Дұрыс: негізгі күй параметрлері.' },
+        { t: 'Нақты газдарда молекулалардың өзара әрекеттесу потенциалдық энергиясы нөлге тең', correct: false, why: 'Қате: нақты газдарда молекулааралық тартылыс пен тебіліс күштері бар.' }
+      ],
+      hint: 'Тепе-теңдік күйдің қасиеттерін, квазистатикалық процесті және макропараметрлерді еске түсіріңіз.',
+      sol: ['Дұрыс жауаптар: A, B, C, E, F, G.']
+    },
+    {
+      title: 'Жылу машиналарының экологиялық аспектілері мен тиімділігі',
+      stem: 'Жылу машиналарының энергетикалық тиімділігі және экологиялық әсері туралы дұрыс тұжырымдарды анықтаңыз.',
+      options: [
+        { t: 'Жылу қозғалтқыштарының жұмысы суытқышқа жылу тастаумен қатар жүретіндіктен, қоршаған ортаны жылулық ластануға ұшыратады', correct: true, why: 'Дұрыс: жылулық ластану факторы.' },
+        { t: 'Отын жағу нәтижесінде атмосфераға көмірқышқыл газының (CO₂) бөлінуі парниктік эффектіні күшейтеді', correct: true, why: 'Дұрыс: экологиялық мәселе.' },
+        { t: 'Қозғалтқыштың ПӘК-ін арттыру отын шығынын және атмосфераға шығарылатын зиянды қалдықтарды азайтады', correct: true, why: 'Дұрыс: тиімділіктің экологиялық пайдасы.' },
+        { t: 'Жылу қозғалтқыштарында зиянды шығарындыларды азайту үшін нейтрализаторлар мен сүзгілер қолданылады', correct: true, why: 'Дұрыс: тазарту технологиялары.' },
+        { t: 'Электромобильдер тікелей жұмыс кезінде пайдаланылған газ бөлмейді, сондықтан қала ішінде экологиялық таза болып саналады', correct: true, why: 'Дұрыс: нөлдік жергілікті шығарынды.' },
+        { t: 'Заманауи іштен жанатын қозғалтқыштардың ПӘК-і әдетте 90–95%-ға жетеді', correct: false, why: 'Қате: нақты ІЖҚ ПӘК-і небәрі 25–45% шамасында.' },
+        { t: 'Жылу электр орталықтарында (ЖЭО) бөлінген жылуды қаланы жылытуға пайдалану (когенерация) отынның жалпы пайдалану тиімділігін арттырады', correct: true, why: 'Дұрыс: пайдалы жылуды кәдеге жарату.' },
+        { t: 'Отынның толық жанбауы улы көміртек оксидінің (CO — иіс газының) түзілуіне әкеледі', correct: true, why: 'Дұрыс: қауіпті қалдық.' }
+      ],
+      hint: 'Жылу қозғалтқыштарының нақты ПӘК мәндерін және олардың экологияға әсерін талдаңыз.',
+      sol: ['Дұрыс жауаптар: A, B, C, D, E, G, H.']
+    }
+  ];
+
+  /* ================= 5. ТЕСТТІ ҚҰРАСТЫРУ ЖӘНЕ КЕЗДЕЙСОҚТЫҚ ================= */
+
+  var ZONES = [
+    { n: 'I', name: '1-бастама және жұмыс', sub: '1–13 тапсырмалар' },
+    { n: 'II', name: 'Жылу машиналары және ПӘК', sub: '14–25 тапсырмалар' },
+    { n: 'III', name: 'Мәнмәтін: Күн қозғалтқышы', sub: '26–30 тапсырмалар' },
+    { n: 'IV', name: 'Бірнеше дұрыс жауап', sub: '31–40 тапсырмалар (2 баллдан)' }
+  ];
+
+  function buildTestInstance() {
+    var levels = [];
+    var singleGenerators = [
+      genQ1, genQ2, genQ3, genQ4, genQ5, genQ6, genQ7, genQ8, genQ9, genQ10, genQ11, genQ12, genQ13,
+      genQ14, genQ15, genQ16, genQ17, genQ18, genQ19, genQ20, genQ21, genQ22, genQ23, genQ24, genQ25
+    ];
+
+    // 1–25: Бір дұрыс жауапты тапсырмалар
+    singleGenerators.forEach(function (fn, idx) {
+      var d = fn();
+      var shOpts = shuffle(d.opts);
+      var ansIdx = -1;
+      var optionsList = [];
+      var fbMap = {};
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        if (o.correct) ansIdx = oi;
+        else if (o.why) fbMap[oi] = o.why;
+      });
+
+      levels.push({
+        id: 'q_' + (idx + 1),
+        qNum: idx + 1,
+        zone: idx < 13 ? 0 : 1,
+        title: (idx + 1) + '-тапсырма',
+        parts: [{
+          type: 'single',
+          stem: d.stem,
+          options: optionsList,
+          ans: [ansIdx],
+          fb: fbMap,
+          hint: d.hint,
+          formulas: d.formulas,
+          sol: d.sol
+        }]
+      });
+    });
+
+    // 26–30: Мәнмәтіндік тапсырма (Күн қозғалтқышы)
+    var ctxData = makeContextBlock();
+    var ctxParts = ctxData.parts.map(function (p) {
+      var shOpts = shuffle(p.opts);
+      var ansIdx = -1;
+      var optionsList = [];
+      var fbMap = {};
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        if (o.correct) ansIdx = oi;
+        else if (o.why) fbMap[oi] = o.why;
+      });
+      return {
+        type: 'single',
+        stem: p.stem,
+        options: optionsList,
+        ans: [ansIdx],
+        fb: fbMap,
+        hint: p.hint,
+        formulas: p.formulas,
+        sol: p.sol
+      };
+    });
+
+    levels.push({
+      id: 'q_ctx',
+      qNum: 26,
+      isContext: true,
+      zone: 2,
+      title: 'Мәнмәтін: Стирлинг күн жылу қозғалтқышы',
+      context: ctxData.context,
+      parts: ctxParts
+    });
+
+    // 31–40: Бірнеше дұрыс жауабы бар тапсырмалар
+    var multiShuffled = shuffle(MULTI_BANK);
+    multiShuffled.forEach(function (m, idx) {
+      var qNo = 31 + idx;
+      var shOpts = shuffle(m.options);
+      var ansIndices = [];
+      var optionsList = [];
+      var whyList = [];
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        whyList.push(o.why);
+        if (o.correct) ansIndices.push(oi);
+      });
+
+      levels.push({
+        id: 'q_' + qNo,
+        qNum: qNo,
+        zone: 3,
+        title: qNo + '-тапсырма: ' + m.title,
+        parts: [{
+          type: 'multi',
+          max: 2,
+          stem: m.stem,
+          options: optionsList,
+          ans: ansIndices,
+          why: whyList,
+          hint: m.hint,
+          sol: m.sol
+        }]
+      });
+    });
+
+    return levels;
+  }
+
+  /* ================= 6. ЖАДЫ ЖӘНЕ БАСҚАРУ КҮЙІ ================= */
+  var LEVELS = [];
+  var P = { started: false, view: 'intro', cur: 0, q: {} };
+  var SEL = [];
+  var T0 = Date.now();
+
+  function initTest(forceNew) {
+    if (!forceNew) {
+      try {
+        var raw = localStorage.getItem(KEY);
+        if (raw) {
+          var saved = JSON.parse(raw);
+          if (saved && saved.LEVELS && saved.LEVELS.length === 36) {
+            LEVELS = saved.LEVELS;
+            P = saved.P;
+            return;
+          }
+        }
+      } catch (e) {}
+    }
+    LEVELS = buildTestInstance();
+    P = { started: false, view: 'intro', cur: 0, q: {} };
+    save();
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ LEVELS: LEVELS, P: P }));
+    } catch (e) {}
+  }
+
+  function qkey(l, pi) { return l.id + '.' + pi; }
+  function Q(l, pi) {
+    var k = qkey(l, pi);
+    if (!P.q[k]) P.q[k] = { tries: 0, wrong: [], hint: false, done: false, rev: false, pts: 0, stars: 0, ms: 0, note: '' };
+    return P.q[k];
+  }
+  function pmax(p) { return p.type === 'multi' ? p.max : 1; }
+  function levelDone(i) {
+    var l = LEVELS[i];
+    return l.parts.every(function (p, pi) { return Q(l, pi).done; });
+  }
+  function firstOpen() {
+    for (var i = 0; i < LEVELS.length; i++) if (!levelDone(i)) return i;
+    return LEVELS.length;
+  }
+  function activePart(l) {
+    for (var pi = 0; pi < l.parts.length; pi++) if (!Q(l, pi).done) return pi;
+    return -1;
+  }
+
+  function totals() {
+    var pts = 0, stars = 0, doneQ = 0, maxp = 0, totalQ = 0;
+    LEVELS.forEach(function (l) {
+      l.parts.forEach(function (p, pi) {
+        var q = Q(l, pi);
+        pts += q.pts;
+        stars += q.stars;
+        maxp += pmax(p);
+        totalQ++;
+        if (q.done) doneQ++;
+      });
+    });
+    return { pts: pts, stars: stars, doneQ: doneQ, maxp: maxp, totalQ: totalQ };
+  }
+
+  /* ================= 7. ИНТЕРФЕЙСТІ ШЫҒАРУ ================= */
+  function renderHeader() {
+    var t = totals();
+    $('s-pts').textContent = t.pts;
+    $('s-q').textContent = t.doneQ;
+    $('s-star').textContent = t.stars;
+  }
+
+  function renderTrail() {
+    var first = firstOpen(), html = '', viewIdx = P.view === 'level' ? P.cur : -1;
+    ZONES.forEach(function (z, zi) {
+      html += '<div class="zone"><div class="zone-h"><b>' + z.n + '</b>' + z.name + '</div><div class="nodes">';
+      LEVELS.forEach(function (l, i) {
+        if (l.zone !== zi) return;
+        var done = levelDone(i), st = done ? 'done' : (i === first ? 'now' : 'lock');
+        var labelNo = l.isContext ? '26-30' : l.qNum;
+        html += '<button type="button" class="node ' + st + (i === viewIdx ? ' view' : '') + '" data-i="' + i + '"' + (st === 'lock' ? ' disabled' : '') + '>' + labelNo + '</button>';
+      });
+      html += '</div></div>';
+    });
+    var tr = $('trail');
+    var keep = tr.scrollLeft;
+    tr.innerHTML = html;
+    tr.scrollLeft = keep;
+    var target = tr.querySelector('.node.view') || tr.querySelector('.node.now');
+    if (target) {
+      var want = target.offsetLeft - tr.clientWidth / 2 + target.offsetWidth / 2;
+      tr.scrollTo({ left: Math.max(0, want) });
+    }
+  }
+
+  function optionsHTML(l, pi, mode) {
+    var p = l.parts[pi], q = Q(l, pi), h = '';
+    var multi = p.type === 'multi';
+    p.options.forEach(function (o, i) {
+      var cls = 'opt', dis = '', pressed = 'false', extra = '';
+      var isAns = p.ans.indexOf(i) >= 0;
+      if (mode === 'active') {
+        if (!multi && q.wrong.indexOf(i) >= 0) { cls += ' bad'; dis = ' disabled'; }
+        else if (SEL.indexOf(i) >= 0) { cls += ' sel'; pressed = 'true'; }
+      } else {
+        dis = ' disabled';
+        if (multi) {
+          var chosen = (q.lastSel || []).indexOf(i) >= 0;
+          if (isAns) cls += chosen ? ' ok' : ' miss';
+          else if (chosen) cls += ' bad';
+          extra = '<span class="why">' + nb(p.why[i]) + '</span>';
+        } else {
+          if (isAns) cls += ' ok';
+          else if (q.wrong.indexOf(i) >= 0) cls += ' bad';
+        }
+      }
+      h += '<button type="button" class="' + cls + '" data-o="' + i + '" aria-pressed="' + pressed + '"' + dis + '><span class="lt">' + LET[i] + '</span><span class="tx">' + nb(o) + extra + '</span></button>';
+    });
+    return h;
+  }
+
+  function partHTML(l, pi, total) {
+    var p = l.parts[pi], q = Q(l, pi), act = activePart(l);
+    var multi = p.type === 'multi';
+    var qTitle = l.isContext ? 'Сұрақ ' + (26 + pi) + ' (30-дан, мәнмәтін)' : 'Сұрақ';
+    var h = '<section class="part" data-pi="' + pi + '">';
+    if (q.done) {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span></div>';
+      h += '<p class="stem">' + nb(p.stem) + '</p>';
+      h += '<div class="opts">' + optionsHTML(l, pi, 'done') + '</div>';
+      h += '<div class="res-line">';
+      if (q.rev) h += '<span class="pill bad">Талдаумен ашылды</span>';
+      else if (q.tries === 1) h += '<span class="pill">1-талпыныстан дұрыс</span>';
+      else h += '<span class="pill warn">2-талпыныстан дұрыс</span>';
+      h += '<span class="pill ' + (q.pts > 0 ? '' : 'neutral') + '">+' + q.pts + ' / ' + pmax(p) + ' балл</span>';
+      h += '<span class="pill neutral">⏱ ' + fmtT(q.ms) + '</span></div>';
+      h += solHTML(p);
+    } else if (pi === act) {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span><span class="timer">⏱ <b id="tm">0:00</b></span></div>';
+      h += '<p class="stem">' + nb(p.stem) + '</p>';
+      if (multi) h += '<p class="howto">Барлық дұрыс тұжырымдарды таңдаңыз (толық дұрыс жауапқа 2 балл, бір қателікпен 1 балл беріледі).</p>';
+      h += '<div class="opts">' + optionsHTML(l, pi, 'active') + '</div>';
+      h += '<div class="actions"><button type="button" class="btn pri" id="submit">Жауап беру</button>' +
+           '<button type="button" class="btn small" id="hint"' + (q.hint ? ' disabled' : '') + '>' + (q.hint ? 'Көмек ашылды' : 'Көмек алу (−1 ★)') + '</button></div>';
+      if (q.hint) {
+        h += '<div class="hintbox"><span class="k">Нұсқаулық</span>' + nb(p.hint);
+        if (p.formulas && p.formulas.length) h += '<div class="fx">' + p.formulas.map(function (f) { return '<span>' + f + '</span>'; }).join('') + '</div>';
+        h += '</div>';
+      }
+      if (q.note) h += '<div class="fb ' + (q.noteCls || 'bad') + '">' + q.note + '</div>';
+    } else {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span></div>';
+      h += '<div class="locked">🔒 Бұл сұрақ алдыңғы сұраққа жауап берген соң ашылады.</div>';
+    }
+    return h + '</section>';
+  }
+
+  function solHTML(p) {
+    var h = '<div class="sol"><span class="k">Шешуі мен негіздемесі</span>';
+    p.sol.forEach(function (s) { h += '<p>' + nb(s) + '</p>'; });
+    return h + '</div>';
+  }
+
+  function renderLevel() {
+    var i = P.cur, l = LEVELS[i], zone = ZONES[l.zone];
+    var h = '<article class="card">';
+    h += '<div class="meta"><span class="chip acc">' + zone.name + '</span><span class="chip sky">' + (l.isContext ? 'Мәнмәтіндік тапсырма (5 сұрақ)' : (l.parts[0].type === 'multi' ? 'Бірнеше дұрыс жауап (2 баллға дейін)' : '1 балл')) + '</span></div>';
+    h += '<h2 class="lt">' + l.title + '</h2><div class="perf"></div>';
+    if (l.context) h += '<div class="ctx"><span class="tag">Мәнмәтін жағдаяты</span><p>' + nb(l.context) + '</p></div>';
+    l.parts.forEach(function (p, pi) { h += partHTML(l, pi, l.parts.length); });
+    h += '<div class="navrow"><button type="button" class="btn" id="prev"' + (i === 0 ? ' disabled' : '') + '>← Артқа</button>' +
+         '<button type="button" class="btn pri" id="next"' + (levelDone(i) ? '' : ' disabled') + '>' + (i === LEVELS.length - 1 ? 'Нәтижелер →' : 'Алға →') + '</button></div>';
+    h += '</article>';
+    $('stage').innerHTML = h;
+  }
+
+  function renderIntro() {
+    var h = '<article class="card">';
+    h += '<p class="kicker">ҰБТ толық тренажері</p>';
+    h += '<h2 class="lt">Термодинамика: 40 тапсырма / 50 балл</h2>';
+    h += '<div class="perf"></div>';
+    h += '<p>Қазақстан Республикасының ҰБТ спецификациясына сай термодинамиканың бірінші және екінші бастамалары, газ жұмысы мен жылу машиналары бойынша интерактивті симулятор:</p>';
+    h += '<ul style="margin: 12px 0 18px; padding-left: 20px; line-height: 1.8;">' +
+         '<li><b>1–13 тапсырмалар (1-бастама және жұмыс):</b> Ішкі энергия, газ жұмысы, изопроцестердегі жылу мөлшері, Майер теңдеуі (1 баллдан).</li>' +
+         '<li><b>14–25 тапсырмалар (Жылу машиналары):</b> Жылу қозғалтқыштары, Карно циклі, максимал ПӘК, тоңазытқыштар (1 баллдан).</li>' +
+         '<li><b>26–30 тапсырмалар (Мәнмәтін):</b> Стирлинг күн жылу қозғалтқышының жұмысы (5 байланысты сұрақ, 1 баллдан).</li>' +
+         '<li><b>31–40 тапсырмалар (Бірнеше дұрыс жауап):</b> 8 нұсқа, бірнешеуін таңдау (толық жауапқа 2 балл, бір қатемен 1 балл).</li>' +
+         '<li><b>Барлық сандық мәндер</b> әр жаңа бастауда кездейсоқ өзгереді.</li>' +
+         '</ul>';
+    h += '<div class="actions"><button type="button" class="btn pri" id="go">Тестілеуді бастау</button></div>';
+    h += '</article>';
+    $('stage').innerHTML = h;
+  }
+
+  function renderFinal() {
+    var t = totals(), pct = Math.round((t.pts / 50) * 100);
+    var h = '<article class="card">';
+    h += '<p class="kicker">Емтихан аяқталды</p><h2 class="lt">Термодинамика бойынша ҰБТ хаттамасы</h2>';
+    h += '<div class="grid3">' +
+         '<div class="big"><b>' + t.pts + ' / 50</b><span>жиналған ҰБТ балы</span></div>' +
+         '<div class="big"><b>' + pct + '%</b><span>орындалу пайызы</span></div>' +
+         '<div class="big"><b>' + t.stars + '</b><span>жиналған жұлдыздар</span></div>' +
+         '</div>';
+    h += '<div class="rtable">';
+    LEVELS.forEach(function (l, i) {
+      var pts = 0, mx = 0;
+      l.parts.forEach(function (p, pi) { var q = Q(l, pi); pts += q.pts; mx += pmax(p); });
+      h += '<div class="rrow"><span class="no">' + (i + 1) + '</span><span class="nm">' + l.title + '</span>' +
+           '<span><span class="pill ' + (pts === mx ? '' : 'warn') + '">' + pts + ' / ' + mx + ' б.</span> <button type="button" data-open="' + i + '">Талдау</button></span></div>';
+    });
+    h += '</div><div class="navrow"><button type="button" class="btn pri" id="again">Жаңа нұсқа құрастыру</button></div></article>';
+    $('stage').innerHTML = h;
+  }
+
+  function render() {
+    renderHeader();
+    renderTrail();
+    if (P.view === 'intro') renderIntro();
+    else if (P.view === 'final') renderFinal();
+    else renderLevel();
+  }
+
+  /* ================= 8. ӘРЕКЕТТЕР МЕН БАҒАЛАУ ================= */
+  function startQuestion() { SEL = []; T0 = Date.now(); }
+
+  function go(i) {
+    P.view = 'level'; P.cur = i; P.started = true; save(); startQuestion(); render();
+  }
+
+  function submit() {
+    var l = LEVELS[P.cur], pi = activePart(l);
+    if (pi < 0) return;
+    var p = l.parts[pi], q = Q(l, pi), multi = p.type === 'multi';
+    if (!SEL.length) {
+      q.note = '<b>Жауап нұсқасын таңдаңыз!</b>';
+      q.noteCls = 'warn';
+      render();
+      return;
+    }
+    var sel = SEL.slice().sort(function (a, b) { return a - b; });
+    q.tries++;
+    var right = sel.filter(function (i) { return p.ans.indexOf(i) >= 0; }).length;
+    var wrongN = sel.length - right, miss = p.ans.length - right;
+    var exact = wrongN === 0 && miss === 0;
+
+    if (q.tries === 1) {
+      if (multi) {
+        if (exact) q.pts = 2;
+        else if ((wrongN === 1 && miss === 0) || (wrongN === 0 && miss === 1)) q.pts = 1;
+        else q.pts = 0;
+      } else {
+        q.pts = exact ? 1 : 0;
+      }
+    }
+    q.ms += Date.now() - T0;
+    T0 = Date.now();
+
+    if (exact) {
+      q.done = true; q.rev = false; q.lastSel = sel;
+      q.stars = Math.max(1, 3 - (q.tries - 1) - (q.hint ? 1 : 0));
+      q.note = '';
+    } else if (q.tries >= 2) {
+      q.done = true; q.rev = true; q.stars = 0; q.lastSel = sel; q.note = '';
+      if (!multi && q.wrong.indexOf(sel[0]) < 0) q.wrong.push(sel[0]);
+    } else {
+      if (multi) {
+        q.note = '<b>Қателіктер бар.</b> Дұрыс табылғаны: ' + right + ' (барлығы ' + p.ans.length + '), артық таңдалғаны: ' + wrongN + '. Бір талпыныс қалды.';
+      } else {
+        q.wrong.push(sel[0]);
+        q.note = '<b>Қате жауап (' + LET[sel[0]] + ').</b> ' + nb(p.fb[sel[0]] || 'Формула мен есептеулерді қайта тексеріңіз.') + '<br>Бір талпыныс қалды.';
+        SEL = [];
+      }
+      q.noteCls = 'bad';
+    }
+    save();
+    if (q.done) { SEL = []; T0 = Date.now(); }
+    render();
+  }
+
+  function toggle(i) {
+    var l = LEVELS[P.cur], pi = activePart(l);
+    if (pi < 0) return;
+    var p = l.parts[pi];
+    if (p.type === 'multi') {
+      var k = SEL.indexOf(i);
+      if (k >= 0) SEL.splice(k, 1);
+      else SEL.push(i);
+    } else {
+      SEL = [i];
+    }
+    var opts = $('stage').querySelectorAll('.opt');
+    Array.prototype.forEach.call(opts, function (b) {
+      var idx = +b.dataset.o;
+      if (b.disabled) return;
+      var on = SEL.indexOf(idx) >= 0;
+      b.classList.toggle('sel', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  /* ================= 9. ОҚИҒАЛАРДЫ БАСҚАРУ ================= */
+  $('stage').addEventListener('click', function (e) {
+    var t = e.target.closest('button');
+    if (!t) return;
+    if (t.classList.contains('opt')) { toggle(+t.dataset.o); return; }
+    if (t.id === 'submit') { submit(); return; }
+    if (t.id === 'hint') {
+      var l = LEVELS[P.cur], pi = activePart(l);
+      if (pi < 0) return;
+      Q(l, pi).hint = true; save(); render(); return;
+    }
+    if (t.id === 'go') { P.started = true; go(Math.min(firstOpen(), LEVELS.length - 1)); return; }
+    if (t.id === 'next') {
+      if (P.cur === LEVELS.length - 1) { P.view = 'final'; save(); render(); }
+      else go(P.cur + 1);
+      return;
+    }
+    if (t.id === 'prev') {
+      if (P.view === 'final') go(LEVELS.length - 1);
+      else if (P.cur > 0) go(P.cur - 1);
+      return;
+    }
+    if (t.id === 'again') { doReset(true); return; }
+    if (t.dataset.open !== undefined) { go(+t.dataset.open); return; }
+  });
+
+  $('trail').addEventListener('click', function (e) {
+    var b = e.target.closest('.node');
+    if (!b || b.disabled) return;
+    go(+b.dataset.i);
+  });
+
+  function doReset(skipConfirm) {
+    if (!skipConfirm && !window.confirm('Барлық прогресті нөлдеп, кездейсоқ сандармен жаңа нұсқа құрастыру керек пе?')) return;
+    initTest(true);
+    startQuestion();
+    render();
+  }
+  $('reset').addEventListener('click', function () { doReset(false); });
+
+  setInterval(function () {
+    var tm = $('tm');
+    if (!tm || P.view !== 'level') return;
+    tm.textContent = fmtT((function () {
+      var l = LEVELS[P.cur], pi = activePart(l);
+      var q = pi >= 0 ? Q(l, pi) : null;
+      return (q ? q.ms : 0) + (Date.now() - T0);
+    })());
+  }, 1000);
+
+  initTest(false);
+  startQuestion();
+  render();
+})();
+</script>
+</body>
+</html>

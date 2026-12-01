@@ -1,0 +1,2001 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Интерактивный стенд: Работа и мощность тока, закон Джоуля — Ленца, КПД источника</title>
+  <style>
+    /* =========================================================================
+       БАЗОВЫЕ ПЕРЕМЕННЫЕ И КРАСОЧНАЯ ПАЛИТРА СТЕНДА
+       ========================================================================= */
+    :root {
+      --bg-main: #eef2ff;
+      --bg-card: #ffffff;
+      --bg-panel: #f8fafc;
+      --bg-input: #f1f5f9;
+      --border-color: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+      --accent-sky: #0284c7;
+      --accent-amber: #d97706;
+      --accent-emerald: #059669;
+      --accent-rose: #e11d48;
+      --accent-indigo: #4f46e5;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at 12% 8%, #e0f2fe 0%, #eef2ff 48%, #fdf2f8 100%);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      background: rgba(79, 70, 229, 0.22);
+      color: #3730a3;
+    }
+
+    /* =========================================================================
+       ШАПКА И НАВИГАЦИЯ (АДАПТИВНАЯ ПОД СМАРТФОНЫ И ПК)
+       ========================================================================= */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: linear-gradient(90deg, rgba(255,255,255,0.96) 0%, rgba(240,249,255,0.96) 50%, rgba(245,243,255,0.96) 100%);
+      backdrop-filter: blur(12px);
+      border-bottom: 2px solid #c7d2fe;
+      box-shadow: 0 4px 18px rgba(79, 70, 229, 0.08);
+    }
+
+    .container {
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 14px;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #d97706 0%, #e11d48 55%, #4f46e5 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(225, 29, 72, 0.28);
+      flex-shrink: 0;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.85rem;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 1.06rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #0f172a, #4338ca);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #fef3c7, #ffe4e6);
+      color: #be123c;
+      border: 1px solid #fda4af;
+    }
+
+    .brand-subtitle {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .nav-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    @media (min-width: 980px) {
+      .nav-controls { width: auto; }
+    }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 13px;
+      border: 1px solid #cbd5e1;
+      gap: 4px;
+      flex: 1 1 auto;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      font-size: 0.77rem;
+      font-weight: 700;
+      border: none;
+      background: transparent;
+      color: #334155;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+      flex: 1 1 auto;
+    }
+
+    .tab-btn:hover {
+      color: #0f172a;
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(79, 70, 229, 0.32);
+    }
+
+    .lang-group {
+      display: flex;
+      align-items: center;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 13px;
+      border: 1px solid #cbd5e1;
+      gap: 4px;
+    }
+
+    .lang-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .lang-btn.active {
+      background: #ffffff;
+      color: #4f46e5;
+      border-color: #c7d2fe;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.1);
+    }
+
+    /* =========================================================================
+       МАКЕТ, СЕТКА И КАРТОЧКИ
+       ========================================================================= */
+    .main-content {
+      flex: 1;
+      padding: 16px 0 64px 0;
+    }
+
+    .tab-section {
+      display: none;
+      animation: fadeIn 0.22s ease-out;
+    }
+    .tab-section.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .col-span-8 { grid-column: span 8; }
+    .col-span-7 { grid-column: span 7; }
+    .col-span-6 { grid-column: span 6; }
+    .col-span-5 { grid-column: span 5; }
+    .col-span-4 { grid-column: span 4; }
+    .col-span-12 { grid-column: span 12; }
+
+    @media (max-width: 1024px) {
+      .col-span-8, .col-span-7, .col-span-6, .col-span-5, .col-span-4 {
+        grid-column: span 12;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .header { position: static; }
+      .tab-bar { flex-direction: column; width: 100%; }
+      .tab-btn { width: 100%; justify-content: flex-start; white-space: normal; text-align: left; }
+      .lang-group { width: 100%; }
+      .lang-btn { flex: 1; text-align: center; }
+      .telemetry-grid { grid-template-columns: 1fr; }
+      .math-block { flex-direction: column; align-items: flex-start; font-size: 1.02rem; }
+      .card-body { padding: 12px; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid #c7d2fe;
+      border-radius: 18px;
+      box-shadow: 0 6px 24px rgba(30, 41, 59, 0.07);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 11px 16px;
+      background: linear-gradient(90deg, #f8fafc 0%, #eff6ff 100%);
+      border-bottom: 1px solid #dbeafe;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.84rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #10b981, #0284c7);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.65);
+    }
+
+    .card-body { padding: 16px; }
+    .mt-4 { margin-top: 16px; }
+
+    /* =========================================================================
+       КНОПКИ И ПОЛЗУНКИ
+       ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: #1e293b;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      color: #ffffff;
+      border-color: #4f46e5;
+      box-shadow: 0 3px 12px rgba(79, 70, 229, 0.28);
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+      color: #065f46;
+      border-color: #6ee7b7;
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #fffbeb, #fef3c7);
+      color: #92400e;
+      border-color: #fcd34d;
+    }
+
+    .btn-rose {
+      background: linear-gradient(135deg, #fff1f2, #ffe4e6);
+      color: #9f1239;
+      border-color: #fda4af;
+    }
+
+    .btn-group-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .mode-bar {
+      padding: 10px 14px;
+      background: linear-gradient(90deg, #eff6ff 0%, #f5f3ff 100%);
+      border-bottom: 1px solid #dbeafe;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    select.styled-select {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      color: #0f172a;
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 7px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #bae6fd, #c7d2fe);
+      border: 1px solid #93c5fd;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border: 2px solid #ffffff;
+      margin-top: -6px;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.45);
+    }
+
+    /* =========================================================================
+       ВИЗУАЛИЗАЦИЯ (SVG СЦЕНЫ И ГРАФИКИ) И ТЕЛЕМЕТРИЯ
+       ========================================================================= */
+    .stage-wrapper {
+      width: 100%;
+      height: 345px;
+      background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f0f9ff 65%, #e0e7ff 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (max-width: 640px) {
+      .stage-wrapper { height: 295px; }
+    }
+
+    .graph-svg-wrapper {
+      width: 100%;
+      height: 220px;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .hud-footer-bar {
+      background: linear-gradient(90deg, #f8fafc, #eff6ff);
+      border-top: 1px solid #dbeafe;
+      padding: 9px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.74rem;
+    }
+
+    .hud-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 700;
+    }
+
+    .dot-indicator {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .telemetry-grid {
+      background: linear-gradient(145deg, #f8fafc, #f0f9ff);
+      border: 1px solid #bae6fd;
+      border-radius: 13px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .telemetry-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .telemetry-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .telemetry-val {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .live-eq-box {
+      background: linear-gradient(135deg, #eff6ff, #eef2ff);
+      border: 1px solid #a5b4fc;
+      border-left: 4px solid #4f46e5;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      color: #3730a3;
+      font-weight: 700;
+      line-height: 1.55;
+    }
+
+    .note-box {
+      background: linear-gradient(135deg, #fffbeb, #fef3c7);
+      border: 1px solid #fcd34d;
+      border-left: 4px solid #d97706;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 0.77rem;
+      color: #78350f;
+      line-height: 1.45;
+    }
+
+    .status-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .pill-sky { background: #e0f2fe; color: #0369a1; border-color: #7dd3fc; }
+    .pill-emerald { background: #d1fae5; color: #047857; border-color: #6ee7b7; }
+    .pill-amber { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
+    .pill-rose { background: #ffe4e6; color: #be123c; border-color: #fda4af; }
+
+    /* Математическая типографика */
+    .math-inline {
+      font-family: "Times New Roman", Georgia, serif;
+      font-style: italic;
+      font-size: 1.08em;
+      color: #4338ca;
+      font-weight: 700;
+      padding: 0 2px;
+    }
+
+    .math-block {
+      background: linear-gradient(135deg, #f8fafc, #eff6ff);
+      border: 1px solid #bfdbfe;
+      border-left: 4px solid #0284c7;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-family: "Times New Roman", Georgia, serif;
+      font-size: 1.15rem;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.06);
+    }
+
+    .math-block.amber { border-left-color: #d97706; background: linear-gradient(135deg, #fffbeb, #fef3c7); border-color: #fde68a; }
+    .math-block.emerald { border-left-color: #059669; background: linear-gradient(135deg, #ecfdf5, #d1fae5); border-color: #a7f3d0; }
+    .math-block.rose { border-left-color: #e11d48; background: linear-gradient(135deg, #fff1f2, #ffe4e6); border-color: #fecdd3; }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 4px;
+      font-size: 0.92em;
+    }
+
+    .frac > span:first-child {
+      border-bottom: 1.5px solid #334155;
+      padding: 0 5px 1px 5px;
+      line-height: 1.15;
+    }
+
+    .frac > span:last-child {
+      padding: 1px 5px 0 5px;
+      line-height: 1.15;
+    }
+
+    .theory-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .theory-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .theory-grid-2, .theory-grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .sub-card {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 15px;
+    }
+
+    .sub-card h3, .sub-card h4 { margin-bottom: 8px; color: #0f172a; }
+    .sub-card p, .sub-card li { font-size: 0.86rem; color: #334155; line-height: 1.58; }
+    .sub-card ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+
+    .footer {
+      border-top: 1px solid #c7d2fe;
+      background: #ffffff;
+      padding: 16px;
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-dim);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ВЕРХНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
+  <header class="header">
+    <div class="container">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">Q=I²Rt</div>
+          <div>
+            <div class="brand-title-row">
+              <h1 id="header-title" class="brand-title">Работа и мощность тока. Закон Джоуля — Ленца</h1>
+              <span id="header-badge" class="brand-badge">Электродинамика</span>
+            </div>
+            <p id="header-subtitle" class="brand-subtitle">Работа A = UIt, мощность P = UI, тепловое действие тока Q = I²Rt и КПД источника η = R/(R + r)</p>
+          </div>
+        </div>
+
+        <div class="nav-controls">
+          <nav class="tab-bar" role="tablist">
+            <button id="tab-btn-power" class="tab-btn active" onclick="switchTab('power')">
+              <span>💡</span>
+              <span id="nav-power-text">1. Работа и мощность тока</span>
+            </button>
+            <button id="tab-btn-joule" class="tab-btn" onclick="switchTab('joule')">
+              <span>🔥</span>
+              <span id="nav-joule-text">2. Закон Джоуля — Ленца</span>
+            </button>
+            <button id="tab-btn-eff" class="tab-btn" onclick="switchTab('eff')">
+              <span>🔋</span>
+              <span id="nav-eff-text">3. КПД источника тока</span>
+            </button>
+            <button id="tab-btn-calc" class="tab-btn" onclick="switchTab('calc')">
+              <span>🧮</span>
+              <span id="nav-calc-text">4. Задачи и теория</span>
+            </button>
+          </nav>
+
+          <div class="lang-group" role="group" aria-label="Language selector">
+            <button id="lang-btn-ru" class="lang-btn active" onclick="setLanguage('ru')">РУС</button>
+            <button id="lang-btn-kk" class="lang-btn" onclick="setLanguage('kk')">ҚАЗ</button>
+            <button id="lang-btn-en" class="lang-btn" onclick="setLanguage('en')">ENG</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 1: РАБОТА И МОЩНОСТЬ ЭЛЕКТРИЧЕСКОГО ТОКА (A = UIt, P = UI)  -->
+      <!-- =================================================================== -->
+      <section id="tab-power" class="tab-section active">
+        <div class="grid-12">
+
+          <!-- Левая колонка (8/12): Электросчётчик, потребители и сравнение мощностей -->
+          <div class="col-span-8 card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="pulse-dot"></span>
+                <span id="t1-arena-title">Электросчётчик, работа тока A и сравнение мощностей ламп</span>
+              </div>
+              <div class="btn-group-wrap">
+                <button class="btn" onclick="resetT1()" id="t1-btn-reset">↺ Сброс</button>
+              </div>
+            </div>
+
+            <!-- Переключатель режима: одиночный прибор / последовательно / параллельно -->
+            <div class="mode-bar">
+              <button class="btn btn-primary" onclick="setPowerMode('single')" id="t1-m-single">1. Одиночный потребитель (A = U·I·t)</button>
+              <button class="btn btn-amber" onclick="setPowerMode('series')" id="t1-m-series">2. Последовательно (P ~ R, ярче R₂ &gt; R₁)</button>
+              <button class="btn btn-emerald" onclick="setPowerMode('parallel')" id="t1-m-parallel">3. Параллельно (P ~ 1/R, ярче R₁ &lt; R₂)</button>
+            </div>
+
+            <div class="stage-wrapper">
+              <svg id="powerStageSvg" viewBox="0 0 680 340" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: 100%; display: block;"></svg>
+            </div>
+
+            <div class="hud-footer-bar">
+              <div class="hud-legend">
+                <span class="legend-item" style="color: #0284c7;"><span class="dot-indicator" style="background: #0284c7;"></span><span id="t1-leg-p">Мощность P = U·I</span></span>
+                <span class="legend-item" style="color: #d97706;"><span class="dot-indicator" style="background: #d97706;"></span><span id="t1-leg-a">Работа тока A = P·t (Дж / кВт·ч)</span></span>
+              </div>
+              <div style="font-family: var(--font-mono); color: #334155;">
+                <span>A = </span><span id="t1-ahud" style="color: #059669; font-weight: 800;">7.20 кДж</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Правая колонка (4/12): Показания электросчётчика и ваттметра -->
+          <div class="col-span-4 card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="card-header">
+              <div id="t1-tele-title" class="card-title" style="text-transform: none; font-size: 0.9rem;">Показания ваттметра и счётчика</div>
+              <span class="status-pill pill-sky">P = U·I = I²R = U²/R</span>
+            </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+
+              <div id="t1-eq-box" class="live-eq-box">
+                P = U · I = 24.0 В · 3.00 А = 72.0 Вт<br/>
+                A = P · t = 72.0 · 100 с = 7.20 кДж
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="t1-lbl-p" class="telemetry-label">Мощность тока P</span>
+                  <span id="t1-val-p" class="telemetry-val" style="color: #0284c7;">72.0 Вт</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-a" class="telemetry-label">Работа тока A (Дж)</span>
+                  <span id="t1-val-a" class="telemetry-val" style="color: #059669;">7.20 кДж</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-kwh" class="telemetry-label">Энергия в кВт·ч</span>
+                  <span id="t1-val-kwh" class="telemetry-val" style="color: #d97706;">0.0020 кВт·ч</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-i" class="telemetry-label">Сила тока I</span>
+                  <span id="t1-val-i" class="telemetry-val" style="color: #e11d48;">3.00 А</span>
+                </div>
+              </div>
+
+              <div class="note-box" id="t1-note">
+                При последовательном соединении ток I одинаков, поэтому P = I²R — больше мощности выделяется на потребителе с <strong>большим</strong> сопротивлением. При параллельном (U = const, P = U²/R) — наоборот, на потребителе с <strong>меньшим</strong> сопротивлением!
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Ползунки U, R и времени t -->
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-header">
+              <div id="t1-ctrl-title" class="card-title">Регулировка напряжения U, сопротивления R и времени работы t</div>
+            </div>
+            <div class="card-body">
+              <div class="theory-grid-3">
+                <div class="sub-card" style="background: #fff1f2; border-color: #fecdd3;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t1-s-u" id="t1-lbl-su" style="font-size: 0.82rem; font-weight: 700; color: #be123c;">Напряжение <span class="math-inline">U</span>:</label>
+                    <span id="t1-val-su" style="font-family: var(--font-mono); font-weight: 700; color: #e11d48;">24 В</span>
+                  </div>
+                  <input id="t1-s-u" type="range" min="6" max="220" step="2" value="24" />
+                </div>
+
+                <div class="sub-card" style="background: #f0f9ff; border-color: #bae6fd;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t1-s-r" id="t1-lbl-sr" style="font-size: 0.82rem; font-weight: 700; color: #0369a1;">Сопротивление <span class="math-inline">R₁</span>:</label>
+                    <span id="t1-val-sr" style="font-family: var(--font-mono); font-weight: 700; color: #0284c7;">8.0 Ом</span>
+                  </div>
+                  <input id="t1-s-r" type="range" min="4" max="40" step="1" value="8" />
+                </div>
+
+                <div class="sub-card" style="background: #ecfdf5; border-color: #a7f3d0;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t1-s-t" id="t1-lbl-st" style="font-size: 0.82rem; font-weight: 700; color: #047857;">Время работы <span class="math-inline">t</span>:</label>
+                    <span id="t1-val-st" style="font-family: var(--font-mono); font-weight: 700; color: #059669;">100 с</span>
+                  </div>
+                  <input id="t1-s-t" type="range" min="10" max="600" step="10" value="100" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 2: ЗАКОН ДЖОУЛЯ — ЛЕНЦА (КАЛОРИМЕТР Q = I²Rt = cmΔt)        -->
+      <!-- =================================================================== -->
+      <section id="tab-joule" class="tab-section">
+        <div class="grid-12">
+
+          <!-- Левая колонка (8/12): Анимация калориметра с водой и нагревателем -->
+          <div class="col-span-8 card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="pulse-dot"></span>
+                <span id="t2-arena-title">Калориметр: нагревание воды током (Q = I²·R·t = c·m·ΔT)</span>
+              </div>
+              <div class="btn-group-wrap">
+                <button class="btn btn-primary" onclick="toggleJouleHeat()" id="t2-btn-heat">🔥 Включить нагрев</button>
+                <button class="btn" onclick="resetJoule()" id="t2-btn-reset">↺ Охладить до 20°C</button>
+              </div>
+            </div>
+
+            <div class="stage-wrapper">
+              <svg id="jouleStageSvg" viewBox="0 0 680 340" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: 100%; display: block;"></svg>
+            </div>
+
+            <div class="hud-footer-bar">
+              <div class="hud-legend">
+                <span class="legend-item" style="color: #e11d48;"><span class="dot-indicator" style="background: #e11d48;"></span><span id="t2-leg-q">Количество теплоты Q = I²·R·t</span></span>
+                <span class="legend-item" style="color: #0284c7;"><span class="dot-indicator" style="background: #0284c7;"></span><span id="t2-leg-t">Температура воды T = T₀ + Q/(c·m)</span></span>
+              </div>
+              <div style="font-family: var(--font-mono); color: #334155;">
+                <span>Q = </span><span id="t2-qhud" style="color: #e11d48; font-weight: 800;">0.00 кДж</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Правая колонка (4/12): Показания калориметра -->
+          <div class="col-span-4 card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="card-header">
+              <div id="t2-tele-title" class="card-title" style="text-transform: none; font-size: 0.9rem;">Тепловой баланс в калориметре</div>
+              <span class="status-pill pill-rose">Q = I²·R·t</span>
+            </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+
+              <div id="t2-eq-box" class="live-eq-box">
+                Q = I² · R · t = 3.0² · 10.0 · 0.0 = 0.00 кДж<br/>
+                ΔT = Q / (c · m) = 0.0 °C
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="t2-lbl-q" class="telemetry-label">Выделившаяся теплота Q</span>
+                  <span id="t2-val-q" class="telemetry-val" style="color: #e11d48;">0.00 кДж</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t2-lbl-temp" class="telemetry-label">Температура воды T</span>
+                  <span id="t2-val-temp" class="telemetry-val" style="color: #0284c7;">20.0 °C</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t2-lbl-pow" class="telemetry-label">Тепловая мощность P_т = I²R</span>
+                  <span id="t2-val-pow" class="telemetry-val" style="color: #d97706;">90.0 Вт</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t2-lbl-time" class="telemetry-label">Время нагревания t</span>
+                  <span id="t2-val-time" class="telemetry-val" style="color: #059669;">0.0 с</span>
+                </div>
+              </div>
+
+              <div class="note-box" id="t2-note">
+                <strong>Закон Джоуля — Ленца:</strong> количество теплоты, выделяемое проводником с током, прямо пропорционально квадрату силы тока I², сопротивлению проводника R и времени прохождения тока t.
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Ползунки I, R, массы воды m и график Q(I) ~ I² -->
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-header">
+              <div id="t2-ctrl-title" class="card-title">Параметры опыта: сила тока I (А), сопротивление спирали R (Ом) и масса воды m (кг)</div>
+            </div>
+            <div class="card-body">
+              <div class="theory-grid-3">
+                <div class="sub-card" style="background: #fff1f2; border-color: #fecdd3;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t2-s-i" id="t2-lbl-si" style="font-size: 0.82rem; font-weight: 700; color: #be123c;">Сила тока <span class="math-inline">I</span>:</label>
+                    <span id="t2-val-si" style="font-family: var(--font-mono); font-weight: 700; color: #e11d48;">3.0 А</span>
+                  </div>
+                  <input id="t2-s-i" type="range" min="1.0" max="8.0" step="0.5" value="3.0" />
+                </div>
+
+                <div class="sub-card" style="background: #fffbeb; border-color: #fde68a;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t2-s-r" id="t2-lbl-sr" style="font-size: 0.82rem; font-weight: 700; color: #b45309;">Сопротивление <span class="math-inline">R</span>:</label>
+                    <span id="t2-val-sr" style="font-family: var(--font-mono); font-weight: 700; color: #d97706;">10.0 Ом</span>
+                  </div>
+                  <input id="t2-s-r" type="range" min="2" max="25" step="1" value="10" />
+                </div>
+
+                <div class="sub-card" style="background: #f0f9ff; border-color: #bae6fd;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t2-s-m" id="t2-lbl-sm" style="font-size: 0.82rem; font-weight: 700; color: #0369a1;">Масса воды <span class="math-inline">m</span>:</label>
+                    <span id="t2-val-sm" style="font-family: var(--font-mono); font-weight: 700; color: #0284c7;">0.20 кг</span>
+                  </div>
+                  <input id="t2-s-m" type="range" min="0.10" max="1.00" step="0.05" value="0.20" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-header">
+              <div id="t2-graph-title" class="card-title">Квадратичная зависимость количества теплоты от силы тока Q(I) = I²·R·t (за t = 60 с)</div>
+            </div>
+            <div class="card-body">
+              <div class="graph-svg-wrapper">
+                <svg id="jouleGraphSvg" viewBox="0 0 800 220" preserveAspectRatio="none" style="width: 100%; height: 100%; display: block;"></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 3: КПД ИСТОЧНИКА ТОКА (η = R / (R + r))                    -->
+      <!-- =================================================================== -->
+      <section id="tab-eff" class="tab-section">
+        <div class="grid-12">
+
+          <!-- Левая колонка (8/12): Диаграмма мощностей и КПД источника -->
+          <div class="col-span-8 card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="pulse-dot"></span>
+                <span id="t3-arena-title">Энергетический баланс полной цепи: P_полн = P_полезн + P_внутр</span>
+              </div>
+              <div class="btn-group-wrap">
+                <button class="btn btn-emerald" onclick="setMatchedLoad()" id="t3-btn-match">🎯 Согласовать нагрузку (R = r ⇒ P_max)</button>
+                <button class="btn" onclick="resetEffTab()" id="t3-btn-reset">↺ Сброс</button>
+              </div>
+            </div>
+
+            <div class="stage-wrapper">
+              <svg id="effStageSvg" viewBox="0 0 680 340" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: 100%; display: block;"></svg>
+            </div>
+
+            <div class="hud-footer-bar">
+              <div class="hud-legend">
+                <span class="legend-item" style="color: #059669;"><span class="dot-indicator" style="background: #059669;"></span><span id="t3-leg-puse">Полезная мощность P_полезн = I²R</span></span>
+                <span class="legend-item" style="color: #e11d48;"><span class="dot-indicator" style="background: #e11d48;"></span><span id="t3-leg-ploss">Потери внутри источника P_внутр = I²r</span></span>
+              </div>
+              <div style="font-family: var(--font-mono); color: #334155;">
+                <span>η = </span><span id="t3-etahud" style="color: #4f46e5; font-weight: 800;">80.0%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Правая колонка (4/12): КПД и мощности -->
+          <div class="col-span-4 card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="card-header">
+              <div id="t3-tele-title" class="card-title" style="text-transform: none; font-size: 0.9rem;">Мощности и КПД источника</div>
+              <span class="status-pill pill-sky">η = R / (R + r)</span>
+            </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+
+              <div id="t3-eq-box" class="live-eq-box">
+                η = P_полезн / P_полн = U / ℰ = R / (R + r)<br/>
+                η = 8.0 / (8.0 + 2.0) = 80.0%
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="t3-lbl-eta" class="telemetry-label">КПД источника η</span>
+                  <span id="t3-val-eta" class="telemetry-val" style="color: #4f46e5;">80.0 %</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t3-lbl-ptot" class="telemetry-label">Полная мощность P_полн = ℰ·I</span>
+                  <span id="t3-val-ptot" class="telemetry-val" style="color: #0284c7;">14.4 Вт</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t3-lbl-puse" class="telemetry-label">Полезная мощность P_R = I²R</span>
+                  <span id="t3-val-puse" class="telemetry-val" style="color: #059669;">11.5 Вт</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t3-lbl-ploss" class="telemetry-label">Потери в источнике P_r = I²r</span>
+                  <span id="t3-val-ploss" class="telemetry-val" style="color: #e11d48;">2.88 Вт</span>
+                </div>
+              </div>
+
+              <div class="note-box" id="t3-note">
+                <strong>Важная закономерность:</strong> КПД источника η = R/(R+r) стремится к 100% при R ≫ r (когда ток и полезная мощность малы). Максимальная же полезная мощность P_max = ℰ²/(4r) достигается при равенстве R = r, когда КПД равен ровно 50%!
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Ползунки ЭДС ℰ, внешней нагрузки R и внутреннего r -->
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-header">
+              <div id="t3-ctrl-title" class="card-title">Управление параметрами цепи: ЭДС ℰ (В), внешнее R (Ом) и внутреннее r (Ом)</div>
+            </div>
+            <div class="card-body">
+              <div class="theory-grid-3">
+                <div class="sub-card" style="background: #eef2ff; border-color: #c7d2fe;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t3-s-emf" id="t3-lbl-semf" style="font-size: 0.82rem; font-weight: 700; color: #3730a3;">ЭДС <span class="math-inline">ℰ</span>:</label>
+                    <span id="t3-val-semf" style="font-family: var(--font-mono); font-weight: 700; color: #4f46e5;">12.0 В</span>
+                  </div>
+                  <input id="t3-s-emf" type="range" min="4" max="24" step="0.5" value="12" />
+                </div>
+
+                <div class="sub-card" style="background: #ecfdf5; border-color: #a7f3d0;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t3-s-rext" id="t3-lbl-srext" style="font-size: 0.82rem; font-weight: 700; color: #047857;">Нагрузка <span class="math-inline">R</span>:</label>
+                    <span id="t3-val-srext" style="font-family: var(--font-mono); font-weight: 700; color: #059669;">8.0 Ом</span>
+                  </div>
+                  <input id="t3-s-rext" type="range" min="0.2" max="20.0" step="0.2" value="8.0" />
+                </div>
+
+                <div class="sub-card" style="background: #fff1f2; border-color: #fecdd3;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t3-s-rint" id="t3-lbl-srint" style="font-size: 0.82rem; font-weight: 700; color: #be123c;">Внутр. сопр. <span class="math-inline">r</span>:</label>
+                    <span id="t3-val-srint" style="font-family: var(--font-mono); font-weight: 700; color: #e11d48;">2.0 Ом</span>
+                  </div>
+                  <input id="t3-s-rint" type="range" min="0.5" max="6.0" step="0.1" value="2.0" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- График зависимости КПД η(R) и полезной мощности P_полезн(R) -->
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-header">
+              <div>
+                <div id="t3-graph-title" class="card-title">Графики КПД η(R) и полезной мощности P_полезн(R) в зависимости от нагрузки R</div>
+                <div id="t3-graph-sub" style="font-size: 0.72rem; color: var(--text-muted);">Пик полезной мощности достигается при R = r (η = 50%)</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="graph-svg-wrapper">
+                <svg id="effGraphSvg" viewBox="0 0 800 220" preserveAspectRatio="none" style="width: 100%; height: 100%; display: block;"></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 4: КОНСТРУКТОР ЗАДАЧ И КРАТКАЯ ТЕОРИЯ                       -->
+      <!-- =================================================================== -->
+      <section id="tab-calc" class="tab-section">
+        <div class="card">
+          <div class="card-body" style="padding: 20px; display: flex; flex-direction: column; gap: 20px;">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+              <div>
+                <span class="status-pill pill-emerald" id="calc-pill">Практикум по энергетике электрического тока</span>
+                <h2 id="calc-main-title" style="font-size: 1.45rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Калькулятор: работа A, мощность P, теплота Q и КПД источника η</h2>
+              </div>
+            </div>
+
+            <div class="grid-12">
+              <div class="col-span-7 sub-card" style="display: flex; flex-direction: column; gap: 14px;">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+                  <label for="select-target" id="lbl-select-target" style="font-weight: 700; font-size: 0.9rem; color: #0369a1;">Тип задачи:</label>
+                  <select id="select-target" class="styled-select" onchange="updateCalculatorFields()">
+                    <option value="work_cost" id="opt-work">1. Работа тока A (Дж и кВт·ч) и стоимость электроэнергии (по P, t, тарифу)</option>
+                    <option value="joule_heat" id="opt-joule">2. Закон Джоуля — Ленца: количество теплоты Q = I²Rt и нагрев воды ΔT</option>
+                    <option value="source_eta" id="opt-eta">3. КПД источника тока η, полезная и полная мощность (по ℰ, R, r)</option>
+                  </select>
+                </div>
+
+                <div id="calc-inputs-grid" class="theory-grid-2" style="gap: 12px;"></div>
+                <div id="calc-solution-box" class="live-eq-box" style="font-family: var(--font-sans); font-size: 0.86rem; line-height: 1.7;"></div>
+              </div>
+
+              <div class="col-span-5 sub-card" style="display: flex; flex-direction: column; gap: 10px; justify-content: center;">
+                <div style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #b45309;" id="map-title">Сводка формул</div>
+                <div class="math-block" style="margin-top: 2px; padding: 10px 14px; font-size: 1.02rem;">
+                  <span><span class="math-inline">A = U I t = I² R t = </span><span class="frac"><span>U²</span><span>R</span></span><span class="math-inline"> t</span></span>
+                </div>
+                <div class="math-block rose" style="margin-top: 2px; padding: 10px 14px; font-size: 1.02rem;">
+                  <span><span class="math-inline">Q = I² R t</span> &nbsp;|&nbsp; <span class="math-inline">1 кВт·ч = 3.6×10⁶ Дж</span></span>
+                </div>
+                <div class="math-block emerald" style="margin-top: 2px; padding: 10px 14px; font-size: 1.02rem;">
+                  <span><span class="math-inline">η = </span><span class="frac"><span>P<sub>полезн</sub></span><span>P<sub>полн</sub></span></span><span class="math-inline"> = </span><span class="frac"><span>U</span><span>ℰ</span></span><span class="math-inline"> = </span><span class="frac"><span>R</span><span>R + r</span></span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer id="footer-bar" class="footer">
+    Интерактивный физический стенд • Работа и мощность тока, закон Джоуля — Ленца, КПД источника • <span style="font-family: var(--font-mono); color: #475569;">Q = I²Rt</span>
+  </footer>
+
+  <!-- =================================================================== -->
+  <!-- ЛОКАЛИЗАЦИЯ, ФИЗИКА И SVG-РЕНДЕРИНГ                                 -->
+  <!-- =================================================================== -->
+  <script>
+    const C_WATER = 4200; // Удельная теплоёмкость воды, Дж/(кг*К)
+
+    const I18N = {
+      ru: {
+        pageTitle: 'Интерактивный стенд: Работа и мощность тока, закон Джоуля — Ленца, КПД источника',
+        headerTitle: 'Работа и мощность тока. Закон Джоуля — Ленца',
+        headerBadge: 'Электродинамика',
+        headerSubtitle: 'Работа A = UIt, мощность P = UI, тепловое действие тока Q = I²Rt и КПД источника η = R/(R + r)',
+        navPower: '1. Работа и мощность тока',
+        navJoule: '2. Закон Джоуля — Ленца',
+        navEff: '3. КПД источника тока',
+        navCalc: '4. Задачи и формулы',
+        units: { w: 'Вт', kw: 'кВт', kj: 'кДж', j: 'Дж', kwh: 'кВт·ч', a: 'А', v: 'В', ohm: 'Ом', s: 'с', c: '°C' },
+        reset: '↺ Сброс',
+
+        // Вкладка 1
+        t1ArenaTitle: 'Электросчётчик, работа тока A и сравнение мощностей ламп',
+        t1MSingle: '1. Одиночный потребитель (A = U·I·t)',
+        t1MSeries: '2. Последовательно (P ~ R, ярче R₂ > R₁)',
+        t1MParallel: '3. Параллельно (P ~ 1/R, ярче R₁ < R₂)',
+        t1LegP: 'Мощность P = U·I',
+        t1LegA: 'Работа тока A = P·t (Дж / кВт·ч)',
+        t1TeleTitle: 'Показания ваттметра и счётчика',
+        t1LblP: 'Мощность тока P',
+        t1LblA: 'Работа тока A (Дж)',
+        t1LblKwh: 'Энергия в кВт·ч',
+        t1LblI: 'Сила тока I',
+        t1Note: 'При последовательном соединении ток I одинаков, поэтому P = I²R — больше мощности выделяется на потребителе с <strong>большим</strong> сопротивлением. При параллельном (U = const, P = U²/R) — наоборот, на потребителе с <strong>меньшим</strong> сопротивлением!',
+        t1CtrlTitle: 'Регулировка напряжения U, сопротивления R₁ и времени работы t',
+        t1LblSu: 'Напряжение <span class="math-inline">U</span>:',
+        t1LblSr: 'Сопротивление <span class="math-inline">R₁</span>:',
+        t1LblSt: 'Время работы <span class="math-inline">t</span>:',
+        svgMeter: 'СЧЁТЧИК ЭНЕРГИИ',
+
+        // Вкладка 2
+        t2ArenaTitle: 'Калориметр: нагревание воды током (Q = I²·R·t = c·m·ΔT)',
+        t2HeatOn: '🔥 Нагрев: ВКЛ (идёт ток)',
+        t2HeatOff: '🔥 Включить нагрев',
+        t2Reset: '↺ Охладить до 20°C',
+        t2LegQ: 'Количество теплоты Q = I²·R·t',
+        t2LegT: 'Температура воды T = T₀ + Q/(c·m)',
+        t2TeleTitle: 'Тепловой баланс в калориметре',
+        t2LblQ: 'Выделившаяся теплота Q',
+        t2LblTemp: 'Температура воды T',
+        t2LblPow: 'Тепловая мощность P_т = I²R',
+        t2LblTime: 'Время нагревания t',
+        t2Note: '<strong>Закон Джоуля — Ленца:</strong> количество теплоты, выделяемое проводником с током, прямо пропорционально квадрату силы тока I², сопротивлению проводника R и времени прохождения тока t.',
+        t2CtrlTitle: 'Параметры опыта: сила тока I (А), сопротивление спирали R (Ом) и масса воды m (кг)',
+        t2LblSi: 'Сила тока <span class="math-inline">I</span>:',
+        t2LblSr: 'Сопротивление <span class="math-inline">R</span>:',
+        t2LblSm: 'Масса воды <span class="math-inline">m</span>:',
+        t2GraphTitle: 'Квадратичная зависимость количества теплоты от силы тока Q(I) = I²·R·t (за t = 60 с)',
+        svgCalorimeter: 'Калориметр с водой',
+
+        // Вкладка 3
+        t3ArenaTitle: 'Энергетический баланс полной цепи: P_полн = P_полезн + P_внутр',
+        t3BtnMatch: '🎯 Согласовать нагрузку (R = r ⇒ P_max)',
+        t3LegPuse: 'Полезная мощность P_полезн = I²R',
+        t3LegPloss: 'Потери внутри источника P_внутр = I²r',
+        t3TeleTitle: 'Мощности и КПД источника',
+        t3LblEta: 'КПД источника η',
+        t3LblPtot: 'Полная мощность P_полн = ℰ·I',
+        t3LblPuse: 'Полезная мощность P_R = I²R',
+        t3LblPloss: 'Потери в источнике P_r = I²r',
+        t3Note: '<strong>Важная закономерность:</strong> КПД источника η = R/(R+r) стремится к 100% при R ≫ r (когда ток и полезная мощность малы). Максимальная же полезная мощность P_max = ℰ²/(4r) достигается при равенстве R = r, когда КПД равен ровно 50%!',
+        t3CtrlTitle: 'Управление параметрами цепи: ЭДС ℰ (В), внешнее R (Ом) и внутреннее r (Ом)',
+        t3LblSemf: 'ЭДС <span class="math-inline">ℰ</span>:',
+        t3LblSrext: 'Нагрузка <span class="math-inline">R</span>:',
+        t3LblSrint: 'Внутр. сопр. <span class="math-inline">r</span>:',
+        t3GraphTitle: 'Графики КПД η(R) и полезной мощности P_полезн(R) в зависимости от нагрузки R',
+        t3GraphSub: 'Пик полезной мощности достигается при R = r (η = 50%)',
+        svgPtot: 'Полная мощность P_полн',
+        svgPuse: 'Полезная P_R',
+        svgPloss: 'Потери P_r',
+
+        // Вкладка 4
+        calc: {
+          pill: 'Практикум по энергетике электрического тока',
+          title: 'Калькулятор: работа A, мощность P, теплота Q и КПД источника η',
+          selectLabel: 'Тип задачи:',
+          opts: {
+            work_cost: '1. Работа тока A (Дж и кВт·ч) и стоимость электроэнергии (по P, t, тарифу)',
+            joule_heat: '2. Закон Джоуля — Ленца: количество теплоты Q = I²Rt и нагрев воды ΔT',
+            source_eta: '3. КПД источника тока η, полезная и полная мощность (по ℰ, R, r)'
+          },
+          fields: {
+            p_w: 'Мощность прибора P (Вт)',
+            t_min: 'Время работы t (минуты)',
+            tariff: 'Тариф за 1 кВт·ч (тенге / руб)',
+            i_a: 'Сила тока I (А)',
+            r_ohm: 'Сопротивление нагревателя R (Ом)',
+            m_kg: 'Масса воды m (кг)',
+            emf_v: 'ЭДС источника ℰ (В)',
+            rint_ohm: 'Внутреннее сопротивление r (Ом)'
+          },
+          mapTitle: 'Сводка формул'
+        },
+        footerHtml: 'Интерактивный физический стенд • Работа и мощность тока, закон Джоуля — Ленца, КПД источника • <span style="font-family: var(--font-mono); color: #475569;">Q = I²Rt</span>'
+      },
+
+      kk: {
+        pageTitle: 'Интерактивті стенд: Токтың жұмысы мен қуаты, Джоуль — Ленц заңы, ток көзінің ПӘК-і',
+        headerTitle: 'Токтың жұмысы мен қуаты. Джоуль — Ленц заңы',
+        headerBadge: 'Электродинамика',
+        headerSubtitle: 'Жұмыс A = UIt, қуат P = UI, токтың жылулық әсері Q = I²Rt және ток көзінің ПӘК-і η = R/(R + r)',
+        navPower: '1. Токтың жұмысы мен қуаты',
+        navJoule: '2. Джоуль — Ленц заңы',
+        navEff: '3. Ток көзінің ПӘК-і',
+        navCalc: '4. Есептер және формулалар',
+        units: { w: 'Вт', kw: 'кВт', kj: 'кДж', j: 'Дж', kwh: 'кВт·сағ', a: 'А', v: 'В', ohm: 'Ом', s: 'с', c: '°C' },
+        reset: '↺ Бастапқы күй',
+
+        t1ArenaTitle: 'Электр есептеуіш, ток жұмысы A және шамдар қуатын салыстыру',
+        t1MSingle: '1. Жеке тұтынушы (A = U·I·t)',
+        t1MSeries: '2. Тізбектей (P ~ R, жарығырақ R₂ > R₁)',
+        t1MParallel: '3. Параллель (P ~ 1/R, жарығырақ R₁ < R₂)',
+        t1LegP: 'Қуат P = U·I',
+        t1LegA: 'Ток жұмысы A = P·t (Дж / кВт·сағ)',
+        t1TeleTitle: 'Ваттметр мен есептеуіш көрсеткіштері',
+        t1LblP: 'Ток қуаты P',
+        t1LblA: 'Ток жұмысы A (Дж)',
+        t1LblKwh: 'Энергия кВт·сағ-пен',
+        t1LblI: 'Ток күші I',
+        t1Note: 'Тізбектей жалғағанда ток күші I бірдей, сондықтан P = I²R — кедергісі <strong>үлкен</strong> тұтынушыда көбірек қуат бөлінеді. Параллель жалғағанда (U = const, P = U²/R) — керісінше, кедергісі <strong>аз</strong> тұтынушыда көбірек!',
+        t1CtrlTitle: 'U кернеуін, R₁ кедергісін және t жұмыс уақытын реттеу',
+        t1LblSu: 'Кернеу <span class="math-inline">U</span>:',
+        t1LblSr: 'Кедергі <span class="math-inline">R₁</span>:',
+        t1LblSt: 'Жұмыс уақыты <span class="math-inline">t</span>:',
+        svgMeter: 'ЭНЕРГИЯ ЕСЕПТЕУІШІ',
+
+        t2ArenaTitle: 'Калориметр: суды токпен қыздыру (Q = I²·R·t = c·m·ΔT)',
+        t2HeatOn: '🔥 Қыздыру: ҚОСУЛЫ (ток жүріп тұр)',
+        t2HeatOff: '🔥 Қыздыруды қосу',
+        t2Reset: '↺ 20°C дейін салқындату',
+        t2LegQ: 'Жылу мөлшері Q = I²·R·t',
+        t2LegT: 'Су температурасы T = T₀ + Q/(c·m)',
+        t2TeleTitle: 'Калориметрдегі жылу балансы',
+        t2LblQ: 'Бөлінген жылу Q',
+        t2LblTemp: 'Су температурасы T',
+        t2LblPow: 'Жылулық қуат P_ж = I²R',
+        t2LblTime: 'Қыздыру уақыты t',
+        t2Note: '<strong>Джоуль — Ленц заңы:</strong> тогы бар өткізгіштен бөлінетін жылу мөлшері ток күшінің квадратына I², өткізгіш кедергісіне R және токтың өту уақытына t тура пропорционал.',
+        t2CtrlTitle: 'Тәжірибе параметрлері: ток күші I (А), спираль кедергісі R (Ом) және су массасы m (кг)',
+        t2LblSi: 'Ток күші <span class="math-inline">I</span>:',
+        t2LblSr: 'Кедергі <span class="math-inline">R</span>:',
+        t2LblSm: 'Су массасы <span class="math-inline">m</span>:',
+        t2GraphTitle: 'Жылу мөлшерінің ток күшіне квадраттық тәуелділігі Q(I) = I²·R·t (t = 60 с ішінде)',
+        svgCalorimeter: 'Суы бар калориметр',
+
+        t3ArenaTitle: 'Толық тізбектің энергетикалық балансы: P_тол = P_пайд + P_ішкі',
+        t3BtnMatch: '🎯 Жүктемені келістіру (R = r ⇒ P_max)',
+        t3LegPuse: 'Пайдалы қуат P_пайд = I²R',
+        t3LegPloss: 'Ток көзі ішіндегі шығын P_ішкі = I²r',
+        t3TeleTitle: 'Қуаттар және ток көзінің ПӘК-і',
+        t3LblEta: 'Ток көзінің ПӘК-і η',
+        t3LblPtot: 'Толық қуат P_тол = ℰ·I',
+        t3LblPuse: 'Пайдалы қуат P_R = I²R',
+        t3LblPloss: 'Көздегі шығын P_r = I²r',
+        t3Note: '<strong>Маңызды заңдылық:</strong> ток көзінің ПӘК-і η = R/(R+r) R ≫ r болғанда 100%-ға ұмтылады. Ал максимал пайдалы қуат P_max = ℰ²/(4r) R = r теңдігі орындалғанда алынады, бұл кезде ПӘК тура 50%-ға тең!',
+        t3CtrlTitle: 'Тізбек параметрлерін басқару: ЭҚК ℰ (В), сыртқы R (Ом) және ішкі r (Ом)',
+        t3LblSemf: 'ЭҚК <span class="math-inline">ℰ</span>:',
+        t3LblSrext: 'Жүктеме <span class="math-inline">R</span>:',
+        t3LblSrint: 'Ішкі кедергі <span class="math-inline">r</span>:',
+        t3GraphTitle: 'ПӘК η(R) және пайдалы қуаттың P_пайд(R) жүктемеге R тәуелділік графиктері',
+        t3GraphSub: 'Пайдалы қуаттың шыңы R = r (η = 50%) кезінде орындалады',
+        svgPtot: 'Толық қуат P_тол',
+        svgPuse: 'Пайдалы P_R',
+        svgPloss: 'Шығын P_r',
+
+        calc: {
+          pill: 'Электр тогы энергетикасы бойынша практикум',
+          title: 'Калькулятор: жұмыс A, қуат P, жылу Q және ток көзінің ПӘК-і η',
+          selectLabel: 'Есеп түрі:',
+          opts: {
+            work_cost: '1. Ток жұмысы A (Дж және кВт·сағ) және электр энергиясының құны (P, t, тариф бойынша)',
+            joule_heat: '2. Джоуль — Ленц заңы: жылу мөлшері Q = I²Rt және судың қызуы ΔT',
+            source_eta: '3. Ток көзінің ПӘК-і η, пайдалы және толық қуат (ℰ, R, r бойынша)'
+          },
+          fields: {
+            p_w: 'Құрал қуаты P (Вт)',
+            t_min: 'Жұмыс уақыты t (минут)',
+            tariff: '1 кВт·сағ тарифі (теңге)',
+            i_a: 'Ток күші I (А)',
+            r_ohm: 'Қыздырғыш кедергісі R (Ом)',
+            m_kg: 'Су массасы m (кг)',
+            emf_v: 'Ток көзінің ЭҚК-і ℰ (В)',
+            rint_ohm: 'Ішкі кедергі r (Ом)'
+          },
+          mapTitle: 'Формулалар жиынтығы'
+        },
+        footerHtml: 'Интерактивті физикалық стенд • Токтың жұмысы мен қуаты, Джоуль — Ленц заңы, ток көзінің ПӘК-і • <span style="font-family: var(--font-mono); color: #475569;">Q = I²Rt</span>'
+      },
+
+      en: {
+        pageTitle: 'Interactive Stand: Electric Work & Power, Joule–Lenz Law, Source Efficiency',
+        headerTitle: 'Electric Work & Power. Joule–Lenz Law',
+        headerBadge: 'Electrodynamics',
+        headerSubtitle: 'Work A = UIt, power P = UI, Joule heating Q = I²Rt, and source efficiency η = R/(R + r)',
+        navPower: '1. Work & Power of Current',
+        navJoule: '2. Joule–Lenz Law',
+        navEff: '3. Source Efficiency η',
+        navCalc: '4. Solver & Formulas',
+        units: { w: 'W', kw: 'kW', kj: 'kJ', j: 'J', kwh: 'kWh', a: 'A', v: 'V', ohm: 'Ω', s: 's', c: '°C' },
+        reset: '↺ Reset',
+
+        t1ArenaTitle: 'Energy Meter, Electric Work A & Lamp Brightness Comparison',
+        t1MSingle: '1. Single Appliance (A = U·I·t)',
+        t1MSeries: '2. In Series (P ~ R, brighter R₂ > R₁)',
+        t1MParallel: '3. In Parallel (P ~ 1/R, brighter R₁ < R₂)',
+        t1LegP: 'Power P = U·I',
+        t1LegA: 'Work A = P·t (J / kWh)',
+        t1TeleTitle: 'Wattmeter & Energy Meter Readings',
+        t1LblP: 'Electric power P',
+        t1LblA: 'Electric work A (J)',
+        t1LblKwh: 'Energy in kWh',
+        t1LblI: 'Current I',
+        t1Note: 'In series, current I is equal, so P = I²R — more power dissipates in the <strong>larger</strong> resistor. In parallel (U = const, P = U²/R), more power dissipates in the <strong>smaller</strong> resistor!',
+        t1CtrlTitle: 'Adjust Voltage U, Resistance R₁ & Operating Time t',
+        t1LblSu: 'Voltage <span class="math-inline">U</span>:',
+        t1LblSr: 'Resistance <span class="math-inline">R₁</span>:',
+        t1LblSt: 'Operating time <span class="math-inline">t</span>:',
+        svgMeter: 'ENERGY METER',
+
+        t2ArenaTitle: 'Calorimeter: Water Heating by Current (Q = I²·R·t = c·m·ΔT)',
+        t2HeatOn: '🔥 Heating: ON (Current Flowing)',
+        t2HeatOff: '🔥 Start Heating',
+        t2Reset: '↺ Cool to 20°C',
+        t2LegQ: 'Joule heat Q = I²·R·t',
+        t2LegT: 'Water temperature T = T₀ + Q/(c·m)',
+        t2TeleTitle: 'Calorimeter Thermal Balance',
+        t2LblQ: 'Heat generated Q',
+        t2LblTemp: 'Water temperature T',
+        t2LblPow: 'Thermal power P_th = I²R',
+        t2LblTime: 'Heating duration t',
+        t2Note: '<strong>Joule–Lenz Law:</strong> the heat generated by an electric current in a conductor is directly proportional to the square of the current I², the resistance R, and the time t.',
+        t2CtrlTitle: 'Experiment Parameters: Current I (A), Coil Resistance R (Ω) & Water Mass m (kg)',
+        t2LblSi: 'Current <span class="math-inline">I</span>:',
+        t2LblSr: 'Resistance <span class="math-inline">R</span>:',
+        t2LblSm: 'Water mass <span class="math-inline">m</span>:',
+        t2GraphTitle: 'Quadratic Dependence of Heat on Current Q(I) = I²·R·t (for t = 60 s)',
+        svgCalorimeter: 'Water Calorimeter',
+
+        t3ArenaTitle: 'Complete Circuit Power Balance: P_total = P_useful + P_internal',
+        t3BtnMatch: '🎯 Match Load (R = r ⇒ P_max)',
+        t3LegPuse: 'Useful power P_useful = I²R',
+        t3LegPloss: 'Internal source loss P_int = I²r',
+        t3TeleTitle: 'Powers & Source Efficiency',
+        t3LblEta: 'Source efficiency η',
+        t3LblPtot: 'Total power P_total = ℰ·I',
+        t3LblPuse: 'Useful load power P_R = I²R',
+        t3LblPloss: 'Internal loss P_r = I²r',
+        t3Note: '<strong>Key Principle:</strong> source efficiency η = R/(R+r) approaches 100% as R ≫ r. Maximum useful load power P_max = ℰ²/(4r) occurs at impedance matching R = r, where efficiency is exactly 50%!',
+        t3CtrlTitle: 'Circuit Parameters: EMF ℰ (V), External Load R (Ω) & Internal r (Ω)',
+        t3LblSemf: 'EMF <span class="math-inline">ℰ</span>:',
+        t3LblSrext: 'Load <span class="math-inline">R</span>:',
+        t3LblSrint: 'Internal res. <span class="math-inline">r</span>:',
+        t3GraphTitle: 'Efficiency η(R) & Useful Power P_useful(R) vs. External Load R',
+        t3GraphSub: 'Peak useful power occurs at R = r (η = 50%)',
+        svgPtot: 'Total Power P_tot',
+        svgPuse: 'Useful P_R',
+        svgPloss: 'Loss P_r',
+
+        calc: {
+          pill: 'Electric Work & Power Problem Solver',
+          title: 'Calculator: Work A, Power P, Joule Heat Q & Source Efficiency η',
+          selectLabel: 'Problem type:',
+          opts: {
+            work_cost: '1. Electric work A (J & kWh) and electricity cost (from P, t, tariff)',
+            joule_heat: '2. Joule–Lenz law: heat Q = I²Rt and water temperature rise ΔT',
+            source_eta: '3. Source efficiency η, useful & total power (from ℰ, R, r)'
+          },
+          fields: {
+            p_w: 'Appliance power P (W)',
+            t_min: 'Operating time t (minutes)',
+            tariff: 'Tariff per 1 kWh',
+            i_a: 'Current I (A)',
+            r_ohm: 'Heater resistance R (Ω)',
+            m_kg: 'Water mass m (kg)',
+            emf_v: 'Source EMF ℰ (V)',
+            rint_ohm: 'Internal resistance r (Ω)'
+          },
+          mapTitle: 'Formula Summary'
+        },
+        footerHtml: 'Interactive Physics Stand • Electric Work & Power, Joule–Lenz Law, Source Efficiency • <span style="font-family: var(--font-mono); color: #475569;">Q = I²Rt</span>'
+      }
+    };
+
+    // =========================================================================
+    // СОСТОЯНИЕ СТЕНДА
+    // =========================================================================
+    const state = {
+      lang: 'ru',
+      activeTab: 'power',
+      lastTimestamp: 0,
+      clock: 0,
+      t1: { mode: 'single', u: 24, r1: 8.0, r2: 24.0, timeSec: 100 },
+      t2: { heating: false, currentA: 3.0, rOhm: 10.0, massKg: 0.20, elapsedSec: 0 },
+      t3: { emfV: 12.0, rExt: 8.0, rInt: 2.0 },
+      calcTarget: 'work_cost',
+      calcValues: { p_w: 1500, t_min: 40, tariff: 25, i_a: 4, r_ohm: 15, m_kg: 0.5, emf_v: 12, rint_ohm: 2 }
+    };
+
+    function buildArrowSvg(x1, y1, x2, y2, color, width = 2.6) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 4) return '';
+      const ang = Math.atan2(dy, dx);
+      const hl = Math.min(9, len * 0.35);
+      const p1x = x2 - hl * Math.cos(ang - Math.PI / 6);
+      const p1y = y2 - hl * Math.sin(ang - Math.PI / 6);
+      const p2x = x2 - hl * Math.cos(ang + Math.PI / 6);
+      const p2y = y2 - hl * Math.sin(ang + Math.PI / 6);
+      return `
+        <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>
+        <polygon points="${x2.toFixed(1)},${y2.toFixed(1)} ${p1x.toFixed(1)},${p1y.toFixed(1)} ${p2x.toFixed(1)},${p2y.toFixed(1)}" fill="${color}"/>
+      `;
+    }
+
+    // =========================================================================
+    // ВКЛАДКА 1: РАБОТА И МОЩНОСТЬ ТОКА
+    // =========================================================================
+    function setPowerMode(mode) {
+      state.t1.mode = mode;
+      updateT1UI();
+    }
+
+    function resetT1() {
+      state.t1 = { mode: 'single', u: 24, r1: 8.0, r2: 24.0, timeSec: 100 };
+      updateT1UI();
+    }
+
+    ['t1-s-u', 't1-s-r', 't1-s-t'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', () => {
+        state.t1.u = parseFloat(document.getElementById('t1-s-u').value);
+        state.t1.r1 = parseFloat(document.getElementById('t1-s-r').value);
+        state.t1.timeSec = parseFloat(document.getElementById('t1-s-t').value);
+        updateT1UI();
+      });
+    });
+
+    function getT1Metrics() {
+      const s = state.t1;
+      let I = 0, P = 0, P1 = 0, P2 = 0;
+      if (s.mode === 'single') {
+        I = s.u / s.r1;
+        P = s.u * I;
+        P1 = P;
+      } else if (s.mode === 'series') {
+        const rTot = s.r1 + s.r2;
+        I = s.u / rTot;
+        P1 = I * I * s.r1;
+        P2 = I * I * s.r2;
+        P = P1 + P2;
+      } else {
+        const i1 = s.u / s.r1;
+        const i2 = s.u / s.r2;
+        I = i1 + i2;
+        P1 = s.u * i1;
+        P2 = s.u * i2;
+        P = P1 + P2;
+      }
+      const workJ = P * s.timeSec;
+      const workKwh = workJ / 3.6e6;
+      return { I, P, P1, P2, workJ, workKwh };
+    }
+
+    function updateT1UI() {
+      const t = I18N[state.lang];
+      const s = state.t1;
+      const met = getT1Metrics();
+
+      document.getElementById('t1-s-u').value = s.u;
+      document.getElementById('t1-s-r').value = s.r1;
+      document.getElementById('t1-s-t').value = s.timeSec;
+
+      document.getElementById('t1-val-su').textContent = `${s.u} ${t.units.v}`;
+      document.getElementById('t1-val-sr').textContent = `${s.r1.toFixed(1)} ${t.units.ohm}`;
+      document.getElementById('t1-val-st').textContent = `${s.timeSec} ${t.units.s}`;
+
+      document.getElementById('t1-ahud').textContent = `${(met.workJ / 1000).toFixed(2)} ${t.units.kj}`;
+      document.getElementById('t1-val-p').textContent = `${met.P.toFixed(1)} ${t.units.w}`;
+      document.getElementById('t1-val-a').textContent = `${(met.workJ / 1000).toFixed(2)} ${t.units.kj}`;
+      document.getElementById('t1-val-kwh').textContent = `${met.workKwh.toFixed(4)} ${t.units.kwh}`;
+      document.getElementById('t1-val-i').textContent = `${met.I.toFixed(2)} ${t.units.a}`;
+
+      document.getElementById('t1-eq-box').innerHTML =
+        `P = U · I = ${s.u} · ${met.I.toFixed(2)} = ${met.P.toFixed(1)} ${t.units.w}<br/>` +
+        `A = P · t = ${(met.workJ / 1000).toFixed(2)} ${t.units.kj} (${met.workKwh.toFixed(4)} ${t.units.kwh})`;
+    }
+
+    function stepAndRenderT1(met) {
+      const t = I18N[state.lang];
+      const s = state.t1;
+      let svg = '';
+
+      // Электросчётчик слева с вращающимся диском (скорость диска ~ мощности P!)
+      const mX = 145, mY = 170;
+      svg += `<rect x="65" y="75" width="160" height="190" rx="14" fill="#ffffff" stroke="#334155" stroke-width="2.5"/>`;
+      svg += `<text x="${mX}" y="98" fill="#0f172a" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="middle">${t.svgMeter}</text>`;
+      svg += `<rect x="85" y="110" width="120" height="32" rx="6" fill="#0f172a"/>`;
+      svg += `<text x="${mX}" y="131" fill="#38bdf8" font-family="monospace" font-size="13" font-weight="bold" text-anchor="middle">${(met.workJ / 1000).toFixed(2)} кДж</text>`;
+
+      // Вращающийся диск счётчика
+      const diskPhase = Math.sin(state.clock * Math.min(25, 1.5 + met.P * 0.03));
+      svg += `<ellipse cx="${mX}" cy="182" rx="46" ry="8" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>`;
+      svg += `<rect x="${(mX + diskPhase * 34 - 5).toFixed(1)}" y="177" width="10" height="10" rx="2" fill="#e11d48"/>`;
+      svg += `<text x="${mX}" y="226" fill="#0284c7" font-family="monospace" font-size="12" font-weight="bold" text-anchor="middle">P = ${met.P.toFixed(1)} Вт</text>`;
+
+      // Правая часть: Одиночная лампа или две лампы (R1 и R2 = 24 Ом)
+      const drawLamp = (cx, cy, rVal, pVal, title) => {
+        const glow = Math.min(1, pVal / 160);
+        if (glow > 0.03) {
+          svg += `<circle cx="${cx}" cy="${cy}" r="${(36 + glow * 45).toFixed(1)}" fill="rgba(253, 224, 71, ${(0.25 + glow * 0.55).toFixed(2)})"/>`;
+        }
+        svg += `<circle cx="${cx}" cy="${cy}" r="34" fill="${glow > 0.05 ? '#fef08a' : '#f1f5f9'}" stroke="#475569" stroke-width="2.5"/>`;
+        svg += `<text x="${cx}" y="${cy + 4}" fill="#0f172a" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">${pVal.toFixed(1)}Вт</text>`;
+        svg += `<text x="${cx}" y="${cy + 52}" fill="#0f172a" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">${title} (${rVal}Ом)</text>`;
+      };
+
+      if (s.mode === 'single') {
+        svg += `<path d="M 225 130 L 440 130 L 440 210 L 225 210" fill="none" stroke="#334155" stroke-width="2.8"/>`;
+        drawLamp(440, 170, s.r1, met.P1, 'R₁');
+      } else if (s.mode === 'series') {
+        svg += `<path d="M 225 130 L 550 130 L 550 210 L 225 210" fill="none" stroke="#334155" stroke-width="2.8"/>`;
+        drawLamp(365, 130, s.r1, met.P1, 'R₁');
+        drawLamp(515, 130, s.r2, met.P2, 'R₂');
+      } else {
+        svg += `<path d="M 225 110 L 460 110 L 460 230 L 225 230" fill="none" stroke="#334155" stroke-width="2.8"/>`;
+        svg += `<line x1="340" y1="110" x2="340" y2="230" stroke="#334155" stroke-width="2.8"/>`;
+        drawLamp(340, 170, s.r1, met.P1, 'R₁');
+        drawLamp(460, 170, s.r2, met.P2, 'R₂');
+      }
+
+      document.getElementById('powerStageSvg').innerHTML = svg;
+    }
+
+    // =========================================================================
+    // ВКЛАДКА 2: ЗАКОН ДЖОУЛЯ — ЛЕНЦА (КАЛОРИМЕТР)
+    // =========================================================================
+    function toggleJouleHeat() {
+      const t = I18N[state.lang];
+      state.t2.heating = !state.t2.heating;
+      document.getElementById('t2-btn-heat').textContent = state.t2.heating ? t.t2HeatOn : t.t2HeatOff;
+      updateT2UI();
+    }
+
+    function resetJoule() {
+      state.t2.heating = false;
+      state.t2.elapsedSec = 0;
+      document.getElementById('t2-btn-heat').textContent = I18N[state.lang].t2HeatOff;
+      updateT2UI();
+    }
+
+    ['t2-s-i', 't2-s-r', 't2-s-m'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', () => {
+        state.t2.currentA = parseFloat(document.getElementById('t2-s-i').value);
+        state.t2.rOhm = parseFloat(document.getElementById('t2-s-r').value);
+        state.t2.massKg = parseFloat(document.getElementById('t2-s-m').value);
+        updateT2UI();
+      });
+    });
+
+    function getJouleMetrics() {
+      const s = state.t2;
+      const pHeat = s.currentA * s.currentA * s.rOhm;
+      const qJ = pHeat * s.elapsedSec;
+      const dT = qJ / (C_WATER * s.massKg);
+      const tempC = Math.min(100, 20.0 + dT);
+      return { pHeat, qJ, qKj: qJ / 1000, dT, tempC };
+    }
+
+    function updateT2UI() {
+      const t = I18N[state.lang];
+      const s = state.t2;
+      const met = getJouleMetrics();
+
+      document.getElementById('t2-val-si').textContent = `${s.currentA.toFixed(1)} ${t.units.a}`;
+      document.getElementById('t2-val-sr').textContent = `${s.rOhm} ${t.units.ohm}`;
+      document.getElementById('t2-val-sm').textContent = `${s.massKg.toFixed(2)} кг`;
+
+      document.getElementById('t2-qhud').textContent = `${met.qKj.toFixed(2)} ${t.units.kj}`;
+      document.getElementById('t2-val-q').textContent = `${met.qKj.toFixed(2)} ${t.units.kj}`;
+      document.getElementById('t2-val-temp').textContent = `${met.tempC.toFixed(1)} ${t.units.c}`;
+      document.getElementById('t2-val-pow').textContent = `${met.pHeat.toFixed(1)} ${t.units.w}`;
+      document.getElementById('t2-val-time').textContent = `${s.elapsedSec.toFixed(1)} ${t.units.s}`;
+
+      document.getElementById('t2-eq-box').innerHTML =
+        `Q = I² · R · t = ${s.currentA.toFixed(1)}² · ${s.rOhm} · ${s.elapsedSec.toFixed(1)} = ${met.qKj.toFixed(2)} ${t.units.kj}<br/>` +
+        `T = 20°C + Q/(c·m) = ${met.tempC.toFixed(1)} ${t.units.c}`;
+
+      renderJouleStageSvg(met);
+      renderJouleGraphSvg();
+    }
+
+    function renderJouleStageSvg(met) {
+      const t = I18N[state.lang];
+      const s = state.t2;
+      const calX = 185, calY = 65, calW = 240, calH = 225;
+      const heatRatio = Math.min(1, (met.tempC - 20) / 80);
+
+      let svg = '';
+      // Стакан калориметра и вода (цвет воды плавно теплеет от голубого к красноватому)
+      svg += `<rect x="${calX}" y="${calY}" width="${calW}" height="${calH}" rx="12" fill="#ffffff" stroke="#475569" stroke-width="3"/>`;
+      const waterFill = heatRatio < 0.35 ? 'rgba(2, 132, 199, 0.22)' : (heatRatio < 0.7 ? 'rgba(245, 158, 11, 0.26)' : 'rgba(225, 29, 72, 0.26)');
+      svg += `<rect x="${calX + 3}" y="${calY + 42}" width="${calW - 6}" height="${calH - 45}" rx="8" fill="${waterFill}"/>`;
+
+      // Нагревательная спираль в воде
+      const coilCol = s.heating ? '#e11d48' : '#64748b';
+      svg += `<path d="M 245 35 L 245 215 L 265 195 L 285 235 L 305 195 L 325 235 L 345 195 L 365 215 L 365 35" fill="none" stroke="${coilCol}" stroke-width="4" stroke-linejoin="round"/>`;
+
+      // Пузырьки при нагревании
+      if (s.heating) {
+        for (let b = 0; b < 8; b++) {
+          const bx = 255 + b * 15;
+          const by = 210 - ((state.clock * 45 + b * 19) % 95);
+          svg += `<circle cx="${bx}" cy="${by.toFixed(1)}" r="4" fill="#ffffff" stroke="#e11d48" stroke-width="1.2"/>`;
+        }
+      }
+
+      // Термометр справа от калориметра
+      const thX = 485, thTop = 55, thBot = 275;
+      const mercTop = thBot - 16 - heatRatio * (thBot - thTop - 26);
+      svg += `<rect x="${thX - 8}" y="${thTop}" width="16" height="${thBot - thTop}" rx="8" fill="#ffffff" stroke="#475569" stroke-width="2"/>`;
+      svg += `<rect x="${thX - 4}" y="${mercTop.toFixed(1)}" width="8" height="${(thBot - 12 - mercTop).toFixed(1)}" rx="4" fill="#e11d48"/>`;
+      svg += `<circle cx="${thX}" cy="${thBot - 8}" r="12" fill="#e11d48" stroke="#475569" stroke-width="1.8"/>`;
+      svg += `<text x="${thX + 18}" y="${mercTop.toFixed(1)}" fill="#be123c" font-family="monospace" font-size="13" font-weight="bold">${met.tempC.toFixed(1)}°C</text>`;
+
+      svg += `<text x="${calX + calW / 2}" y="${calY + calH + 22}" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">${t.svgCalorimeter} (${s.massKg.toFixed(2)} кг)</text>`;
+      document.getElementById('jouleStageSvg').innerHTML = svg;
+    }
+
+    function renderJouleGraphSvg() {
+      const s = state.t2;
+      const W = 800, H = 220, padL = 56, padR = 24, padT = 18, padB = 28;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const axisBot = padT + plotH;
+
+      const tRef = 60;
+      const iMax = 8.0;
+      const qMaxKj = (iMax * iMax * s.rOhm * tRef) / 1000;
+      const toX = (iv) => padL + (iv / iMax) * plotW;
+      const toY = (qkj) => axisBot - (qkj / Math.max(1, qMaxKj)) * plotH;
+
+      let svg = '';
+      for (let i = 0; i <= 4; i++) {
+        const val = (qMaxKj * i) / 4;
+        const py = toY(val);
+        svg += `<line x1="${padL}" y1="${py.toFixed(1)}" x2="${padL + plotW}" y2="${py.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+        svg += `<text x="${padL - 8}" y="${(py + 3.5).toFixed(1)}" fill="#475569" font-family="monospace" font-size="10" text-anchor="end">${val.toFixed(1)}кДж</text>`;
+      }
+      for (let iv = 0; iv <= 8; iv += 2) {
+        const px = toX(iv);
+        svg += `<text x="${px.toFixed(1)}" y="${axisBot + 16}" fill="#475569" font-family="monospace" font-size="10" text-anchor="middle">${iv}А</text>`;
+      }
+
+      let pts = '';
+      for (let i = 0; i <= 60; i++) {
+        const iv = (i / 60) * iMax;
+        const qkj = (iv * iv * s.rOhm * tRef) / 1000;
+        pts += `${toX(iv).toFixed(1)},${toY(qkj).toFixed(1)} `;
+      }
+      svg += `<polyline points="${pts.trim()}" fill="none" stroke="#e11d48" stroke-width="2.8"/>`;
+
+      const curQkj = (s.currentA * s.currentA * s.rOhm * tRef) / 1000;
+      svg += `<circle cx="${toX(s.currentA).toFixed(1)}" cy="${toY(curQkj).toFixed(1)}" r="5.5" fill="#0284c7" stroke="#ffffff" stroke-width="1.5"/>`;
+
+      document.getElementById('jouleGraphSvg').innerHTML = svg;
+    }
+
+    // =========================================================================
+    // ВКЛАДКА 3: КПД ИСТОЧНИКА ТОКА
+    // =========================================================================
+    function setMatchedLoad() {
+      state.t3.rExt = state.t3.rInt;
+      updateT3UI();
+    }
+
+    function resetEffTab() {
+      state.t3 = { emfV: 12.0, rExt: 8.0, rInt: 2.0 };
+      updateT3UI();
+    }
+
+    ['t3-s-emf', 't3-s-rext', 't3-s-rint'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', () => {
+        state.t3.emfV = parseFloat(document.getElementById('t3-s-emf').value);
+        state.t3.rExt = parseFloat(document.getElementById('t3-s-rext').value);
+        state.t3.rInt = parseFloat(document.getElementById('t3-s-rint').value);
+        updateT3UI();
+      });
+    });
+
+    function getEffMetrics() {
+      const s = state.t3;
+      const I = s.emfV / (s.rExt + s.rInt);
+      const pTot = s.emfV * I;
+      const pUse = I * I * s.rExt;
+      const pLoss = I * I * s.rInt;
+      const etaPct = (s.rExt / (s.rExt + s.rInt)) * 100;
+      const pMax = (s.emfV * s.emfV) / (4 * s.rInt);
+      return { I, pTot, pUse, pLoss, etaPct, pMax };
+    }
+
+    function updateT3UI() {
+      const t = I18N[state.lang];
+      const s = state.t3;
+      const met = getEffMetrics();
+
+      document.getElementById('t3-s-emf').value = s.emfV;
+      document.getElementById('t3-s-rext').value = s.rExt;
+      document.getElementById('t3-s-rint').value = s.rInt;
+
+      document.getElementById('t3-val-semf').textContent = `${s.emfV.toFixed(1)} ${t.units.v}`;
+      document.getElementById('t3-val-srext').textContent = `${s.rExt.toFixed(1)} ${t.units.ohm}`;
+      document.getElementById('t3-val-srint').textContent = `${s.rInt.toFixed(1)} ${t.units.ohm}`;
+
+      document.getElementById('t3-etahud').textContent = `${met.etaPct.toFixed(1)}%`;
+      document.getElementById('t3-val-eta').textContent = `${met.etaPct.toFixed(1)} %`;
+      document.getElementById('t3-val-ptot').textContent = `${met.pTot.toFixed(2)} ${t.units.w}`;
+      document.getElementById('t3-val-puse').textContent = `${met.pUse.toFixed(2)} ${t.units.w}`;
+      document.getElementById('t3-val-ploss').textContent = `${met.pLoss.toFixed(2)} ${t.units.w}`;
+
+      document.getElementById('t3-eq-box').innerHTML =
+        `η = R / (R + r) = ${s.rExt.toFixed(1)} / (${s.rExt.toFixed(1)} + ${s.rInt.toFixed(1)}) = ${met.etaPct.toFixed(1)}%<br/>` +
+        `P_полн = ${met.pTot.toFixed(1)} Вт = ${met.pUse.toFixed(1)} Вт + ${met.pLoss.toFixed(1)} Вт`;
+
+      renderEffStageSvg(met);
+      renderEffGraphSvg(met);
+    }
+
+    function renderEffStageSvg(met) {
+      const t = I18N[state.lang];
+      const maxBarH = 215;
+      const baseLine = 270;
+      const refMax = Math.max(20, (state.t3.emfV * state.t3.emfV) / state.t3.rInt * 0.65);
+
+      const hTot = Math.min(maxBarH, Math.max(12, (met.pTot / refMax) * maxBarH));
+      const hUse = Math.min(maxBarH, Math.max(4, (met.pUse / refMax) * maxBarH));
+      const hLoss = Math.min(maxBarH, Math.max(4, (met.pLoss / refMax) * maxBarH));
+
+      let svg = '';
+      svg += `<line x1="90" y1="${baseLine}" x2="590" y2="${baseLine}" stroke="#475569" stroke-width="2.5"/>`;
+
+      const drawBar = (x, hVal, color, title, valStr) => {
+        svg += `<rect x="${x}" y="${(baseLine - hVal).toFixed(1)}" width="110" height="${hVal.toFixed(1)}" rx="8" fill="${color}"/>`;
+        svg += `<text x="${x + 55}" y="${(baseLine - hVal - 8).toFixed(1)}" fill="${color}" font-family="monospace" font-size="12" font-weight="bold" text-anchor="middle">${valStr}</text>`;
+        svg += `<text x="${x + 55}" y="${baseLine + 20}" fill="#0f172a" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">${title}</text>`;
+      };
+
+      drawBar(120, hTot, '#0284c7', t.svgPtot, `${met.pTot.toFixed(1)} Вт`);
+      drawBar(285, hUse, '#059669', t.svgPuse, `${met.pUse.toFixed(1)} Вт`);
+      drawBar(450, hLoss, '#e11d48', t.svgPloss, `${met.pLoss.toFixed(1)} Вт`);
+
+      document.getElementById('effStageSvg').innerHTML = svg;
+    }
+
+    function renderEffGraphSvg(met) {
+      const s = state.t3;
+      const W = 800, H = 220, padL = 56, padR = 24, padT = 18, padB = 28;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const axisBot = padT + plotH;
+
+      const rMax = 20.0;
+      const toX = (rv) => padL + (rv / rMax) * plotW;
+      const toYeta = (pct) => axisBot - (pct / 100) * plotH;
+      const toYp = (pw) => axisBot - (pw / Math.max(1, met.pMax * 1.15)) * plotH;
+
+      let svg = '';
+      for (let pct = 0; pct <= 100; pct += 25) {
+        const py = toYeta(pct);
+        svg += `<line x1="${padL}" y1="${py.toFixed(1)}" x2="${padL + plotW}" y2="${py.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+        svg += `<text x="${padL - 8}" y="${(py + 3.5).toFixed(1)}" fill="#4f46e5" font-family="monospace" font-size="10" text-anchor="end">${pct}%</text>`;
+      }
+
+      let ptsEta = '';
+      let ptsP = '';
+      for (let i = 1; i <= 80; i++) {
+        const rv = (i / 80) * rMax;
+        const eta = (rv / (rv + s.rInt)) * 100;
+        const curI = s.emfV / (rv + s.rInt);
+        const pUse = curI * curI * rv;
+        ptsEta += `${toX(rv).toFixed(1)},${toYeta(eta).toFixed(1)} `;
+        ptsP += `${toX(rv).toFixed(1)},${toYp(pUse).toFixed(1)} `;
+      }
+
+      svg += `<polyline points="${ptsEta.trim()}" fill="none" stroke="#4f46e5" stroke-width="2.6"/>`;
+      svg += `<polyline points="${ptsP.trim()}" fill="none" stroke="#059669" stroke-width="2.6"/>`;
+
+      // Маркер согласования R = r
+      if (s.rInt <= rMax) {
+        const xMatch = toX(s.rInt);
+        svg += `<line x1="${xMatch.toFixed(1)}" y1="${padT}" x2="${xMatch.toFixed(1)}" y2="${axisBot}" stroke="#d97706" stroke-width="1.3" stroke-dasharray="4,3"/>`;
+        svg += `<text x="${xMatch.toFixed(1)}" y="${axisBot + 16}" fill="#b45309" font-family="monospace" font-size="10" font-weight="bold" text-anchor="middle">R=r (${s.rInt}Ом)</text>`;
+      }
+
+      svg += `<circle cx="${toX(s.rExt).toFixed(1)}" cy="${toYeta(met.etaPct).toFixed(1)}" r="5" fill="#4f46e5"/>`;
+      svg += `<circle cx="${toX(s.rExt).toFixed(1)}" cy="${toYp(met.pUse).toFixed(1)}" r="5" fill="#059669"/>`;
+
+      document.getElementById('effGraphSvg').innerHTML = svg;
+    }
+
+    // =========================================================================
+    // КАЛЬКУЛЯТОР
+    // =========================================================================
+    function updateCalculatorFields() {
+      const t = I18N[state.lang];
+      const target = document.getElementById('select-target').value;
+      state.calcTarget = target;
+      const grid = document.getElementById('calc-inputs-grid');
+
+      const neededMap = {
+        work_cost: ['p_w', 't_min', 'tariff'],
+        joule_heat: ['i_a', 'r_ohm', 't_min', 'm_kg'],
+        source_eta: ['emf_v', 'r_ohm', 'rint_ohm']
+      };
+
+      const keys = neededMap[target];
+      grid.innerHTML = keys.map((k) => `
+        <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+          <label for="cfield-${k}" style="font-size: 0.79rem; font-weight: 600; color: #334155;">${t.calc.fields[k]}</label>
+          <input id="cfield-${k}" type="number" step="0.1" value="${state.calcValues[k]}"
+            oninput="state.calcValues['${k}'] = parseFloat(this.value) || 0; solveOnly();"
+            style="width: 86px; background: #f8fafc; border: 1px solid var(--border-color); color: #0f172a; padding: 5px 8px; border-radius: 7px; font-family: var(--font-mono); font-weight: 700; text-align: right;" />
+        </div>
+      `).join('');
+
+      solveOnly();
+    }
+
+    function solveOnly() {
+      const t = I18N[state.lang];
+      const target = state.calcTarget;
+      const v = state.calcValues;
+      const box = document.getElementById('calc-solution-box');
+
+      let html = '';
+      if (target === 'work_cost') {
+        const tSec = v.t_min * 60;
+        const workJ = v.p_w * tSec;
+        const workKwh = workJ / 3.6e6;
+        const cost = workKwh * v.tariff;
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">A = P · t = ${(workJ / 1000).toFixed(1)} ${t.units.kj} = <strong style="color:#0284c7;">${workKwh.toFixed(3)} ${t.units.kwh}</strong></span></div>
+          <div><strong>2.</strong> <span class="math-inline">Стоимость = A · тариф = <strong style="color:#059669;">${cost.toFixed(2)}</strong></span></div>
+        `;
+      } else if (target === 'joule_heat') {
+        const tSec = v.t_min * 60;
+        const Q = v.i_a * v.i_a * v.r_ohm * tSec;
+        const dT = Q / (C_WATER * Math.max(0.01, v.m_kg));
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">Q = I² · R · t = <strong style="color:#e11d48;">${(Q / 1000).toFixed(2)} ${t.units.kj}</strong></span></div>
+          <div><strong>2.</strong> <span class="math-inline">ΔT = Q / (c · m) = <strong style="color:#0284c7;">+${dT.toFixed(1)} ${t.units.c}</strong></span></div>
+        `;
+      } else if (target === 'source_eta') {
+        const denom = Math.max(0.01, v.r_ohm + v.rint_ohm);
+        const eta = (v.r_ohm / denom) * 100;
+        const I = v.emf_v / denom;
+        const pUse = I * I * v.r_ohm;
+        const pTot = v.emf_v * I;
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">η = R / (R + r) = <strong style="color:#4f46e5;">${eta.toFixed(1)}%</strong></span></div>
+          <div><strong>2.</strong> <span class="math-inline">P<sub>полезн</sub> = <strong style="color:#059669;">${pUse.toFixed(2)} ${t.units.w}</strong>, &nbsp; P<sub>полн</sub> = ${pTot.toFixed(2)} ${t.units.w}</span></div>
+        `;
+      }
+
+      box.innerHTML = html;
+    }
+
+    // =========================================================================
+    // ЯЗЫКИ, ВКЛАДКИ И АНИМАЦИЯ
+    // =========================================================================
+    function setLanguage(lang) {
+      if (!I18N[lang]) return;
+      state.lang = lang;
+      document.documentElement.lang = lang;
+      ['ru', 'kk', 'en'].forEach((code) => {
+        const btn = document.getElementById(`lang-btn-${code}`);
+        if (btn) btn.classList.toggle('active', code === lang);
+      });
+      applyTranslations();
+      updateT1UI();
+      updateT2UI();
+      updateT3UI();
+      updateCalculatorFields();
+    }
+
+    function applyTranslations() {
+      const t = I18N[state.lang];
+      document.title = t.pageTitle;
+      document.getElementById('header-title').textContent = t.headerTitle;
+      document.getElementById('header-badge').textContent = t.headerBadge;
+      document.getElementById('header-subtitle').textContent = t.headerSubtitle;
+
+      document.getElementById('nav-power-text').textContent = t.navPower;
+      document.getElementById('nav-joule-text').textContent = t.navJoule;
+      document.getElementById('nav-eff-text').textContent = t.navEff;
+      document.getElementById('nav-calc-text').textContent = t.navCalc;
+
+      // Вкладка 1
+      document.getElementById('t1-arena-title').textContent = t.t1ArenaTitle;
+      document.getElementById('t1-btn-reset').textContent = t.reset;
+      document.getElementById('t1-m-single').textContent = t.t1MSingle;
+      document.getElementById('t1-m-series').textContent = t.t1MSeries;
+      document.getElementById('t1-m-parallel').textContent = t.t1MParallel;
+      document.getElementById('t1-leg-p').textContent = t.t1LegP;
+      document.getElementById('t1-leg-a').textContent = t.t1LegA;
+      document.getElementById('t1-tele-title').textContent = t.t1TeleTitle;
+      document.getElementById('t1-lbl-p').textContent = t.t1LblP;
+      document.getElementById('t1-lbl-a').textContent = t.t1LblA;
+      document.getElementById('t1-lbl-kwh').textContent = t.t1LblKwh;
+      document.getElementById('t1-lbl-i').textContent = t.t1LblI;
+      document.getElementById('t1-note').innerHTML = t.t1Note;
+      document.getElementById('t1-ctrl-title').textContent = t.t1CtrlTitle;
+      document.getElementById('t1-lbl-su').innerHTML = t.t1LblSu;
+      document.getElementById('t1-lbl-sr').innerHTML = t.t1LblSr;
+      document.getElementById('t1-lbl-st').innerHTML = t.t1LblSt;
+
+      // Вкладка 2
+      document.getElementById('t2-arena-title').textContent = t.t2ArenaTitle;
+      document.getElementById('t2-btn-heat').textContent = state.t2.heating ? t.t2HeatOn : t.t2HeatOff;
+      document.getElementById('t2-btn-reset').textContent = t.t2Reset;
+      document.getElementById('t2-leg-q').textContent = t.t2LegQ;
+      document.getElementById('t2-leg-t').textContent = t.t2LegT;
+      document.getElementById('t2-tele-title').textContent = t.t2TeleTitle;
+      document.getElementById('t2-lbl-q').textContent = t.t2LblQ;
+      document.getElementById('t2-lbl-temp').textContent = t.t2LblTemp;
+      document.getElementById('t2-lbl-pow').textContent = t.t2LblPow;
+      document.getElementById('t2-lbl-time').textContent = t.t2LblTime;
+      document.getElementById('t2-note').innerHTML = t.t2Note;
+      document.getElementById('t2-ctrl-title').textContent = t.t2CtrlTitle;
+      document.getElementById('t2-lbl-si').innerHTML = t.t2LblSi;
+      document.getElementById('t2-lbl-sr').innerHTML = t.t2LblSr;
+      document.getElementById('t2-lbl-sm').innerHTML = t.t2LblSm;
+      document.getElementById('t2-graph-title').textContent = t.t2GraphTitle;
+
+      // Вкладка 3
+      document.getElementById('t3-arena-title').textContent = t.t3ArenaTitle;
+      document.getElementById('t3-btn-match').textContent = t.t3BtnMatch;
+      document.getElementById('t3-btn-reset').textContent = t.reset;
+      document.getElementById('t3-leg-puse').textContent = t.t3LegPuse;
+      document.getElementById('t3-leg-ploss').textContent = t.t3LegPloss;
+      document.getElementById('t3-tele-title').textContent = t.t3TeleTitle;
+      document.getElementById('t3-lbl-eta').textContent = t.t3LblEta;
+      document.getElementById('t3-lbl-ptot').textContent = t.t3LblPtot;
+      document.getElementById('t3-lbl-puse').textContent = t.t3LblPuse;
+      document.getElementById('t3-lbl-ploss').textContent = t.t3LblPloss;
+      document.getElementById('t3-note').innerHTML = t.t3Note;
+      document.getElementById('t3-ctrl-title').textContent = t.t3CtrlTitle;
+      document.getElementById('t3-lbl-semf').innerHTML = t.t3LblSemf;
+      document.getElementById('t3-lbl-srext').innerHTML = t.t3LblSrext;
+      document.getElementById('t3-lbl-srint').innerHTML = t.t3LblSrint;
+      document.getElementById('t3-graph-title').textContent = t.t3GraphTitle;
+      document.getElementById('t3-graph-sub').textContent = t.t3GraphSub;
+
+      // Вкладка 4
+      document.getElementById('calc-pill').textContent = t.calc.pill;
+      document.getElementById('calc-main-title').textContent = t.calc.title;
+      document.getElementById('lbl-select-target').textContent = t.calc.selectLabel;
+      document.getElementById('opt-work').textContent = t.calc.opts.work_cost;
+      document.getElementById('opt-joule').textContent = t.calc.opts.joule_heat;
+      document.getElementById('opt-eta').textContent = t.calc.opts.source_eta;
+      document.getElementById('map-title').textContent = t.calc.mapTitle;
+      document.getElementById('footer-bar').innerHTML = t.footerHtml;
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['power', 'joule', 'eff', 'calc'].forEach((name) => {
+        document.getElementById(`tab-${name}`).classList.toggle('active', name === tabName);
+        document.getElementById(`tab-btn-${name}`).classList.toggle('active', name === tabName);
+      });
+    }
+
+    function animate(timestamp) {
+      const now = timestamp || performance.now();
+      if (!state.lastTimestamp) state.lastTimestamp = now;
+      const dt = Math.min(0.05, Math.max(0.001, (now - state.lastTimestamp) / 1000));
+      state.lastTimestamp = now;
+      state.clock += dt;
+
+      if (state.activeTab === 'power') {
+        stepAndRenderT1(getT1Metrics());
+      } else if (state.activeTab === 'joule') {
+        if (state.t2.heating) {
+          state.t2.elapsedSec += dt * 15; // Ускоренное время нагрева для наглядности (1 с = 15 с)
+          updateT2UI();
+        } else {
+          renderJouleStageSvg(getJouleMetrics());
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+
+    let initialized = false;
+    function initApp() {
+      if (initialized) return;
+      initialized = true;
+      state.lastTimestamp = performance.now();
+      applyTranslations();
+      updateT1UI();
+      updateT2UI();
+      updateT3UI();
+      updateCalculatorFields();
+      requestAnimationFrame(animate);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+    window.addEventListener('load', initApp);
+  </script>
+</body>
+</html>

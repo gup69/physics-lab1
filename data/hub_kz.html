@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ҰБТ Физика — Тестілеу кешені</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap">
+
+<!-- EmailJS кітапханасы (хабарламаны электрондық поштаға жолдау үшін) -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+
+<style>
+/* ================= НЕГІЗГІ СТИЛЬДЕР ЖӘНЕ АЙНЫМАЛЫЛАР ================= */
+:root {
+  color-scheme: light;
+  --paper: #f4f6fa;
+  --card: #ffffff;
+  --ink: #0f172a;
+  --ink2: #334155;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --acc: #2563eb;
+  --acc-soft: #dbeafe;
+  --ok: #15803d;
+  --ok-soft: #dcfce7;
+  --gold: #d97706;
+  --gold-soft: #fef3c7;
+  --err: #dc2626;
+  --err-soft: #fee2e2;
+  --disp: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --sans: "Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #0b1120;
+    --card: #131d35;
+    --ink: #f8fafc;
+    --ink2: #cbd5e1;
+    --muted: #8492a6;
+    --line: #1e293b;
+    --acc: #38bdf8;
+    --acc-soft: #082f49;
+    --ok: #4ade80;
+    --ok-soft: #052e16;
+    --gold: #fbbf24;
+    --gold-soft: #451a03;
+    --err: #f87171;
+    --err-soft: #450a0a;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 16px/1.55 var(--sans);
+  min-height: 100vh;
+}
+.app {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+
+/* ================= ТАҚЫРЫП ЖӘНЕ КӨРСЕТКІШТЕР ПАНЕЛІ ================= */
+.header { margin-bottom: 24px; }
+.kicker {
+  margin: 0 0 6px;
+  font: 700 12px/1.3 var(--sans);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--acc);
+}
+h1 {
+  margin: 0 0 16px;
+  font: 800 clamp(1.6rem, 5vw, 2.4rem)/1.1 var(--disp);
+}
+
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 28px;
+}
+.dash-card {
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 18px;
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, .05);
+}
+.dash-card b {
+  display: block;
+  font: 800 clamp(1.4rem, 4vw, 1.9rem)/1.1 var(--disp);
+  color: var(--acc);
+  margin-top: 4px;
+}
+.dash-card span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ================= БӨЛІМДЕР ТОРЫ (GRID) ================= */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 16px;
+}
+.topic-card {
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform .15s, border-color .15s, box-shadow .15s;
+}
+.topic-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--acc);
+  box-shadow: 0 10px 24px -10px rgba(37, 99, 235, .18);
+}
+
+.card-top {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+.picto {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--acc-soft);
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  flex: none;
+}
+.topic-info h2 {
+  margin: 0 0 4px;
+  font: 700 16px/1.25 var(--sans);
+}
+.topic-info p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.card-bot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+.badge {
+  font: 600 12px/1 var(--sans);
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+.badge.done {
+  background: var(--ok-soft);
+  color: var(--ok);
+  border-color: transparent;
+}
+.badge.part {
+  background: var(--gold-soft);
+  color: var(--gold);
+  border-color: transparent;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 14px/1 var(--sans);
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--acc);
+  color: #ffffff;
+  text-decoration: none;
+  border: 0;
+  cursor: pointer;
+  transition: opacity .12s;
+}
+.btn:hover { opacity: .9; }
+
+/* ================= БҰҒАТТАУ ТЕРЕЗЕСІНІҢ СТИЛЬДЕРІ ================= */
+#lock-screen {
+  display: none;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100vw; height: 100vh;
+  background: var(--paper);
+  z-index: 99999;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.lock-card {
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 20px;
+  max-width: 450px;
+  width: 100%;
+  padding: 32px 24px;
+  text-align: center;
+  box-shadow: 0 16px 36px -8px rgba(15, 23, 42, 0.2);
+}
+.lock-card h2 {
+  font: 800 1.5rem/1.2 var(--disp);
+  margin: 0 0 10px;
+  color: var(--ink);
+}
+.lock-card p {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0 0 16px;
+  line-height: 1.5;
+}
+.code-display {
+  font: 800 28px/1.2 var(--disp);
+  letter-spacing: .15em;
+  color: var(--acc);
+  background: var(--acc-soft);
+  padding: 14px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  user-select: all;
+}
+.pass-input {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 16px/1 var(--sans);
+  text-align: center;
+  letter-spacing: .08em;
+  margin-bottom: 12px;
+}
+.pass-input:focus {
+  outline: none;
+  border-color: var(--acc);
+}
+.unlock-btn {
+  width: 100%;
+  padding: 13px;
+  border-radius: 10px;
+  background: var(--acc);
+  color: #fff;
+  border: none;
+  font: 700 15px/1 var(--sans);
+  cursor: pointer;
+  transition: opacity .12s;
+}
+.unlock-btn:hover { opacity: .9; }
+.err-box {
+  display: none;
+  color: var(--err);
+  background: var(--err-soft);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 12px;
+}
+</style>
+</head>
+<body>
+
+<!-- Бұғаттау экраны (әдепкі бойынша жасырын) -->
+<div id="lock-screen">
+  <div class="lock-card">
+    <div style="font-size: 40px; margin-bottom: 10px;">🔒</div>
+    <h2>Кіру шегі таусылды</h2>
+    <p>Танысу мүмкіндігі (3 рет кіру) аяқталды.<br>Оқытушыға құрылғыңыздың сандық кодын хабарлаңыз:</p>
+    
+    <div class="code-display" id="user-req-code">------</div>
+    
+    <input type="text" id="pass-field" class="pass-input" placeholder="Құпия кілтті енгізіңіз" maxlength="6">
+    <button class="unlock-btn" onclick="tryUnlock()">Мәңгілікке белсендіру</button>
+    <div class="err-box" id="lock-err">Кілт қате. Қайта енгізіп көріңіз немесе кодты тексеріңіз!</div>
+  </div>
+</div>
+
+<div class="app" id="main-app">
+  <header class="header">
+    <p class="kicker">ҰБТ-ға дайындық · Физика</p>
+    <h1>Физика пәнінен тестілеу кешені</h1>
+    
+    <!-- Жиынтық көрсеткіштер панелі -->
+    <div class="dashboard" aria-label="Жалпы статистика">
+      <div class="dash-card">
+        <span>Жалпы ҰБТ балы</span>
+        <b id="tot-pts">0 / 550</b>
+      </div>
+      <div class="dash-card">
+        <span>Аяқталған бөлімдер</span>
+        <b id="tot-topics">0 / 11</b>
+      </div>
+      <div class="dash-card">
+        <span>Жиналған жұлдыздар</span>
+        <b id="tot-stars">0 ★</b>
+      </div>
+      <div class="dash-card">
+        <span>Жалпы меңгеру</span>
+        <b id="tot-pct">0%</b>
+      </div>
+    </div>
+  </header>
+
+  <!-- Бөлімдер карточкаларының торы -->
+  <main class="grid" id="topics-grid"></main>
+</div>
+
+<script>
+/* ========================================================
+   БӨЛІМ 1. ҚАУІПСІЗДІК ЖӘНЕ ҚОЛЖЕТІМДІЛІКТІ БАҚЫЛАУ
+   ======================================================== */
+var KEY_MULTIPLIER = 83;  // Құпия көбейткіш
+var KEY_SALT = 47291;     // Құпия қосынды
+
+// 6 таңбалы код бойынша құпия сөзді есептеу
+function computePassword(code) {
+  var num = parseInt(code, 10);
+  var gen = (num * KEY_MULTIPLIER + KEY_SALT) % 1000000;
+  return ('000000' + gen).slice(-6);
+}
+
+// EmailJS пошта баптаулары
+var EMAILJS_KEY = "YOUR_PUBLIC_KEY";
+var EMAILJS_SVC = "YOUR_SERVICE_ID";
+var EMAILJS_TMP = "YOUR_TEMPLATE_ID";
+
+if (typeof emailjs !== 'undefined' && EMAILJS_KEY !== "YOUR_PUBLIC_KEY") {
+  emailjs.init(EMAILJS_KEY);
+}
+
+function sendMailNotification(code, pass) {
+  if (typeof emailjs === 'undefined' || EMAILJS_KEY === "YOUR_PUBLIC_KEY") return;
+  emailjs.send(EMAILJS_SVC, EMAILJS_TMP, {
+    request_code: code,
+    unlock_key: pass,
+    date_time: new Date().toLocaleString()
+  });
+}
+
+function checkAccessControl() {
+  var isUnlocked = localStorage.getItem('ent_hub_unlocked') === 'true';
+  if (isUnlocked) return true; // Толық рұқсат берілген
+
+  var count = parseInt(localStorage.getItem('ent_hub_visits') || '0', 10);
+  count += 1;
+  localStorage.setItem('ent_hub_visits', count.toString());
+
+  if (count > 3) {
+    // Негізгі бетті жауып, бұғаттау терезесін көрсету
+    document.getElementById('main-app').style.display = 'none';
+    document.getElementById('lock-screen').style.display = 'flex';
+
+    var code = localStorage.getItem('ent_hub_device_code');
+    if (!code) {
+      code = Math.floor(100000 + Math.random() * 900000).toString();
+      localStorage.setItem('ent_hub_device_code', code);
+      sendMailNotification(code, computePassword(code));
+    }
+    document.getElementById('user-req-code').textContent = code;
+    return false;
+  }
+  return true;
+}
+
+function tryUnlock() {
+  var inp = document.getElementById('pass-field').value.trim();
+  var code = localStorage.getItem('ent_hub_device_code');
+  var correct = computePassword(code);
+  var errEl = document.getElementById('lock-err');
+
+  if (inp === correct) {
+    localStorage.setItem('ent_hub_unlocked', 'true');
+    localStorage.removeItem('ent_hub_visits');
+    localStorage.removeItem('ent_hub_device_code');
+    alert('Бағдарлама осы құрылғыда мәңгілікке сәтті белсендірілді!');
+    window.location.reload();
+  } else {
+    errEl.style.display = 'block';
+  }
+}
+
+/* ========================================================
+   БӨЛІМ 2. ТЕСТІЛЕУ КЕШЕНІНІҢ НЕГІЗГІ ЛОГИКАСЫ
+   ======================================================== */
+(function () {
+  'use strict';
+
+  // Рұқсат тексерісі: егер бұғатталған болса, карточкалар шығарылмайды
+  if (!checkAccessControl()) {
+    return;
+  }
+
+  // 11 бөлімнің тізімі: файл атауы, тақырыбы, пиктограммасы, localStorage кілті және түсіндірмесі
+  var TOPICS = [
+    {
+      id: 'kinematics',
+      file: 'kinematics_kz.html',
+      storageKey: 'baikonur_ent_50pts_v2_kz',
+      picto: '🚀',
+      title: 'Кинематика және динамика',
+      desc: 'Жылдамдық, үдеу, Ньютон заңдары, баллистика, импульс және энергия.'
+    },
+    {
+      id: 'hydro',
+      file: 'hydro_kz.html',
+      storageKey: 'hydro_ent_50pts_v1_kz',
+      picto: '💧',
+      title: 'Гидромеханика',
+      desc: 'Сұйық қысымы, Архимед заңы, қатынас ыдыстар және Бернулли теңдеуі.'
+    },
+    {
+      id: 'mkt',
+      file: 'mkt_kz.html',
+      storageKey: 'mkt_ent_50pts_v1_kz',
+      picto: '⚛️',
+      title: 'МКТ және газ заңдары',
+      desc: 'Менделеев — Клапейрон теңдеуі, изопроцестер, температура және жылдамдықтар.'
+    },
+    {
+      id: 'thermo',
+      file: 'thermo_kz.html',
+      storageKey: 'thermo_ent_50pts_v1_kz',
+      picto: '🔥',
+      title: 'Термодинамика',
+      desc: 'Ішкі энергия, термодинамиканың бірінші бастамасы, Карно циклі және ПӘК.'
+    },
+    {
+      id: 'solids_liquids',
+      file: 'solids_liquids_kz.html',
+      storageKey: 'solids_liquids_ent_50pts_v1_kz',
+      picto: '💎',
+      title: 'Қатты денелер мен сұйықтықтар',
+      desc: 'Гук заңы, Юнг модулі, беттік керілу және Жюрен формуласы.'
+    },
+    {
+      id: 'electrostatics',
+      file: 'electrostatics_kz.html',
+      storageKey: 'electrostatics_ent_50pts_v1_kz',
+      picto: '⚡',
+      title: 'Электростатика',
+      desc: 'Кулон заңы, кернеулік, өріс потенциалы, конденсаторлар және диэлектриктер.'
+    },
+    {
+      id: 'electrodynamics',
+      file: 'electrodynamics_kz.html',
+      storageKey: 'electrodynamics_ent_50pts_v1_kz',
+      picto: '💡',
+      title: 'Электродинамика',
+      desc: 'Толық тізбек үшін Ом заңы, ток қуаты, электролиз және түрлі ортадағы ток.'
+    },
+    {
+      id: 'magnetism',
+      file: 'magnetism_kz.html',
+      storageKey: 'magnetism_ent_50pts_v1_kz',
+      picto: '🧲',
+      title: 'Магнетизм',
+      desc: 'Ампер күші, Лоренц күші, Фарадей индукция заңы және өздік индукция.'
+    },
+    {
+      id: 'waves',
+      file: 'waves_kz.html',
+      storageKey: 'oscillations_waves_ent_50pts_v1_kz',
+      picto: '〰️',
+      title: 'Тербелістер мен толқындар',
+      desc: 'Маятниктер, Томсон формуласы, резонанс, дыбыс және электромагниттік толқындар.'
+    },
+    {
+      id: 'optics',
+      file: 'optics_kz.html',
+      storageKey: 'optics_ent_50pts_v1_kz',
+      picto: '🌈',
+      title: 'Оптика',
+      desc: 'Линзалар, Снеллиус заңы, интерференция, дифракциялық тор және дисперсия.'
+    },
+    {
+      id: 'quantum',
+      file: 'quantum_kz.html',
+      storageKey: 'quantum_physics_ent_50pts_v1_kz',
+      picto: '🔬',
+      title: 'Кванттық және ядролық физика',
+      desc: 'Фотоэффект, Бор постулаттары, радиоактивті ыдырау заңы және байланыс энергиясы.'
+    }
+  ];
+
+  // Браузер жадынан (localStorage) тестілеу нәтижелерін оқу
+  function getTopicStats(storageKey) {
+    try {
+      var raw = localStorage.getItem(storageKey);
+      if (!raw) return { pts: 0, stars: 0, doneQ: 0, completed: false, started: false };
+      var data = JSON.parse(raw);
+      if (!data || !data.P || !data.P.q) return { pts: 0, stars: 0, doneQ: 0, completed: false, started: false };
+      
+      var qMap = data.P.q;
+      var pts = 0, stars = 0, doneQ = 0;
+      Object.keys(qMap).forEach(function (k) {
+        var item = qMap[k];
+        if (item.done) doneQ++;
+        pts += (item.pts || 0);
+        stars += (item.stars || 0);
+      });
+      return {
+        pts: pts,
+        stars: stars,
+        doneQ: doneQ,
+        completed: doneQ >= 40,
+        started: doneQ > 0
+      };
+    } catch (e) {
+      return { pts: 0, stars: 0, doneQ: 0, completed: false, started: false };
+    }
+  }
+
+  // Бетті және карточкаларды құрастыру
+  function render() {
+    var totPts = 0, totStars = 0, completedTopics = 0;
+    var maxTotalPts = TOPICS.length * 50; // 550 балл
+    var gridHTML = '';
+
+    TOPICS.forEach(function (topic) {
+      var st = getTopicStats(topic.storageKey);
+      totPts += st.pts;
+      totStars += st.stars;
+      if (st.completed) completedTopics++;
+
+      var badgeClass = 'badge';
+      var badgeText = 'Басталмаған';
+      if (st.completed) {
+        badgeClass += ' done';
+        badgeText = 'Аяқталды: ' + st.pts + ' / 50 б.';
+      } else if (st.started) {
+        badgeClass += ' part';
+        badgeText = 'Орындалуда (' + st.pts + ' б.)';
+      }
+
+      gridHTML += '<article class="topic-card">' +
+        '<div>' +
+          '<div class="card-top">' +
+            '<div class="picto" aria-hidden="true">' + topic.picto + '</div>' +
+            '<div class="topic-info">' +
+              '<h2>' + topic.title + '</h2>' +
+              '<p>' + topic.desc + '</p>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="card-bot">' +
+          '<span class="' + badgeClass + '">' + badgeText + '</span>' +
+          '<a href="' + topic.file + '" class="btn">' + (st.started ? 'Жалғастыру' : 'Бастау') + ' →</a>' +
+        '</div>' +
+      '</article>';
+    });
+
+    // Көрсеткіштер тақтасын жаңарту
+    document.getElementById('tot-pts').textContent = totPts + ' / ' + maxTotalPts;
+    document.getElementById('tot-topics').textContent = completedTopics + ' / ' + TOPICS.length;
+    document.getElementById('tot-stars').textContent = totStars + ' ★';
+    document.getElementById('tot-pct').textContent = Math.round((totPts / maxTotalPts) * 100) + '%';
+
+    // Карточкаларды шығару
+    document.getElementById('topics-grid').innerHTML = gridHTML;
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

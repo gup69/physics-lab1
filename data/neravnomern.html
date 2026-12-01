@@ -1,0 +1,2492 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Интерактивный стенд: Неравномерное прямолинейное движение</title>
+  <style>
+    /* =========================================================================
+       БАЗОВЫЕ ПЕРЕМЕННЫЕ И СТИЛИ (СВЕТЛАЯ АКАДЕМИЧЕСКАЯ ТЕМА)
+       ========================================================================= */
+    :root {
+      --bg-main: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-panel: #f8fafc;
+      --bg-input: #f1f5f9;
+      --border-color: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+      --accent-sky: #0284c7;
+      --accent-amber: #d97706;
+      --accent-emerald: #059669;
+      --accent-rose: #e11d48;
+      --accent-indigo: #4f46e5;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      background: rgba(2, 132, 199, 0.2);
+      color: #0369a1;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent-sky); }
+
+    /* =========================================================================
+       ШАПКА И НАВИГАЦИЯ
+       ========================================================================= */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+    }
+
+    .container {
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.24);
+      flex-shrink: 0;
+      color: #fff;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(79, 70, 229, 0.1);
+      color: #4338ca;
+      border: 1px solid rgba(79, 70, 229, 0.28);
+    }
+
+    .brand-subtitle {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .nav-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tab-bar {
+      display: flex;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      overflow-x: auto;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+
+    .tab-btn:hover {
+      color: #0f172a;
+      background: rgba(15, 23, 42, 0.05);
+    }
+
+    .tab-btn.active {
+      background: var(--accent-sky);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.28);
+    }
+
+    .lang-group {
+      display: flex;
+      align-items: center;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      gap: 2px;
+    }
+
+    .lang-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .lang-btn:hover { color: #0f172a; }
+    .lang-btn.active {
+      background: #ffffff;
+      color: #0284c7;
+      border-color: #bae6fd;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    /* =========================================================================
+       МАКЕТ, СЕТКА И КАРТОЧКИ
+       ========================================================================= */
+    .main-content {
+      flex: 1;
+      padding: 18px 0 36px 0;
+    }
+
+    .tab-section {
+      display: none;
+      animation: fadeIn 0.22s ease-out;
+    }
+    .tab-section.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+    }
+
+    .col-span-8 { grid-column: span 8; }
+    .col-span-7 { grid-column: span 7; }
+    .col-span-6 { grid-column: span 6; }
+    .col-span-5 { grid-column: span 5; }
+    .col-span-4 { grid-column: span 4; }
+    .col-span-12 { grid-column: span 12; }
+
+    @media (max-width: 1024px) {
+      .col-span-8, .col-span-7, .col-span-6, .col-span-5, .col-span-4 {
+        grid-column: span 12;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 11px 16px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px rgba(5, 150, 105, 0.45);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .card-body { padding: 16px; }
+    .mt-4 { margin-top: 16px; }
+
+    /* =========================================================================
+       КНОПКИ, ПОЛЯ ВВОДА И ПОЛЗУНКИ
+       ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: #1e293b;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--accent-sky);
+      color: #ffffff;
+      border-color: var(--accent-sky);
+      box-shadow: 0 2px 10px rgba(2, 132, 199, 0.25);
+    }
+    .btn-primary:hover { background: #0369a1; border-color: #0369a1; }
+
+    .btn-emerald {
+      background: rgba(5, 150, 105, 0.1);
+      color: #047857;
+      border-color: rgba(5, 150, 105, 0.35);
+    }
+    .btn-emerald:hover { background: rgba(5, 150, 105, 0.18); }
+
+    .btn-amber {
+      background: rgba(217, 119, 6, 0.1);
+      color: #b45309;
+      border-color: rgba(217, 119, 6, 0.35);
+    }
+    .btn-amber:hover { background: rgba(217, 119, 6, 0.18); }
+
+    .btn-rose {
+      background: rgba(225, 29, 72, 0.1);
+      color: #be123c;
+      border-color: rgba(225, 29, 72, 0.35);
+    }
+    .btn-rose:hover { background: rgba(225, 29, 72, 0.18); }
+
+    .btn-indigo {
+      background: rgba(79, 70, 229, 0.1);
+      color: #4338ca;
+      border-color: rgba(79, 70, 229, 0.35);
+    }
+
+    .btn-group-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .num-input-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 3px 8px;
+    }
+
+    .num-input-box:focus-within {
+      border-color: var(--accent-sky);
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.18);
+    }
+
+    .num-input {
+      width: 68px;
+      background: transparent;
+      border: none;
+      color: #0f172a;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-align: right;
+      outline: none;
+    }
+
+    .num-unit {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    select.styled-select {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      color: #0f172a;
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    select.styled-select:focus { border-color: var(--accent-sky); }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      border: 1px solid #94a3b8;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 17px;
+      width: 17px;
+      border-radius: 50%;
+      background: var(--accent-sky);
+      border: 2px solid #ffffff;
+      margin-top: -6px;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45);
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #0369a1;
+    }
+
+    /* =========================================================================
+       CANVAS, ТЕЛЕМЕТРИЯ И ФОРМУЛЬНЫЕ БЛОКИ
+       ========================================================================= */
+    .track-canvas-wrapper {
+      position: relative;
+      width: 100%;
+      height: 300px;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    }
+
+    @media (max-width: 640px) {
+      .track-canvas-wrapper { height: 260px; }
+    }
+
+    .graph-canvas-wrapper {
+      position: relative;
+      width: 100%;
+      height: 225px;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud-overlay {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      right: 12px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-color);
+      border-radius: 11px;
+      padding: 7px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.74rem;
+      pointer-events: none;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    .hud-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+
+    .dot-indicator {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .telemetry-grid {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .telemetry-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .telemetry-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .telemetry-val {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .live-eq-box {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-left: 4px solid var(--accent-sky);
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: #0369a1;
+      font-weight: 600;
+      line-height: 1.55;
+    }
+
+    .status-pill {
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .pill-sky { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+    .pill-emerald { background: #d1fae5; color: #047857; border-color: #a7f3d0; }
+    .pill-amber { background: #fef3c7; color: #b45309; border-color: #fde68a; }
+    .pill-rose { background: #ffe4e6; color: #be123c; border-color: #fecdd3; }
+
+    /* Математическая типографика */
+    .math-inline {
+      font-family: "Times New Roman", Georgia, serif;
+      font-style: italic;
+      font-size: 1.08em;
+      color: #0369a1;
+      font-weight: 600;
+      padding: 0 2px;
+    }
+
+    .math-block {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid var(--accent-sky);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-family: "Times New Roman", Georgia, serif;
+      font-size: 1.15rem;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .math-block.amber { border-left-color: var(--accent-amber); background: #fffbeb; }
+    .math-block.emerald { border-left-color: var(--accent-emerald); background: #ecfdf5; }
+    .math-block.rose { border-left-color: var(--accent-rose); background: #fff1f2; }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 4px;
+      font-size: 0.92em;
+    }
+
+    .frac > span:first-child {
+      border-bottom: 1.5px solid #334155;
+      padding: 0 5px 1px 5px;
+      line-height: 1.15;
+    }
+
+    .frac > span:last-child {
+      padding: 1px 5px 0 5px;
+      line-height: 1.15;
+    }
+
+    .theory-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .theory-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .theory-grid-2, .theory-grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .sub-card {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .sub-card h3, .sub-card h4 { margin-bottom: 8px; color: #0f172a; }
+    .sub-card p, .sub-card li { font-size: 0.87rem; color: #334155; line-height: 1.6; }
+    .sub-card ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+
+    /* Toast и подвал */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid #38bdf8;
+      color: #0369a1;
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+      transition: all 0.25s ease;
+    }
+
+    .toast.success { border-color: #10b981; color: #047857; }
+    .toast.warning { border-color: #f59e0b; color: #b45309; }
+
+    .footer {
+      border-top: 1px solid var(--border-color);
+      background: #ffffff;
+      padding: 16px;
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-dim);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ВЕРХНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
+  <header class="header">
+    <div class="container">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <!-- SVG иконка координатной оси и возрастающего шага стробоскопа (ускорение) -->
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="2" y1="18" x2="22" y2="18" />
+              <polyline points="19 15 22 18 19 21" />
+              <circle cx="4" cy="12" r="1.8" fill="currentColor" fill-opacity="0.35" />
+              <circle cx="8" cy="12" r="2" fill="currentColor" fill-opacity="0.6" />
+              <circle cx="14" cy="12" r="2.2" fill="currentColor" fill-opacity="0.85" />
+              <circle cx="21" cy="12" r="2.4" fill="currentColor" />
+              <line x1="6" y1="6" x2="18" y2="6" />
+              <polyline points="15 4 18 6 15 8" />
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title-row">
+              <h1 id="header-title" class="brand-title">Неравномерное прямолинейное движение</h1>
+              <span id="header-badge" class="brand-badge">Интерактивный стенд</span>
+            </div>
+            <p id="header-subtitle" class="brand-subtitle">Вся кинематика равноускоренного движения: x(t), vₓ(t), aₓ, путь l, точка разворота и конструктор задач</p>
+          </div>
+        </div>
+
+        <div class="nav-controls">
+          <nav class="tab-bar" role="tablist">
+            <button id="tab-btn-stand" class="tab-btn active" onclick="switchTab('stand')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polygon points="5 3 19 12 5 21 5 3" fill="currentColor"></polygon>
+              </svg>
+              <span id="nav-stand-text">1. Интерактивный стенд</span>
+            </button>
+            <button id="tab-btn-calc" class="tab-btn" onclick="switchTab('calc')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <rect x="4" y="2" width="16" height="20" rx="2"></rect>
+                <line x1="8" y1="6" x2="16" y2="6"></line>
+                <line x1="8" y1="10" x2="16" y2="10"></line>
+                <line x1="8" y1="14" x2="12" y2="14"></line>
+              </svg>
+              <span id="nav-calc-text">2. Конструктор задач</span>
+            </button>
+            <button id="tab-btn-theory" class="tab-btn" onclick="switchTab('theory')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+              </svg>
+              <span id="nav-theory-text">3. Краткая теория</span>
+            </button>
+          </nav>
+
+          <!-- Переключатель языков [РУС | ҚАЗ | ENG] -->
+          <div class="lang-group" role="group" aria-label="Language selector">
+            <button id="lang-btn-ru" class="lang-btn active" onclick="setLanguage('ru')">РУС</button>
+            <button id="lang-btn-kk" class="lang-btn" onclick="setLanguage('kk')">ҚАЗ</button>
+            <button id="lang-btn-en" class="lang-btn" onclick="setLanguage('en')">ENG</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <main class="main-content">
+    <div class="container">
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 1: ИНТЕРАКТИВНЫЙ СТЕНД И ТРИ СИНХРОННЫХ ГРАФИКА             -->
+      <!-- =================================================================== -->
+      <section id="tab-stand" class="tab-section active">
+
+        <!-- Верхний ряд: Визуализация движения на оси OX (8/12) + Телеметрия (4/12) -->
+        <div class="grid-12">
+
+          <!-- Координатная ось OX и стробоскопическая лента -->
+          <div class="col-span-8 card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="pulse-dot"></span>
+                <span id="arena-title">Координатная ось OX и стробоскоп (Δt = 1 с)</span>
+              </div>
+              <div class="btn-group-wrap">
+                <button id="btn-play" class="btn btn-primary" onclick="togglePlay()">
+                  <span id="play-icon">▶</span>
+                  <span id="play-text">Старт</span>
+                </button>
+                <button class="btn" onclick="stepTime(-0.5)">−0.5 с</button>
+                <button class="btn" onclick="stepTime(0.5)">+0.5 с</button>
+                <button class="btn btn-amber" onclick="jumpToTurnaround()" id="btn-turnaround" style="display: none;">
+                  <span>↺</span>
+                  <span id="turnaround-text">К точке разворота</span>
+                </button>
+                <button class="btn" onclick="resetMotion()" id="btn-reset">↺ Сброс (t = 0)</button>
+              </div>
+            </div>
+
+            <div class="track-canvas-wrapper">
+              <canvas id="trackCanvas"></canvas>
+
+              <div class="hud-overlay">
+                <div class="hud-legend">
+                  <span class="legend-item" style="color: #0284c7;">
+                    <span class="dot-indicator" style="background: #0284c7;"></span>
+                    <span id="legend-body">Тело</span>
+                  </span>
+                  <span class="legend-item" style="color: #d97706;">
+                    <span class="dot-indicator" style="background: #d97706;"></span>
+                    <span id="legend-vel">Вектор скорости vₓ(t)</span>
+                  </span>
+                  <span class="legend-item" style="color: #e11d48;">
+                    <span class="dot-indicator" style="background: #e11d48;"></span>
+                    <span id="legend-acc">Вектор ускорения aₓ</span>
+                  </span>
+                  <span class="legend-item" style="color: #059669;">
+                    <span class="dot-indicator" style="background: #059669;"></span>
+                    <span id="legend-disp">Перемещение sₓ</span>
+                  </span>
+                  <span class="legend-item" style="color: #4f46e5;">
+                    <span class="dot-indicator" style="background: #4f46e5;"></span>
+                    <span id="legend-vavg">Средняя скорость v<sub>ср</sub></span>
+                  </span>
+                </div>
+                <div style="font-family: var(--font-mono); color: #334155;">
+                  <span id="hud-t-lbl">Время t:</span>
+                  <span id="hud-t-val" style="color: #0284c7; font-weight: 700;">0.00 с</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Правая колонка: Мгновенные кинематические величины -->
+          <div class="col-span-4 card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="card-header">
+              <div id="tele-title" class="card-title" style="text-transform: none; font-size: 0.9rem;">Кинематика в момент t</div>
+              <span id="motion-type-badge" class="status-pill pill-emerald">Разгон (vₓ·aₓ &gt; 0)</span>
+            </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+
+              <!-- Живые уравнения движения -->
+              <div id="live-eq-box" class="live-eq-box">
+                x(t) = -40.0 + 2.0·t + 1.0·t²<br />
+                vₓ(t) = 2.0 + 2.0·t
+              </div>
+
+              <!-- Выделенный блок средней скорости -->
+              <div id="avg-speed-card" style="background: #eef2ff; border: 1px solid #c7d2fe; border-left: 4px solid #4f46e5; border-radius: 11px; padding: 9px 12px; display: flex; flex-direction: column; gap: 6px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span id="avg-card-title" style="font-size: 0.76rem; font-weight: 800; color: #3730a3; text-transform: uppercase; letter-spacing: 0.03em;">Средняя скорость за время t</span>
+                  <span id="avg-formula-hint" style="font-family: 'Times New Roman', serif; font-style: italic; font-size: 0.85rem; color: #4338ca;">v<sub>ср.пут</sub> = l / t</span>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                  <div>
+                    <div id="lbl-avg-vp" style="font-size: 0.69rem; color: #475569;">Путевая v<sub>ср.пут</sub> = l / t</div>
+                    <div id="val-avg-vp" style="font-family: var(--font-mono); font-size: 0.95rem; font-weight: 800; color: #4f46e5;">2.00 м/с</div>
+                  </div>
+                  <div>
+                    <div id="lbl-avg-vs" style="font-size: 0.69rem; color: #475569;">По перемещению v<sub>ср.пер</sub> = sₓ / t</div>
+                    <div id="val-avg-vs" style="font-family: var(--font-mono); font-size: 0.95rem; font-weight: 800; color: #059669;">+2.00 м/с</div>
+                  </div>
+                </div>
+                <div id="avg-diff-note" style="font-size: 0.71rem; color: #4338ca; line-height: 1.35;">
+                  Без разворота: v<sub>ср.пут</sub> = |v<sub>ср.пер</sub>| = |v₀ₓ + vₓ| / 2
+                </div>
+              </div>
+
+              <!-- Сетка текущих параметров -->
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="lbl-cur-x" class="telemetry-label">Координата x(t)</span>
+                  <span id="val-cur-x" class="telemetry-val" style="color: #0284c7;">-40.00 м</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="lbl-cur-vx" class="telemetry-label">Мгнов. скорость vₓ(t)</span>
+                  <span id="val-cur-vx" class="telemetry-val" style="color: #b45309;">+2.00 м/с</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="lbl-cur-sx" class="telemetry-label">Перемещение sₓ = x − x₀</span>
+                  <span id="val-cur-sx" class="telemetry-val" style="color: #059669;">0.00 м</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="lbl-cur-path" class="telemetry-label">Пройденный путь l(t)</span>
+                  <span id="val-cur-path" class="telemetry-val" style="color: #4f46e5;">0.00 м</span>
+                </div>
+              </div>
+
+              <!-- Перемотка времени вручную -->
+              <div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.74rem; margin-bottom: 4px;">
+                  <span id="lbl-scrub-t" style="color: var(--text-muted);">Ручная перемотка времени t:</span>
+                  <span id="val-scrub-t" style="font-family: var(--font-mono); color: #0284c7; font-weight: 700;">0.00 с / 10.0 с</span>
+                </div>
+                <input id="slider-time" type="range" min="0" max="10" step="0.05" value="0" />
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Средний ряд: Ввод начальных параметров (x0, v0x, ax) и режимы движения -->
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-header">
+              <div id="inputs-panel-title" class="card-title">Ввод начальных условий: x₀, v₀ₓ, aₓ (ползунки или клавиатура)</div>
+              <div class="btn-group-wrap">
+                <button class="btn btn-emerald" onclick="applyPreset('accel')" id="preset-accel">1. Разгон с места (v₀ₓ = 0, aₓ &gt; 0)</button>
+                <button class="btn btn-sky" onclick="applyPreset('boost')" id="preset-boost">2. Ускорение (v₀ₓ &gt; 0, aₓ &gt; 0)</button>
+                <button class="btn btn-amber" onclick="applyPreset('brake')" id="preset-brake">3. Торможение до остановки (vₓ·aₓ &lt; 0)</button>
+                <button class="btn btn-rose" onclick="applyPreset('turnaround')" id="preset-turn">4. Торможение и разворот назад</button>
+                <button class="btn" onclick="applyPreset('uniform')" id="preset-unif">5. Равномерное (aₓ = 0)</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="theory-grid-3">
+
+                <!-- 1. Начальная координата x0 -->
+                <div class="sub-card" style="background: #f0f9ff; border-color: #bae6fd;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <label for="input-x0" id="lbl-x0" style="font-size: 0.82rem; font-weight: 700; color: #0369a1;">
+                      Начальная координата <span class="math-inline">x₀</span>:
+                    </label>
+                    <div class="num-input-box">
+                      <input id="input-x0" class="num-input" type="number" min="-100" max="100" step="1" value="-40" />
+                      <span class="num-unit" id="unit-x0">м</span>
+                    </div>
+                  </div>
+                  <input id="slider-x0" type="range" min="-100" max="100" step="1" value="-40" />
+                </div>
+
+                <!-- 2. Начальная скорость v0x -->
+                <div class="sub-card" style="background: #fffbeb; border-color: #fde68a;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <label for="input-v0x" id="lbl-v0x" style="font-size: 0.82rem; font-weight: 700; color: #b45309;">
+                      Начальная скорость <span class="math-inline">v₀ₓ</span>:
+                    </label>
+                    <div class="num-input-box">
+                      <input id="input-v0x" class="num-input" type="number" min="-30" max="30" step="0.5" value="2" />
+                      <span class="num-unit" id="unit-v0x">м/с</span>
+                    </div>
+                  </div>
+                  <input id="slider-v0x" type="range" min="-30" max="30" step="0.5" value="2" />
+                </div>
+
+                <!-- 3. Проекция ускорения ax -->
+                <div class="sub-card" style="background: #fff1f2; border-color: #fecdd3;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <label for="input-ax" id="lbl-ax" style="font-size: 0.82rem; font-weight: 700; color: #be123c;">
+                      Проекция ускорения <span class="math-inline">aₓ</span>:
+                    </label>
+                    <div class="num-input-box">
+                      <input id="input-ax" class="num-input" type="number" min="-10" max="10" step="0.2" value="2" />
+                      <span class="num-unit" id="unit-ax">м/с²</span>
+                    </div>
+                  </div>
+                  <input id="slider-ax" type="range" min="-10" max="10" step="0.2" value="2" />
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Нижний ряд: Три синхронных кинематических графика x(t), vx(t), ax(t) -->
+        <div class="grid-12 mt-4">
+
+          <!-- 1. График координаты x(t) (парабола) -->
+          <div class="col-span-4 card">
+            <div class="card-header">
+              <div>
+                <div id="gx-title" class="card-title">Координата x(t)</div>
+                <div id="gx-sub" style="font-size: 0.71rem; color: var(--text-muted);">Парабола x(t) = x₀ + v₀ₓt + ½aₓt²</div>
+              </div>
+              <span id="badge-vertex" class="status-pill pill-sky">Ветви вверх</span>
+            </div>
+            <div class="card-body">
+              <div class="graph-canvas-wrapper">
+                <canvas id="graphXCanvas"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. График скорости vx(t) (прямая линия и площадь перемещения) -->
+          <div class="col-span-4 card">
+            <div class="card-header">
+              <div>
+                <div id="gv-title" class="card-title">Скорость vₓ(t)</div>
+                <div id="gv-sub" style="font-size: 0.71rem; color: var(--text-muted);">Прямая vₓ(t) = v₀ₓ + aₓt; площадь = sₓ</div>
+              </div>
+              <span id="badge-area" class="status-pill pill-emerald">S = sₓ = 0.0 м</span>
+            </div>
+            <div class="card-body">
+              <div class="graph-canvas-wrapper">
+                <canvas id="graphVCanvas"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. График ускорения ax(t) = const -->
+          <div class="col-span-4 card">
+            <div class="card-header">
+              <div>
+                <div id="ga-title" class="card-title">Ускорение aₓ(t) = const</div>
+                <div id="ga-sub" style="font-size: 0.71rem; color: var(--text-muted);">Площадь под графиком равна Δvₓ = vₓ − v₀ₓ</div>
+              </div>
+              <span id="badge-dv" class="status-pill pill-rose">Δvₓ = 0.0 м/с</span>
+            </div>
+            <div class="card-body">
+              <div class="graph-canvas-wrapper">
+                <canvas id="graphACanvas"></canvas>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 2: КОНСТРУКТОР ЗАДАЧ И СВЯЗЬ ВЕЛИЧИН                        -->
+      <!-- =================================================================== -->
+      <section id="tab-calc" class="tab-section">
+        <div class="card">
+          <div class="card-body" style="padding: 24px; display: flex; flex-direction: column; gap: 22px;">
+
+            <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+              <span class="status-pill pill-emerald" id="calc-pill">Универсальный решатель кинематики РУД</span>
+              <h2 id="calc-main-title" style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Конструктор связей: x₀, v₀ₓ, vₓ, aₓ, sₓ, t</h2>
+              <p id="calc-main-desc" style="color: var(--text-muted); font-size: 0.9rem; margin-top: 4px;">
+                Выберите тип задачи (включая формулу без времени vₓ² − v₀ₓ² = 2aₓsₓ), введите данные и перенесите решение на стенд для наглядной анимации.
+              </p>
+            </div>
+
+            <div class="grid-12">
+
+              <!-- Левая колонка (7/12): Интерактивный калькулятор -->
+              <div class="col-span-7 sub-card" style="display: flex; flex-direction: column; gap: 14px;">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+                  <label for="select-target" id="lbl-select-target" style="font-weight: 700; font-size: 0.9rem; color: #0369a1;">
+                    Выберите задачу:
+                  </label>
+                  <select id="select-target" class="styled-select" onchange="updateCalculatorFields()">
+                    <option value="xv" id="opt-find-xv">1. Конечная координата x и скорость vₓ (по x₀, v₀ₓ, aₓ, t)</option>
+                    <option value="ax_t" id="opt-find-axt">2. Ускорение aₓ и перемещение sₓ (по v₀ₓ, vₓ, t)</option>
+                    <option value="no_time_sx" id="opt-find-notime-s">3. Перемещение sₓ без времени (по v₀ₓ, vₓ, aₓ)</option>
+                    <option value="no_time_vx" id="opt-find-notime-v">4. Конечная скорость vₓ без времени (по v₀ₓ, aₓ, sₓ)</option>
+                    <option value="stop_time" id="opt-find-stop">5. Время и путь торможения до остановки (по v₀ₓ, aₓ)</option>
+                    <option value="avg_segments" id="opt-find-avg">6. Средняя путевая скорость на двух участках (s₁, v₁ и s₂, v₂)</option>
+                  </select>
+                </div>
+
+                <!-- Поля ввода -->
+                <div id="calc-inputs-grid" class="theory-grid-2" style="gap: 12px;"></div>
+
+                <div class="btn-group-wrap">
+                  <button class="btn btn-primary" style="padding: 9px 16px;" onclick="solveAndApplyToStand()" id="btn-solve-apply">
+                    ⚡ Рассчитать и визуализировать на стенде
+                  </button>
+                  <button class="btn" style="padding: 9px 14px;" onclick="solveOnly()" id="btn-solve-only">
+                    Рассчитать здесь
+                  </button>
+                </div>
+
+                <!-- Блок пошагового решения -->
+                <div id="calc-solution-box" class="live-eq-box" style="font-family: var(--font-sans); font-size: 0.86rem; line-height: 1.7;"></div>
+              </div>
+
+              <!-- Правая колонка (5/12): Карта 4 основных формул равноускоренного движения -->
+              <div class="col-span-5 sub-card" style="display: flex; flex-direction: column; gap: 10px; justify-content: center;">
+                <div style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #b45309;" id="map-title">
+                  Четыре ключевые формулы кинематики РУД
+                </div>
+
+                <div class="math-block" style="margin-top: 4px; padding: 10px 14px; font-size: 1.05rem;">
+                  <span><span class="math-inline">vₓ = v₀ₓ + aₓ · t</span></span>
+                  <span style="font-family: var(--font-sans); font-size: 0.72rem; color: var(--text-muted);" id="tag-no-s">Без sₓ</span>
+                </div>
+
+                <div class="math-block emerald" style="margin-top: 2px; padding: 10px 14px; font-size: 1.05rem;">
+                  <span><span class="math-inline">sₓ = v₀ₓ · t + </span><span class="frac"><span>aₓ t²</span><span>2</span></span></span>
+                  <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #059669;" id="tag-no-v">Без vₓ</span>
+                </div>
+
+                <div class="math-block amber" style="margin-top: 2px; padding: 10px 14px; font-size: 1.05rem;">
+                  <span><span class="math-inline">sₓ = </span><span class="frac"><span>v₀ₓ + vₓ</span><span>2</span></span><span class="math-inline"> · t</span></span>
+                  <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #d97706;" id="tag-no-a">Без aₓ</span>
+                </div>
+
+                <div class="math-block rose" style="margin-top: 2px; padding: 10px 14px; font-size: 1.05rem;">
+                  <span><span class="math-inline">vₓ² − v₀ₓ² = 2 · aₓ · sₓ</span></span>
+                  <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #e11d48;" id="tag-no-t">Без времени t</span>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 3: КРАТКАЯ ТЕОРИЯ НЕРАВНОМЕРНОГО ДВИЖЕНИЯ                   -->
+      <!-- =================================================================== -->
+      <section id="tab-theory" class="tab-section">
+        <div id="theory-container" class="card">
+          <div class="card-body" style="padding: 24px; display: flex; flex-direction: column; gap: 22px;"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer id="footer-bar" class="footer">
+    Интерактивный физический стенд • Кинематика неравномерного прямолинейного движения • <span style="font-family: var(--font-mono); color: #475569;">x(t) = x₀ + v₀ₓt + ½aₓt²</span>
+  </footer>
+
+  <!-- =================================================================== -->
+  <!-- ЛОКАЛИЗАЦИЯ, ФИЗИКА РУД И ОТРИСОВКА CANVAS                          -->
+  <!-- =================================================================== -->
+  <script>
+    const I18N = {
+      ru: {
+        pageTitle: 'Интерактивный стенд: Неравномерное прямолинейное движение',
+        headerTitle: 'Неравномерное прямолинейное движение',
+        headerBadge: 'Интерактивный стенд',
+        headerSubtitle: 'Вся кинематика равноускоренного движения: x(t), vₓ(t), aₓ, путь l, точка разворота и конструктор задач',
+        navStand: '1. Интерактивный стенд',
+        navCalc: '2. Конструктор задач',
+        navTheory: '3. Краткая теория',
+        arenaTitle: 'Координатная ось OX и стробоскоп (Δt = 1 с)',
+        play: 'Старт',
+        pause: 'Пауза',
+        turnaroundBtn: 'К точке разворота',
+        resetBtn: '↺ Сброс (t = 0)',
+        legendBody: 'Тело',
+        legendVel: 'Вектор скорости vₓ(t)',
+        legendAcc: 'Вектор ускорения aₓ',
+        legendDisp: 'Перемещение sₓ',
+        legendVavg: 'Средняя скорость v<sub>ср</sub>',
+        hudTLbl: 'Время t:',
+        teleTitle: 'Кинематика в момент t',
+        avgCardTitle: 'Средняя скорость за время t',
+        avgNoteNoTurn: 'Без разворота: v<sub>ср.пут</sub> = |v<sub>ср.пер</sub>| = |v₀ₓ + vₓ| / 2',
+        avgNoteTurn: 'Тело развернулось! Путь l &gt; |sₓ|, поэтому v<sub>ср.пут</sub> &gt; |v<sub>ср.пер</sub>|',
+        types: {
+          accel: 'Разгон (vₓ·aₓ > 0)',
+          brake: 'Торможение (vₓ·aₓ < 0)',
+          stopPoint: 'Мгновенная остановка (vₓ = 0)',
+          uniform: 'Равномерное (aₓ = 0)',
+          rest: 'Покой (vₓ = 0, aₓ = 0)'
+        },
+        lblCurX: 'Координата x(t)',
+        lblCurVx: 'Мгнов. скорость vₓ(t)',
+        lblCurSx: 'Перемещение sₓ = x − x₀',
+        lblCurPath: 'Пройденный путь l(t)',
+        lblAvgVs: 'По перемещению v<sub>ср.пер</sub> = sₓ/t',
+        lblAvgVp: 'Путевая v<sub>ср.пут</sub> = l/t',
+        lblScrubT: 'Ручная перемотка времени t:',
+        inputsPanelTitle: 'Ввод начальных условий: x₀, v₀ₓ, aₓ (ползунки или клавиатура)',
+        presetAccel: '1. Разгон с места (v₀ₓ = 0, aₓ > 0)',
+        presetBoost: '2. Ускорение (v₀ₓ > 0, aₓ > 0)',
+        presetBrake: '3. Торможение до остановки (vₓ·aₓ < 0)',
+        presetTurn: '4. Торможение и разворот назад',
+        presetUnif: '5. Равномерное (aₓ = 0)',
+        lblX0: 'Начальная координата <span class="math-inline">x₀</span>:',
+        lblV0x: 'Начальная скорость <span class="math-inline">v₀ₓ</span>:',
+        lblAx: 'Проекция ускорения <span class="math-inline">aₓ</span>:',
+        gxTitle: 'Координата x(t)',
+        gxSub: 'Парабола x(t) = x₀ + v₀ₓt + ½aₓt²',
+        gvTitle: 'Скорость vₓ(t)',
+        gvSub: 'Прямая vₓ(t) = v₀ₓ + aₓt; площадь = sₓ',
+        gaTitle: 'Ускорение aₓ(t) = const',
+        gaSub: 'Площадь под графиком равна Δvₓ = vₓ − v₀ₓ',
+        vertexUp: 'Ветви вверх (aₓ > 0)',
+        vertexDown: 'Ветви вниз (aₓ < 0)',
+        vertexLine: 'Прямая (aₓ = 0)',
+        units: { m: 'м', s: 'с', ms: 'м/с', ms2: 'м/с²' },
+        calc: {
+          pill: 'Универсальный решатель кинематики РУД',
+          title: 'Конструктор связей: x₀, v₀ₓ, vₓ, aₓ, sₓ, t',
+          desc: 'Выберите тип задачи (включая формулу без времени vₓ² − v₀ₓ² = 2aₓsₓ), введите данные и перенесите решение на стенд для наглядной анимации.',
+          selectLabel: 'Выберите задачу:',
+          opts: {
+            xv: '1. Конечная координата x и скорость vₓ (по x₀, v₀ₓ, aₓ, t)',
+            ax_t: '2. Ускорение aₓ и перемещение sₓ (по v₀ₓ, vₓ, t)',
+            no_time_sx: '3. Перемещение sₓ без времени (по v₀ₓ, vₓ, aₓ)',
+            no_time_vx: '4. Конечная скорость vₓ без времени (по v₀ₓ, aₓ, sₓ)',
+            stop_time: '5. Время и путь торможения до остановки (по v₀ₓ, aₓ)',
+            avg_segments: '6. Средняя путевая скорость на двух участках (s₁, v₁ и s₂, v₂)'
+          },
+          fields: {
+            x0: 'Начальная координата x₀ (м)',
+            v0x: 'Начальная скорость v₀ₓ (м/с)',
+            vx: 'Конечная скорость vₓ (м/с)',
+            ax: 'Ускорение aₓ (м/с²)',
+            sx: 'Перемещение sₓ (м)',
+            t: 'Время движения t (с)',
+            s1: 'Первый участок пути l₁ (м)',
+            v1: 'Скорость на 1-м участке v₁ (м/с)',
+            s2: 'Второй участок пути l₂ (м)',
+            v2: 'Скорость на 2-м участке v₂ (м/с)'
+          },
+          btnApply: '⚡ Рассчитать и визуализировать на стенде',
+          btnOnly: 'Рассчитать здесь',
+          mapTitle: 'Четыре ключевые формулы кинематики РУД',
+          tagNoS: 'Без sₓ',
+          tagNoV: 'Без vₓ',
+          tagNoA: 'Без aₓ',
+          tagNoT: 'Без времени t',
+          toastApplied: 'Параметры задачи перенесены на интерактивный стенд!'
+        },
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Справочник по кинематике неравномерного движения</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Неравномерное и равноускоренное прямолинейное движение</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              <strong>Определение:</strong> Движение называют <strong>неравномерным</strong>, если за равные промежутки времени тело совершает неодинаковые перемещения (<span class="math-inline">v⃗ ≠ const</span>). Важнейший частный случай — <strong>равноускоренное движение (РУД)</strong>, при котором ускорение постоянно (<span class="math-inline">a⃗ = const</span>).
+            </p>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.05rem;">1. Ускорение, скорость и координата при РУД</h3>
+              <div class="math-block rose">
+                <span><span class="math-inline">aₓ = </span><span class="frac"><span>vₓ − v₀ₓ</span><span>t</span></span><span class="math-inline"> = const</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #e11d48; font-weight: 600;">Ускорение</span>
+              </div>
+              <div class="math-block amber">
+                <span><span class="math-inline">vₓ(t) = v₀ₓ + aₓ · t</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #d97706; font-weight: 600;">Закон скорости</span>
+              </div>
+              <div class="math-block">
+                <span><span class="math-inline">x(t) = x₀ + v₀ₓ · t + </span><span class="frac"><span>aₓ t²</span><span>2</span></span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #0284c7; font-weight: 600;">Уравнение координаты</span>
+              </div>
+              <div class="math-block emerald">
+                <span><span class="math-inline">sₓ = </span><span class="frac"><span>vₓ² − v₀ₓ²</span><span>2 aₓ</span></span><span class="math-inline"> = </span><span class="frac"><span>v₀ₓ + vₓ</span><span>2</span></span><span class="math-inline"> · t</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #059669; font-weight: 600;">Перемещение</span>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #b45309; font-size: 1.05rem;">2. Разгон, торможение и точка разворота</h3>
+              <ul>
+                <li><strong>Разгон (ускорение модуля скорости):</strong> знаки проекций скорости и ускорения совпадают (<span class="math-inline">vₓ · aₓ &gt; 0</span>).</li>
+                <li><strong>Торможение (замедление):</strong> векторы скорости и ускорения направлены противоположно (<span class="math-inline">vₓ · aₓ &lt; 0</span>).</li>
+                <li><strong>Точка разворота:</strong> если тело тормозит с постоянным ускорением, то в момент <span class="math-inline">t<sub>ост</sub> = −v₀ₓ / aₓ</span> его мгновенная скорость обращается в нуль (<span class="math-inline">vₓ = 0</span>), а координата достигает экстремума <span class="math-inline">x<sub>разв</sub> = x₀ − v₀ₓ² / (2aₓ)</span>, после чего тело начинает двигаться в обратную сторону!</li>
+                <li><strong>Путь <span class="math-inline">l</span> при развороте:</strong> если тело сменило направление движения, то путь равен сумме модулей перемещений до остановки и после неё: <span class="math-inline">l = |x<sub>разв</sub> − x₀| + |x(t) − x<sub>разв</sub>|</span>, поэтому <span class="math-inline">l &gt; |sₓ|</span>.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="theory-grid-3">
+            <div class="sub-card">
+              <h4 style="color: #0284c7;">Средняя путевая и средняя скорость перемещения</h4>
+              <p><strong>Средняя путевая скорость</strong> (скаляр): <span class="math-inline">v<sub>ср.пут</sub> = l / t</span>. <strong>Средняя скорость перемещения</strong>: <span class="math-inline">v<sub>ср.пер</sub> = sₓ / t</span>. Для равноускоренного движения без разворота <span class="math-inline">v<sub>ср</sub> = (v₀ₓ + vₓ) / 2</span>.</p>
+            </div>
+            <div class="sub-card">
+              <h4 style="color: #059669;">Правило нечётных чисел Галилея</h4>
+              <p>При равноускоренном движении без начальной скорости (<span class="math-inline">v₀ₓ = 0</span>) пути, проходимые телом за последовательные равные промежутки времени <span class="math-inline">Δt</span>, относятся как ряд нечётных чисел: <span class="math-inline">1 : 3 : 5 : 7 : ... : (2n − 1)</span>.</p>
+            </div>
+            <div class="sub-card">
+              <h4 style="color: #e11d48;">Геометрический смысл графиков</h4>
+              <p>На графике <span class="math-inline">vₓ(t)</span> тангенс угла наклона прямой равен ускорению <span class="math-inline">aₓ</span>, а площадь трапеции (или треугольников) под графиком равна перемещению <span class="math-inline">sₓ</span>. На графике <span class="math-inline">x(t)</span> зависимость является параболой.</p>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Интерактивный физический стенд • Кинематика неравномерного прямолинейного движения • <span style="font-family: var(--font-mono); color: #475569;">x(t) = x₀ + v₀ₓt + ½aₓt²</span>'
+      },
+
+      kk: {
+        pageTitle: 'Интерактивті стенд: Бірқалыпты емес түзусызықты қозғалыс',
+        headerTitle: 'Бірқалыпты емес түзусызықты қозғалыс',
+        headerBadge: 'Интерактивті стенд',
+        headerSubtitle: 'Теңүдемелі қозғалыстың барлық кинематикасы: x(t), vₓ(t), aₓ, жол l, бұрылу нүктесі және есептер конструкторы',
+        navStand: '1. Интерактивті стенд',
+        navCalc: '2. Есептер конструкторы',
+        navTheory: '3. Қысқаша теория',
+        arenaTitle: 'OX координаталық осі және стробоскоп (Δt = 1 с)',
+        play: 'Бастау',
+        pause: 'Кідірту',
+        turnaroundBtn: 'Бұрылу нүктесіне',
+        resetBtn: '↺ Бастапқы күй (t = 0)',
+        legendBody: 'Дене',
+        legendVel: 'Жылдамдық векторы vₓ(t)',
+        legendAcc: 'Үдеу векторы aₓ',
+        legendDisp: 'Орын ауыстыру sₓ',
+        legendVavg: 'Орташа жылдамдық v<sub>орт</sub>',
+        hudTLbl: 'Уақыт t:',
+        teleTitle: 't сәтіндегі кинематика',
+        avgCardTitle: 't уақытындағы орташа жылдамдық',
+        avgNoteNoTurn: 'Бұрылусыз: v<sub>орт.жол</sub> = |v<sub>орт.ор</sub>| = |v₀ₓ + vₓ| / 2',
+        avgNoteTurn: 'Дене кері бұрылды! Жол l &gt; |sₓ|, сондықтан v<sub>орт.жол</sub> &gt; |v<sub>орт.ор</sub>|',
+        types: {
+          accel: 'Үдеу / Үдету (vₓ·aₓ > 0)',
+          brake: 'Тежелу (vₓ·aₓ < 0)',
+          stopPoint: 'Лездік тоқтау (vₓ = 0)',
+          uniform: 'Бірқалыпты (aₓ = 0)',
+          rest: 'Тыныштық (vₓ = 0, aₓ = 0)'
+        },
+        lblCurX: 'Координата x(t)',
+        lblCurVx: 'Лездік жылдамдық vₓ(t)',
+        lblCurSx: 'Орын ауыстыру sₓ = x − x₀',
+        lblCurPath: 'Жүрілген жол l(t)',
+        lblAvgVs: 'Орын ауыстыру бойынша sₓ/t',
+        lblAvgVp: 'Орташа жол жылдамдығы l/t',
+        lblScrubT: 'Уақытты қолмен жылжыту t:',
+        inputsPanelTitle: 'Бастапқы шарттарды енгізу: x₀, v₀ₓ, aₓ (жүгірткілер немесе пернетақта)',
+        presetAccel: '1. Орнынан үдеу (v₀ₓ = 0, aₓ > 0)',
+        presetBoost: '2. Жылдамдықты арттыру (v₀ₓ > 0, aₓ > 0)',
+        presetBrake: '3. Тоқтағанға дейін тежелу (vₓ·aₓ < 0)',
+        presetTurn: '4. Тежелу және кері бұрылу',
+        presetUnif: '5. Бірқалыпты (aₓ = 0)',
+        lblX0: 'Бастапқы координата <span class="math-inline">x₀</span>:',
+        lblV0x: 'Бастапқы жылдамдық <span class="math-inline">v₀ₓ</span>:',
+        lblAx: 'Үдеу проекциясы <span class="math-inline">aₓ</span>:',
+        gxTitle: 'Координата x(t)',
+        gxSub: 'Парабола x(t) = x₀ + v₀ₓt + ½aₓt²',
+        gvTitle: 'Жылдамдық vₓ(t)',
+        gvSub: 'Түзу vₓ(t) = v₀ₓ + aₓt; аудан = sₓ',
+        gaTitle: 'Үдеу aₓ(t) = const',
+        gaSub: 'График астындағы аудан Δvₓ = vₓ − v₀ₓ мәніне тең',
+        vertexUp: 'Тармағы жоғары (aₓ > 0)',
+        vertexDown: 'Тармағы төмен (aₓ < 0)',
+        vertexLine: 'Түзу (aₓ = 0)',
+        units: { m: 'м', s: 'с', ms: 'м/с', ms2: 'м/с²' },
+        calc: {
+          pill: 'Теңүдемелі қозғалыс кинематикасының шешушісі',
+          title: 'Байланыстар конструкторы: x₀, v₀ₓ, vₓ, aₓ, sₓ, t',
+          desc: 'Есеп түрін таңдап (уақытсыз формуланы қоса vₓ² − v₀ₓ² = 2aₓsₓ), деректерді енгізіңіз де стендте анимациясын көріңіз.',
+          selectLabel: 'Есеп түрін таңдаңыз:',
+          opts: {
+            xv: '1. Соңғы координата x және жылдамдық vₓ (x₀, v₀ₓ, aₓ, t бойынша)',
+            ax_t: '2. Үдеу aₓ және орын ауыстыру sₓ (v₀ₓ, vₓ, t бойынша)',
+            no_time_sx: '3. Уақытсыз орын ауыстыру sₓ (v₀ₓ, vₓ, aₓ бойынша)',
+            no_time_vx: '4. Уақытсыз соңғы жылдамдық vₓ (v₀ₓ, aₓ, sₓ бойынша)',
+            stop_time: '5. Тоқтағанға дейінгі тежелу уақыты мен жолы (v₀ₓ, aₓ бойынша)',
+            avg_segments: '6. Екі бөліктегі орташа жол жылдамдығы (l₁, v₁ және l₂, v₂)'
+          },
+          fields: {
+            x0: 'Бастапқы координата x₀ (м)',
+            v0x: 'Бастапқы жылдамдық v₀ₓ (м/с)',
+            vx: 'Соңғы жылдамдық vₓ (м/с)',
+            ax: 'Үдеу aₓ (м/с²)',
+            sx: 'Орын ауыстыру sₓ (м)',
+            t: 'Қозғалыс уақыты t (с)',
+            s1: 'Бірінші жол бөлігі l₁ (м)',
+            v1: '1-бөліктегі жылдамдық v₁ (м/с)',
+            s2: 'Екінші жол бөлігі l₂ (м)',
+            v2: '2-бөліктегі жылдамдық v₂ (м/с)'
+          },
+          btnApply: '⚡ Есептеу және стендте көрсету',
+          btnOnly: 'Осында есептеу',
+          mapTitle: 'Теңүдемелі қозғалыстың 4 негізгі формуласы',
+          tagNoS: 'sₓ жоқ',
+          tagNoV: 'vₓ жоқ',
+          tagNoA: 'aₓ жоқ',
+          tagNoT: 'Уақыт t жоқ',
+          toastApplied: 'Есеп параметрлері интерактивті стендке көшірілді!'
+        },
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Бірқалыпты емес қозғалыс кинематикасы</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Бірқалыпты емес және теңүдемелі түзусызықты қозғалыс</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              <strong>Анықтама:</strong> Дене тең уақыт аралықтарында әртүрлі орын ауыстырулар жасайтын қозғалыс <strong>бірқалыпты емес қозғалыс</strong> деп аталады (<span class="math-inline">v⃗ ≠ const</span>). Ең маңызды дербес түрі — үдеуі тұрақты (<span class="math-inline">a⃗ = const</span>) <strong>теңүдемелі қозғалыс (ТҮҚ)</strong>.
+            </p>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.05rem;">1. ТҮҚ кезіндегі үдеу, жылдамдық және координата</h3>
+              <div class="math-block rose">
+                <span><span class="math-inline">aₓ = </span><span class="frac"><span>vₓ − v₀ₓ</span><span>t</span></span><span class="math-inline"> = const</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #e11d48; font-weight: 600;">Үдеу</span>
+              </div>
+              <div class="math-block amber">
+                <span><span class="math-inline">vₓ(t) = v₀ₓ + aₓ · t</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #d97706; font-weight: 600;">Жылдамдық заңы</span>
+              </div>
+              <div class="math-block">
+                <span><span class="math-inline">x(t) = x₀ + v₀ₓ · t + </span><span class="frac"><span>aₓ t²</span><span>2</span></span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #0284c7; font-weight: 600;">Координата теңдеуі</span>
+              </div>
+              <div class="math-block emerald">
+                <span><span class="math-inline">sₓ = </span><span class="frac"><span>vₓ² − v₀ₓ²</span><span>2 aₓ</span></span><span class="math-inline"> = </span><span class="frac"><span>v₀ₓ + vₓ</span><span>2</span></span><span class="math-inline"> · t</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #059669; font-weight: 600;">Орын ауыстыру</span>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #b45309; font-size: 1.05rem;">2. Үдеу, тежелу және бұрылу нүктесі</h3>
+              <ul>
+                <li><strong>Үдеу (жылдамдық модулінің артуы):</strong> жылдамдық пен үдеу проекцияларының таңбалары бірдей (<span class="math-inline">vₓ · aₓ &gt; 0</span>).</li>
+                <li><strong>Тежелу (баяулау):</strong> жылдамдық пен үдеу векторлары қарама-қарсы бағытталған (<span class="math-inline">vₓ · aₓ &lt; 0</span>).</li>
+                <li><strong>Бұрылу нүктесі:</strong> тұрақты үдеумен тежелгенде <span class="math-inline">t<sub>тоқт</sub> = −v₀ₓ / aₓ</span> сәтінде лездік жылдамдық нөлге теңеледі (<span class="math-inline">vₓ = 0</span>), содан кейін дене кері бағытта қозғала бастайды!</li>
+                <li><strong>Бұрылу кезіндегі жол <span class="math-inline">l</span>:</strong> дене бағытын өзгертсе, жүрілген жол тоқтағанға дейінгі және одан кейінгі орын ауыстыру модульдерінің қосындысына тең: <span class="math-inline">l &gt; |sₓ|</span>.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="theory-grid-3">
+            <div class="sub-card">
+              <h4 style="color: #0284c7;">Орташа жол және орташа орын ауыстыру жылдамдығы</h4>
+              <p><strong>Орташа жол жылдамдығы</strong>: <span class="math-inline">v<sub>орт.жол</sub> = l / t</span>. <strong>Орташа орын ауыстыру жылдамдығы</strong>: <span class="math-inline">v<sub>орт.ор</sub> = sₓ / t</span>.</p>
+            </div>
+            <div class="sub-card">
+              <h4 style="color: #059669;">Галилейдің тақ сандар ережесі</h4>
+              <p>Бастапқы жылдамдықсыз (<span class="math-inline">v₀ₓ = 0</span>) теңүдемелі қозғалыста тең <span class="math-inline">Δt</span> уақыт аралықтарында жүрілген жолдар тақ сандар қатарындай қатынасады: <span class="math-inline">1 : 3 : 5 : 7 : ...</span></p>
+            </div>
+            <div class="sub-card">
+              <h4 style="color: #e11d48;">Графиктердің геометриялық мағынасы</h4>
+              <p><span class="math-inline">vₓ(t)</span> графигінде түзудің көлбеулік бұрышының тангенсі <span class="math-inline">aₓ</span> үдеуге тең, ал график астындағы аудан <span class="math-inline">sₓ</span> орын ауыстыруға тең.</p>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Интерактивті физикалық стенд • Бірқалыпты емес түзусызықты қозғалыс кинематикасы • <span style="font-family: var(--font-mono); color: #475569;">x(t) = x₀ + v₀ₓt + ½aₓt²</span>'
+      },
+
+      en: {
+        pageTitle: 'Interactive Stand: Non-Uniform Rectilinear Motion',
+        headerTitle: 'Non-Uniform Rectilinear Motion',
+        headerBadge: 'Interactive Stand',
+        headerSubtitle: 'Complete kinematics of uniformly accelerated motion: x(t), vₓ(t), aₓ, path l, turnaround point & solver',
+        navStand: '1. Interactive Stand',
+        navCalc: '2. Problem Builder',
+        navTheory: '3. Concise Theory',
+        arenaTitle: 'OX Coordinate Axis & Stroboscope (Δt = 1 s)',
+        play: 'Start',
+        pause: 'Pause',
+        turnaroundBtn: 'Jump to Turnaround',
+        resetBtn: '↺ Reset (t = 0)',
+        legendBody: 'Body',
+        legendVel: 'Velocity vector vₓ(t)',
+        legendAcc: 'Acceleration vector aₓ',
+        legendDisp: 'Displacement sₓ',
+        legendVavg: 'Average velocity v<sub>avg</sub>',
+        hudTLbl: 'Time t:',
+        teleTitle: 'Kinematics at Instant t',
+        avgCardTitle: 'Average Speed & Velocity Over Time t',
+        avgNoteNoTurn: 'No reversal: v<sub>spd</sub> = |v<sub>avg</sub>| = |v₀ₓ + vₓ| / 2',
+        avgNoteTurn: 'Body reversed! Path l &gt; |sₓ|, so average speed v<sub>spd</sub> &gt; |v<sub>avg</sub>|',
+        types: {
+          accel: 'Speeding Up (vₓ·aₓ > 0)',
+          brake: 'Slowing Down (vₓ·aₓ < 0)',
+          stopPoint: 'Instantaneous Stop (vₓ = 0)',
+          uniform: 'Uniform Motion (aₓ = 0)',
+          rest: 'At Rest (vₓ = 0, aₓ = 0)'
+        },
+        lblCurX: 'Position x(t)',
+        lblCurVx: 'Instantaneous velocity vₓ(t)',
+        lblCurSx: 'Displacement sₓ = x − x₀',
+        lblCurPath: 'Path length traveled l(t)',
+        lblAvgVs: 'Average velocity v<sub>avg</sub> = sₓ/t',
+        lblAvgVp: 'Average speed v<sub>spd</sub> = l/t',
+        lblScrubT: 'Manual time scrubber t:',
+        inputsPanelTitle: 'Input Initial Conditions: x₀, v₀ₓ, aₓ (Sliders or Keyboard)',
+        presetAccel: '1. Start from Rest (v₀ₓ = 0, aₓ > 0)',
+        presetBoost: '2. Speeding Up (v₀ₓ > 0, aₓ > 0)',
+        presetBrake: '3. Braking to a Stop (vₓ·aₓ < 0)',
+        presetTurn: '4. Braking & Reversing Direction',
+        presetUnif: '5. Uniform Motion (aₓ = 0)',
+        lblX0: 'Initial position <span class="math-inline">x₀</span>:',
+        lblV0x: 'Initial velocity <span class="math-inline">v₀ₓ</span>:',
+        lblAx: 'Acceleration component <span class="math-inline">aₓ</span>:',
+        gxTitle: 'Position x(t)',
+        gxSub: 'Parabola x(t) = x₀ + v₀ₓt + ½aₓt²',
+        gvTitle: 'Velocity vₓ(t)',
+        gvSub: 'Line vₓ(t) = v₀ₓ + aₓt; signed area = sₓ',
+        gaTitle: 'Acceleration aₓ(t) = const',
+        gaSub: 'Signed area equals velocity change Δvₓ = vₓ − v₀ₓ',
+        vertexUp: 'Opens upward (aₓ > 0)',
+        vertexDown: 'Opens downward (aₓ < 0)',
+        vertexLine: 'Straight line (aₓ = 0)',
+        units: { m: 'm', s: 's', ms: 'm/s', ms2: 'm/s²' },
+        calc: {
+          pill: 'Universal UAM Kinematics Solver',
+          title: 'Kinematic Relation Builder: x₀, v₀ₓ, vₓ, aₓ, sₓ, t',
+          desc: 'Choose a problem type (including the time-independent equation vₓ² − v₀ₓ² = 2aₓsₓ), enter known values, and visualize it on the stand.',
+          selectLabel: 'Select problem type:',
+          opts: {
+            xv: '1. Final position x & velocity vₓ (from x₀, v₀ₓ, aₓ, t)',
+            ax_t: '2. Acceleration aₓ & displacement sₓ (from v₀ₓ, vₓ, t)',
+            no_time_sx: '3. Time-independent displacement sₓ (from v₀ₓ, vₓ, aₓ)',
+            no_time_vx: '4. Time-independent final velocity vₓ (from v₀ₓ, aₓ, sₓ)',
+            stop_time: '5. Stopping time & braking distance (from v₀ₓ, aₓ)',
+            avg_segments: '6. Average speed over two segments (l₁, v₁ and l₂, v₂)'
+          },
+          fields: {
+            x0: 'Initial position x₀ (m)',
+            v0x: 'Initial velocity v₀ₓ (m/s)',
+            vx: 'Final velocity vₓ (m/s)',
+            ax: 'Acceleration aₓ (m/s²)',
+            sx: 'Displacement sₓ (m)',
+            t: 'Time interval t (s)',
+            s1: 'First segment path l₁ (m)',
+            v1: 'Speed on segment 1, v₁ (m/s)',
+            s2: 'Second segment path l₂ (m)',
+            v2: 'Speed on segment 2, v₂ (m/s)'
+          },
+          btnApply: '⚡ Calculate & Visualize on Stand',
+          btnOnly: 'Calculate Here',
+          mapTitle: 'Four Core Equations of Uniformly Accelerated Motion',
+          tagNoS: 'Without sₓ',
+          tagNoV: 'Without vₓ',
+          tagNoA: 'Without aₓ',
+          tagNoT: 'Time-independent',
+          toastApplied: 'Problem parameters applied to the interactive stand!'
+        },
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Non-Uniform Motion Kinematics Reference</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Non-Uniform & Uniformly Accelerated Rectilinear Motion</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              <strong>Definition:</strong> Motion is <strong>non-uniform</strong> if a body undergoes unequal displacements in equal time intervals (<span class="math-inline">v⃗ ≠ const</span>). The primary special case is <strong>uniformly accelerated motion (UAM)</strong>, where acceleration is constant (<span class="math-inline">a⃗ = const</span>).
+            </p>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.05rem;">1. Acceleration, Velocity & Position in UAM</h3>
+              <div class="math-block rose">
+                <span><span class="math-inline">aₓ = </span><span class="frac"><span>vₓ − v₀ₓ</span><span>t</span></span><span class="math-inline"> = const</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #e11d48; font-weight: 600;">Acceleration</span>
+              </div>
+              <div class="math-block amber">
+                <span><span class="math-inline">vₓ(t) = v₀ₓ + aₓ · t</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #d97706; font-weight: 600;">Velocity Law</span>
+              </div>
+              <div class="math-block">
+                <span><span class="math-inline">x(t) = x₀ + v₀ₓ · t + </span><span class="frac"><span>aₓ t²</span><span>2</span></span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #0284c7; font-weight: 600;">Position Equation</span>
+              </div>
+              <div class="math-block emerald">
+                <span><span class="math-inline">sₓ = </span><span class="frac"><span>vₓ² − v₀ₓ²</span><span>2 aₓ</span></span><span class="math-inline"> = </span><span class="frac"><span>v₀ₓ + vₓ</span><span>2</span></span><span class="math-inline"> · t</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #059669; font-weight: 600;">Displacement</span>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #b45309; font-size: 1.05rem;">2. Speeding Up, Slowing Down & Turnaround Point</h3>
+              <ul>
+                <li><strong>Speeding up:</strong> velocity and acceleration share the same sign (<span class="math-inline">vₓ · aₓ &gt; 0</span>).</li>
+                <li><strong>Slowing down (braking):</strong> velocity and acceleration have opposite signs (<span class="math-inline">vₓ · aₓ &lt; 0</span>).</li>
+                <li><strong>Turnaround point:</strong> when braking under constant acceleration, at <span class="math-inline">t<sub>stop</sub> = −v₀ₓ / aₓ</span> instantaneous velocity vanishes (<span class="math-inline">vₓ = 0</span>) at extreme position <span class="math-inline">x<sub>turn</sub> = x₀ − v₀ₓ² / (2aₓ)</span>, after which the body reverses direction!</li>
+                <li><strong>Path length <span class="math-inline">l</span> upon reversal:</strong> when direction reverses, total distance traveled equals <span class="math-inline">l = |x<sub>turn</sub> − x₀| + |x(t) − x<sub>turn</sub>|</span>, so <span class="math-inline">l &gt; |sₓ|</span>.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="theory-grid-3">
+            <div class="sub-card">
+              <h4 style="color: #0284c7;">Average Speed vs. Average Velocity</h4>
+              <p><strong>Average speed</strong> (scalar): <span class="math-inline">v<sub>spd</sub> = l / t</span>. <strong>Average velocity</strong>: <span class="math-inline">v<sub>avg</sub> = sₓ / t</span>. Without reversal, <span class="math-inline">v<sub>avg</sub> = (v₀ₓ + vₓ) / 2</span>.</p>
+            </div>
+            <div class="sub-card">
+              <h4 style="color: #059669;">Galileo’s Law of Odd Numbers</h4>
+              <p>Starting from rest (<span class="math-inline">v₀ₓ = 0</span>), distances covered in successive equal time intervals <span class="math-inline">Δt</span> follow the odd-integer ratio: <span class="math-inline">1 : 3 : 5 : 7 : ... : (2n − 1)</span>.</p>
+            </div>
+            <div class="sub-card">
+              <h4 style="color: #e11d48;">Geometric Meaning of Graphs</h4>
+              <p>On a <span class="math-inline">vₓ(t)</span> plot, the slope equals acceleration <span class="math-inline">aₓ</span>, and the signed area under the line equals displacement <span class="math-inline">sₓ</span>. On an <span class="math-inline">x(t)</span> plot, the curve is a parabola.</p>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Interactive Physics Stand • Kinematics of Non-Uniform Rectilinear Motion • <span style="font-family: var(--font-mono); color: #475569;">x(t) = x₀ + v₀ₓt + ½aₓt²</span>'
+      }
+    };
+
+    // =========================================================================
+    // СОСТОЯНИЕ СТЕНДА И КИНЕМАТИЧЕСКИЕ ВЫЧИСЛЕНИЯ РУД
+    // =========================================================================
+    const state = {
+      lang: 'ru',
+      t: 0.0,
+      tMax: 10.0,
+      isPlaying: false,
+      lastTimestamp: 0,
+      x0: -40.0,
+      v0x: 2.0,
+      ax: 2.0,
+      calcTarget: 'xv',
+      calcValues: { x0: -20, v0x: 4, vx: 20, ax: 2, sx: 48, t: 6, s1: 60, v1: 10, s2: 60, v2: 30 }
+    };
+
+    const trackCanvas = document.getElementById('trackCanvas');
+    const trackCtx = trackCanvas.getContext('2d');
+    const graphXCanvas = document.getElementById('graphXCanvas');
+    const graphXCtx = graphXCanvas.getContext('2d');
+    const graphVCanvas = document.getElementById('graphVCanvas');
+    const graphVCtx = graphVCanvas.getContext('2d');
+    const graphACanvas = document.getElementById('graphACanvas');
+    const graphACtx = graphACanvas.getContext('2d');
+
+    const sliderTime = document.getElementById('slider-time');
+    const sliderX0 = document.getElementById('slider-x0');
+    const inputX0 = document.getElementById('input-x0');
+    const sliderV0x = document.getElementById('slider-v0x');
+    const inputV0x = document.getElementById('input-v0x');
+    const sliderAx = document.getElementById('slider-ax');
+    const inputAx = document.getElementById('input-ax');
+
+    /**
+     * Вычисление всех кинематических характеристик в момент времени t,
+     * включая точный пройденный путь l(t) с учётом возможного разворота тела!
+     */
+    function getKinematicsAt(t) {
+      const x = state.x0 + state.v0x * t + 0.5 * state.ax * t * t;
+      const vx = state.v0x + state.ax * t;
+      const sx = x - state.x0;
+
+      // Проверяем наличие точки разворота (когда v0x * ax < 0)
+      let hasTurnaround = false;
+      let tTurn = -1;
+      let xTurn = state.x0;
+      if (Math.abs(state.ax) > 1e-6 && state.v0x * state.ax < 0) {
+        tTurn = -state.v0x / state.ax;
+        if (tTurn > 0) {
+          hasTurnaround = true;
+          xTurn = state.x0 + state.v0x * tTurn + 0.5 * state.ax * tTurn * tTurn;
+        }
+      }
+
+      // Пройденный путь l(t): если t <= tTurn (или разворота нет), l = |sx|;
+      // если тело уже прошло точку разворота (t > tTurn), путь равен сумме двух участков!
+      let path = Math.abs(sx);
+      if (hasTurnaround && t > tTurn) {
+        path = Math.abs(xTurn - state.x0) + Math.abs(x - xTurn);
+      }
+
+      const avgVs = t > 1e-5 ? sx / t : state.v0x;
+      const avgVp = t > 1e-5 ? path / t : Math.abs(state.v0x);
+
+      return { x, vx, sx, path, avgVs, avgVp, hasTurnaround, tTurn, xTurn };
+    }
+
+    // =========================================================================
+    // ПЕРЕКЛЮЧЕНИЕ ЯЗЫКОВ И СИНХРОНИЗАЦИЯ ИНТЕРФЕЙСА
+    // =========================================================================
+    function setLanguage(lang) {
+      if (!I18N[lang]) return;
+      state.lang = lang;
+      document.documentElement.lang = lang;
+      ['ru', 'kk', 'en'].forEach((code) => {
+        const btn = document.getElementById(`lang-btn-${code}`);
+        if (btn) btn.classList.toggle('active', code === lang);
+      });
+      applyTranslations();
+      updateCalculatorFields();
+      updateAllUI();
+    }
+
+    function applyTranslations() {
+      const t = I18N[state.lang];
+      document.title = t.pageTitle;
+      document.getElementById('header-title').textContent = t.headerTitle;
+      document.getElementById('header-badge').textContent = t.headerBadge;
+      document.getElementById('header-subtitle').textContent = t.headerSubtitle;
+
+      document.getElementById('nav-stand-text').textContent = t.navStand;
+      document.getElementById('nav-calc-text').textContent = t.navCalc;
+      document.getElementById('nav-theory-text').textContent = t.navTheory;
+
+      document.getElementById('arena-title').textContent = t.arenaTitle;
+      document.getElementById('play-text').textContent = state.isPlaying ? t.pause : t.play;
+      document.getElementById('turnaround-text').textContent = t.turnaroundBtn;
+      document.getElementById('btn-reset').textContent = t.resetBtn;
+
+      document.getElementById('legend-body').textContent = t.legendBody;
+      document.getElementById('legend-vel').textContent = t.legendVel;
+      document.getElementById('legend-acc').textContent = t.legendAcc;
+      document.getElementById('legend-disp').textContent = t.legendDisp;
+      document.getElementById('legend-vavg').innerHTML = t.legendVavg;
+      document.getElementById('hud-t-lbl').textContent = t.hudTLbl;
+
+      document.getElementById('tele-title').textContent = t.teleTitle;
+      document.getElementById('avg-card-title').textContent = t.avgCardTitle;
+      document.getElementById('lbl-cur-x').textContent = t.lblCurX;
+      document.getElementById('lbl-cur-vx').textContent = t.lblCurVx;
+      document.getElementById('lbl-cur-sx').textContent = t.lblCurSx;
+      document.getElementById('lbl-cur-path').textContent = t.lblCurPath;
+      document.getElementById('lbl-avg-vs').innerHTML = t.lblAvgVs;
+      document.getElementById('lbl-avg-vp').innerHTML = t.lblAvgVp;
+      document.getElementById('lbl-scrub-t').textContent = t.lblScrubT;
+
+      document.getElementById('inputs-panel-title').textContent = t.inputsPanelTitle;
+      document.getElementById('preset-accel').textContent = t.presetAccel;
+      document.getElementById('preset-boost').textContent = t.presetBoost;
+      document.getElementById('preset-brake').textContent = t.presetBrake;
+      document.getElementById('preset-turn').textContent = t.presetTurn;
+      document.getElementById('preset-unif').textContent = t.presetUnif;
+
+      document.getElementById('lbl-x0').innerHTML = t.lblX0;
+      document.getElementById('lbl-v0x').innerHTML = t.lblV0x;
+      document.getElementById('lbl-ax').innerHTML = t.lblAx;
+
+      document.getElementById('unit-x0').textContent = t.units.m;
+      document.getElementById('unit-v0x').textContent = t.units.ms;
+      document.getElementById('unit-ax').textContent = t.units.ms2;
+
+      document.getElementById('gx-title').textContent = t.gxTitle;
+      document.getElementById('gx-sub').textContent = t.gxSub;
+      document.getElementById('gv-title').textContent = t.gvTitle;
+      document.getElementById('gv-sub').textContent = t.gvSub;
+      document.getElementById('ga-title').textContent = t.gaTitle;
+      document.getElementById('ga-sub').textContent = t.gaSub;
+
+      // Калькулятор
+      document.getElementById('calc-pill').textContent = t.calc.pill;
+      document.getElementById('calc-main-title').textContent = t.calc.title;
+      document.getElementById('calc-main-desc').textContent = t.calc.desc;
+      document.getElementById('lbl-select-target').textContent = t.calc.selectLabel;
+      document.getElementById('opt-find-xv').textContent = t.calc.opts.xv;
+      document.getElementById('opt-find-axt').textContent = t.calc.opts.ax_t;
+      document.getElementById('opt-find-notime-s').textContent = t.calc.opts.no_time_sx;
+      document.getElementById('opt-find-notime-v').textContent = t.calc.opts.no_time_vx;
+      document.getElementById('opt-find-stop').textContent = t.calc.opts.stop_time;
+      document.getElementById('opt-find-avg').textContent = t.calc.opts.avg_segments;
+      document.getElementById('btn-solve-apply').textContent = t.calc.btnApply;
+      document.getElementById('btn-solve-only').textContent = t.calc.btnOnly;
+      document.getElementById('map-title').textContent = t.calc.mapTitle;
+      document.getElementById('tag-no-s').textContent = t.calc.tagNoS;
+      document.getElementById('tag-no-v').textContent = t.calc.tagNoV;
+      document.getElementById('tag-no-a').textContent = t.calc.tagNoA;
+      document.getElementById('tag-no-t').textContent = t.calc.tagNoT;
+
+      // Теория и подвал
+      document.querySelector('#theory-container .card-body').innerHTML = t.theoryHtml;
+      document.getElementById('footer-bar').innerHTML = t.footerHtml;
+    }
+
+    function fmtSign(val, dec = 1) {
+      const s = val >= 0 ? '+' : '−';
+      return `${s} ${Math.abs(val).toFixed(dec)}`;
+    }
+
+    function updateAllUI() {
+      const t = I18N[state.lang];
+      const kin = getKinematicsAt(state.t);
+
+      // Значения в полях ввода
+      sliderX0.value = Math.max(-100, Math.min(100, state.x0));
+      inputX0.value = state.x0;
+      sliderV0x.value = Math.max(-30, Math.min(30, state.v0x));
+      inputV0x.value = state.v0x;
+      sliderAx.value = Math.max(-10, Math.min(10, state.ax));
+      inputAx.value = state.ax;
+
+      sliderTime.max = state.tMax;
+      sliderTime.value = state.t;
+
+      // Кнопка перехода к точке разворота
+      const turnBtn = document.getElementById('btn-turnaround');
+      if (kin.hasTurnaround && kin.tTurn <= state.tMax) {
+        turnBtn.style.display = 'inline-flex';
+      } else {
+        turnBtn.style.display = 'none';
+      }
+
+      // Бейдж характера движения в момент t
+      const typeBadge = document.getElementById('motion-type-badge');
+      if (Math.abs(state.ax) < 1e-5 && Math.abs(kin.vx) < 1e-5) {
+        typeBadge.textContent = t.types.rest;
+        typeBadge.className = 'status-pill pill-amber';
+      } else if (Math.abs(state.ax) < 1e-5) {
+        typeBadge.textContent = t.types.uniform;
+        typeBadge.className = 'status-pill pill-sky';
+      } else if (Math.abs(kin.vx) < 0.08) {
+        typeBadge.textContent = t.types.stopPoint;
+        typeBadge.className = 'status-pill pill-rose';
+      } else if (kin.vx * state.ax > 0) {
+        typeBadge.textContent = t.types.accel;
+        typeBadge.className = 'status-pill pill-emerald';
+      } else {
+        typeBadge.textContent = t.types.brake;
+        typeBadge.className = 'status-pill pill-amber';
+      }
+
+      // Живые уравнения с подставленными числами
+      const halfA = 0.5 * state.ax;
+      document.getElementById('live-eq-box').innerHTML =
+        `x(t) = ${state.x0.toFixed(1)} ${fmtSign(state.v0x, 1)}·t ${fmtSign(halfA, 2)}·t²<br/>` +
+        `vₓ(t) = ${state.v0x.toFixed(1)} ${fmtSign(state.ax, 1)}·t`;
+
+      // Телеметрия
+      document.getElementById('hud-t-val').textContent = `${state.t.toFixed(2)} ${t.units.s}`;
+      document.getElementById('val-scrub-t').textContent = `${state.t.toFixed(2)} ${t.units.s} / ${state.tMax.toFixed(1)} ${t.units.s}`;
+      document.getElementById('val-cur-x').textContent = `${kin.x.toFixed(2)} ${t.units.m}`;
+      document.getElementById('val-cur-vx').textContent = `${kin.vx >= 0 ? '+' : ''}${kin.vx.toFixed(2)} ${t.units.ms}`;
+      document.getElementById('val-cur-sx').textContent = `${kin.sx >= 0 ? '+' : ''}${kin.sx.toFixed(2)} ${t.units.m}`;
+      document.getElementById('val-cur-path').textContent = `${kin.path.toFixed(2)} ${t.units.m}`;
+      document.getElementById('val-avg-vs').textContent = `${kin.avgVs >= 0 ? '+' : ''}${kin.avgVs.toFixed(2)} ${t.units.ms}`;
+      document.getElementById('val-avg-vp').textContent = `${kin.avgVp.toFixed(2)} ${t.units.ms}`;
+
+      // Пояснение в карточке средней скорости (разворот vs движение в одном направлении)
+      const avgNoteEl = document.getElementById('avg-diff-note');
+      if (kin.hasTurnaround && state.t > kin.tTurn) {
+        avgNoteEl.innerHTML = t.avgNoteTurn;
+        avgNoteEl.style.color = '#be123c';
+      } else {
+        avgNoteEl.innerHTML = t.avgNoteNoTurn;
+        avgNoteEl.style.color = '#4338ca';
+      }
+
+      // Бейджи графиков
+      const vtxBadge = document.getElementById('badge-vertex');
+      if (state.ax > 0) {
+        vtxBadge.textContent = t.vertexUp;
+        vtxBadge.className = 'status-pill pill-sky';
+      } else if (state.ax < 0) {
+        vtxBadge.textContent = t.vertexDown;
+        vtxBadge.className = 'status-pill pill-rose';
+      } else {
+        vtxBadge.textContent = t.vertexLine;
+        vtxBadge.className = 'status-pill pill-emerald';
+      }
+
+      document.getElementById('badge-area').textContent = `S = sₓ = ${kin.sx.toFixed(1)} ${t.units.m}`;
+      const dv = kin.vx - state.v0x;
+      document.getElementById('badge-dv').textContent = `Δvₓ = ${dv >= 0 ? '+' : ''}${dv.toFixed(1)} ${t.units.ms}`;
+
+      drawTrackScene();
+      drawAllGraphs();
+    }
+
+    // Привязка ползунков и полей ввода
+    sliderX0.addEventListener('input', (e) => { state.x0 = parseFloat(e.target.value); updateAllUI(); });
+    inputX0.addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (!isNaN(v)) { state.x0 = v; updateAllUI(); } });
+
+    sliderV0x.addEventListener('input', (e) => { state.v0x = parseFloat(e.target.value); updateAllUI(); });
+    inputV0x.addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (!isNaN(v)) { state.v0x = v; updateAllUI(); } });
+
+    sliderAx.addEventListener('input', (e) => { state.ax = parseFloat(e.target.value); updateAllUI(); });
+    inputAx.addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (!isNaN(v)) { state.ax = v; updateAllUI(); } });
+
+    sliderTime.addEventListener('input', (e) => {
+      state.t = parseFloat(e.target.value);
+      updateAllUI();
+    });
+
+    // =========================================================================
+    // УПРАВЛЕНИЕ ВОСПРОИЗВЕДЕНИЕМ И ПРЕСЕТЫ
+    // =========================================================================
+    function togglePlay() {
+      const t = I18N[state.lang];
+      if (!state.isPlaying && state.t >= state.tMax - 0.01) {
+        state.t = 0;
+      }
+      state.isPlaying = !state.isPlaying;
+      document.getElementById('play-icon').textContent = state.isPlaying ? '⏸' : '▶';
+      document.getElementById('play-text').textContent = state.isPlaying ? t.pause : t.play;
+    }
+
+    function stepTime(delta) {
+      state.isPlaying = false;
+      document.getElementById('play-icon').textContent = '▶';
+      document.getElementById('play-text').textContent = I18N[state.lang].play;
+      state.t = Math.max(0, Math.min(state.tMax, +(state.t + delta).toFixed(2)));
+      updateAllUI();
+    }
+
+    function jumpToTurnaround() {
+      const kin = getKinematicsAt(state.t);
+      if (kin.hasTurnaround && kin.tTurn <= state.tMax) {
+        state.isPlaying = false;
+        document.getElementById('play-icon').textContent = '▶';
+        document.getElementById('play-text').textContent = I18N[state.lang].play;
+        state.t = +kin.tTurn.toFixed(2);
+        updateAllUI();
+      }
+    }
+
+    function resetMotion() {
+      state.isPlaying = false;
+      state.t = 0;
+      document.getElementById('play-icon').textContent = '▶';
+      document.getElementById('play-text').textContent = I18N[state.lang].play;
+      updateAllUI();
+    }
+
+    function applyPreset(name) {
+      state.isPlaying = false;
+      state.t = 0;
+      state.tMax = 10.0;
+      document.getElementById('play-icon').textContent = '▶';
+      document.getElementById('play-text').textContent = I18N[state.lang].play;
+
+      if (name === 'accel') {
+        state.x0 = -60; state.v0x = 0; state.ax = 2.5;
+      } else if (name === 'boost') {
+        state.x0 = -60; state.v0x = 4; state.ax = 2.0;
+      } else if (name === 'brake') {
+        state.x0 = -60; state.v0x = 20; state.ax = -2.0; // Остановка при t = 10 с в точке x = 40 м
+      } else if (name === 'turnaround') {
+        state.x0 = -20; state.v0x = 16; state.ax = -4.0; // Остановка и разворот при t = 4 с в точке x = 12 м
+      } else if (name === 'uniform') {
+        state.x0 = -50; state.v0x = 10; state.ax = 0;
+      }
+      updateAllUI();
+    }
+
+    // =========================================================================
+    // КАЛЬКУЛЯТОР-КОНСТРУКТОР ЗАДАЧ РУД
+    // =========================================================================
+    function updateCalculatorFields() {
+      const t = I18N[state.lang];
+      const target = document.getElementById('select-target').value;
+      state.calcTarget = target;
+      const grid = document.getElementById('calc-inputs-grid');
+
+      const neededMap = {
+        xv: ['x0', 'v0x', 'ax', 't'],
+        ax_t: ['v0x', 'vx', 't'],
+        no_time_sx: ['v0x', 'vx', 'ax'],
+        no_time_vx: ['v0x', 'ax', 'sx'],
+        stop_time: ['v0x', 'ax'],
+        avg_segments: ['s1', 'v1', 's2', 'v2']
+      };
+
+      const keys = neededMap[target];
+      grid.innerHTML = keys.map((k) => `
+        <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+          <label for="cfield-${k}" style="font-size: 0.79rem; font-weight: 600; color: #334155;">${t.calc.fields[k]}</label>
+          <input id="cfield-${k}" type="number" step="0.1" value="${state.calcValues[k]}"
+            oninput="state.calcValues['${k}'] = parseFloat(this.value) || 0; solveOnly();"
+            style="width: 82px; background: #f8fafc; border: 1px solid var(--border-color); color: #0f172a; padding: 5px 8px; border-radius: 7px; font-family: var(--font-mono); font-weight: 700; text-align: right;" />
+        </div>
+      `).join('');
+
+      solveOnly();
+    }
+
+    function solveOnly() {
+      const t = I18N[state.lang];
+      const target = state.calcTarget;
+      const v = state.calcValues;
+      const box = document.getElementById('calc-solution-box');
+
+      let html = '';
+      let res = { x0: v.x0, v0x: v.v0x, ax: v.ax, t: Math.max(1, v.t) };
+
+      if (target === 'xv') {
+        const vx = v.v0x + v.ax * v.t;
+        const sx = v.v0x * v.t + 0.5 * v.ax * v.t * v.t;
+        const x = v.x0 + sx;
+        res = { x0: v.x0, v0x: v.v0x, ax: v.ax, t: Math.max(1, v.t) };
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">vₓ = v₀ₓ + aₓ·t = ${v.v0x} + (${v.ax})·${v.t} = <strong style="color:#b45309;">${vx.toFixed(2)} ${t.units.ms}</strong></span></div>
+          <div><strong>2.</strong> <span class="math-inline">sₓ = v₀ₓ·t + ½aₓt² = ${sx.toFixed(2)} ${t.units.m}</span> &nbsp;⇒&nbsp; <span class="math-inline">x = x₀ + sₓ = <strong style="color:#0284c7;">${x.toFixed(2)} ${t.units.m}</strong></span></div>
+        `;
+      } else if (target === 'ax_t') {
+        const dt = Math.abs(v.t) < 1e-6 ? 1 : v.t;
+        const ax = (v.vx - v.v0x) / dt;
+        const sx = ((v.v0x + v.vx) / 2) * dt;
+        res = { x0: 0, v0x: v.v0x, ax, t: Math.max(1, dt) };
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">aₓ = (vₓ − v₀ₓ) / t = (${v.vx} − ${v.v0x}) / ${dt} = <strong style="color:#e11d48;">${ax.toFixed(2)} ${t.units.ms2}</strong></span></div>
+          <div><strong>2.</strong> <span class="math-inline">sₓ = ½(v₀ₓ + vₓ)·t = <strong style="color:#059669;">${sx.toFixed(2)} ${t.units.m}</strong></span></div>
+        `;
+      } else if (target === 'no_time_sx') {
+        if (Math.abs(v.ax) < 1e-6) {
+          html = `<div style="color:#e11d48;">aₓ = 0 ⇒ vₓ = v₀ₓ</div>`;
+        } else {
+          const sx = (v.vx * v.vx - v.v0x * v.v0x) / (2 * v.ax);
+          const dt = Math.abs((v.vx - v.v0x) / v.ax);
+          res = { x0: 0, v0x: v.v0x, ax: v.ax, t: Math.max(1, dt) };
+          html = `
+            <div><strong>1.</strong> <span class="math-inline">sₓ = (vₓ² − v₀ₓ²) / (2aₓ) = (${v.vx}² − ${v.v0x}²) / (2·${v.ax}) = <strong style="color:#059669;">${sx.toFixed(2)} ${t.units.m}</strong></span></div>
+            <div><strong>2.</strong> <span class="math-inline">t = |vₓ − v₀ₓ| / |aₓ| = ${dt.toFixed(2)} ${t.units.s}</span></div>
+          `;
+        }
+      } else if (target === 'no_time_vx') {
+        const vSq = v.v0x * v.v0x + 2 * v.ax * v.sx;
+        if (vSq < 0) {
+          html = `<div style="color:#e11d48;">v₀ₓ² + 2aₓsₓ = ${vSq.toFixed(2)} &lt; 0</div>`;
+        } else {
+          const vxMag = Math.sqrt(vSq);
+          const vx = v.v0x >= 0 ? vxMag : -vxMag;
+          const dt = Math.abs(v.ax) > 1e-6 ? Math.abs((vx - v.v0x) / v.ax) : (Math.abs(v.v0x) > 1e-6 ? Math.abs(v.sx / v.v0x) : 4);
+          res = { x0: 0, v0x: v.v0x, ax: v.ax, t: Math.max(1, dt) };
+          html = `
+            <div><strong>1.</strong> <span class="math-inline">vₓ² = v₀ₓ² + 2aₓsₓ = ${vSq.toFixed(2)}</span> &nbsp;⇒&nbsp; <span class="math-inline">|vₓ| = <strong style="color:#b45309;">${vxMag.toFixed(2)} ${t.units.ms}</strong></span></div>
+          `;
+        }
+      } else if (target === 'stop_time') {
+        if (Math.abs(v.ax) < 1e-6 || v.v0x * v.ax >= 0) {
+          html = `<div style="color:#b45309;">v₀ₓ · aₓ &lt; 0 (aₓ и v₀ₓ должны иметь разные знаки)</div>`;
+        } else {
+          const tStop = -v.v0x / v.ax;
+          const sStop = -(v.v0x * v.v0x) / (2 * v.ax);
+          res = { x0: 0, v0x: v.v0x, ax: v.ax, t: Math.max(1, tStop) };
+          html = `
+            <div><strong>1.</strong> <span class="math-inline">t<sub>ост</sub> = −v₀ₓ / aₓ = <strong style="color:#0284c7;">${tStop.toFixed(2)} ${t.units.s}</strong></span></div>
+            <div><strong>2.</strong> <span class="math-inline">s<sub>торм</sub> = −v₀ₓ² / (2aₓ) = <strong style="color:#059669;">${sStop.toFixed(2)} ${t.units.m}</strong></span></div>
+          `;
+        }
+      } else if (target === 'avg_segments') {
+        const v1 = Math.max(0.1, Math.abs(v.v1));
+        const v2 = Math.max(0.1, Math.abs(v.v2));
+        const l1 = Math.max(0, v.s1);
+        const l2 = Math.max(0, v.s2);
+        const t1 = l1 / v1;
+        const t2 = l2 / v2;
+        const tTot = t1 + t2;
+        const lTot = l1 + l2;
+        const vAvg = tTot > 0 ? lTot / tTot : 0;
+        const vArith = (v1 + v2) / 2;
+        // Подбираем эквивалентное равноускоренное движение с той же средней скоростью за время tTot
+        res = { x0: -lTot / 2, v0x: 0, ax: tTot > 0 ? (2 * lTot) / (tTot * tTot) : 0, t: Math.max(1, tTot) };
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">t₁ = l₁ / v₁ = ${t1.toFixed(2)} ${t.units.s}</span>, &nbsp; <span class="math-inline">t₂ = l₂ / v₂ = ${t2.toFixed(2)} ${t.units.s}</span></div>
+          <div><strong>2.</strong> <span class="math-inline">v<sub>ср.пут</sub> = (l₁ + l₂) / (t₁ + t₂) = ${lTot.toFixed(1)} / ${tTot.toFixed(2)} = <strong style="color:#4f46e5; font-size:1.05rem;">${vAvg.toFixed(2)} ${t.units.ms}</strong></span></div>
+          <div style="font-size:0.78rem; color:#64748b;">(≠ (v₁ + v₂)/2 = ${vArith.toFixed(2)} ${t.units.ms})</div>
+        `;
+      }
+
+      box.innerHTML = html;
+      return res;
+    }
+
+    function solveAndApplyToStand() {
+      const res = solveOnly();
+      state.x0 = +res.x0.toFixed(1);
+      state.v0x = +res.v0x.toFixed(2);
+      state.ax = +res.ax.toFixed(2);
+      state.tMax = Math.max(4, Math.min(40, Math.ceil(res.t * 1.15)));
+      state.t = Math.min(state.tMax, +res.t.toFixed(2));
+      state.isPlaying = false;
+      switchTab('stand');
+      updateAllUI();
+      showToast(I18N[state.lang].calc.toastApplied, 'success');
+    }
+
+    // =========================================================================
+    // ОТРИСОВКА КООРДИНАТНОЙ ОСИ OX И СТРОБОСКОПА (TRACK CANVAS)
+    // =========================================================================
+    function resizeCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+      [
+        { canvas: trackCanvas, ctx: trackCtx },
+        { canvas: graphXCanvas, ctx: graphXCtx },
+        { canvas: graphVCanvas, ctx: graphVCtx },
+        { canvas: graphACanvas, ctx: graphACtx }
+      ].forEach(({ canvas, ctx }) => {
+        if (!canvas || !canvas.parentElement) return;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        canvas.width = Math.max(100, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(100, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      });
+      drawTrackScene();
+      drawAllGraphs();
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, width = 2.4) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 3) return;
+      const angle = Math.atan2(dy, dx);
+      const headLen = Math.min(10, len * 0.35);
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawTrackScene() {
+      const w = trackCanvas.clientWidth;
+      const h = trackCanvas.clientHeight;
+      if (!w || !h) return;
+
+      trackCtx.clearRect(0, 0, w, h);
+
+      const padL = 36;
+      const padR = 36;
+      const trackW = w - padL - padR;
+
+      // Динамический охват оси OX с учётом точки разворота и конечной координаты
+      const kinEnd = getKinematicsAt(state.tMax);
+      const maxAbsX = Math.max(
+        100,
+        Math.abs(state.x0),
+        Math.abs(kinEnd.x),
+        kinEnd.hasTurnaround ? Math.abs(kinEnd.xTurn) : 0
+      ) * 1.12;
+      const minX = -maxAbsX;
+      const maxX = maxAbsX;
+      const toPx = (xm) => padL + ((xm - minX) / (maxX - minX)) * trackW;
+
+      const axisY = h * 0.65;
+      const bodyY = h * 0.44;
+      const accY = h * 0.23;
+
+      // Сетка координатной оси OX
+      const stepM = maxAbsX <= 120 ? 20 : (maxAbsX <= 260 ? 50 : 100);
+      trackCtx.strokeStyle = '#e2e8f0';
+      trackCtx.lineWidth = 1;
+
+      for (let xm = Math.ceil(minX / stepM) * stepM; xm <= maxX; xm += stepM) {
+        const px = toPx(xm);
+        trackCtx.beginPath();
+        trackCtx.moveTo(px, 18);
+        trackCtx.lineTo(px, axisY + 12);
+        trackCtx.stroke();
+
+        trackCtx.strokeStyle = xm === 0 ? '#0284c7' : '#64748b';
+        trackCtx.lineWidth = xm === 0 ? 2 : 1.2;
+        trackCtx.beginPath();
+        trackCtx.moveTo(px, axisY - 6);
+        trackCtx.lineTo(px, axisY + 6);
+        trackCtx.stroke();
+
+        trackCtx.fillStyle = xm === 0 ? '#0284c7' : '#475569';
+        trackCtx.font = xm === 0 ? 'bold 11px monospace' : '10px monospace';
+        trackCtx.textAlign = 'center';
+        trackCtx.fillText(`${xm}`, px, axisY + 21);
+        trackCtx.strokeStyle = '#e2e8f0';
+        trackCtx.lineWidth = 1;
+      }
+
+      // Главная координатная ось OX
+      drawArrow(trackCtx, padL - 10, axisY, w - padR + 14, axisY, '#334155', 2);
+      trackCtx.fillStyle = '#0f172a';
+      trackCtx.font = 'bold 12px sans-serif';
+      trackCtx.fillText('X (м)', w - padR + 14, axisY - 10);
+
+      const kin = getKinematicsAt(state.t);
+      const px0 = toPx(state.x0);
+      const pxCur = toPx(kin.x);
+
+      // Начальная координата x0
+      trackCtx.save();
+      trackCtx.setLineDash([3, 3]);
+      trackCtx.strokeStyle = '#94a3b8';
+      trackCtx.beginPath();
+      trackCtx.moveTo(px0, bodyY);
+      trackCtx.lineTo(px0, axisY);
+      trackCtx.stroke();
+      trackCtx.restore();
+
+      trackCtx.fillStyle = '#475569';
+      trackCtx.font = 'bold 10px monospace';
+      trackCtx.textAlign = 'center';
+      trackCtx.fillText(`x₀=${state.x0}`, px0, bodyY + 22);
+
+      // Флажок точки разворота (если она есть в пределах времени)
+      if (kin.hasTurnaround && kin.tTurn <= state.tMax) {
+        const pxTurn = toPx(kin.xTurn);
+        trackCtx.save();
+        trackCtx.setLineDash([2, 2]);
+        trackCtx.strokeStyle = '#e11d48';
+        trackCtx.beginPath();
+        trackCtx.moveTo(pxTurn, bodyY - 12);
+        trackCtx.lineTo(pxTurn, axisY);
+        trackCtx.stroke();
+        trackCtx.fillStyle = '#be123c';
+        trackCtx.font = 'bold 10px monospace';
+        trackCtx.fillText(`vₓ=0 (x=${kin.xTurn.toFixed(1)})`, pxTurn, bodyY - 16);
+        trackCtx.restore();
+      }
+
+      // Стробоскопические следы через каждую 1.0 с (наглядно показывают сгущение/разрежение шагов!)
+      const maxSec = Math.floor(state.t);
+      for (let s = 0; s <= maxSec; s++) {
+        const ks = getKinematicsAt(s);
+        const sx = toPx(ks.x);
+        trackCtx.fillStyle = 'rgba(2, 132, 199, 0.35)';
+        trackCtx.beginPath();
+        trackCtx.arc(sx, bodyY, 3.6, 0, Math.PI * 2);
+        trackCtx.fill();
+      }
+
+      // Вектор перемещения sx = x - x0 вдоль оси OX
+      if (Math.abs(pxCur - px0) > 4) {
+        drawArrow(trackCtx, px0, axisY - 12, pxCur, axisY - 12, '#059669', 2.4);
+      }
+
+      // Пунктирная проекция текущего положения на ось OX
+      trackCtx.save();
+      trackCtx.setLineDash([2, 2]);
+      trackCtx.strokeStyle = '#0284c7';
+      trackCtx.beginPath();
+      trackCtx.moveTo(pxCur, bodyY);
+      trackCtx.lineTo(pxCur, axisY);
+      trackCtx.stroke();
+      trackCtx.restore();
+
+      // Вектор мгновенной скорости vx(t) (меняет длину и знак!)
+      if (Math.abs(kin.vx) > 0.1) {
+        const vLen = Math.sign(kin.vx) * Math.min(85, Math.max(18, Math.abs(kin.vx) * 2.5));
+        drawArrow(trackCtx, pxCur, bodyY, pxCur + vLen, bodyY, '#d97706', 2.5);
+        trackCtx.fillStyle = '#b45309';
+        trackCtx.font = 'bold 11px sans-serif';
+        trackCtx.fillText(`vₓ=${kin.vx.toFixed(1)}`, pxCur + vLen / 2, bodyY - 12);
+      }
+
+      // Вектор средней скорости v_ср.пер (фиолетовый пунктирный вектор под телом)
+      if (state.t > 0.05 && Math.abs(kin.avgVs) > 0.1) {
+        const vAvgLen = Math.sign(kin.avgVs) * Math.min(85, Math.max(18, Math.abs(kin.avgVs) * 2.5));
+        const avgRowY = bodyY + 18;
+        trackCtx.save();
+        trackCtx.setLineDash([4, 3]);
+        drawArrow(trackCtx, pxCur, avgRowY, pxCur + vAvgLen, avgRowY, '#4f46e5', 2.0);
+        trackCtx.fillStyle = '#4338ca';
+        trackCtx.font = 'bold 10px sans-serif';
+        trackCtx.fillText(`vср=${kin.avgVs.toFixed(1)}`, pxCur + vAvgLen / 2, avgRowY + 13);
+        trackCtx.restore();
+      }
+
+      // Вектор постоянного ускорения ax над телом
+      if (Math.abs(state.ax) > 0.05) {
+        const aLen = Math.sign(state.ax) * Math.min(68, Math.max(22, Math.abs(state.ax) * 6.5));
+        drawArrow(trackCtx, pxCur, accY, pxCur + aLen, accY, '#e11d48', 2.4);
+        trackCtx.fillStyle = '#be123c';
+        trackCtx.font = 'bold 11px sans-serif';
+        trackCtx.fillText(`aₓ=${state.ax}`, pxCur + aLen / 2, accY - 9);
+      }
+
+      // Само движущееся тело
+      trackCtx.save();
+      trackCtx.fillStyle = '#0284c7';
+      trackCtx.shadowColor = 'rgba(2, 132, 199, 0.45)';
+      trackCtx.shadowBlur = 8;
+      trackCtx.beginPath();
+      trackCtx.arc(pxCur, bodyY, 8.5, 0, Math.PI * 2);
+      trackCtx.fill();
+      trackCtx.fillStyle = '#ffffff';
+      trackCtx.beginPath();
+      trackCtx.arc(pxCur - 2, bodyY - 2, 2.3, 0, Math.PI * 2);
+      trackCtx.fill();
+      trackCtx.restore();
+    }
+
+    // =========================================================================
+    // ОТРИСОВКА ТРЁХ ГРАФИКОВ: x(t), vx(t) И ax(t)
+    // =========================================================================
+    function drawAllGraphs() {
+      drawGraphX();
+      drawGraphV();
+      drawGraphA();
+    }
+
+    function drawGraphX() {
+      const w = graphXCanvas.clientWidth;
+      const h = graphXCanvas.clientHeight;
+      if (!w || !h) return;
+      graphXCtx.clearRect(0, 0, w, h);
+
+      const padL = 44, padR = 14, padT = 16, padB = 26;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const steps = 80;
+      const pts = [];
+      let yMin = 0, yMax = 0;
+      for (let i = 0; i <= steps; i++) {
+        const ti = (i / steps) * state.tMax;
+        const xi = getKinematicsAt(ti).x;
+        pts.push({ t: ti, x: xi });
+        yMin = Math.min(yMin, xi);
+        yMax = Math.max(yMax, xi);
+      }
+      const absMax = Math.max(50, Math.abs(yMin), Math.abs(yMax)) * 1.15;
+      yMin = -absMax; yMax = absMax;
+
+      const toX = (ti) => padL + (ti / state.tMax) * plotW;
+      const toY = (xv) => padT + plotH * (1 - (xv - yMin) / (yMax - yMin));
+
+      // Сетка
+      graphXCtx.strokeStyle = '#e2e8f0';
+      graphXCtx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const val = yMin + ((yMax - yMin) * i) / 4;
+        const y = toY(val);
+        graphXCtx.beginPath(); graphXCtx.moveTo(padL, y); graphXCtx.lineTo(padL + plotW, y); graphXCtx.stroke();
+        graphXCtx.fillStyle = '#475569'; graphXCtx.font = '10px monospace'; graphXCtx.textAlign = 'right';
+        graphXCtx.fillText(`${val.toFixed(0)}`, padL - 5, y + 3);
+      }
+      graphXCtx.strokeStyle = '#94a3b8';
+      graphXCtx.beginPath(); graphXCtx.moveTo(padL, toY(0)); graphXCtx.lineTo(padL + plotW, toY(0)); graphXCtx.stroke();
+
+      // Парабола x(t)
+      graphXCtx.strokeStyle = '#0284c7';
+      graphXCtx.lineWidth = 2.4;
+      graphXCtx.beginPath();
+      pts.forEach((p, idx) => {
+        if (idx === 0) graphXCtx.moveTo(toX(p.t), toY(p.x));
+        else graphXCtx.lineTo(toX(p.t), toY(p.x));
+      });
+      graphXCtx.stroke();
+
+      // Курсор времени
+      const cx = toX(state.t);
+      const cy = toY(getKinematicsAt(state.t).x);
+      graphXCtx.setLineDash([3, 3]); graphXCtx.strokeStyle = '#64748b';
+      graphXCtx.beginPath(); graphXCtx.moveTo(cx, padT); graphXCtx.lineTo(cx, padT + plotH); graphXCtx.stroke();
+      graphXCtx.setLineDash([]);
+      graphXCtx.fillStyle = '#0284c7';
+      graphXCtx.beginPath(); graphXCtx.arc(cx, cy, 4.8, 0, Math.PI * 2); graphXCtx.fill();
+    }
+
+    function drawGraphV() {
+      const w = graphVCanvas.clientWidth;
+      const h = graphVCanvas.clientHeight;
+      if (!w || !h) return;
+      graphVCtx.clearRect(0, 0, w, h);
+
+      const padL = 44, padR = 14, padT = 16, padB = 26;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const vEnd = state.v0x + state.ax * state.tMax;
+      const absMax = Math.max(20, Math.abs(state.v0x), Math.abs(vEnd)) * 1.15;
+      const yMin = -absMax, yMax = absMax;
+
+      const toX = (ti) => padL + (ti / state.tMax) * plotW;
+      const toY = (vv) => padT + plotH * (1 - (vv - yMin) / (yMax - yMin));
+      const y0 = toY(0);
+
+      // Сетка
+      graphVCtx.strokeStyle = '#e2e8f0';
+      graphVCtx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const val = yMin + ((yMax - yMin) * i) / 4;
+        const y = toY(val);
+        graphVCtx.beginPath(); graphVCtx.moveTo(padL, y); graphVCtx.lineTo(padL + plotW, y); graphVCtx.stroke();
+        graphVCtx.fillStyle = '#475569'; graphVCtx.font = '10px monospace'; graphVCtx.textAlign = 'right';
+        graphVCtx.fillText(`${val.toFixed(0)}`, padL - 5, y + 3);
+      }
+      graphVCtx.strokeStyle = '#94a3b8';
+      graphVCtx.beginPath(); graphVCtx.moveTo(padL, y0); graphVCtx.lineTo(padL + plotW, y0); graphVCtx.stroke();
+
+      // Заштрихованная площадь перемещения sx от 0 до t (трапеция или два треугольника при развороте)
+      if (state.t > 0) {
+        const kin = getKinematicsAt(state.t);
+        const x0Px = toX(0);
+        const xCurPx = toX(state.t);
+        const yV0 = toY(state.v0x);
+        const yVCur = toY(kin.vx);
+
+        if (kin.hasTurnaround && state.t > kin.tTurn) {
+          const xTurnPx = toX(kin.tTurn);
+          // Положительный участок
+          graphVCtx.fillStyle = state.v0x >= 0 ? 'rgba(5, 150, 105, 0.22)' : 'rgba(225, 29, 72, 0.2)';
+          graphVCtx.beginPath();
+          graphVCtx.moveTo(x0Px, y0); graphVCtx.lineTo(x0Px, yV0); graphVCtx.lineTo(xTurnPx, y0);
+          graphVCtx.closePath(); graphVCtx.fill();
+
+          // Отрицательный участок после разворота
+          graphVCtx.fillStyle = kin.vx >= 0 ? 'rgba(5, 150, 105, 0.22)' : 'rgba(225, 29, 72, 0.2)';
+          graphVCtx.beginPath();
+          graphVCtx.moveTo(xTurnPx, y0); graphVCtx.lineTo(xCurPx, yVCur); graphVCtx.lineTo(xCurPx, y0);
+          graphVCtx.closePath(); graphVCtx.fill();
+        } else {
+          graphVCtx.fillStyle = (state.v0x + kin.vx) >= 0 ? 'rgba(5, 150, 105, 0.22)' : 'rgba(225, 29, 72, 0.2)';
+          graphVCtx.beginPath();
+          graphVCtx.moveTo(x0Px, y0); graphVCtx.lineTo(x0Px, yV0); graphVCtx.lineTo(xCurPx, yVCur); graphVCtx.lineTo(xCurPx, y0);
+          graphVCtx.closePath(); graphVCtx.fill();
+        }
+      }
+
+      // Прямая vx(t)
+      graphVCtx.strokeStyle = '#d97706';
+      graphVCtx.lineWidth = 2.4;
+      graphVCtx.beginPath();
+      graphVCtx.moveTo(toX(0), toY(state.v0x));
+      graphVCtx.lineTo(toX(state.tMax), toY(vEnd));
+      graphVCtx.stroke();
+
+      // Горизонтальная линия средней скорости v_ср.пер на интервале [0, t]
+      if (state.t > 0.05) {
+        const kin = getKinematicsAt(state.t);
+        const yAvg = toY(kin.avgVs);
+        const xCurPx = toX(state.t);
+        graphVCtx.save();
+        graphVCtx.setLineDash([5, 4]);
+        graphVCtx.strokeStyle = '#4f46e5';
+        graphVCtx.lineWidth = 2.0;
+        graphVCtx.beginPath();
+        graphVCtx.moveTo(padL, yAvg);
+        graphVCtx.lineTo(xCurPx, yAvg);
+        graphVCtx.stroke();
+
+        graphVCtx.fillStyle = '#4338ca';
+        graphVCtx.font = 'bold 10px monospace';
+        graphVCtx.textAlign = 'left';
+        graphVCtx.fillText(`vср=${kin.avgVs.toFixed(1)}`, padL + 4, yAvg - 5);
+        graphVCtx.restore();
+      }
+
+      // Курсор времени
+      const cx = toX(state.t);
+      const cy = toY(getKinematicsAt(state.t).vx);
+      graphVCtx.setLineDash([3, 3]); graphVCtx.strokeStyle = '#64748b';
+      graphVCtx.beginPath(); graphVCtx.moveTo(cx, padT); graphVCtx.lineTo(cx, padT + plotH); graphVCtx.stroke();
+      graphVCtx.setLineDash([]);
+      graphVCtx.fillStyle = '#d97706';
+      graphVCtx.beginPath(); graphVCtx.arc(cx, cy, 4.8, 0, Math.PI * 2); graphVCtx.fill();
+    }
+
+    function drawGraphA() {
+      const w = graphACanvas.clientWidth;
+      const h = graphACanvas.clientHeight;
+      if (!w || !h) return;
+      graphACtx.clearRect(0, 0, w, h);
+
+      const padL = 44, padR = 14, padT = 16, padB = 26;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const absMax = Math.max(10, Math.abs(state.ax)) * 1.2;
+      const yMin = -absMax, yMax = absMax;
+      const toX = (ti) => padL + (ti / state.tMax) * plotW;
+      const toY = (av) => padT + plotH * (1 - (av - yMin) / (yMax - yMin));
+      const y0 = toY(0);
+
+      graphACtx.strokeStyle = '#e2e8f0';
+      graphACtx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const val = yMin + ((yMax - yMin) * i) / 4;
+        const y = toY(val);
+        graphACtx.beginPath(); graphACtx.moveTo(padL, y); graphACtx.lineTo(padL + plotW, y); graphACtx.stroke();
+        graphACtx.fillStyle = '#475569'; graphACtx.font = '10px monospace'; graphACtx.textAlign = 'right';
+        graphACtx.fillText(`${val.toFixed(0)}`, padL - 5, y + 3);
+      }
+      graphACtx.strokeStyle = '#94a3b8';
+      graphACtx.beginPath(); graphACtx.moveTo(padL, y0); graphACtx.lineTo(padL + plotW, y0); graphACtx.stroke();
+
+      // Площадь под графиком ax(t) = Δvx
+      const yA = toY(state.ax);
+      const xCur = toX(state.t);
+      if (state.t > 0 && Math.abs(state.ax) > 0.01) {
+        graphACtx.fillStyle = 'rgba(225, 29, 72, 0.16)';
+        graphACtx.fillRect(padL, Math.min(y0, yA), xCur - padL, Math.abs(yA - y0));
+      }
+
+      graphACtx.strokeStyle = '#e11d48';
+      graphACtx.lineWidth = 2.4;
+      graphACtx.beginPath();
+      graphACtx.moveTo(padL, yA);
+      graphACtx.lineTo(padL + plotW, yA);
+      graphACtx.stroke();
+
+      graphACtx.fillStyle = '#e11d48';
+      graphACtx.beginPath(); graphACtx.arc(xCur, yA, 4.8, 0, Math.PI * 2); graphACtx.fill();
+    }
+
+    // =========================================================================
+    // ЦИКЛ АНИМАЦИИ, ВКЛАДКИ И УВЕДОМЛЕНИЯ
+    // =========================================================================
+    function animate(timestamp) {
+      if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - state.lastTimestamp) / 1000);
+      state.lastTimestamp = timestamp;
+
+      if (state.isPlaying) {
+        state.t += dt;
+        if (state.t >= state.tMax) {
+          state.t = state.tMax;
+          state.isPlaying = false;
+          document.getElementById('play-icon').textContent = '▶';
+          document.getElementById('play-text').textContent = I18N[state.lang].play;
+        }
+        updateAllUI();
+      }
+      requestAnimationFrame(animate);
+    }
+
+    function switchTab(tabName) {
+      ['stand', 'calc', 'theory'].forEach((name) => {
+        document.getElementById(`tab-${name}`).classList.toggle('active', name === tabName);
+        document.getElementById(`tab-btn-${name}`).classList.toggle('active', name === tabName);
+      });
+      if (tabName === 'stand') setTimeout(resizeCanvases, 15);
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    window.addEventListener('resize', resizeCanvases);
+    window.onload = function () {
+      resizeCanvases();
+      applyTranslations();
+      updateCalculatorFields();
+      updateAllUI();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>

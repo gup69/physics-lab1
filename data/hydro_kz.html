@@ -1,0 +1,1505 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Гидромеханика — ҰБТ Физика (40 сұрақ / 50 балл)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --paper: #eaf2f8;
+  --card: #f9fbfd;
+  --ink: #0d233a;
+  --ink2: #34495e;
+  --muted: #627d98;
+  --line: #c4d7e5;
+  --acc: #0284c7;
+  --acc-soft: #e0f2fe;
+  --sky: #0891b2;
+  --sky-soft: #cffafe;
+  --ok: #059669;
+  --ok-soft: #d1fae5;
+  --bad: #e11d48;
+  --bad-soft: #ffe4e6;
+  --gold: #d97706;
+  --hint: #fef3c7;
+  --glow1: rgba(2, 132, 199, .12);
+  --glow2: rgba(8, 145, 178, .10);
+  --disp: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --sans: "Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --math: "STIX Two Text", "Cambria Math", "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #08131e; --card: #0f2334; --ink: #f0f7fd; --ink2: #b5cde0; --muted: #799bb7; --line: #1c3d5a;
+    --acc: #38bdf8; --acc-soft: #082f49; --sky: #22d3ee; --sky-soft: #164e63;
+    --ok: #34d399; --ok-soft: #064e3b; --bad: #fb7185; --bad-soft: #4c0519; --gold: #fbbf24; --hint: #451a03;
+    --glow1: rgba(56, 189, 248, .12); --glow2: rgba(34, 211, 238, .10);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--sans); min-height: 100vh; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(1100px 480px at 90% -10%, var(--glow1), transparent 60%), radial-gradient(900px 420px at -10% 110%, var(--glow2), transparent 60%); }
+.app { max-width: 980px; margin: 0 auto; padding: 18px 16px 56px; }
+button { font-family: inherit; }
+:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+
+.top { display: grid; gap: 14px; grid-template-columns: 1fr; align-items: end; }
+@media (min-width: 760px) { .top { grid-template-columns: 1fr auto; } }
+.kicker { margin: 0 0 6px; font: 700 12px/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--acc); }
+h1 { margin: 0; font: 800 clamp(1.4rem, 4.5vw, 2.2rem)/1.08 var(--disp); text-wrap: balance; }
+.stats { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+.stat { background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; padding: 7px 12px; min-width: 86px; }
+.stat b { font: 800 19px/1.1 var(--disp); }
+.stat span { font-size: 13px; color: var(--muted); }
+.stat small { display: block; font-size: 11px; color: var(--muted); letter-spacing: .04em; }
+.linkbtn { background: none; border: 0; color: var(--muted); font-size: 12px; cursor: pointer; text-decoration: underline; align-self: end; padding: 6px 2px; }
+
+.trail { margin: 16px 0; background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 12px 14px 8px;
+  display: flex; gap: 26px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: thin; }
+.zone { flex: none; }
+.zone-h { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); margin-bottom: 4px; }
+.zone-h b { font-family: var(--disp); color: var(--acc); margin-right: 4px; }
+.nodes { display: flex; gap: 10px; position: relative; padding: 22px 2px 18px; }
+.nodes::before { content: ""; position: absolute; left: 16px; right: 16px; top: 40px; border-top: 3px dashed var(--line); }
+.node { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--ink2); background: var(--card);
+  color: var(--ink); font: 800 12px var(--disp); cursor: pointer; padding: 0; flex: none; }
+.node.done { background: var(--ok); border-color: var(--ok); color: #fff; }
+.node.now { background: var(--acc); border-color: var(--acc); color: #fff; animation: pulse 1.8s ease-out infinite; }
+.node.lock { border-style: dashed; border-color: var(--line); color: var(--muted); cursor: not-allowed; }
+.node.view { outline: 3px solid var(--sky); outline-offset: 3px; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(2, 132, 199, .5); } 100% { box-shadow: 0 0 0 10px rgba(2, 132, 199, 0); } }
+
+.card { background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 22px; position: relative;
+  box-shadow: 0 1px 0 rgba(13, 35, 58, .06), 0 14px 30px -18px rgba(13, 35, 58, .35); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 600 12px/1 var(--sans); padding: 6px 10px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--ink2); }
+.chip.acc { background: var(--acc-soft); border-color: transparent; color: var(--acc); }
+.chip.sky { background: var(--sky-soft); border-color: transparent; color: var(--sky); }
+h2.lt { margin: 12px 0 0; font: 800 clamp(1.2rem, 3.2vw, 1.55rem)/1.15 var(--disp); }
+.perf { position: relative; border-top: 2px dashed var(--line); margin: 16px -22px; }
+.perf::before, .perf::after { content: ""; position: absolute; top: -9px; width: 16px; height: 16px; border-radius: 50%; background: var(--paper); border: 1.5px solid var(--line); }
+.perf::before { left: -9px; clip-path: inset(0 0 0 50%); }
+.perf::after { right: -9px; clip-path: inset(0 50% 0 0); }
+
+.ctx { background: var(--sky-soft); border-left: 4px solid var(--sky); border-radius: 10px; padding: 14px 16px; margin: 0 0 16px; }
+.ctx .tag { display: block; font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--sky); margin-bottom: 6px; }
+.ctx p { margin: 0 0 6px; }
+.ctx p:last-child { margin-bottom: 0; }
+
+.part + .part { margin-top: 20px; padding-top: 18px; border-top: 1.5px solid var(--line); }
+.qhead { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 6px; }
+.qno { font: 700 12px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.timer { font: 600 12px/1 var(--sans); color: var(--muted); }
+.stem { font-size: 17px; margin: 8px 0 14px; font-weight: 500; }
+.stem sub, .stem sup, .tx sub, .tx sup, .sol sub, .sol sup, .opt sub, .opt sup { line-height: 0; }
+.howto { margin: -4px 0 10px; font-size: 13px; color: var(--muted); }
+.opts { display: grid; gap: 8px; }
+.opt { display: flex; gap: 12px; align-items: flex-start; text-align: left; width: 100%; padding: 10px 12px; border: 1.5px solid var(--line);
+  border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; transition: border-color .12s, background .12s; }
+.opt .lt { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font: 800 13px var(--disp); background: var(--paper); border: 1.5px solid var(--line); }
+.opt .tx { padding-top: 2px; }
+.opt .why { display: block; margin-top: 4px; font-size: 13px; color: var(--ink2); }
+.opt:hover:not(:disabled) { border-color: var(--acc); }
+.opt.sel { border-color: var(--acc); background: var(--acc-soft); }
+.opt.sel .lt { background: var(--acc); border-color: var(--acc); color: #fff; }
+.opt.bad { border-color: var(--bad); background: var(--bad-soft); }
+.opt.bad .lt { background: var(--bad); border-color: var(--bad); color: #fff; }
+.opt.ok { border-color: var(--ok); background: var(--ok-soft); }
+.opt.ok .lt { background: var(--ok); border-color: var(--ok); color: #fff; }
+.opt.miss { border-style: dashed; border-color: var(--ok); }
+.opt.miss .lt { border-color: var(--ok); color: var(--ok); }
+.opt:disabled { cursor: default; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.btn { font: 700 15px/1 var(--sans); padding: 12px 18px; border-radius: 12px; border: 2px solid var(--ink); background: var(--card); color: var(--ink);
+  cursor: pointer; box-shadow: 0 3px 0 var(--ink); transition: transform .08s, box-shadow .08s; min-height: 44px; }
+.btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); }
+.btn.pri { background: var(--acc); color: #fff; }
+.btn:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; transform: none; }
+.btn.small { padding: 9px 12px; font-size: 13px; min-height: 38px; }
+
+.hintbox { margin-top: 12px; background: var(--hint); border: 1.5px solid var(--gold); border-radius: 12px; padding: 10px 14px; }
+.hintbox .k { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); display: block; margin-bottom: 4px; }
+.fx { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 8px; }
+.fx span { font: italic 500 15px var(--math); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; }
+.fb { margin-top: 12px; border-radius: 12px; padding: 11px 14px; border: 1.5px solid; }
+.fb.bad { background: var(--bad-soft); border-color: var(--bad); }
+.fb.warn { background: var(--hint); border-color: var(--gold); }
+.fb.ok { background: var(--ok-soft); border-color: var(--ok); }
+.sol { margin-top: 14px; background: var(--paper); border-left: 4px solid var(--ok); border-radius: 10px; padding: 12px 14px; }
+.sol .k { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ok); display: block; margin-bottom: 6px; }
+.sol p { margin: 0 0 6px; } .sol p:last-child { margin-bottom: 0; }
+.res-line { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.pill { font: 700 12px/1 var(--sans); padding: 5px 9px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
+.pill.warn { background: var(--hint); color: var(--gold); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.neutral { background: var(--paper); color: var(--ink2); border: 1px solid var(--line); }
+.locked { color: var(--muted); font-size: 14px; border: 1.5px dashed var(--line); border-radius: 12px; padding: 12px 14px; }
+.navrow { display: flex; justify-content: space-between; gap: 10px; margin-top: 22px; padding-top: 16px; border-top: 2px dashed var(--line); }
+
+.grid3 { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0; }
+.big { background: var(--paper); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.big b { display: block; font: 800 clamp(1.3rem, 4vw, 1.8rem)/1.1 var(--disp); }
+.big span { font-size: 13px; color: var(--muted); }
+.rtable { display: grid; gap: 6px; margin-top: 8px; max-height: 380px; overflow-y: auto; padding-right: 4px; }
+.rrow { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--card); }
+.rrow .no { font: 800 12px var(--disp); color: var(--muted); }
+.rrow .nm small { display: block; color: var(--muted); font-size: 12px; }
+.rrow button { all: unset; cursor: pointer; font-size: 13px; color: var(--sky); text-decoration: underline; }
+@media (max-width: 560px) {
+  .card { padding: 16px; }
+  .grid3 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div>
+      <p class="kicker">ҰБТ · Физика · Гидромеханика</p>
+      <h1>Ағындар мен тереңдіктер</h1>
+    </div>
+    <div class="stats" aria-label="Прогресс">
+      <div class="stat"><b id="s-pts">0</b><span> / 50</span><small>ҰБТ БАЛЫ</small></div>
+      <div class="stat"><b id="s-q">0</b><span> / 40</span><small>ТАПСЫРМАЛАР</small></div>
+      <div class="stat"><b id="s-star">0</b><span> ★</span><small>ЖҰЛДЫЗДАР</small></div>
+      <button class="linkbtn" id="reset" type="button">Қайта бастау</button>
+    </div>
+  </header>
+
+  <nav class="trail" id="trail" aria-label="Маршрут бағыты"></nav>
+  <main id="stage"></main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LET = 'ABCDEFGH';
+  var KEY = 'hydro_ent_50pts_v1_kz';
+
+  function $(id) { return document.getElementById(id); }
+  function nb(s) { return String(s).replace(/(\d) (?=[A-Za-zА-Яа-яӘәІіҢңҒғҮүҰұҚқӨөҺһ°·%])/g, '$1\u00A0'); }
+  function fmtT(ms) { var s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function randChoice(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  /* ================= 1. ГИДРОСТАТИКА (1–13 ТАПСЫРМАЛАР) ================= */
+
+  // 1. Тереңдіктегі гидростатикалық қысым
+  function genQ1() {
+    var h = randChoice([2, 4, 5, 8, 10, 15]);
+    var rho = 1000, g = 10;
+    var p = (rho * g * h) / 1000; // кПа
+    var opts = [
+      { t: p + ' кПа', correct: true },
+      { t: (p / 10) + ' кПа', why: 'Еркін түсу үдеуі g = 10 м/с² көбейтілмеген.' },
+      { t: (p * 10) + ' кПа', why: 'Паскальді килопаскальге айналдыруда реттік қате жіберілген.' },
+      { t: (h * g) + ' кПа', why: 'Судың тығыздығы (ρ = 1000 кг/м³) ескерілмеген.' },
+      { t: (p * 2) + ' кПа', why: 'Екі есе артық қысым.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Су резервуарындағы ' + h + ' м тереңдіктегі гидростатикалық қысымды анықтаңыз. Судың тығыздығы 1000 кг/м³, g = 10 м/с².',
+      opts: opts,
+      hint: 'Сұйық бағанының гидростатикалық қысымы: p = ρgh. 1 кПа = 1000 Па.',
+      formulas: ['p = ρgh', '1 кПа = 1000 Па'],
+      sol: ['p = ρgh = 1000 · 10 · ' + h + ' = ' + (rho * g * h) + ' Па = ' + p + ' кПа.']
+    };
+  }
+
+  // 2. Қысым күші
+  function genQ2() {
+    var S = randChoice([0.2, 0.5, 1.2, 2.0]);
+    var p_kpa = randChoice([20, 40, 50, 80]);
+    var F = Math.round(p_kpa * 1000 * S);
+    var opts = [
+      { t: F + ' Н', correct: true },
+      { t: (F / 1000) + ' Н', why: 'Қысым кПа-дан Па-ға айналдырылмаған.' },
+      { t: Math.round(p_kpa * 1000 / S) + ' Н', why: 'Қысым ауданға көбейтілудің орнына бөлінген.' },
+      { t: (F * 2) + ' Н', why: 'Қате есептеу.' },
+      { t: Math.round(F / 2) + ' Н', why: 'Екі есе кем күш.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Ауданы ' + S + ' м² гидрожапқыш қақпағына сұйық тарапынан ' + p_kpa + ' кПа қысым түседі. Қақпаққа әсер етуші қысым күші неге тең?',
+      opts: opts,
+      hint: 'Қысым күші қысым мен ауданның көбейтіндісіне тең: F = p · S.',
+      formulas: ['F = p · S'],
+      sol: ['F = ' + (p_kpa * 1000) + ' Па · ' + S + ' м² = ' + F + ' Н.']
+    };
+  }
+
+  // 3. Архимед күші
+  function genQ3() {
+    var V_dm3 = randChoice([2, 5, 10, 20, 50]);
+    var V_m3 = V_dm3 / 1000;
+    var rho = 1000, g = 10;
+    var Fa = Math.round(rho * g * V_m3);
+    var opts = [
+      { t: Fa + ' Н', correct: true },
+      { t: (Fa * 1000) + ' Н', why: 'Көлем дм³-ден м³-ге айналдырылмаған (1 дм³ = 0,001 м³).' },
+      { t: (Fa / 10) + ' Н', why: 'Еркін түсу үдеуі g = 10 м/с² ескерілмеген.' },
+      { t: (Fa * 2) + ' Н', why: 'Екі есе артық мән.' },
+      { t: (V_dm3 * g) + ' Н', why: 'Сұйық тығыздығы ескерусіз қалған.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Көлемі ' + V_dm3 + ' дм³ металл тетік суға толық батырылған. Оған әсер етуші Архимедтің ығыстырушы күшін табыңыз. (ρ_су = 1000 кг/м³, g = 10 м/с²).',
+      opts: opts,
+      hint: 'Архимед заңы: F_A = ρ_с · g · V_бат. 1 дм³ = 10⁻³ м³.',
+      formulas: ['F_A = ρ_с · g · V', '1 дм³ = 0,001 м³'],
+      sol: ['V = ' + V_dm3 + ' · 10⁻³ м³.', 'F_A = 1000 · 10 · ' + V_m3 + ' = ' + Fa + ' Н.']
+    };
+  }
+
+  // 4. Гидравликалық пресс: күштен ұтыс
+  function genQ4() {
+    var k = randChoice([10, 20, 25, 50]);
+    var F1 = randChoice([50, 100, 200]);
+    var F2 = F1 * k;
+    var opts = [
+      { t: F2 + ' Н', correct: true },
+      { t: (F1 / k).toFixed(1) + ' Н', why: 'Үлкен піспек күштен ұтыс береді (күш азаймайды, артады).' },
+      { t: (F2 * 2) + ' Н', why: 'Артық күш.' },
+      { t: (F1 * 10) + ' Н', why: 'Аудандар қатынасы ескерілмеген.' },
+      { t: F1 + ' Н', why: 'Күштер тек аудандар тең болғанда ғана бірдей болады.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Гидравликалық престің үлкен піспегінің ауданы кіші піспегінен ' + k + ' есе үлкен. Кіші піспекке ' + F1 + ' Н күш түсірілсе, үлкен піспек қандай күш өндіреді?',
+      opts: opts,
+      hint: 'Паскаль заңы бойынша екі піспек астындағы қысым бірдей: F₂ / S₂ = F₁ / S₁ ⇒ F₂ = F₁ · (S₂ / S₁).',
+      formulas: ['F₂ / F₁ = S₂ / S₁'],
+      sol: ['F₂ = ' + F1 + ' · ' + k + ' = ' + F2 + ' Н.']
+    };
+  }
+
+  // 5. Қатынас ыдыстар
+  function genQ5() {
+    var h_water = randChoice([10, 15, 20, 25]); // см
+    var rho_w = 1000, rho_oil = 800;
+    var h_oil = +( (rho_w * h_water) / rho_oil ).toFixed(1);
+    var opts = [
+      { t: h_oil + ' см', correct: true },
+      { t: +( (rho_oil * h_water) / rho_w ).toFixed(1) + ' см', why: 'Тығыздықтар қатынасы кері алынған: тығыздығы аз сұйықтың бағаны биігірек болады.' },
+      { t: h_water + ' см', why: 'Биіктіктер тек бірдей біртекті сұйықтар үшін ғана тең болады.' },
+      { t: +(h_oil * 2).toFixed(1) + ' см', why: 'Екі есе артық биіктік.' },
+      { t: +(h_oil / 2).toFixed(1) + ' см', why: 'Қате пропорция.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'U-тәрізді түтікке су (1000 кг/м³) және керосин (800 кг/м³) құйылған. Бөліну деңгейінен жоғары су бағанының биіктігі ' + h_water + ' см. Керосин бағанының биіктігі қандай?',
+      opts: opts,
+      hint: 'Бөліну шекарасындағы қысымдар тең: ρ₁ · g · h₁ = ρ₂ · g · h₂ ⇒ h₂ = h₁ · (ρ₁ / ρ₂).',
+      formulas: ['ρ₁h₁ = ρ₂h₂'],
+      sol: ['h_кер = ' + h_water + ' · (1000 / 800) = ' + h_oil + ' см.']
+    };
+  }
+
+  // 6. Дененің судағы салмағы
+  function genQ6() {
+    var m = randChoice([4, 6, 8, 10]);
+    var rho_body = randChoice([2000, 2500, 4000]);
+    var rho_w = 1000, g = 10;
+    var V = m / rho_body;
+    var Fa = rho_w * g * V;
+    var P = Math.round(m * g - Fa);
+    var opts = [
+      { t: P + ' Н', correct: true },
+      { t: (m * g) + ' Н', why: 'Бұл дененің ауадағы салмағы, Архимед күші ескерілмеген.' },
+      { t: Math.round(Fa) + ' Н', why: 'Бұл дененің судағы салмағы емес, ығыстырушы Архимед күші.' },
+      { t: Math.round(m * g + Fa) + ' Н', why: 'Архимед күші салмақты арттырмайды, кемітеді.' },
+      { t: Math.round(P / 2) + ' Н', why: 'Қате есептеу.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Массасы ' + m + ' кг және тығыздығы ' + rho_body + ' кг/м³ болатын бетон блок суға (1000 кг/м³) толық батырылған. Блоктың судағы салмағы қандай? (g = 10 м/с²).',
+      opts: opts,
+      hint: 'Дененің сұйықтағы салмағы ауырлық күші мен Архимед күшінің айырымына тең: P = mg − F_A, мұндағы F_A = ρ_с · g · (m / ρ_дене).',
+      formulas: ['P = mg − F_A', 'V = m / ρ_дене'],
+      sol: ['F_ауыр = ' + (m * g) + ' Н.', 'V = ' + m + ' / ' + rho_body + ' м³.', 'F_A = 1000 · 10 · V = ' + Fa + ' Н.', 'P = ' + (m * g) + ' − ' + Fa + ' = ' + P + ' Н.']
+    };
+  }
+
+  // 7. Жүзіп жүрген дененің батқан бөлігі
+  function genQ7() {
+    var rho_body = randChoice([400, 500, 600, 750, 900]);
+    var rho_w = 1000;
+    var pct = Math.round((rho_body / rho_w) * 100);
+    var opts = [
+      { t: pct + ' %', correct: true },
+      { t: (100 - pct) + ' %', why: 'Бұл дененің су бетінен шығып тұрған бөлігі.' },
+      { t: '100 %', why: 'Дене тығыздығы 1000 кг/м³-ден артық немесе тең болғанда ғана толық батады.' },
+      { t: (pct / 2) + ' %', why: 'Кем алынған мән.' },
+      { t: Math.round(pct * 0.8) + ' %', why: 'Жүзу шарты қате есептелген.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Тығыздығы ' + rho_body + ' кг/м³ болатын ағаш білеуше су бетінде (1000 кг/м³) еркін жүзіп жүр. Білеуше көлемінің қандай пайызы су астында орналасқан?',
+      opts: opts,
+      hint: 'Жүзу шарты бойынша ауырлық күші Архимед күшіне тең: ρ_дене · g · V = ρ_с · g · V_бат ⇒ V_бат / V = ρ_дене / ρ_с.',
+      formulas: ['V_бат / V = ρ_дене / ρ_с'],
+      sol: ['V_бат / V = ' + rho_body + ' / 1000 = ' + (rho_body / 1000) + ' = ' + pct + ' %.']
+    };
+  }
+
+  // 8. Пресс піспектерінің орын ауыстыруы
+  function genQ8() {
+    var k = randChoice([5, 10, 20]);
+    var h1 = randChoice([10, 20, 30]); // см
+    var h2 = +(h1 / k).toFixed(1);
+    var opts = [
+      { t: h2 + ' см', correct: true },
+      { t: (h1 * k) + ' см', why: 'Үлкен піспек азырақ қашықтыққа жылжиды (күштен ұтып, орын ауыстырудан ұтыламыз).' },
+      { t: h1 + ' см', why: 'Орын ауыстырулар тек піспек аудандары бірдей болғанда ғана тең болады.' },
+      { t: +(h2 * 2).toFixed(1) + ' см', why: 'Қате пропорция.' },
+      { t: +(h2 / 2).toFixed(1) + ' см', why: 'Қате бөлу.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Гидравликалық көтергіштің үлкен піспегінің ауданы кішісінен ' + k + ' есе үлкен. Кіші піспек ' + h1 + ' см төмен түскенде, үлкен піспек қандай биіктікке көтеріледі?',
+      opts: opts,
+      hint: 'Сұйықтың сығылмайтындығынан ығысқан көлемдер тең: S₁ · h₁ = S₂ · h₂ ⇒ h₂ = h₁ · (S₁ / S₂).',
+      formulas: ['V₁ = V₂ ⇒ S₁h₁ = S₂h₂'],
+      sol: ['h₂ = ' + h1 + ' / ' + k + ' = ' + h2 + ' см.']
+    };
+  }
+
+  // 9. Қабаттасқан сұйықтардың түбіне түсіретін қысымы
+  function genQ9() {
+    var h1 = randChoice([0.2, 0.5]); // май (800)
+    var h2 = randChoice([0.3, 0.4]); // су (1000)
+    var p = Math.round(800 * 10 * h1 + 1000 * 10 * h2);
+    var opts = [
+      { t: p + ' Па', correct: true },
+      { t: Math.round(1000 * 10 * (h1 + h2)) + ' Па', why: 'Екі қабат та таза су ретінде есептелген.' },
+      { t: Math.round(800 * 10 * (h1 + h2)) + ' Па', why: 'Екі қабат та май ретінде есептелген.' },
+      { t: Math.round(p / 10) + ' Па', why: 'Еркін түсу үдеуі g ескерілмеген.' },
+      { t: (p * 2) + ' Па', why: 'Екі есе артық қысым.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Цилиндрлік ыдысқа араласпайтын сұйықтар құйылған: қалыңдығы ' + h2 + ' м су қабаты (1000 кг/м³) және үстінде қалыңдығы ' + h1 + ' м май қабаты (800 кг/м³). Ыдыс түбіне түсетін жалпы гидростатикалық қысым қандай? (g = 10 м/с²).',
+      opts: opts,
+      hint: 'Ыдыс түбіне түсетін толық қысым әрбір қабат қысымдарының қосындысына тең: p = ρ₁gh₁ + ρ₂gh₂.',
+      formulas: ['p = p₁ + p₂ = ρ₁gh₁ + ρ₂gh₂'],
+      sol: ['p_май = 800 · 10 · ' + h1 + ' = ' + (800 * 10 * h1) + ' Па.', 'p_су = 1000 · 10 · ' + h2 + ' = ' + (1000 * 10 * h2) + ' Па.', 'p = ' + p + ' Па.']
+    };
+  }
+
+  // 10. Жүзу шарты бойынша дененің тығыздығы
+  function genQ10() {
+    var part = randChoice([0.6, 0.75, 0.8]);
+    var rho_w = 1000;
+    var rho_body = Math.round(part * rho_w);
+    var opts = [
+      { t: rho_body + ' кг/м³', correct: true },
+      { t: Math.round(rho_w / part) + ' кг/м³', why: 'Жүзіп жүрген дененің тығыздығы сұйық тығыздығынан көп бола алмайды.' },
+      { t: Math.round((1 - part) * rho_w) + ' кг/м³', why: 'Батқан бөліктің орнына су бетіндегі үлес алынған.' },
+      { t: (rho_body - 150) + ' кг/м³', why: 'Қате есептеу.' },
+      { t: '1000 кг/м³', why: 'Тығыздығы 1000 кг/м³ болғанда дене тұтастай батар еді.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Мұзтау суда (1000 кг/м³) өз көлемінің ' + (part * 100) + ' % бөлігі су астында қалатындай жүзіп жүр. Мұзтаудың орташа тығыздығы қандай?',
+      opts: opts,
+      hint: 'Денелердің жүзу шарты: ρ_дене = (V_бат / V) · ρ_с.',
+      formulas: ['ρ_дене = (V_бат / V) · ρ_с'],
+      sol: ['ρ = ' + part + ' · 1000 = ' + rho_body + ' кг/м³.']
+    };
+  }
+
+  // 11. Паскаль заңы
+  function genQ11() {
+    var p0 = randChoice([100, 150, 200]);
+    var delta_p = randChoice([20, 50, 80]);
+    var p_res = p0 + delta_p;
+    var opts = [
+      { t: p_res + ' кПа', correct: true },
+      { t: delta_p + ' кПа', why: 'Бастапқы қысым ескерусіз қалған.' },
+      { t: p0 + ' кПа', why: 'Қосымша түсірілген қысым сұйықтың барлық нүктесіне өзгеріссіз таралады.' },
+      { t: (p_res + delta_p) + ' кПа', why: 'Қосымша қысым екі рет қосылған.' },
+      { t: (p0 * 2) + ' кПа', why: 'Қате есептеу.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Герметикалық жабық бактағы сұйықтың бастапқы қысымы ' + p0 + ' кПа болды. Піспекпен қосымша ' + delta_p + ' кПа қысым түсірілді. Паскаль заңы бойынша бак түбіндегі қысым қандай болды?',
+      opts: opts,
+      hint: 'Сұйыққа немесе газға түсірілген қысым барлық бағытқа өзгеріссіз беріледі: p = p₀ + Δp.',
+      formulas: ['p = p₀ + Δp'],
+      sol: ['p = ' + p0 + ' + ' + delta_p + ' = ' + p_res + ' кПа.']
+    };
+  }
+
+  // 12. Сынап бағаны және атмосфералық қысым
+  function genQ12() {
+    var h_mm = randChoice([740, 750, 760]);
+    var rho_hg = 13600, g = 9.8;
+    var p_pa = Math.round(rho_hg * g * (h_mm / 1000));
+    var opts = [
+      { t: p_pa + ' Па', correct: true },
+      { t: Math.round(p_pa / 10) + ' Па', why: 'Миллиметрді метрге айналдыруда реттік қате жіберілген.' },
+      { t: Math.round(1000 * g * (h_mm / 1000)) + ' Па', why: 'Сынаптың орнына судың тығыздығы алынған.' },
+      { t: (p_pa * 2) + ' Па', why: 'Екі есе артық қысым.' },
+      { t: (h_mm * 100) + ' Па', why: 'Формула қате.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Барометр сынап бағанының биіктігін ' + h_mm + ' мм деп көрсетті. Атмосфералық қысымды Паскальмен анықтаңыз. (ρ_сынап = 13600 кг/м³, g = 9,8 м/с²).',
+      opts: opts,
+      hint: 'Торричелли формуласы: p = ρ_Hg · g · h. Миллиметрді метрге айналдырыңыз (1 мм = 0,001 м).',
+      formulas: ['p = ρgh', '1 мм = 0,001 м'],
+      sol: ['h = ' + (h_mm / 1000) + ' м.', 'p = 13600 · 9,8 · ' + (h_mm / 1000) + ' ≈ ' + p_pa + ' Па.']
+    };
+  }
+
+  // 13. Түрлі сұйықтардағы Архимед күші
+  function genQ13() {
+    var V = 0.01; // м³
+    var rho_liquid = randChoice([700, 800, 1000, 1260]);
+    var g = 10;
+    var Fa = Math.round(rho_liquid * g * V);
+    var opts = [
+      { t: Fa + ' Н', correct: true },
+      { t: (Fa / 10) + ' Н', why: 'g мәні көбейтілмеген.' },
+      { t: (Fa * 2) + ' Н', why: 'Артық мән.' },
+      { t: Math.round(Fa * 0.7) + ' Н', why: 'Қате есептеу.' },
+      { t: (rho_liquid / 10) + ' Н', why: 'Өлшем бірлігі қате.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Көлемі 0,01 м³ дене тығыздығы ' + rho_liquid + ' кг/м³ болатын сұйыққа толық батырылған. Оған әсер етуші Архимед күші қандай? (g = 10 м/с²).',
+      opts: opts,
+      hint: 'F_A = ρ_с · g · V.',
+      formulas: ['F_A = ρ_с · g · V'],
+      sol: ['F_A = ' + rho_liquid + ' · 10 · 0,01 = ' + Fa + ' Н.']
+    };
+  }
+
+  /* ================= 2. ГИДРОДИНАМИКА (14–25 ТАПСЫРМАЛАР) ================= */
+
+  // 14. Көлемдік шығын
+  function genQ14() {
+    var S_cm2 = randChoice([10, 20, 25, 50]);
+    var v = randChoice([2, 3, 4, 5]);
+    var S_m2 = S_cm2 / 10000;
+    var Q_ls = +(S_m2 * v * 1000).toFixed(1); // л/с
+    var opts = [
+      { t: Q_ls + ' л/с', correct: true },
+      { t: +(Q_ls * 10).toFixed(1) + ' л/с', why: 'см²-ді м²-ге айналдыруда қате жіберілген (1 м² = 10 000 см²).' },
+      { t: +(Q_ls / 2).toFixed(1) + ' л/с', why: 'Кем алынған мән.' },
+      { t: (S_cm2 * v) + ' л/с', why: 'Сантиметр квадрат метрге айналдырылмаған.' },
+      { t: +(v / S_m2).toFixed(1) + ' л/с', why: 'Жылдамдық ауданға бөлінген.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Көлденең қимасының ауданы ' + S_cm2 + ' см² құбыр арқылы су ' + v + ' м/с жылдамдықпен ағады. Судың көлемдік шығыны секундтына неше литр (л/с) құрайды?',
+      opts: opts,
+      hint: 'Көлемдік шығын: Q = S · v. СИ жүйесінде: 1 см² = 10⁻⁴ м², ал 1 м³ = 1000 литр.',
+      formulas: ['Q = S · v', '1 м³/с = 1000 л/с'],
+      sol: ['S = ' + S_cm2 + ' · 10⁻⁴ м².', 'Q = ' + S_m2 + ' · ' + v + ' = ' + (S_m2 * v) + ' м³/с = ' + Q_ls + ' л/с.']
+    };
+  }
+
+  // 15. Үзіліссіздік теңдеуі: жылдамдықтың өзгеруі
+  function genQ15() {
+    var k = randChoice([2, 3, 4]);
+    var v1 = randChoice([1, 2, 3]);
+    var v2 = v1 * k;
+    var opts = [
+      { t: v2 + ' м/с', correct: true },
+      { t: +(v1 / k).toFixed(2) + ' м/с', why: 'Құбыр тарылған кезде ағын жылдамдығы артады, азаймайды.' },
+      { t: v1 + ' м/с', why: 'Жылдамдық тек қимасы тұрақты құбырда өзгермейді.' },
+      { t: (v2 * 2) + ' м/с', why: 'Артық жылдамдық.' },
+      { t: (v1 * k * k) + ' м/с', why: 'Аудандар қатынасы берілгендіктен оны қайта квадраттаудың қажеті жоқ.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Көлденең құбыр бойымен су ағады. Құбырдың көлденең қимасының ауданы ' + k + ' есе азайды. Кең бөлігіндегі жылдамдық ' + v1 + ' м/с болса, тар бөлігіндегі ағын жылдамдығы қандай?',
+      opts: opts,
+      hint: 'Сығылмайтын сұйық үшін ағынның үзіліссіздік теңдеуі: S₁ · v₁ = S₂ · v₂.',
+      formulas: ['S₁v₁ = S₂v₂ ⇒ v₂ = v₁ · (S₁ / S₂)'],
+      sol: ['v₂ = ' + v1 + ' · ' + k + ' = ' + v2 + ' м/с.']
+    };
+  }
+
+  // 16. Үзіліссіздік теңдеуі және диаметр
+  function genQ16() {
+    var n = randChoice([2, 3]);
+    var v1 = randChoice([1, 2]);
+    var v2 = v1 * n * n;
+    var opts = [
+      { t: v2 + ' м/с', correct: true },
+      { t: (v1 * n) + ' м/с', why: 'Қима ауданы диаметрдің квадратына тура пропорционал (d²), сондықтан жылдамдық n² есе өзгереді.' },
+      { t: +(v1 / (n * n)).toFixed(2) + ' м/с', why: 'Диаметр азайғанда жылдамдық артады.' },
+      { t: (v2 * 2) + ' м/с', why: 'Қате есептеу.' },
+      { t: v1 + ' м/с', why: 'Жылдамдық міндетті түрде өзгереді.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Дөңгелек құбырдың диаметрі ' + n + ' есе азайды. Сығылмайтын сұйықтың ағу жылдамдығы неше есе артады?',
+      opts: opts,
+      hint: 'Дөңгелек қиманың ауданы S = πd² / 4. S₁v₁ = S₂v₂ формуласынан: v₂ / v₁ = (d₁ / d₂)²',
+      formulas: ['S ∝ d²', 'v₂ / v₁ = (d₁ / d₂)²'],
+      sol: ['Диаметр ' + n + ' есе азайғандықтан аудан ' + (n * n) + ' есе кемиді. Демек жылдамдық ' + (n * n) + ' есе артады: v₂ = ' + v2 + ' м/с.']
+    };
+  }
+
+  // 17. Торричелли формуласы
+  function genQ17() {
+    var h = randChoice([0.8, 1.8, 3.2, 5.0]);
+    var g = 10;
+    var v = Math.round(Math.sqrt(2 * g * h));
+    var opts = [
+      { t: v + ' м/с', correct: true },
+      { t: Math.round(Math.sqrt(g * h)) + ' м/с', why: 'Торричелли формуласындағы 2 көбейткіші ескерілмеген: v = √(2gh).' },
+      { t: (2 * g * h) + ' м/с', why: 'Түбір астынан шығару ұмытылған.' },
+      { t: (v * 2) + ' м/с', why: 'Артық жылдамдық.' },
+      { t: (g * h) + ' м/с', why: 'Өлшем бірлігі қате.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Ашық кең су багының еркін бетінен ' + h + ' м тереңдікте кішкене саңылау пайда болды. Тұтқырлықты ескермей, саңылаудан ағып шығатын су ағынының жылдамдығын анықтаңыз. (g = 10 м/с²).',
+      opts: opts,
+      hint: 'Идеал сығылмайтын сұйықтың саңылаудан ағып шығу жылдамдығы Торричелли формуласымен анықталады: v = √(2gh).',
+      formulas: ['v = √(2gh)'],
+      sol: ['v = √(2 · 10 · ' + h + ') = √' + (20 * h) + ' = ' + v + ' м/с.']
+    };
+  }
+
+  // 18. Динамикалық қысым
+  function genQ18() {
+    var v = randChoice([4, 6, 8, 10]);
+    var rho = 1000;
+    var p_dyn = Math.round((rho * v * v) / 2);
+    var opts = [
+      { t: p_dyn + ' Па', correct: true },
+      { t: (p_dyn * 2) + ' Па', why: 'Динамикалық қысым формуласындағы 2-ге бөлу ұмытылған (ρv²/2).' },
+      { t: (rho * v) + ' Па', why: 'Жылдамдық квадратталуы тиіс.' },
+      { t: Math.round(p_dyn / 2) + ' Па', why: 'Қате бөлу.' },
+      { t: (p_dyn / 1000) + ' Па', why: 'Килопаскаль ретінде шатастырылған.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Тығыздығы 1000 кг/м³ болатын су ағыны ' + v + ' м/с жылдамдықпен қозғалады. Ағынның динамикалық қысымы қандай?',
+      opts: opts,
+      hint: 'Ағынның динамикалық қысымы (жылдамдық қысымы): p_дин = ρ · v² / 2.',
+      formulas: ['p_дин = ρv² / 2'],
+      sol: ['p_дин = (1000 · ' + (v * v) + ') / 2 = ' + p_dyn + ' Па.']
+    };
+  }
+
+  // 19. Бернулли теңдеуі: қысымдар айырымы
+  function genQ19() {
+    var v1 = 2, v2 = randChoice([4, 6]);
+    var rho = 1000;
+    var delta_p = Math.round((rho * (v2 * v2 - v1 * v1)) / 2); // Па
+    var opts = [
+      { t: (delta_p / 1000) + ' кПа', correct: true },
+      { t: (delta_p * 2 / 1000) + ' кПа', why: 'Бернулли формуласындағы 2-ге бөлу ескерілмеген.' },
+      { t: (delta_p / 100) + ' кПа', why: 'Па-дан кПа-ға айналдырудағы қателік.' },
+      { t: ((v2 - v1) * 10) + ' кПа', why: 'Қысым жылдамдықтар квадратының айырымына байланысты.' },
+      { t: '0 кПа', why: 'Жылдамдық өзгергенде статикалық қысым міндетті түрде өзгереді.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Көлденең құбырдағы су ағынының (1000 кг/м³) жылдамдығы ' + v1 + ' м/с-тен ' + v2 + ' м/с-ке дейін артты. Сұйықтың статикалық қысымы қаншаға кемиді?',
+      opts: opts,
+      hint: 'Көлденең ағын үшін Бернулли заңы: p₁ + ρv₁²/2 = p₂ + ρv₂²/2 ⇒ Δp = ρ(v₂² − v₁²) / 2.',
+      formulas: ['p₁ − p₂ = ρ(v₂² − v₁²) / 2'],
+      sol: ['Δp = 1000 · (' + (v2 * v2) + ' − ' + (v1 * v1) + ') / 2 = ' + delta_p + ' Па = ' + (delta_p / 1000) + ' кПа.']
+    };
+  }
+
+  // 20. Массалық шығын
+  function genQ20() {
+    var Q_m3s = randChoice([0.02, 0.05, 0.1]);
+    var rho = 1000;
+    var Qm = Math.round(rho * Q_m3s);
+    var opts = [
+      { t: Qm + ' кг/с', correct: true },
+      { t: (Qm / 10) + ' кг/с', why: 'Тығыздыққа көбейтудегі реттік қате.' },
+      { t: (Qm * 2) + ' кг/с', why: 'Артық мән.' },
+      { t: Q_m3s + ' кг/с', why: 'Бұл көлемдік шығын (м³/с).' },
+      { t: (Qm * 10) + ' кг/с', why: 'g мәні артық көбейтілген.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Каналдағы судың көлемдік шығыны ' + Q_m3s + ' м³/с. Судың массалық шығыны қандай? (ρ = 1000 кг/м³).',
+      opts: opts,
+      hint: 'Массалық шығын көлемдік шығын мен тығыздықтың көбейтіндісіне тең: Q_m = ρ · Q.',
+      formulas: ['Q_m = ρ · Q'],
+      sol: ['Q_m = 1000 · ' + Q_m3s + ' = ' + Qm + ' кг/с.']
+    };
+  }
+
+  // 21. Резервуарды босату уақыты
+  function genQ21() {
+    var V_tank = randChoice([60, 120, 180]); // м³
+    var Q = randChoice([20, 30, 60]); // л/с
+    var Q_m3 = Q / 1000;
+    var t_sec = Math.round(V_tank / Q_m3);
+    var t_min = +(t_sec / 60).toFixed(1);
+    var opts = [
+      { t: t_min + ' мин', correct: true },
+      { t: (t_min * 60) + ' мин', why: 'Бұл секундпен алынған уақыт, минутқа айналдыру керек.' },
+      { t: +(t_min / 2).toFixed(1) + ' мин', why: 'Кем уақыт.' },
+      { t: +(t_min * 1.5).toFixed(1) + ' мин', why: 'Қате есептеу.' },
+      { t: (V_tank / Q).toFixed(1) + ' мин', why: 'Литр куб метрге айналдырылмаған.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Көлемі ' + V_tank + ' м³ өрт сөндіру резервуарынан су сорғы арқылы ' + Q + ' л/с тұрақты шығынмен сорылады. Бактағы барлық су қанша минутта таусылады?',
+      opts: opts,
+      hint: 'Уақыт: t = V / Q. Шығынды м³/с-қа (1 л/с = 0,001 м³/с), ал уақытты минутқа айналдырыңыз.',
+      formulas: ['t = V / Q', '1 мин = 60 с'],
+      sol: ['Q = ' + Q + ' · 10⁻³ м³/с.', 't = ' + V_tank + ' / ' + Q_m3 + ' = ' + t_sec + ' с = ' + t_min + ' мин.']
+    };
+  }
+
+  // 22. Пито түтігі: толық қысым
+  function genQ22() {
+    var p_stat = randChoice([120, 150, 180]); // кПа
+    var p_dyn = randChoice([10, 20, 30]); // кПа
+    var p_full = p_stat + p_dyn;
+    var opts = [
+      { t: p_full + ' кПа', correct: true },
+      { t: (p_stat - p_dyn) + ' кПа', why: 'Толық қысым статикалық және динамикалық қысымдардың қосындысына тең.' },
+      { t: p_stat + ' кПа', why: 'Динамикалық қысым ескерілмеген.' },
+      { t: p_dyn + ' кПа', why: 'Бұл тек динамикалық қысым.' },
+      { t: (p_full * 2) + ' кПа', why: 'Артық мән.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Құбырдағы толық тежелу қысымын Пито түтігі өлшейді. Статикалық қысым ' + p_stat + ' кПа, ал динамикалық қысым ' + p_dyn + ' кПа болса, сұйықтың толық қысымы қандай?',
+      opts: opts,
+      hint: 'Бернулли заңы бойынша толық қысым: p_тол = p_стат + p_дин.',
+      formulas: ['p_тол = p_стат + ρv²/2'],
+      sol: ['p_тол = ' + p_stat + ' + ' + p_dyn + ' = ' + p_full + ' кПа.']
+    };
+  }
+
+  // 23. Пуазейль формуласы және гидравликалық кедергі
+  function genQ23() {
+    var opts = [
+      { t: '16 есе артады', correct: true },
+      { t: '4 есе артады', why: 'Тұтқыр ағыста гидравликалық кедергі радиустың төртінші дәрежесіне кері пропорционал (R⁴).' },
+      { t: '2 есе артады', why: 'Сызықтық байланыс емес.' },
+      { t: '16 есе азаяды', why: 'Түтік тарылғанда кедергі артады.' },
+      { t: 'Өзгермейді', why: 'Кедергі түтік өлшеміне өте тәуелді.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Тұтқыр сұйықтың ламинарлық ағысы кезінде жіңішке цилиндрлік түтіктің радиусын 2 есе азайтса, түтіктің гидравликалық кедергісі қалай өзгереді (Пуазейль формуласы)?',
+      opts: opts,
+      hint: 'Пуазейль заңы бойынша сұйық шығыны Q ∝ R⁴, ал гидравликалық кедергі R_гидр ∝ 1 / R⁴.',
+      formulas: ['R_гидр ∝ 1 / r⁴'],
+      sol: ['Радиус 2 есе азайғандықтан, гидравликалық кедергі 2⁴ = 16 есе артады.']
+    };
+  }
+
+  // 24. Қанаттың көтергіш күші (Бернулли эффектісі)
+  function genQ24() {
+    var delta_p = randChoice([200, 400, 500, 800]); // Па
+    var S = randChoice([15, 20, 25]); // м²
+    var F_pod = Math.round(delta_p * S);
+    var opts = [
+      { t: F_pod + ' Н', correct: true },
+      { t: Math.round(F_pod / 2) + ' Н', why: '2-ге бөлудің қажеті жоқ.' },
+      { t: (F_pod * 2) + ' Н', why: 'Артық күш.' },
+      { t: Math.round(delta_p / S) + ' Н', why: 'Қысымдар айырымы ауданға бөлінген.' },
+      { t: (delta_p + S) + ' Н', why: 'Мағынасыз қосынды.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Ұшақ қанатын айналып өту кезіндегі пішіннің асимметриясынан қанат асты мен оның үстіндегі қысымдар айырымы ' + delta_p + ' Па болды. Ауданы ' + S + ' м² қанаттың аэродинамикалық көтергіш күші қандай?',
+      opts: opts,
+      hint: 'Көтергіш күш қысымдар айырымы мен ауданның көбейтіндісіне тең: F = Δp · S.',
+      formulas: ['F = Δp · S'],
+      sol: ['F = ' + delta_p + ' · ' + S + ' = ' + F_pod + ' Н.']
+    };
+  }
+
+  // 25. Құбырдың тарылуындағы жылдамдық
+  function genQ25() {
+    var S1 = randChoice([20, 40, 60]);
+    var S2 = S1 / 2;
+    var v1 = randChoice([2, 3, 5]);
+    var v2 = v1 * 2;
+    var opts = [
+      { t: v2 + ' м/с', correct: true },
+      { t: (v1 / 2) + ' м/с', why: 'Құбырдың тар бөлігінде жылдамдық артады.' },
+      { t: v1 + ' м/с', why: 'Жылдамдық ауданға кері пропорционал өзгереді.' },
+      { t: (v2 * 2) + ' м/с', why: 'Қате есептеу.' },
+      { t: (v1 * 4) + ' м/с', why: 'Артық жылдамдық.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Көлденең су құбырының қима ауданы ' + S1 + ' см²-ден ' + S2 + ' см²-ге дейін азаяды. Кең бөлігіндегі жылдамдық ' + v1 + ' м/с болса, тар бөлігіндегі су жылдамдығы қандай?',
+      opts: opts,
+      hint: 'Үзіліссіздік теңдеуі: v₂ = v₁ · (S₁ / S₂).',
+      formulas: ['v₂ = v₁ · (S₁ / S₂)'],
+      sol: ['v₂ = ' + v1 + ' · (' + S1 + ' / ' + S2 + ') = ' + v1 + ' · 2 = ' + v2 + ' м/с.']
+    };
+  }
+
+  /* ================= 3. МӘНМӘТІНДІК ТАПСЫРМА (26–30) ================= */
+
+  function makeContextBlock() {
+    var d1_cm = randChoice([20, 30]);
+    var d2_cm = d1_cm / 2;
+    var v1 = randChoice([2, 3]);
+    var v2 = v1 * 4;
+    var rho = 1000;
+    var p1_kpa = randChoice([300, 400]);
+    var delta_p_pa = (rho * (v2 * v2 - v1 * v1)) / 2;
+    var p2_kpa = +( (p1_kpa * 1000 - delta_p_pa) / 1000 ).toFixed(1);
+
+    var r1_m = (d1_cm / 2) / 100;
+    var S1_m2 = +(Math.PI * r1_m * r1_m).toFixed(4);
+    var Q_m3s = +(S1_m2 * v1).toFixed(3);
+    var V_tank = randChoice([60, 90, 120]);
+    var t_fill_min = +( (V_tank / Q_m3s) / 60 ).toFixed(1);
+
+    var ctxText = 'Ғарыш айлағының ұшыру үстелінің газ бұру науасын салқындату үшін қысымды сумен жабдықтау жүйесі қолданылады. Тығыздығы 1000 кг/м³ су бастапқы диаметрі d₁ = ' + d1_cm + ' см көлденең магистраль бойымен v₁ = ' + v1 + ' м/с жылдамдықпен және p₁ = ' + p1_kpa + ' кПа қысыммен беріледі. Коллекторға кірер алдында құбыр диаметрі d₂ = ' + d2_cm + ' см-ге дейін бірқалыпты тарылады. Суды идеал сығылмайтын сұйық деп есептеңіз.';
+
+    // 26
+    var p1 = {
+      type: 'single',
+      stem: 'Магистральдің диаметрі d₂ = ' + d2_cm + ' см болатын тар бөлігіндегі су ағынының v₂ жылдамдығы қандай?',
+      opts: [
+        { t: v2 + ' м/с', correct: true },
+        { t: (v1 * 2) + ' м/с', why: 'Жылдамдық диаметрлердің қатынасына емес, диаметрлердің квадраттарының қатынасына тура байланысты ((d₁/d₂)² = 4).' },
+        { t: +(v1 / 4).toFixed(2) + ' м/с', why: 'Тарылған жерде жылдамдық артады, кемімейді.' },
+        { t: v1 + ' м/с', why: 'Қима өзгергенде жылдамдық өзгеріссіз қалмайды.' },
+        { t: (v2 * 2) + ' м/с', why: 'Артық жылдамдық.' }
+      ],
+      hint: 'Үзіліссіздік теңдеуінен: S₁v₁ = S₂v₂ ⇒ v₂ = v₁ · (d₁ / d₂)²',
+      formulas: ['v₂ = v₁ · (d₁ / d₂)²'],
+      sol: ['Диаметрлер қатынасы: ' + d1_cm + ' / ' + d2_cm + ' = 2. Ауданы 4 есе кемиді, жылдамдық 4 есе артады: v₂ = ' + v1 + ' · 4 = ' + v2 + ' м/с.']
+    };
+
+    // 27
+    var p2 = {
+      type: 'single',
+      stem: 'Құбырдың осы тар бөлігіндегі су ағынының динамикалық қысымы неге тең?',
+      opts: [
+        { t: ((rho * v2 * v2) / 2000).toFixed(1) + ' кПа', correct: true },
+        { t: ((rho * v2 * v2) / 1000).toFixed(1) + ' кПа', why: 'Динамикалық қысым формуласындағы 2-ге бөлу ұмытылған (ρv²/2).' },
+        { t: ((rho * v1 * v1) / 2000).toFixed(1) + ' кПа', why: 'Тар бөліктегі v₂ жылдамдықтың орнына бастапқы v₁ жылдамдық алынған.' },
+        { t: (v2 * 10) + ' кПа', why: 'Формула қате.' },
+        { t: ((rho * v2 * v2) / 4000).toFixed(1) + ' кПа', why: 'Қате бөлу.' }
+      ],
+      hint: 'Динамикалық қысым формуласы: p_дин = ρ · v₂² / 2.',
+      formulas: ['p_дин = ρv² / 2'],
+      sol: ['p_дин = 1000 · ' + (v2 * v2) + ' / 2 = ' + ((rho * v2 * v2) / 2) + ' Па = ' + ((rho * v2 * v2) / 2000).toFixed(1) + ' кПа.']
+    };
+
+    // 28
+    var p3 = {
+      type: 'single',
+      stem: 'Көлденең құбырдың тар бөлігіндегі судың статикалық қысымы p₂ қандай болады?',
+      opts: [
+        { t: p2_kpa + ' кПа', correct: true },
+        { t: (p1_kpa + (delta_p_pa / 1000)).toFixed(1) + ' кПа', why: 'Бернулли заңы бойынша жылдамдық артқанда статикалық қысым арпайды, азаяды.' },
+        { t: p1_kpa + ' кПа', why: 'Ағынның кинетикалық энергиясы артқандықтан статикалық қысым төмендейді.' },
+        { t: (p2_kpa / 2).toFixed(1) + ' кПа', why: 'Кем мән.' },
+        { t: (delta_p_pa / 1000).toFixed(1) + ' кПа', why: 'Бұл қысымдар айырымы Δp, толық p₂ қысымы емес.' }
+      ],
+      hint: 'Бернулли заңы: p₁ + ρv₁²/2 = p₂ + ρv₂²/2 ⇒ p₂ = p₁ − ρ(v₂² − v₁²)/2.',
+      formulas: ['p₂ = p₁ − ρ(v₂² − v₁²)/2'],
+      sol: ['Δp = 1000 · (' + (v2 * v2) + ' − ' + (v1 * v1) + ') / 2 = ' + delta_p_pa + ' Па = ' + (delta_p_pa / 1000) + ' кПа.', 'p₂ = ' + p1_kpa + ' − ' + (delta_p_pa / 1000) + ' = ' + p2_kpa + ' кПа.']
+    };
+
+    // 29
+    var p4 = {
+      type: 'single',
+      stem: 'Магистральдағы судың бір секундтық көлемдік шығыны Q неге тең?',
+      opts: [
+        { t: Q_m3s + ' м³/с', correct: true },
+        { t: +(Q_m3s * 4).toFixed(3) + ' м³/с', why: 'Үзіліссіздік бойынша шығын барлық қимада тұрақты.' },
+        { t: +(Q_m3s / 4).toFixed(3) + ' м³/с', why: 'Қате шығын.' },
+        { t: +(v1 * (d1_cm / 100)).toFixed(3) + ' м³/с', why: 'Аудан орнына диаметр көбейтілген.' },
+        { t: +(Q_m3s * 10).toFixed(3) + ' м³/с', why: 'Реттік қате.' }
+      ],
+      hint: 'Шығын: Q = S₁ · v₁ = π(d₁/2)² · v₁. Үзіліссіздік бойынша ол барлық қимада бірдей.',
+      formulas: ['Q = S₁v₁ = S₂v₂', 'S = πd²/4'],
+      sol: ['S₁ = π · (' + (d1_cm / 200) + ')² ≈ ' + S1_m2 + ' м².', 'Q = ' + S1_m2 + ' · ' + v1 + ' ≈ ' + Q_m3s + ' м³/с.']
+    };
+
+    // 30
+    var p5 = {
+      type: 'single',
+      stem: 'Осы су ағыны көлемі ' + V_tank + ' м³ авариялық сөндіру резервуарын қанша минутта толтырады?',
+      opts: [
+        { t: t_fill_min + ' мин', correct: true },
+        { t: Math.round(t_fill_min * 60) + ' мин', why: 'Бұл секундпен алынған мән, минутқа айналдыру керек.' },
+        { t: +(t_fill_min / 2).toFixed(1) + ' мин', why: 'Кем уақыт.' },
+        { t: +(t_fill_min * 2).toFixed(1) + ' мин', why: 'Артық уақыт.' },
+        { t: +(V_tank / v1).toFixed(1) + ' мин', why: 'Көлем шығынға емес, жылдамдыққа бөлінген.' }
+      ],
+      hint: 'Толтыру уақыты: t = V / Q. Секундты 60-қа бөліп минутқа айналдырыңыз.',
+      formulas: ['t = V / Q'],
+      sol: ['t = ' + V_tank + ' / ' + Q_m3s + ' с ≈ ' + (V_tank / Q_m3s).toFixed(0) + ' с ≈ ' + t_fill_min + ' мин.']
+    };
+
+    return {
+      context: ctxText,
+      parts: [p1, p2, p3, p4, p5]
+    };
+  }
+
+  /* ================= 4. БІРНЕШЕ ДҰРЫС ЖАУАПТЫ ТАПСЫРМАЛАР (31–40) ================= */
+
+  var MULTI_BANK = [
+    {
+      title: 'Денелердің жүзу шарттары',
+      stem: 'Тұтас дене сұйық ішіне толық батырылған. Денелердің жүзу және тепе-теңдік шарттары туралы БАРЛЫҚ дұрыс тұжырымдарды таңдаңыз.',
+      options: [
+        { t: 'Егер дененің тығыздығы сұйық тығыздығынан кем болса, дене бетке қалқып шығады', correct: true, why: 'Дұрыс: Архимед күші ауырлық күшінен көп болады.' },
+        { t: 'Егер дененің тығыздығы сұйық тығыздығына тең болса, дене сұйық ішінде бейтарап тепе-теңдікте жүзеді', correct: true, why: 'Дұрыс: кез келген тереңдікте F_A = mg.' },
+        { t: 'Егер дененің тығыздығы сұйық тығыздығынан артық болса, дене түбіне батады', correct: true, why: 'Дұрыс: ауырлық күші ығыстырушы күштен басым болады.' },
+        { t: 'Архимед күші толық батқан дененің сұйықтағы бату тереңдігіне тура пропорционал артады', correct: false, why: 'Қате: дене тұтастай батқан соң ығысқан көлем тұрақты қалады, тереңдікке тәуелсіз.' },
+        { t: 'Сұйық бетінде жүзіп жүрген дене өзінің салмағына тең сұйық салмағын ығыстырады', correct: true, why: 'Дұрыс: жүзу заңының негізгі тұжырымы.' },
+        { t: 'Дене түптен бетке қарай көтерілген сайын оған әсер ететін Архимед күші үздіксіз артады', correct: false, why: 'Қате: дене сұйықтан шыққанға дейін F_A тұрақты болып қалады.' },
+        { t: 'Ареометр — сұйықтардың тығыздығын гидростатика заңы бойынша өлшеуге арналған құрал', correct: true, why: 'Дұрыс: бату тереңдігі сұйық тығыздығына кері байланысты.' },
+        { t: 'Ығыстырылған сұйықтың салмағы әрқашан дененің көлеміне қатаң тең', correct: false, why: 'Қате: салмақ Ньютонмен, ал көлем м³-мен өлшенеді.' }
+      ],
+      hint: 'Архимед және ауырлық күштерін, сондай-ақ дене мен сұйық тығыздықтарын салыстырыңыз.',
+      sol: ['Дұрыс жауаптар: A, B, C, E, G.']
+    },
+    {
+      title: 'Паскаль заңы және гидростатикалық қысым',
+      stem: 'Гидростатика заңдары мен сұйық қысымының қасиеттері туралы БАРЛЫҚ дұрыс тұжырымдарды анықтаңыз.',
+      options: [
+        { t: 'Тыныш тұрған біртекті сұйықтың бірдей тереңдігіндегі қысым барлық бағытта бірдей болады', correct: true, why: 'Дұрыс: сұйықтағы қысымның изотроптылық қасиеті.' },
+        { t: 'Гидростатикалық қысым бату тереңдігіне тура пропорционал: p = ρgh', correct: true, why: 'Дұрыс: сұйық бағанының қысымы.' },
+        { t: 'Паскаль заңы тек газдар үшін ғана орындалады, сұйықтарға қолданылмайды', correct: false, why: 'Қате: Паскаль заңы сұйықтар үшін де, газдар үшін де орындалады.' },
+        { t: 'Гидростатикалық парадокс — ыдыс түбіне түсетін қысым күшінің ыдыстың пішініне тәуелсіз болуы', correct: true, why: 'Дұрыс: қысым тек сұйық бағанының биіктігі мен түбінің ауданына байланысты.' },
+        { t: 'Сұйық қысымы СИ жүйесінде Паскальмен өлшенеді (1 Па = 1 Н/м²)', correct: true, why: 'Дұрыс: қысымның өлшем бірлігі.' },
+        { t: 'Әртекті сұйықтар құйылған қатынас ыдыстардағы сұйық бағандарының биіктіктері олардың тығыздықтарына тура пропорционал', correct: false, why: 'Қате: биіктіктер тығыздықтарға кері пропорционал (h₁/h₂ = ρ₂/ρ₁).' },
+        { t: 'Сұйық қысымы тек төмен қарай (ауырлық күші бағытында) беріледі', correct: false, why: 'Қате: қысым барлық бағытқа бірдей беріледі.' },
+        { t: 'Жоғары биіктікке көтерілген сайын атмосфералық қысым кемиді', correct: true, why: 'Дұрыс: ауа бағанының биіктігі мен тығыздығы азаяды.' }
+      ],
+      hint: 'p = ρgh формуласын, Паскаль заңын және қатынас ыдыстар ережесін еске түсіріңіз.',
+      sol: ['Дұрыс жауаптар: A, B, D, E, H.']
+    },
+    {
+      title: 'Бернулли теңдеуі және гидродинамика',
+      stem: 'Көлденең айнымалы қималы құбыр бойымен ағатын идеал сығылмайтын сұйық туралы дұрыс тұжырымдарды табыңыз.',
+      options: [
+        { t: 'Құбыр тарылған жерлерде сұйықтың ағу жылдамдығы артады', correct: true, why: 'Дұрыс: үзіліссіздік теңдеуі бойынша S₁v₁ = S₂v₂.' },
+        { t: 'Ағын жылдамдығы үлкен болған жерде сұйықтың статикалық қысымы азырақ болады', correct: true, why: 'Дұрыс: Бернулли заңы жылдамдықтың артуын статикалық қысымның кемуімен байланыстырады.' },
+        { t: 'Көлденең ағын үшін статикалық және динамикалық қысымдардың қосындысы тұрақты: p + ρv²/2 = const', correct: true, why: 'Дұрыс: көлденең ағынға арналған Бернулли теңдеуі.' },
+        { t: 'Динамикалық қысым ρv² / 2 өрнегімен анықталады', correct: true, why: 'Дұрыс: жылдамдық қысымы.' },
+        { t: 'Бернулли теңдеуі механикалық энергияның сақталу заңының салдары болып табылады', correct: true, why: 'Дұрыс: идеал сұйық үшін қозғалыс интегралы.' },
+        { t: 'Стационар ағыста ағын сызықтары бір-бірімен қиылысуы мүмкін', correct: false, why: 'Қате: ағын сызықтары ешқашан қиылыспайды.' },
+        { t: 'Ағынның үзіліссіздік теңдеуі импульстің сақталу заңын білдіреді', correct: false, why: 'Қате: үзіліссіздік теңдеуі массаның сақталу заңын білдіреді.' },
+        { t: 'Идеал сұйықтың тұтқырлығы нөлден өзгеше мәнге ие', correct: false, why: 'Қате: идеал сұйық моделінде тұтқырлық толықтай нөлге тең деп есептеледі.' }
+      ],
+      hint: 'Бернулли теңдеуі мен ағынның үзіліссіздік қағидасын талдаңыз.',
+      sol: ['Дұрыс жауаптар: A, B, C, D, E.']
+    },
+    {
+      title: 'Архимед заңының қасиеттері',
+      stem: 'Архимедтің ығыстырушы күші туралы БАРЛЫҚ дұрыс тұжырымдарды таңдаңыз.',
+      options: [
+        { t: 'Архимед күші дененің батқан бөлігі ығыстырған сұйықтың салмағына тең', correct: true, why: 'Дұрыс: Архимед заңының тұжырымдамасы F_A = ρ_с · g · V_бат.' },
+        { t: 'Архимед күші әрқашан тік жоғары бағытталады', correct: true, why: 'Дұрыс: ауырлық күшіне қарама-қарсы бағытталады.' },
+        { t: 'Архимед күші батырылған дененің өз материалының тығыздығына тікелей тәуелді', correct: false, why: 'Қате: F_A тек қоршаған сұйықтың тығыздығы мен батқан көлемге тәуелді.' },
+        { t: 'Салмақсыздық жағдайында Архимед күші нөлге тең болады', correct: true, why: 'Дұрыс: g = 0 болғанда гидростатикалық қысымдар айырымы жойылады.' },
+        { t: 'Архимед күші сұйықтарда ғана емес, газдарда да әрекет етеді', correct: true, why: 'Дұрыс: аэростаттар мен дирижабльдердің көтерілуі осыған негізделген.' },
+        { t: 'Архимед күшінің түсу нүктесі ығыстырылған көлемнің ауырлық центрімен сәйкес келеді', correct: true, why: 'Дұрыс: су ығыстыру центрі.' },
+        { t: 'Суға батып кеткен білеушені тереңірек батырғанда оған әсер етуші Архимед күші артады', correct: false, why: 'Қате: дене толық батқан соң F_A өзгермейді.' },
+        { t: 'Архимед күші Паскальмен өлшенеді', correct: false, why: 'Қате: күш Ньютонмен өлшенеді.' }
+      ],
+      hint: 'F_A = ρ_с · g · V_бат формуласын және оның пайда болу табиғатын тексеріңіз.',
+      sol: ['Дұрыс жауаптар: A, B, D, E, F.']
+    },
+    {
+      title: 'Тұтқыр сұйықтардың ағысы және ламинарлық режим',
+      stem: 'Нақты (тұтқыр) сұйықтардың қозғалысы туралы дұрыс тұжырымдарды анықтаңыз.',
+      options: [
+        { t: 'Ламинарлық ағыс кезінде сұйық қабаттары бір-бірімен араласпай, сырғанай қозғалады', correct: true, why: 'Дұрыс: ламинарлық режимнің анықтамасы.' },
+        { t: 'Ағын жылдамдығы артқанда ламинарлық ағыс турбуленттік режимге ауысуы мүмкін', correct: true, why: 'Дұрыс: Рейнольдс саны кризистік мәннен асқанда турбуленттік пайда болады.' },
+        { t: 'Сұйықтың тұтқырлығы қабаттар арасында ішкі үйкеліс күштерінің туындауына әкеледі', correct: true, why: 'Дұрыс: тұтқырлықтың Ньютон заңы.' },
+        { t: 'Құбыр центрінде тұтқыр сұйықтың ағу жылдамдығы минимал болады', correct: false, why: 'Қате: құбыр центрінде жылдамдық максимал, ал қабырғасында жанасу салдарынан нөлге тең.' },
+        { t: 'Рейнольдс саны — ағыс сипатын анықтайтын өлшемсіз шама', correct: true, why: 'Дұрыс: ұқсастық критерийі Re.' },
+        { t: 'Торричелли формуласы өте тұтқыр сұйықтар үшін өте жоғары дәлдікпен орындалады', correct: false, why: 'Қате: Торричелли формуласы тұтқырлық ескерілмейтін идеал сұйықтар үшін шығарылған.' },
+        { t: 'СИ жүйесінде динамикалық тұтқырлықтың өлшем бірлігі Па·с болып табылады', correct: true, why: 'Дұрыс: [η] = Па·с.' },
+        { t: 'Турбуленттік ағыс қарқынды құйындардың түзілуімен және араласумен сипатталады', correct: true, why: 'Дұрыс: турбуленттік режимнің қасиеті.' }
+      ],
+      hint: 'Ламинарлық және турбуленттік режимдердің, сондай-ақ жылдамдық профилінің ерекшеліктерін еске түсіріңіз.',
+      sol: ['Дұрыс жауаптар: A, B, C, E, G, H.']
+    },
+    {
+      title: 'Гидравликалық машиналар',
+      stem: 'Гидравликалық престер мен көтергіштердің жұмысы туралы БАРЛЫҚ дұрыс тұжырымдарды көрсетіңіз.',
+      options: [
+        { t: 'Гидравликалық пресс үлкен піспек ауданы кішісінен неше есе үлкен болса, күштен сонша есе ұтыс береді', correct: true, why: 'Дұрыс: F₂/F₁ = S₂/S₁.' },
+        { t: 'Гидравликалық пресс механикалық жұмыстан ұтыс береді', correct: false, why: 'Қате: механиканың «алтын ережесі» бойынша жұмыстан ұтыс алу мүмкін емес.' },
+        { t: 'Бір деңгейде екі піспек астындағы сұйық қысымы бірдей болады', correct: true, why: 'Дұрыс: Паскаль заңы бойынша.' },
+        { t: 'Кіші піспек үлкен піспекке қарағанда үлкенірек қашықтыққа жылжиды', correct: true, why: 'Дұрыс: күштен ұтсақ, орын ауыстырудан сонша есе ұтыламыз.' },
+        { t: 'Гидравликалық қондырғыларда жұмысшы дене ретінде көбінесе минералды майлар қолданылады', correct: true, why: 'Дұрыс: май сығылмайды және тетіктерді майлайды.' },
+        { t: 'Егер піспек аудандары бірдей болса, пресс күштен ұтыс бермейді', correct: true, why: 'Дұрыс: күштер 1:1 қатынасында беріледі.' },
+        { t: 'Нақты гидравликалық престің ПӘК-і 100%-дан әрқашан жоғары', correct: false, why: 'Қате: үйкеліс пен саңылаулар салдарынан ПӘК < 100% болады.' },
+        { t: 'Кіші піспек ығыстырған сұйық көлемі үлкен піспек астына түскен көлемге тең', correct: true, why: 'Дұрыс: сұйық сығылмайды (V₁ = V₂).' }
+      ],
+      hint: 'Паскаль заңы мен механиканың «алтын ережесін» преске қолданыңыз.',
+      sol: ['Дұрыс жауаптар: A, C, D, E, F, H.']
+    },
+    {
+      title: 'Сұйық шығыны және үзіліссіздік теңдеуі',
+      stem: 'Сығылмайтын сұйықтың көлемдік және массалық шығыны туралы дұрыс тұжырымдарды таңдаңыз.',
+      options: [
+        { t: 'Көлемдік шығын СИ жүйесінде м³/с-пен өлшенеді', correct: true, why: 'Дұрыс: бірлік уақыттағы көлем.' },
+        { t: 'Массалық шығын көлемдік шығын мен сұйық тығыздығының көбейтіндісіне тең: Q_m = ρ · Q', correct: true, why: 'Дұрыс: масса мен көлем байланысы.' },
+        { t: 'Стационар ағыста көлемдік шығын ағынның кез келген көлденең қимасында тұрақты болады', correct: true, why: 'Дұрыс: үзіліссіздік теңдеуі Q = S · v = const.' },
+        { t: 'Өзен арнасы тарылған жерде судың ағу жылдамдығы төмендейді', correct: false, why: 'Қате: тар арнада ағыс жылдамдығы артады.' },
+        { t: 'Ағынның сызықтық жылдамдығы құбыр қимасының ауданына тура пропорционал', correct: false, why: 'Қате: жылдамдық ауданға кері пропорционал (v ∝ 1/S).' },
+        { t: 'Егер құбыр диаметрі 3 есе азайса, көлденең қима ауданы 9 есе кемиді', correct: true, why: 'Дұрыс: S ∝ d².' },
+        { t: 'Секундына 1 литр шығын 0,001 м³/с-қа тең', correct: true, why: 'Дұрыс: 1 л = 1 дм³ = 10⁻³ м³.' },
+        { t: 'Тұрақты шығын кезінде ағын жылдамдығы құбыр диаметріне тәуелсіз болады', correct: false, why: 'Қате: v = Q / S ∝ 1/d².' }
+      ],
+      hint: 'Q = Sv формуласы мен шеңбер ауданының диаметрге тәуелділігін қарастырыңыз.',
+      sol: ['Дұрыс жауаптар: A, B, C, F, G.']
+    },
+    {
+      title: 'Атмосфералық қысым және Торричелли тәжірибесі',
+      stem: 'Атмосфералық қысым және сынапты барометр туралы БАРЛЫҚ дұрыс тұжырымдарды табыңыз.',
+      options: [
+        { t: 'Қалыпты атмосфералық қысым 760 мм сын. бағ. тең деп қабылданған', correct: true, why: 'Дұрыс: стандартты атмосфералық қысым.' },
+        { t: '760 мм сынап бағанының қысымы шамамен 101,3 кПа-ға сәйкес келеді', correct: true, why: 'Дұрыс: 101 325 Па.' },
+        { t: 'Торричелли тәжірибесі сынап бағанының үстінде вакуум («Торричелли бостығы») бар екенін дәлелдеді', correct: true, why: 'Дұрыс: түтіктің жоғарғы тұйық бөлігінде ауа жоқ.' },
+        { t: 'Егер Торричелли түтігін көлбеулетсе, сынап бағанының вертикаль биіктігі өзгереді', correct: false, why: 'Қате: вертикаль баған биіктігі атмосфералық қысымға тең болып қала береді (баған бойымен ұзындығы артады, бірақ биіктік тұрақты).' },
+        { t: 'Егер барометрге су құйылса, түтік биіктігі 10 метрден асатын еді', correct: true, why: 'Дұрыс: h = p / (ρg) ≈ 101325 / (1000 · 9,8) ≈ 10,3 м.' },
+        { t: 'Атмосфералық қысымды ареометрмен өлшейді', correct: false, why: 'Қате: қысым барометрмен өлшенеді, ареометрмен тығыздық анықталады.' },
+        { t: 'Сынаптың таңдалу себебі — оның өте үлкен тығыздығында (13600 кг/м³), бұл аспапты ықшам етеді', correct: true, why: 'Дұрыс: баған биіктігі небәрі 76 см болады.' },
+        { t: 'Теңіз деңгейінен жоғары көтерілген сайын ауа тығыздығы артады', correct: false, why: 'Қате: жоғарылаған сайын ауа сирейді, тығыздығы азаяды.' }
+      ],
+      hint: 'Торричелли барометрінің құрылысын және атмосфера қасиеттерін еске түсіріңіз.',
+      sol: ['Дұрыс жауаптар: A, B, C, E, G.']
+    },
+    {
+      title: 'Магнус эффектісі және гидродинамикалық құбылыстар',
+      stem: 'Гидроаэромеханика заңдарымен түсіндірілетін құбылыстар туралы барлық дұрыс тұжырымдарды анықтаңыз.',
+      options: [
+        { t: 'Ұшақ қанатының көтергіш күші қанаттың үстіндегі және астындағы ауа жылдамдықтары мен қысымдарының айырымынан туындайды', correct: true, why: 'Дұрыс: Бернулли заңының тікелей қолданылуы.' },
+        { t: 'Магнус эффектісі ағында айналып бара жатқан дененің (доп немесе цилиндр) қозғалысы кезінде пайда болады', correct: true, why: 'Дұрыс: айналу ағынды бір жағында үдетіп, екінші жағында баяулатады, бұл көлденең күш тудырады.' },
+        { t: 'Пульверизатор жылдам ауа ағыны арқылы түтік үстінде төмендетілген статикалық қысым аймағын жасау есебінен жұмыс істейді', correct: true, why: 'Дұрыс: эжекция принципі.' },
+        { t: 'Жоғары жылдамдықпен қатар жүзіп бара жатқан екі кеменің бір-біріне тартылып, соқтығысу қаупі туындайды', correct: true, why: 'Дұрыс: кемелер арасында су ағыны жылдамырақ, қысым азырақ болғандықтан олар ішке тартылады.' },
+        { t: 'Вентури түтігінің ең тар жерінде сұйық қысымы максимал мәнге ие болады', correct: false, why: 'Қате: тар жерде жылдамдық максимал, ал қысым минимал болады.' },
+        { t: 'Бернулли эффектісі тыныштықта тұрған сұйыққа да қолданылады', correct: false, why: 'Қате: Бернулли заңы тек қозғалыстағы ағындарға арналған.' },
+        { t: 'Қарсы соққан желдің жылдамдық қысымы жел жылдамдығының квадратына тура пропорционал', correct: true, why: 'Дұрыс: p_дин = ρv²/2.' },
+        { t: 'Пито түтігі ағынның температурасын өлшеуге арналған', correct: false, why: 'Қате: Пито түтігі динамикалық қысым мен ағын жылдамдығын өлшейді.' }
+      ],
+      hint: 'Бернулли теңдеуінің техникалық қолданылуын (эжекция, қанат көтеруі, кемелер тартылысы) еске түсіріңіз.',
+      sol: ['Дұрыс жауаптар: A, B, C, D, G.']
+    },
+    {
+      title: 'Сұйықтардың физикалық қасиеттері',
+      stem: 'Сұйықтардың механикалық және беттік қасиеттері туралы БАРЛЫҚ дұрыс тұжырымдарды табыңыз.',
+      options: [
+        { t: 'Қалыпты жағдайда тамшылы сұйықтар іс жүзінде сығылмайды', correct: true, why: 'Дұрыс: сұйықтың негізгі сипаты.' },
+        { t: 'Сұйық құйылған ыдыстың пішінін қабылдайды, бірақ өз көлемін сақтайды', correct: true, why: 'Дұрыс: сұйық күйдің қасиеті.' },
+        { t: 'Беттік керілу күштері сұйықтың еркін бетінің ауданын барынша кішірейтуге тырысады', correct: true, why: 'Дұрыс: сондықтан салмақсыздықта тамшы шар пішінін қабылдайды.' },
+        { t: 'Беттік керілу коэффициенті куб метрге Джоульмен өлшенеді', correct: false, why: 'Қате: беттік керілу коэффициенті Н/м немесе Дж/м² өлшенеді.' },
+        { t: 'Жұғатын сұйықтың жіңішке капилляр бойымен көтерілу биіктігі капилляр радиусына кері пропорционал', correct: true, why: 'Дұрыс: Жюрен формуласы h = 2σ / (ρgr).' },
+        { t: 'Температура артқан сайын сұйықтардың көпшілігінің тұтқырлығы артады', correct: false, why: 'Қате: температура артқанда сұйықтардың тұтқырлығы кемиді (газдарда артады).' },
+        { t: 'Жұқпайтын сұйықтың капиллярдағы менискісі дөңес пішінді болады', correct: true, why: 'Дұрыс: мысалы, шыныдағы сынап менискісі.' },
+        { t: 'Ауырлық өрісінде тыныш тұрған сұйықтың еркін беті әрқашан g еркін түсу үдеуінің векторына перпендикуляр болады', correct: true, why: 'Дұрыс: гидростатикалық тепе-теңдік шарты.' }
+      ],
+      hint: 'Сұйықтың сығылмайтындығын, беттік керілуін және Жюрен формуласын талдаңыз.',
+      sol: ['Дұрыс жауаптар: A, B, C, E, G, H.']
+    }
+  ];
+
+  /* ================= 5. ТЕСТТІ ҚҰРАСТЫРУ ЖӘНЕ КЕЗДЕЙСОҚТЫҚ ================= */
+
+  var ZONES = [
+    { n: 'I', name: 'Гидростатика', sub: '1–13 тапсырмалар' },
+    { n: 'II', name: 'Гидродинамика', sub: '14–25 тапсырмалар' },
+    { n: 'III', name: 'Мәнмәтін: Сумен жабдықтау', sub: '26–30 тапсырмалар' },
+    { n: 'IV', name: 'Бірнеше дұрыс жауап', sub: '31–40 тапсырмалар (2 баллдан)' }
+  ];
+
+  function buildTestInstance() {
+    var levels = [];
+    var singleGenerators = [
+      genQ1, genQ2, genQ3, genQ4, genQ5, genQ6, genQ7, genQ8, genQ9, genQ10, genQ11, genQ12, genQ13,
+      genQ14, genQ15, genQ16, genQ17, genQ18, genQ19, genQ20, genQ21, genQ22, genQ23, genQ24, genQ25
+    ];
+
+    // 1–25: Бір дұрыс жауапты тапсырмалар
+    singleGenerators.forEach(function (fn, idx) {
+      var d = fn();
+      var shOpts = shuffle(d.opts);
+      var ansIdx = -1;
+      var optionsList = [];
+      var fbMap = {};
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        if (o.correct) ansIdx = oi;
+        else if (o.why) fbMap[oi] = o.why;
+      });
+
+      levels.push({
+        id: 'q_' + (idx + 1),
+        qNum: idx + 1,
+        zone: idx < 13 ? 0 : 1,
+        title: (idx + 1) + '-тапсырма',
+        parts: [{
+          type: 'single',
+          stem: d.stem,
+          options: optionsList,
+          ans: [ansIdx],
+          fb: fbMap,
+          hint: d.hint,
+          formulas: d.formulas,
+          sol: d.sol
+        }]
+      });
+    });
+
+    // 26–30: Мәнмәтіндік тапсырма (Су құбыры)
+    var ctxData = makeContextBlock();
+    var ctxParts = ctxData.parts.map(function (p) {
+      var shOpts = shuffle(p.opts);
+      var ansIdx = -1;
+      var optionsList = [];
+      var fbMap = {};
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        if (o.correct) ansIdx = oi;
+        else if (o.why) fbMap[oi] = o.why;
+      });
+      return {
+        type: 'single',
+        stem: p.stem,
+        options: optionsList,
+        ans: [ansIdx],
+        fb: fbMap,
+        hint: p.hint,
+        formulas: p.formulas,
+        sol: p.sol
+      };
+    });
+
+    levels.push({
+      id: 'q_ctx',
+      qNum: 26,
+      isContext: true,
+      zone: 2,
+      title: 'Мәнмәтін: Ұшыру үстелін салқындату жүйесі',
+      context: ctxData.context,
+      parts: ctxParts
+    });
+
+    // 31–40: Бірнеше дұрыс жауабы бар тапсырмалар
+    var multiShuffled = shuffle(MULTI_BANK);
+    multiShuffled.forEach(function (m, idx) {
+      var qNo = 31 + idx;
+      var shOpts = shuffle(m.options);
+      var ansIndices = [];
+      var optionsList = [];
+      var whyList = [];
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        whyList.push(o.why);
+        if (o.correct) ansIndices.push(oi);
+      });
+
+      levels.push({
+        id: 'q_' + qNo,
+        qNum: qNo,
+        zone: 3,
+        title: qNo + '-тапсырма: ' + m.title,
+        parts: [{
+          type: 'multi',
+          max: 2,
+          stem: m.stem,
+          options: optionsList,
+          ans: ansIndices,
+          why: whyList,
+          hint: m.hint,
+          sol: m.sol
+        }]
+      });
+    });
+
+    return levels;
+  }
+
+  /* ================= 6. ЖАДЫ ЖӘНЕ БАСҚАРУ КҮЙІ ================= */
+  var LEVELS = [];
+  var P = { started: false, view: 'intro', cur: 0, q: {} };
+  var SEL = [];
+  var T0 = Date.now();
+
+  function initTest(forceNew) {
+    if (!forceNew) {
+      try {
+        var raw = localStorage.getItem(KEY);
+        if (raw) {
+          var saved = JSON.parse(raw);
+          if (saved && saved.LEVELS && saved.LEVELS.length === 36) {
+            LEVELS = saved.LEVELS;
+            P = saved.P;
+            return;
+          }
+        }
+      } catch (e) {}
+    }
+    LEVELS = buildTestInstance();
+    P = { started: false, view: 'intro', cur: 0, q: {} };
+    save();
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ LEVELS: LEVELS, P: P }));
+    } catch (e) {}
+  }
+
+  function qkey(l, pi) { return l.id + '.' + pi; }
+  function Q(l, pi) {
+    var k = qkey(l, pi);
+    if (!P.q[k]) P.q[k] = { tries: 0, wrong: [], hint: false, done: false, rev: false, pts: 0, stars: 0, ms: 0, note: '' };
+    return P.q[k];
+  }
+  function pmax(p) { return p.type === 'multi' ? p.max : 1; }
+  function levelDone(i) {
+    var l = LEVELS[i];
+    return l.parts.every(function (p, pi) { return Q(l, pi).done; });
+  }
+  function firstOpen() {
+    for (var i = 0; i < LEVELS.length; i++) if (!levelDone(i)) return i;
+    return LEVELS.length;
+  }
+  function activePart(l) {
+    for (var pi = 0; pi < l.parts.length; pi++) if (!Q(l, pi).done) return pi;
+    return -1;
+  }
+
+  function totals() {
+    var pts = 0, stars = 0, doneQ = 0, maxp = 0, totalQ = 0;
+    LEVELS.forEach(function (l) {
+      l.parts.forEach(function (p, pi) {
+        var q = Q(l, pi);
+        pts += q.pts;
+        stars += q.stars;
+        maxp += pmax(p);
+        totalQ++;
+        if (q.done) doneQ++;
+      });
+    });
+    return { pts: pts, stars: stars, doneQ: doneQ, maxp: maxp, totalQ: totalQ };
+  }
+
+  /* ================= 7. ИНТЕРФЕЙСТІ ШЫҒАРУ ================= */
+  function renderHeader() {
+    var t = totals();
+    $('s-pts').textContent = t.pts;
+    $('s-q').textContent = t.doneQ;
+    $('s-star').textContent = t.stars;
+  }
+
+  function renderTrail() {
+    var first = firstOpen(), html = '', viewIdx = P.view === 'level' ? P.cur : -1;
+    ZONES.forEach(function (z, zi) {
+      html += '<div class="zone"><div class="zone-h"><b>' + z.n + '</b>' + z.name + '</div><div class="nodes">';
+      LEVELS.forEach(function (l, i) {
+        if (l.zone !== zi) return;
+        var done = levelDone(i), st = done ? 'done' : (i === first ? 'now' : 'lock');
+        var labelNo = l.isContext ? '26-30' : l.qNum;
+        html += '<button type="button" class="node ' + st + (i === viewIdx ? ' view' : '') + '" data-i="' + i + '"' + (st === 'lock' ? ' disabled' : '') + '>' + labelNo + '</button>';
+      });
+      html += '</div></div>';
+    });
+    var tr = $('trail');
+    var keep = tr.scrollLeft;
+    tr.innerHTML = html;
+    tr.scrollLeft = keep;
+    var target = tr.querySelector('.node.view') || tr.querySelector('.node.now');
+    if (target) {
+      var want = target.offsetLeft - tr.clientWidth / 2 + target.offsetWidth / 2;
+      tr.scrollTo({ left: Math.max(0, want) });
+    }
+  }
+
+  function optionsHTML(l, pi, mode) {
+    var p = l.parts[pi], q = Q(l, pi), h = '';
+    var multi = p.type === 'multi';
+    p.options.forEach(function (o, i) {
+      var cls = 'opt', dis = '', pressed = 'false', extra = '';
+      var isAns = p.ans.indexOf(i) >= 0;
+      if (mode === 'active') {
+        if (!multi && q.wrong.indexOf(i) >= 0) { cls += ' bad'; dis = ' disabled'; }
+        else if (SEL.indexOf(i) >= 0) { cls += ' sel'; pressed = 'true'; }
+      } else {
+        dis = ' disabled';
+        if (multi) {
+          var chosen = (q.lastSel || []).indexOf(i) >= 0;
+          if (isAns) cls += chosen ? ' ok' : ' miss';
+          else if (chosen) cls += ' bad';
+          extra = '<span class="why">' + nb(p.why[i]) + '</span>';
+        } else {
+          if (isAns) cls += ' ok';
+          else if (q.wrong.indexOf(i) >= 0) cls += ' bad';
+        }
+      }
+      h += '<button type="button" class="' + cls + '" data-o="' + i + '" aria-pressed="' + pressed + '"' + dis + '><span class="lt">' + LET[i] + '</span><span class="tx">' + nb(o) + extra + '</span></button>';
+    });
+    return h;
+  }
+
+  function partHTML(l, pi, total) {
+    var p = l.parts[pi], q = Q(l, pi), act = activePart(l);
+    var multi = p.type === 'multi';
+    var qTitle = l.isContext ? 'Сұрақ ' + (26 + pi) + ' (30-дан, мәнмәтін)' : 'Сұрақ';
+    var h = '<section class="part" data-pi="' + pi + '">';
+    if (q.done) {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span></div>';
+      h += '<p class="stem">' + nb(p.stem) + '</p>';
+      h += '<div class="opts">' + optionsHTML(l, pi, 'done') + '</div>';
+      h += '<div class="res-line">';
+      if (q.rev) h += '<span class="pill bad">Талдаумен ашылды</span>';
+      else if (q.tries === 1) h += '<span class="pill">1-талпыныстан дұрыс</span>';
+      else h += '<span class="pill warn">2-талпыныстан дұрыс</span>';
+      h += '<span class="pill ' + (q.pts > 0 ? '' : 'neutral') + '">+' + q.pts + ' / ' + pmax(p) + ' балл</span>';
+      h += '<span class="pill neutral">⏱ ' + fmtT(q.ms) + '</span></div>';
+      h += solHTML(p);
+    } else if (pi === act) {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span><span class="timer">⏱ <b id="tm">0:00</b></span></div>';
+      h += '<p class="stem">' + nb(p.stem) + '</p>';
+      if (multi) h += '<p class="howto">Барлық дұрыс тұжырымдарды таңдаңыз (толық дұрыс жауапқа 2 балл, бір қателікпен 1 балл беріледі).</p>';
+      h += '<div class="opts">' + optionsHTML(l, pi, 'active') + '</div>';
+      h += '<div class="actions"><button type="button" class="btn pri" id="submit">Жауап беру</button>' +
+           '<button type="button" class="btn small" id="hint"' + (q.hint ? ' disabled' : '') + '>' + (q.hint ? 'Көмек ашылды' : 'Көмек алу (−1 ★)') + '</button></div>';
+      if (q.hint) {
+        h += '<div class="hintbox"><span class="k">Нұсқаулық</span>' + nb(p.hint);
+        if (p.formulas && p.formulas.length) h += '<div class="fx">' + p.formulas.map(function (f) { return '<span>' + f + '</span>'; }).join('') + '</div>';
+        h += '</div>';
+      }
+      if (q.note) h += '<div class="fb ' + (q.noteCls || 'bad') + '">' + q.note + '</div>';
+    } else {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span></div>';
+      h += '<div class="locked">🔒 Бұл сұрақ алдыңғы сұраққа жауап берген соң ашылады.</div>';
+    }
+    return h + '</section>';
+  }
+
+  function solHTML(p) {
+    var h = '<div class="sol"><span class="k">Шешуі мен негіздемесі</span>';
+    p.sol.forEach(function (s) { h += '<p>' + nb(s) + '</p>'; });
+    return h + '</div>';
+  }
+
+  function renderLevel() {
+    var i = P.cur, l = LEVELS[i], zone = ZONES[l.zone];
+    var h = '<article class="card">';
+    h += '<div class="meta"><span class="chip acc">' + zone.name + '</span><span class="chip sky">' + (l.isContext ? 'Мәнмәтіндік тапсырма (5 сұрақ)' : (l.parts[0].type === 'multi' ? 'Бірнеше дұрыс жауап (2 баллға дейін)' : '1 балл')) + '</span></div>';
+    h += '<h2 class="lt">' + l.title + '</h2><div class="perf"></div>';
+    if (l.context) h += '<div class="ctx"><span class="tag">Мәнмәтін жағдаяты</span><p>' + nb(l.context) + '</p></div>';
+    l.parts.forEach(function (p, pi) { h += partHTML(l, pi, l.parts.length); });
+    h += '<div class="navrow"><button type="button" class="btn" id="prev"' + (i === 0 ? ' disabled' : '') + '>← Артқа</button>' +
+         '<button type="button" class="btn pri" id="next"' + (levelDone(i) ? '' : ' disabled') + '>' + (i === LEVELS.length - 1 ? 'Нәтижелер →' : 'Алға →') + '</button></div>';
+    h += '</article>';
+    $('stage').innerHTML = h;
+  }
+
+  function renderIntro() {
+    var h = '<article class="card">';
+    h += '<p class="kicker">ҰБТ толық тренажері</p>';
+    h += '<h2 class="lt">Гидромеханика: 40 тапсырма / 50 балл</h2>';
+    h += '<div class="perf"></div>';
+    h += '<p>Қазақстан Республикасының ҰБТ спецификациясына сай гидростатика және гидродинамика бойынша интерактивті емтихан симуляторы:</p>';
+    h += '<ul style="margin: 12px 0 18px; padding-left: 20px; line-height: 1.8;">' +
+         '<li><b>1–13 тапсырмалар (Гидростатика):</b> Сұйық қысымы, қатынас ыдыстар, гидравликалық пресс, Архимед заңы, жүзу шарттары (1 баллдан).</li>' +
+         '<li><b>14–25 тапсырмалар (Гидродинамика):</b> Сұйық шығыны, үзіліссіздік теңдеуі, Бернулли заңы, Торричелли формуласы (1 баллдан).</li>' +
+         '<li><b>26–30 тапсырмалар (Мәнмәтін):</b> Ұшыру үстелін салқындатуға арналған су құбыры магистралі (5 байланысты сұрақ, 1 баллдан).</li>' +
+         '<li><b>31–40 тапсырмалар (Бірнеше дұрыс жауап):</b> 8 нұсқа, бірнешеуін таңдау (толық жауапқа 2 балл, бір қатемен 1 балл).</li>' +
+         '<li><b>Барлық сандық мәндер</b> әр жаңа бастауда кездейсоқ өзгереді.</li>' +
+         '</ul>';
+    h += '<div class="actions"><button type="button" class="btn pri" id="go">Тестілеуді бастау</button></div>';
+    h += '</article>';
+    $('stage').innerHTML = h;
+  }
+
+  function renderFinal() {
+    var t = totals(), pct = Math.round((t.pts / 50) * 100);
+    var h = '<article class="card">';
+    h += '<p class="kicker">Емтихан аяқталды</p><h2 class="lt">Гидромеханика бойынша ҰБТ хаттамасы</h2>';
+    h += '<div class="grid3">' +
+         '<div class="big"><b>' + t.pts + ' / 50</b><span>жиналған ҰБТ балы</span></div>' +
+         '<div class="big"><b>' + pct + '%</b><span>орындалу пайызы</span></div>' +
+         '<div class="big"><b>' + t.stars + '</b><span>жиналған жұлдыздар</span></div>' +
+         '</div>';
+    h += '<div class="rtable">';
+    LEVELS.forEach(function (l, i) {
+      var pts = 0, mx = 0;
+      l.parts.forEach(function (p, pi) { var q = Q(l, pi); pts += q.pts; mx += pmax(p); });
+      h += '<div class="rrow"><span class="no">' + (i + 1) + '</span><span class="nm">' + l.title + '</span>' +
+           '<span><span class="pill ' + (pts === mx ? '' : 'warn') + '">' + pts + ' / ' + mx + ' б.</span> <button type="button" data-open="' + i + '">Талдау</button></span></div>';
+    });
+    h += '</div><div class="navrow"><button type="button" class="btn pri" id="again">Жаңа нұсқа құрастыру</button></div></article>';
+    $('stage').innerHTML = h;
+  }
+
+  function render() {
+    renderHeader();
+    renderTrail();
+    if (P.view === 'intro') renderIntro();
+    else if (P.view === 'final') renderFinal();
+    else renderLevel();
+  }
+
+  /* ================= 8. ӘРЕКЕТТЕР МЕН БАҒАЛАУ ================= */
+  function startQuestion() { SEL = []; T0 = Date.now(); }
+
+  function go(i) {
+    P.view = 'level'; P.cur = i; P.started = true; save(); startQuestion(); render();
+  }
+
+  function submit() {
+    var l = LEVELS[P.cur], pi = activePart(l);
+    if (pi < 0) return;
+    var p = l.parts[pi], q = Q(l, pi), multi = p.type === 'multi';
+    if (!SEL.length) {
+      q.note = '<b>Жауап нұсқасын таңдаңыз!</b>';
+      q.noteCls = 'warn';
+      render();
+      return;
+    }
+    var sel = SEL.slice().sort(function (a, b) { return a - b; });
+    q.tries++;
+    var right = sel.filter(function (i) { return p.ans.indexOf(i) >= 0; }).length;
+    var wrongN = sel.length - right, miss = p.ans.length - right;
+    var exact = wrongN === 0 && miss === 0;
+
+    if (q.tries === 1) {
+      if (multi) {
+        if (exact) q.pts = 2;
+        else if ((wrongN === 1 && miss === 0) || (wrongN === 0 && miss === 1)) q.pts = 1;
+        else q.pts = 0;
+      } else {
+        q.pts = exact ? 1 : 0;
+      }
+    }
+    q.ms += Date.now() - T0;
+    T0 = Date.now();
+
+    if (exact) {
+      q.done = true; q.rev = false; q.lastSel = sel;
+      q.stars = Math.max(1, 3 - (q.tries - 1) - (q.hint ? 1 : 0));
+      q.note = '';
+    } else if (q.tries >= 2) {
+      q.done = true; q.rev = true; q.stars = 0; q.lastSel = sel; q.note = '';
+      if (!multi && q.wrong.indexOf(sel[0]) < 0) q.wrong.push(sel[0]);
+    } else {
+      if (multi) {
+        q.note = '<b>Қателіктер бар.</b> Дұрыс табылғаны: ' + right + ' (барлығы ' + p.ans.length + '), артық таңдалғаны: ' + wrongN + '. Бір талпыныс қалды.';
+      } else {
+        q.wrong.push(sel[0]);
+        q.note = '<b>Қате жауап (' + LET[sel[0]] + ').</b> ' + nb(p.fb[sel[0]] || 'Формула мен өлшем бірліктерді қайта тексеріңіз.') + '<br>Бір талпыныс қалды.';
+        SEL = [];
+      }
+      q.noteCls = 'bad';
+    }
+    save();
+    if (q.done) { SEL = []; T0 = Date.now(); }
+    render();
+  }
+
+  function toggle(i) {
+    var l = LEVELS[P.cur], pi = activePart(l);
+    if (pi < 0) return;
+    var p = l.parts[pi];
+    if (p.type === 'multi') {
+      var k = SEL.indexOf(i);
+      if (k >= 0) SEL.splice(k, 1);
+      else SEL.push(i);
+    } else {
+      SEL = [i];
+    }
+    var opts = $('stage').querySelectorAll('.opt');
+    Array.prototype.forEach.call(opts, function (b) {
+      var idx = +b.dataset.o;
+      if (b.disabled) return;
+      var on = SEL.indexOf(idx) >= 0;
+      b.classList.toggle('sel', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  /* ================= 9. ОҚИҒАЛАРДЫ ТЫҢДАУ ================= */
+  $('stage').addEventListener('click', function (e) {
+    var t = e.target.closest('button');
+    if (!t) return;
+    if (t.classList.contains('opt')) { toggle(+t.dataset.o); return; }
+    if (t.id === 'submit') { submit(); return; }
+    if (t.id === 'hint') {
+      var l = LEVELS[P.cur], pi = activePart(l);
+      if (pi < 0) return;
+      Q(l, pi).hint = true; save(); render(); return;
+    }
+    if (t.id === 'go') { P.started = true; go(Math.min(firstOpen(), LEVELS.length - 1)); return; }
+    if (t.id === 'next') {
+      if (P.cur === LEVELS.length - 1) { P.view = 'final'; save(); render(); }
+      else go(P.cur + 1);
+      return;
+    }
+    if (t.id === 'prev') {
+      if (P.view === 'final') go(LEVELS.length - 1);
+      else if (P.cur > 0) go(P.cur - 1);
+      return;
+    }
+    if (t.id === 'again') { doReset(true); return; }
+    if (t.dataset.open !== undefined) { go(+t.dataset.open); return; }
+  });
+
+  $('trail').addEventListener('click', function (e) {
+    var b = e.target.closest('.node');
+    if (!b || b.disabled) return;
+    go(+b.dataset.i);
+  });
+
+  function doReset(skipConfirm) {
+    if (!skipConfirm && !window.confirm('Барлық прогресті нөлдеп, кездейсоқ сандармен жаңа нұсқа құрастыру керек пе?')) return;
+    initTest(true);
+    startQuestion();
+    render();
+  }
+  $('reset').addEventListener('click', function () { doReset(false); });
+
+  setInterval(function () {
+    var tm = $('tm');
+    if (!tm || P.view !== 'level') return;
+    tm.textContent = fmtT((function () {
+      var l = LEVELS[P.cur], pi = activePart(l);
+      var q = pi >= 0 ? Q(l, pi) : null;
+      return (q ? q.ms : 0) + (Date.now() - T0);
+    })());
+  }, 1000);
+
+  initTest(false);
+  startQuestion();
+  render();
+})();
+</script>
+</body>
+</html>

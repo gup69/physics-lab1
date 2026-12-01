@@ -1,0 +1,1502 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Термодинамика — ЕНТ Физика (40 вопросов / 50 баллов)</title>
+<script src="guard.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --paper: #fbf5f4;
+  --card: #ffffff;
+  --ink: #2b1111;
+  --ink2: #5c2c2c;
+  --muted: #8c5a5a;
+  --line: #ebd5d5;
+  --acc: #dc2626;
+  --acc-soft: #fee2e2;
+  --sky: #b91c1c;
+  --sky-soft: #fef2f2;
+  --ok: #15803d;
+  --ok-soft: #dcfce7;
+  --bad: #991b1b;
+  --bad-soft: #fee2e2;
+  --gold: #d97706;
+  --hint: #fffbeb;
+  --glow1: rgba(220, 38, 38, .12);
+  --glow2: rgba(185, 28, 28, .08);
+  --disp: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --sans: "Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --math: "STIX Two Text", "Cambria Math", "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #170b0b; --card: #241212; --ink: #fdf2f2; --ink2: #dfc2c2; --muted: #a37c7c; --line: #422020;
+    --acc: #ef4444; --acc-soft: #450a0a; --sky: #f87171; --sky-soft: #380808;
+    --ok: #4ade80; --ok-soft: #052e16; --bad: #f87171; --bad-soft: #450a0a; --gold: #fde047; --hint: #3a220f;
+    --glow1: rgba(239, 68, 68, .12); --glow2: rgba(248, 113, 113, .08);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--sans); min-height: 100vh; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(1100px 480px at 90% -10%, var(--glow1), transparent 60%), radial-gradient(900px 420px at -10% 110%, var(--glow2), transparent 60%); }
+.app { max-width: 980px; margin: 0 auto; padding: 18px 16px 56px; }
+button { font-family: inherit; }
+:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+
+.top { display: grid; gap: 14px; grid-template-columns: 1fr; align-items: end; }
+@media (min-width: 760px) { .top { grid-template-columns: 1fr auto; } }
+.kicker { margin: 0 0 6px; font: 700 12px/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--acc); }
+h1 { margin: 0; font: 800 clamp(1.4rem, 4.5vw, 2.2rem)/1.08 var(--disp); text-wrap: balance; }
+.stats { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+.stat { background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; padding: 7px 12px; min-width: 86px; }
+.stat b { font: 800 19px/1.1 var(--disp); }
+.stat span { font-size: 13px; color: var(--muted); }
+.stat small { display: block; font-size: 11px; color: var(--muted); letter-spacing: .04em; }
+.linkbtn { background: none; border: 0; color: var(--muted); font-size: 12px; cursor: pointer; text-decoration: underline; align-self: end; padding: 6px 2px; }
+
+.trail { margin: 16px 0; background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 12px 14px 8px;
+  display: flex; gap: 26px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: thin; }
+.zone { flex: none; }
+.zone-h { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); margin-bottom: 4px; }
+.zone-h b { font-family: var(--disp); color: var(--acc); margin-right: 4px; }
+.nodes { display: flex; gap: 10px; position: relative; padding: 22px 2px 18px; }
+.nodes::before { content: ""; position: absolute; left: 16px; right: 16px; top: 40px; border-top: 3px dashed var(--line); }
+.node { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--ink2); background: var(--card);
+  color: var(--ink); font: 800 12px var(--disp); cursor: pointer; padding: 0; flex: none; }
+.node.done { background: var(--ok); border-color: var(--ok); color: #fff; }
+.node.now { background: var(--acc); border-color: var(--acc); color: #fff; animation: pulse 1.8s ease-out infinite; }
+.node.lock { border-style: dashed; border-color: var(--line); color: var(--muted); cursor: not-allowed; }
+.node.view { outline: 3px solid var(--acc); outline-offset: 3px; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, .5); } 100% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); } }
+
+.card { background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 22px; position: relative;
+  box-shadow: 0 1px 0 rgba(43, 17, 17, .05), 0 14px 30px -18px rgba(43, 17, 17, .25); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 600 12px/1 var(--sans); padding: 6px 10px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--ink2); }
+.chip.acc { background: var(--acc-soft); border-color: transparent; color: var(--acc); }
+.chip.sky { background: var(--sky-soft); border-color: transparent; color: var(--sky); }
+h2.lt { margin: 12px 0 0; font: 800 clamp(1.2rem, 3.2vw, 1.55rem)/1.15 var(--disp); }
+.perf { position: relative; border-top: 2px dashed var(--line); margin: 16px -22px; }
+.perf::before, .perf::after { content: ""; position: absolute; top: -9px; width: 16px; height: 16px; border-radius: 50%; background: var(--paper); border: 1.5px solid var(--line); }
+.perf::before { left: -9px; clip-path: inset(0 0 0 50%); }
+.perf::after { right: -9px; clip-path: inset(0 50% 0 0); }
+
+.ctx { background: var(--sky-soft); border-left: 4px solid var(--sky); border-radius: 10px; padding: 14px 16px; margin: 0 0 16px; }
+.ctx .tag { display: block; font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--sky); margin-bottom: 6px; }
+.ctx p { margin: 0 0 6px; }
+.ctx p:last-child { margin-bottom: 0; }
+
+.part + .part { margin-top: 20px; padding-top: 18px; border-top: 1.5px solid var(--line); }
+.qhead { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 6px; }
+.qno { font: 700 12px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.timer { font: 600 12px/1 var(--sans); color: var(--muted); }
+.stem { font-size: 17px; margin: 8px 0 14px; font-weight: 500; }
+.stem sub, .stem sup, .tx sub, .tx sup, .sol sub, .sol sup, .opt sub, .opt sup { line-height: 0; }
+.howto { margin: -4px 0 10px; font-size: 13px; color: var(--muted); }
+.opts { display: grid; gap: 8px; }
+.opt { display: flex; gap: 12px; align-items: flex-start; text-align: left; width: 100%; padding: 10px 12px; border: 1.5px solid var(--line);
+  border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; transition: border-color .12s, background .12s; }
+.opt .lt { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font: 800 13px var(--disp); background: var(--paper); border: 1.5px solid var(--line); }
+.opt .tx { padding-top: 2px; }
+.opt .why { display: block; margin-top: 4px; font-size: 13px; color: var(--ink2); }
+.opt:hover:not(:disabled) { border-color: var(--acc); }
+.opt.sel { border-color: var(--acc); background: var(--acc-soft); }
+.opt.sel .lt { background: var(--acc); border-color: var(--acc); color: #fff; }
+.opt.bad { border-color: var(--bad); background: var(--bad-soft); }
+.opt.bad .lt { background: var(--bad); border-color: var(--bad); color: #fff; }
+.opt.ok { border-color: var(--ok); background: var(--ok-soft); }
+.opt.ok .lt { background: var(--ok); border-color: var(--ok); color: #fff; }
+.opt.miss { border-style: dashed; border-color: var(--ok); }
+.opt.miss .lt { border-color: var(--ok); color: var(--ok); }
+.opt:disabled { cursor: default; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.btn { font: 700 15px/1 var(--sans); padding: 12px 18px; border-radius: 12px; border: 2px solid var(--ink); background: var(--card); color: var(--ink);
+  cursor: pointer; box-shadow: 0 3px 0 var(--ink); transition: transform .08s, box-shadow .08s; min-height: 44px; }
+.btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); }
+.btn.pri { background: var(--acc); color: #fff; }
+.btn:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; transform: none; }
+.btn.small { padding: 9px 12px; font-size: 13px; min-height: 38px; }
+
+.hintbox { margin-top: 12px; background: var(--hint); border: 1.5px solid var(--gold); border-radius: 12px; padding: 10px 14px; }
+.hintbox .k { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); display: block; margin-bottom: 4px; }
+.fx { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 8px; }
+.fx span { font: italic 500 15px var(--math); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; }
+.fb { margin-top: 12px; border-radius: 12px; padding: 11px 14px; border: 1.5px solid; }
+.fb.bad { background: var(--bad-soft); border-color: var(--bad); }
+.fb.warn { background: var(--hint); border-color: var(--gold); }
+.fb.ok { background: var(--ok-soft); border-color: var(--ok); }
+.sol { margin-top: 14px; background: var(--paper); border-left: 4px solid var(--ok); border-radius: 10px; padding: 12px 14px; }
+.sol .k { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ok); display: block; margin-bottom: 6px; }
+.sol p { margin: 0 0 6px; } .sol p:last-child { margin-bottom: 0; }
+.res-line { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.pill { font: 700 12px/1 var(--sans); padding: 5px 9px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
+.pill.warn { background: var(--hint); color: var(--gold); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.neutral { background: var(--paper); color: var(--ink2); border: 1px solid var(--line); }
+.locked { color: var(--muted); font-size: 14px; border: 1.5px dashed var(--line); border-radius: 12px; padding: 12px 14px; }
+.navrow { display: flex; justify-content: space-between; gap: 10px; margin-top: 22px; padding-top: 16px; border-top: 2px dashed var(--line); }
+
+.grid3 { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0; }
+.big { background: var(--paper); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.big b { display: block; font: 800 clamp(1.3rem, 4vw, 1.8rem)/1.1 var(--disp); }
+.big span { font-size: 13px; color: var(--muted); }
+.rtable { display: grid; gap: 6px; margin-top: 8px; max-height: 380px; overflow-y: auto; padding-right: 4px; }
+.rrow { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--card); }
+.rrow .no { font: 800 12px var(--disp); color: var(--muted); }
+.rrow .nm small { display: block; color: var(--muted); font-size: 12px; }
+.rrow button { all: unset; cursor: pointer; font-size: 13px; color: var(--acc); text-decoration: underline; }
+@media (max-width: 560px) {
+  .card { padding: 16px; }
+  .grid3 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div>
+      <p class="kicker">ЕНТ · Физика · Раздел: Термодинамика</p>
+      <h1>Термодинамика</h1>
+    </div>
+    <div class="stats" aria-label="Прогресс">
+      <div class="stat"><b id="s-pts">0</b><span> / 50</span><small>БАЛЛЫ ЕНТ</small></div>
+      <div class="stat"><b id="s-q">0</b><span> / 40</span><small>ВОПРОСОВ</small></div>
+      <div class="stat"><b id="s-star">0</b><span> ★</span><small>ЗВЁЗДЫ</small></div>
+      <button class="linkbtn" id="reset" type="button">Начать заново</button>
+    </div>
+  </header>
+
+  <nav class="trail" id="trail" aria-label="Маршрут по темам"></nav>
+  <main id="stage"></main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LET = 'ABCDEFGH';
+  var KEY = 'thermo_ent_50pts_v1';
+
+  function $(id) { return document.getElementById(id); }
+  function nb(s) { return String(s).replace(/(\d) (?=[A-Za-zА-Яа-яЁё°·%])/g, '$1\u00A0'); }
+  function fmtT(ms) { var s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function randChoice(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  /* ================= РАЗДЕЛ 1: ВНУТРЕННЯЯ ЭНЕРГИЯ, РАБОТА И 1-Е НАЧАЛО (1–13) ================= */
+
+  // 1. Внутренняя энергия одноатомного газа через p и V
+  function genQ1() {
+    var p_kpa = randChoice([100, 200, 300, 400]);
+    var V_l = randChoice([2, 4, 5, 10]);
+    var U_j = Math.round(1.5 * (p_kpa * 1000) * (V_l / 1000));
+    var opts = [
+      { t: U_j + ' Дж', correct: true },
+      { t: Math.round(p_kpa * V_l) + ' Дж', why: 'Потерян коэффициент 3/2 в формуле внутренней энергии U = (3/2)pV.' },
+      { t: (U_j * 2) + ' Дж', why: 'Завышенная внутренняя энергия.' },
+      { t: Math.round(U_j / 1.5) + ' Дж', why: 'Коэффициент 3/2 взят как делитель.' },
+      { t: (U_j * 10) + ' Дж', why: 'Ошибка перевода величин в систему СИ.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Чему равна внутренняя энергия одноатомного идеального газа, занимающего объём ' + V_l + ' л под давлением ' + p_kpa + ' кПа?',
+      opts: opts,
+      hint: 'Внутренняя энергия идеального одноатомного газа выражается через давление и объём: U = (3/2)pV. Литры переведите в м³.',
+      formulas: ['U = (3/2)pV', '1 л = 10⁻³ м³'],
+      sol: ['U = 1,5 · ' + (p_kpa * 1000) + ' Па · ' + (V_l / 1000) + ' м³ = ' + U_j + ' Дж.']
+    };
+  }
+
+  // 2. Изменение внутренней энергии при изменении температуры
+  function genQ2() {
+    var nu = randChoice([2, 4, 5]);
+    var delta_T = randChoice([20, 40, 50, 100]);
+    var R = 8.31;
+    var delta_U = +(1.5 * nu * R * delta_T).toFixed(1);
+    var opts = [
+      { t: delta_U + ' Дж', correct: true },
+      { t: +(nu * R * delta_T).toFixed(1) + ' Дж', why: 'Забыт коэффициент 3/2: ΔU = (3/2)νRΔT.' },
+      { t: +(delta_U * 2).toFixed(1) + ' Дж', why: 'Завышенное значение изменения энергии.' },
+      { t: +(delta_U / 2).toFixed(1) + ' Дж', why: 'Лишнее деление на 2.' },
+      { t: +(delta_U * 10).toFixed(1) + ' Дж', why: 'Ошибка в порядке величины.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'На сколько изменилась внутренняя энергия ' + nu + ' моль одноатомного идеального газа при его нагревании на ' + delta_T + ' К? (R = 8,31 Дж/(моль·К)).',
+      opts: opts,
+      hint: 'Изменение внутренней энергии одноатомного газа: ΔU = (3/2)νRΔT.',
+      formulas: ['ΔU = (3/2)νRΔT'],
+      sol: ['ΔU = 1,5 · ' + nu + ' · 8,31 · ' + delta_T + ' = ' + delta_U + ' Дж.']
+    };
+  }
+
+  // 3. Работа газа при изобарном расширении
+  function genQ3() {
+    var p_kpa = randChoice([50, 100, 150, 200]);
+    var dV_l = randChoice([10, 20, 40, 50]);
+    var A_j = Math.round((p_kpa * 1000) * (dV_l / 1000));
+    var opts = [
+      { t: A_j + ' Дж', correct: true },
+      { t: (A_j * 1000) + ' Дж', why: 'Литры не переведены в кубические метры (1 л = 10⁻³ м³).' },
+      { t: Math.round(A_j / 2) + ' Дж', why: 'Лишнее деление на 2 (для изобары A = pΔV).' },
+      { t: (A_j * 2) + ' Дж', why: 'Завышенная механическая работа.' },
+      { t: Math.round(A_j * 1.5) + ' Дж', why: 'Применён лишний коэффициент 3/2.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Газ изобарно расширяется под постоянным давлением ' + p_kpa + ' кПа, при этом его объём увеличивается на ' + dV_l + ' л. Какую работу совершает газ?',
+      opts: opts,
+      hint: 'Работа идеального газа при изобарном процессе: A = p · ΔV.',
+      formulas: ['A = pΔV'],
+      sol: ['A = ' + (p_kpa * 1000) + ' Па · ' + (dV_l / 1000) + ' м³ = ' + A_j + ' Дж.']
+    };
+  }
+
+  // 4. Работа газа при изохорном процессе
+  function genQ4() {
+    var p1 = randChoice([100, 150]), p2 = randChoice([200, 300]);
+    var opts = [
+      { t: '0 Дж', correct: true },
+      { t: (p2 - p1) + ' кДж', why: 'При изохорном процессе объём не меняется (ΔV = 0), поэтому работа строго равна нулю.' },
+      { t: ((p1 + p2) / 2) + ' кДж', why: 'Механическая работа совершается только при изменении объёма тела.' },
+      { t: (p2 * 2) + ' кДж', why: 'Работа газа равна нулю.' },
+      { t: '100 Дж', why: 'При V = const работа A = 0.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'В герметичном баллоне постоянного объёма давление газа возросло со ' + p1 + ' кПа до ' + p2 + ' кПа. Какую механическую работу совершил газ?',
+      opts: opts,
+      hint: 'В изохорном процессе объём фиксирован (ΔV = 0), следовательно, работа газа A = p · ΔV = 0.',
+      formulas: ['A = 0  (V = const)'],
+      sol: ['Так как объём не изменялся (ΔV = 0), совершённая газом работа равна 0 Дж.']
+    };
+  }
+
+  // 5. Первое начало термодинамики при изотермическом процессе
+  function genQ5() {
+    var Q_j = randChoice([300, 500, 800, 1200]);
+    var opts = [
+      { t: Q_j + ' Дж', correct: true },
+      { t: '0 Дж', why: 'При изотермическом расширении всё полученное тепло идёт на совершение работы (A = Q).' },
+      { t: (Q_j / 2) + ' Дж', why: 'В изотермическом процессе ΔU = 0, делить количество теплоты пополам не требуется.' },
+      { t: (Q_j * 2) + ' Дж', why: 'Завышенная работа.' },
+      { t: (-Q_j) + ' Дж', why: 'При расширении газ совершает положительную работу A > 0.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'При изотермическом расширении газу передано количество теплоты ' + Q_j + ' Дж. Чему равна работа, совершённая газом?',
+      opts: opts,
+      hint: 'При T = const внутренняя энергия не меняется (ΔU = 0). По первому началу термодинамики Q = ΔU + A = A.',
+      formulas: ['Q = A  (T = const)'],
+      sol: ['При T = const ΔU = 0, следовательно, вся переданная теплота превращается в работу: A = Q = ' + Q_j + ' Дж.']
+    };
+  }
+
+  // 6. Первое начало термодинамики при изохорном процессе
+  function genQ6() {
+    var Q_j = randChoice([250, 400, 650, 900]);
+    var opts = [
+      { t: Q_j + ' Дж', correct: true },
+      { t: '0 Дж', why: 'При изохорном нагреве нулю равна работа (A = 0), а внутренняя энергия возрастает на величину Q.' },
+      { t: (Q_j * 1.5) + ' Дж', why: 'Лишний коэффициент.' },
+      { t: (Q_j / 2) + ' Дж', why: 'Вся теплота идёт на изменение внутренней энергии.' },
+      { t: (-Q_j) + ' Дж', why: 'При сообщении тепла внутренняя энергия возрастает (ΔU > 0).' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Газ нагревают в закрытом сосуде постоянного объёма, сообщая ему ' + Q_j + ' Дж теплоты. На сколько изменилась внутренняя энергия газа?',
+      opts: opts,
+      hint: 'При изохорном процессе работа A = 0. По первому началу термодинамики Q = ΔU.',
+      formulas: ['Q = ΔU  (V = const)'],
+      sol: ['Так как A = 0, всё переданное количество теплоты идёт на увеличение внутренней энергии: ΔU = Q = ' + Q_j + ' Дж.']
+    };
+  }
+
+  // 7. Количество теплоты при изобарном нагреве одноатомного газа
+  function genQ7() {
+    var A_j = randChoice([100, 200, 400, 600]);
+    var Q_j = Math.round(2.5 * A_j);
+    var delta_U = Math.round(1.5 * A_j);
+    var opts = [
+      { t: Q_j + ' Дж', correct: true },
+      { t: A_j + ' Дж', why: 'Это только совершённая работа. Часть тепла идёт на увеличение внутренней энергии.' },
+      { t: delta_U + ' Дж', why: 'Это только изменение внутренней энергии ΔU = 1,5A.' },
+      { t: (A_j * 2) + ' Дж', why: 'Неверное соотношение для одноатомного газа.' },
+      { t: (Q_j * 2) + ' Дж', why: 'Завышенное значение теплоты.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'При изобарном расширении одноатомный идеальный газ совершил работу ' + A_j + ' Дж. Какое количество теплоты было передано газу?',
+      opts: opts,
+      hint: 'Для одноатомного газа: ΔU = 1,5 pΔV = 1,5 A. Тогда Q = ΔU + A = 1,5 A + A = 2,5 A.',
+      formulas: ['Q = (5/2)pΔV = 2,5 A  (p = const)'],
+      sol: ['ΔU = 1,5 · ' + A_j + ' = ' + delta_U + ' Дж.', 'Q = ΔU + A = ' + delta_U + ' + ' + A_j + ' = ' + Q_j + ' Дж (или Q = 2,5 A).']
+    };
+  }
+
+  // 8. Адиабатный процесс: связь работы и внутренней энергии
+  function genQ8() {
+    var A_j = randChoice([150, 300, 450, 700]);
+    var opts = [
+      { t: (-A_j) + ' Дж', correct: true },
+      { t: A_j + ' Дж', why: 'При совершении газом работы за счёт собственной энергии газ охлаждается (ΔU < 0).' },
+      { t: '0 Дж', why: 'При адиабатном процессе теплообмен Q = 0, но внутренняя энергия обязательно меняется.' },
+      { t: (A_j * 2) + ' Дж', why: 'Неверный расчет.' },
+      { t: Math.round(-A_j / 2) + ' Дж', why: 'Связь величин: A = -ΔU.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'В адиабатном процессе газ расширился и совершил работу ' + A_j + ' Дж. Чему равно изменение внутренней энергии газа ΔU?',
+      opts: opts,
+      hint: 'Адиабатный процесс протекает без теплообмена с внешней средой (Q = 0): Q = ΔU + A ⇒ ΔU = −A.',
+      formulas: ['Q = 0 ⇒ ΔU = −A'],
+      sol: ['Так как теплообмен отсутствует (Q = 0), газ совершает работу за счёт убыли внутренней энергии: ΔU = −' + A_j + ' Дж.']
+    };
+  }
+
+  // 9. Геометрический смысл работы на диаграмме p-V
+  function genQ9() {
+    var p = randChoice([100, 200, 300]); // кПа
+    var V1 = 1, V2 = randChoice([3, 4, 5]); // м3
+    var A_kj = p * (V2 - V1);
+    var opts = [
+      { t: A_kj + ' кДж', correct: true },
+      { t: (p * V2) + ' кДж', why: 'Взято произведение на конечный объём вместо изменения объёма ΔV.' },
+      { t: Math.round(A_kj / 2) + ' кДж', why: 'График изобары — прямоугольник, делить на 2 не требуется.' },
+      { t: (A_kj * 2) + ' кДж', why: 'Завышенная площадь.' },
+      { t: (p * (V2 - V1) * 10) + ' кДж', why: 'Ошибка порядка.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'На p-V диаграмме процесс изображён горизонтальным отрезком при давлении ' + p + ' кПа от объёма V₁ = ' + V1 + ' м³ до V₂ = ' + V2 + ' м³. Чему равна работа газа?',
+      opts: opts,
+      hint: 'Геометрический смысл работы — площадь под графиком процесса на p-V диаграмме: A = p · (V₂ − V₁).',
+      formulas: ['A = S_под_графиком = pΔV'],
+      sol: ['ΔV = ' + V2 + ' − ' + V1 + ' = ' + (V2 - V1) + ' м³.', 'A = ' + p + ' кПа · ' + (V2 - V1) + ' м³ = ' + A_kj + ' кДж.']
+    };
+  }
+
+  // 10. Соотношение между переданным теплом и работой внешних сил
+  function genQ10() {
+    var Q = randChoice([200, 350, 500]);
+    var A_ext = randChoice([100, 150, 250]); // работа внешних сил A'
+    var delta_U = Q + A_ext;
+    var opts = [
+      { t: delta_U + ' Дж', correct: true },
+      { t: (Q - A_ext) + ' Дж', why: 'Работа внешних сил A\' увеличивает внутреннюю энергию (ΔU = Q + A\').' },
+      { t: A_ext + ' Дж', why: 'Не учтено переданное количество теплоты.' },
+      { t: (delta_U * 2) + ' Дж', why: 'Завышенное значение.' },
+      { t: Q + ' Дж', why: 'Не учтена работа внешних сил.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Газу передано количество теплоты ' + Q + ' Дж, и одновременно внешние силы сжали газ, совершив работу ' + A_ext + ' Дж. На сколько увеличилась внутренняя энергия газа?',
+      opts: opts,
+      hint: 'Первое начало термодинамики через работу внешних сил A\': ΔU = Q + A\'.',
+      formulas: ['ΔU = Q + A′'],
+      sol: ['ΔU = ' + Q + ' + ' + A_ext + ' = ' + delta_U + ' Дж.']
+    };
+  }
+
+  // 11. Адиабатное сжатие (поведение температуры)
+  function genQ11() {
+    var opts = [
+      { t: 'Увеличивается', correct: true },
+      { t: 'Уменьшается', why: 'При адиабатном сжатии над газом совершают положительную работу (A\' > 0), что ведёт к росту внутренней энергии и температуры.' },
+      { t: 'Не изменяется', why: 'Температура остаётся постоянной только в изотермическом процессе.' },
+      { t: 'Обращается в ноль', why: 'Внутренняя энергия возрастает, температура не падает до нуля.' },
+      { t: 'Сначала падает, затем растёт', why: 'Процесс монотонно повышает температуру.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Как изменяется температура идеального газа при его быстром адиабатном сжатии?',
+      opts: opts,
+      hint: 'При адиабатном сжатии Q = 0, а работа внешних сил A\' > 0. По формуле ΔU = A\' внутренняя энергия и температура возрастают.',
+      formulas: ['Q = 0 ⇒ ΔU = A′ > 0 ⇒ T ↑'],
+      sol: ['Внешние силы совершают работу по сжатию газа (A\' > 0) без отвода тепла, поэтому внутренняя энергия и температура увеличиваются.']
+    };
+  }
+
+  // 12. Внутренняя энергия при изотермическом процессе
+  function genQ12() {
+    var opts = [
+      { t: 'Не изменяется (ΔU = 0)', correct: true },
+      { t: 'Возрастает пропорционально объёму', why: 'Внутренняя энергия идеального газа зависит только от его температуры.' },
+      { t: 'Убывает пропорционально давлению', why: 'При T = const внутренняя энергия строго постоянна.' },
+      { t: 'Увеличивается в 2 раза', why: 'Изменение температуры отсутствует.' },
+      { t: 'Падает до нуля', why: 'Внутренняя энергия идеального газа отлична от нуля при T > 0 К.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Идеальный газ постоянной массы расширяется при постоянной температуре (T = const). Как изменяется его внутренняя энергия?',
+      opts: opts,
+      hint: 'Внутренняя энергия идеального газа U = (3/2)νRT зависит исключительно от абсолютной температуры.',
+      formulas: ['U ∝ T ⇒ ΔU = 0  (T = const)'],
+      sol: ['Так как температура не изменяется (T = const), внутренняя энергия идеального газа остаётся постоянной (ΔU = 0).']
+    };
+  }
+
+  // 13. Работа при изобарном нагревании через количество вещества и ΔT
+  function genQ13() {
+    var nu = randChoice([2, 3, 5]);
+    var delta_T = randChoice([10, 20, 40]);
+    var R = 8.31;
+    var A = +(nu * R * delta_T).toFixed(1);
+    var opts = [
+      { t: A + ' Дж', correct: true },
+      { t: +(1.5 * A).toFixed(1) + ' Дж', why: 'Это изменение внутренней энергии ΔU, а работа A = νRΔT.' },
+      { t: +(2.5 * A).toFixed(1) + ' Дж', why: 'Это количество теплоты Q = 2,5 νRΔT.' },
+      { t: +(A * 2).toFixed(1) + ' Дж', why: 'Завышенная работа.' },
+      { t: +(A / 2).toFixed(1) + ' Дж', why: 'Заниженное значение.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Идеальный газ количеством ' + nu + ' моль изобарно нагрели на ' + delta_T + ' К. Какую работу совершил газ? (R = 8,31 Дж/(моль·К)).',
+      opts: opts,
+      hint: 'Для изобарного процесса из уравнения состояния pΔV = νRΔT следует формула работы: A = νRΔT.',
+      formulas: ['A = νRΔT'],
+      sol: ['A = ' + nu + ' · 8,31 · ' + delta_T + ' = ' + A + ' Дж.']
+    };
+  }
+
+  /* ================= РАЗДЕЛ 2: ТЕПЛОВЫЕ ЯВЛЕНИЯ И ТЕПЛОВЫЕ МАШИНЫ (14–25) ================= */
+
+  // 14. Количество теплоты при нагревании вещества (Q = cmΔt)
+  function genQ14() {
+    var m = randChoice([2, 3, 5]); // кг
+    var dt = randChoice([10, 20, 30]); // град
+    var c = 4200; // вода
+    var Q_kj = (c * m * dt) / 1000;
+    var opts = [
+      { t: Q_kj + ' кДж', correct: true },
+      { t: (Q_kj * 1000) + ' кДж', why: 'Джоули не переведены в килоджоули.' },
+      { t: (Q_kj / 2) + ' кДж', why: 'Заниженное количество теплоты.' },
+      { t: (Q_kj * 2) + ' кДж', why: 'Завышенное значение.' },
+      { t: (m * dt) + ' кДж', why: 'Не учтена удельная теплоёмкость воды.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Какое количество теплоты требуется для нагревания ' + m + ' кг воды на ' + dt + ' °C? (Удельная теплоёмкость воды c = 4200 Дж/(кг·°C)).',
+      opts: opts,
+      hint: 'Формула количества теплоты при нагревании: Q = c · m · Δt.',
+      formulas: ['Q = cmΔt'],
+      sol: ['Q = 4200 · ' + m + ' · ' + dt + ' = ' + (c * m * dt) + ' Дж = ' + Q_kj + ' кДж.']
+    };
+  }
+
+  // 15. Количество теплоты при плавлении (Q = λm)
+  function genQ15() {
+    var m = randChoice([2, 4, 5]); // кг
+    var lambda_kj = 330; // лёд (кДж/кг)
+    var Q_kj = lambda_kj * m;
+    var opts = [
+      { t: Q_kj + ' кДж', correct: true },
+      { t: Math.round(lambda_kj / m) + ' кДж', why: 'Удельная теплота плавления поделена на массу вместо умножения.' },
+      { t: (Q_kj * 2) + ' кДж', why: 'Завышенная теплота плавления.' },
+      { t: Math.round(Q_kj / 2) + ' кДж', why: 'Заниженное значение.' },
+      { t: (m * 100) + ' кДж', why: 'Неверный расчет.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Сколько теплоты необходимо для плавления ' + m + ' кг льда, взятого при температуре его плавления 0 °C? (Удельная теплота плавления льда λ = 3,3 · 10⁵ Дж/кг = 330 кДж/кг).',
+      opts: opts,
+      hint: 'Количество теплоты при фазовом переходе плавления: Q = λ · m.',
+      formulas: ['Q = λm'],
+      sol: ['Q = 330 кДж/кг · ' + m + ' кг = ' + Q_kj + ' кДж.']
+    };
+  }
+
+  // 16. Количество теплоты при парообразовании (Q = Lm)
+  function genQ16() {
+    var m = randChoice([0.5, 1, 2]); // кг
+    var L_mj = 2.3; // МДж/кг
+    var Q_mj = +(L_mj * m).toFixed(1);
+    var opts = [
+      { t: Q_mj + ' МДж', correct: true },
+      { t: +(Q_mj * 2).toFixed(1) + ' МДж', why: 'Завышенное значение.' },
+      { t: +(Q_mj / 2).toFixed(1) + ' МДж', why: 'Заниженное количество теплоты.' },
+      { t: +(L_mj / m).toFixed(1) + ' МДж', why: 'Деление вместо умножения.' },
+      { t: '10 МДж', why: 'Неверный расчет.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Какое количество теплоты требуется для превращения в пар ' + m + ' кг воды при температуре кипения 100 °C? (Удельная теплота парообразования L = 2,3 · 10⁶ Дж/кг = 2,3 МДж/кг).',
+      opts: opts,
+      hint: 'Количество теплоты для испарения жидкости при температуре кипения: Q = L · m.',
+      formulas: ['Q = Lm'],
+      sol: ['Q = 2,3 МДж/кг · ' + m + ' кг = ' + Q_mj + ' МДж.']
+    };
+  }
+
+  // 17. Энергия сгорания топлива (Q = qm)
+  function genQ17() {
+    var m = randChoice([2, 5, 10]); // кг
+    var q_mj = randChoice([30, 44, 46]); // бензин/керосин
+    var Q_mj = q_mj * m;
+    var opts = [
+      { t: Q_mj + ' МДж', correct: true },
+      { t: (Q_mj / 10) + ' МДж', why: 'Ошибка порядка величины.' },
+      { t: (Q_mj * 2) + ' МДж', why: 'Завышенная энергия сгорания.' },
+      { t: Math.round(q_mj / m) + ' МДж', why: 'Деление вместо умножения.' },
+      { t: (m * 10) + ' МДж', why: 'Не учтена теплотворная способность топлива.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Какое количество теплоты выделится при полном сгорании ' + m + ' кг керосина с удельной теплотой сгорания q = ' + q_mj + ' МДж/кг?',
+      opts: opts,
+      hint: 'Количество теплоты, выделяющееся при сгорании топлива: Q = q · m.',
+      formulas: ['Q = qm'],
+      sol: ['Q = ' + q_mj + ' МДж/кг · ' + m + ' кг = ' + Q_mj + ' МДж.']
+    };
+  }
+
+  // 18. КПД теплового двигателя через работу и теплоту нагревателя
+  function genQ18() {
+    var Q1 = randChoice([400, 500, 800, 1000]); // Дж
+    var A = randChoice([100, 200, 250]); // Дж
+    while (A >= Q1) { A = Math.round(Q1 * 0.25); }
+    var eta = Math.round((A / Q1) * 100);
+    var opts = [
+      { t: eta + ' %', correct: true },
+      { t: (100 - eta) + ' %', why: 'Это доля потерь тепла, отданного холодильнику (Q₂ / Q₁ · 100%), а не полезный КПД.' },
+      { t: Math.round((Q1 / A) * 10) + ' %', why: 'Отношение перевернуто (КПД не может быть больше 100%).' },
+      { t: (eta + 15) + ' %', why: 'Завышенный КПД.' },
+      { t: (eta / 2) + ' %', why: 'Заниженный результат.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Тепловой двигатель получает от нагревателя за цикл ' + Q1 + ' Дж теплоты и совершает полезную работу ' + A + ' Дж. Чему равен КПД двигателя?',
+      opts: opts,
+      hint: 'Коэффициент полезного действия теплового двигателя: η = (A / Q₁) · 100%.',
+      formulas: ['η = (A / Q₁) · 100%'],
+      sol: ['η = (' + A + ' / ' + Q1 + ') · 100% = ' + eta + ' %.']
+    };
+  }
+
+  // 19. Теплота, отданная холодильнику (Q2 = Q1 - A)
+  function genQ19() {
+    var Q1 = randChoice([600, 800, 1000]);
+    var eta_pct = randChoice([25, 30, 40]);
+    var A = Math.round(Q1 * (eta_pct / 100));
+    var Q2 = Q1 - A;
+    var opts = [
+      { t: Q2 + ' Дж', correct: true },
+      { t: A + ' Дж', why: 'Это полезная работа, а требуется тепло, отданное холодильнику.' },
+      { t: (Q1 + A) + ' Дж', why: 'Теплота холодильника вычитается из теплоты нагревателя, а не складывается.' },
+      { t: Math.round(Q2 / 2) + ' Дж', why: 'Заниженное значение.' },
+      { t: (Q2 + 100) + ' Дж', why: 'Арифметическая ошибка.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Тепловая машина с КПД ' + eta_pct + ' % получает от нагревателя ' + Q1 + ' Дж теплоты за цикл. Какое количество теплоты отдаётся холодильнику?',
+      opts: opts,
+      hint: 'Полезная работа A = η · Q₁. Теплота, переданная холодильнику: Q₂ = Q₁ − A = Q₁(1 − η).',
+      formulas: ['Q₂ = Q₁ − A = Q₁(1 − η)'],
+      sol: ['A = ' + Q1 + ' · ' + (eta_pct / 100) + ' = ' + A + ' Дж.', 'Q₂ = ' + Q1 + ' − ' + A + ' = ' + Q2 + ' Дж.']
+    };
+  }
+
+  // 20. Максимальный КПД цикла Карно через температуры T1 и T2
+  function genQ20() {
+    var T1 = randChoice([500, 600, 800]); // К
+    var T2 = randChoice([300, 400]); // К
+    while (T2 >= T1) { T2 = 300; }
+    var eta_max = Math.round(((T1 - T2) / T1) * 100);
+    var opts = [
+      { t: eta_max + ' %', correct: true },
+      { t: Math.round((T2 / T1) * 100) + ' %', why: 'Это отношение T₂/T₁, а формула КПД Карно: (T₁ − T₂)/T₁.' },
+      { t: Math.round(((T1 - T2) / T2) * 100) + ' %', why: 'В знаменателе должна стоять температура нагревателя T₁, а не холодильника.' },
+      { t: (eta_max + 10) + ' %', why: 'Завышенный КПД.' },
+      { t: (eta_max / 2) + ' %', why: 'Заниженный результат.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Идеальная тепловая машина Карно работает между нагревателем с температурой T₁ = ' + T1 + ' К и холодильником с температурой T₂ = ' + T2 + ' К. Чему равен КПД машины?',
+      opts: opts,
+      hint: 'Формула Карно для максимального термического КПД: η_max = (T₁ − T₂) / T₁ · 100%.',
+      formulas: ['η_max = (T₁ − T₂) / T₁'],
+      sol: ['η_max = (' + T1 + ' − ' + T2 + ') / ' + T1 + ' = ' + (T1 - T2) + ' / ' + T1 + ' ≈ ' + eta_max + ' %.']
+    };
+  }
+
+  // 21. Уравнение теплового баланса (смешивание воды)
+  function genQ21() {
+    var m1 = 2, t1 = 20;
+    var m2 = randChoice([1, 2, 3]);
+    var t2 = 80;
+    var theta = Math.round((m1 * t1 + m2 * t2) / (m1 + m2));
+    var opts = [
+      { t: theta + ' °C', correct: true },
+      { t: Math.round((t1 + t2) / 2) + ' °C', why: 'Среднее арифметическое верно только при строго равных массах жидкостей.' },
+      { t: (theta + 10) + ' °C', why: 'Завышенная температура смеси.' },
+      { t: (theta - 8) + ' °C', why: 'Заниженная температура.' },
+      { t: '50 °C', why: 'Не учтено соотношение смешиваемых масс.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'В калориметре смешали ' + m1 + ' кг воды при температуре ' + t1 + ' °C и ' + m2 + ' кг воды при температуре ' + t2 + ' °C. Пренебрегая потерями тепла, найдите установившуюся температуру смеси.',
+      opts: opts,
+      hint: 'Уравнение теплового баланса: Q_отд = Q_получ ⇒ c·m₂(t₂ − θ) = c·m₁(θ − t₁) ⇒ θ = (m₁t₁ + m₂t₂) / (m₁ + m₂).',
+      formulas: ['θ = (m₁t₁ + m₂t₂) / (m₁ + m₂)'],
+      sol: ['θ = (' + m1 + ' · ' + t1 + ' + ' + m2 + ' · ' + t2 + ') / (' + m1 + ' + ' + m2 + ') = ' + (m1 * t1 + m2 * t2) + ' / ' + (m1 + m2) + ' = ' + theta + ' °C.']
+    };
+  }
+
+  // 22. Зависимость КПД Карно от температуры нагревателя
+  function genQ22() {
+    var opts = [
+      { t: 'Увеличится', correct: true },
+      { t: 'Уменьшится', why: 'При повышении температуры нагревателя T₁ разность (T₁ − T₂) растёт быстрее, и КПД Карно возрастает.' },
+      { t: 'Не изменится', why: 'КПД цикла Карно напрямую зависит от температур обоих резервуаров.' },
+      { t: 'Станет равным 100%', why: 'КПД 100% недостижим по второму началу термодинамики (требовалось бы T₂ = 0 К).' },
+      { t: 'Упадёт до нуля', why: 'КПД растёт при увеличении температуры нагревателя.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Как изменится КПД идеальной тепловой машины Карно, если температуру нагревателя повысить, а температуру холодильника оставить прежней?',
+      opts: opts,
+      hint: 'КПД Карно равен η = 1 − T₂/T₁. При росте T₁ дробь T₂/T₁ уменьшается, а значит, разность (1 − T₂/T₁) возрастает.',
+      formulas: ['η = 1 − T₂ / T₁'],
+      sol: ['По формуле η = 1 − T₂/T₁ увеличение T₁ уменьшает вычитаемую дробь, поэтому КПД теплового двигателя увеличивается.']
+    };
+  }
+
+  // 23. Определение теплоёмкости тела (C = Q / Δt)
+  function genQ23() {
+    var Q_j = randChoice([600, 800, 1200]);
+    var dt = randChoice([10, 20, 25]);
+    var C_val = Math.round(Q_j / dt);
+    var opts = [
+      { t: C_val + ' Дж/°C', correct: true },
+      { t: (Q_j * dt) + ' Дж/°C', why: 'Количество теплоты умножено на изменение температуры вместо деления.' },
+      { t: Math.round(C_val / 2) + ' Дж/°C', why: 'Заниженное значение теплоёмкости.' },
+      { t: (C_val * 2) + ' Дж/°C', why: 'Завышенная теплоёмкость.' },
+      { t: Math.round(dt / Q_j) + ' Дж/°C', why: 'Отношение величин перевернуто.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Для нагревания некоторого металлического блока на ' + dt + ' °C потребовалось ' + Q_j + ' Дж теплоты. Чему равна полная теплоёмкость всего блока?',
+      opts: opts,
+      hint: 'Теплоёмкость тела C — отношение переданной теплоты к изменению температуры: C = Q / Δt.',
+      formulas: ['C = Q / Δt'],
+      sol: ['C = ' + Q_j + ' / ' + dt + ' = ' + C_val + ' Дж/°C.']
+    };
+  }
+
+  // 24. Мощность теплового двигателя через работу за цикл и время
+  function genQ24() {
+    var A_j = randChoice([500, 1000, 1500]);
+    var n_cycles = randChoice([20, 50, 100]); // циклов в секунду (Гц)
+    var P_kw = (A_j * n_cycles) / 1000;
+    var opts = [
+      { t: P_kw + ' кВт', correct: true },
+      { t: (P_kw * 1000) + ' кВт', why: 'Ватты не переведены в киловатты (1 кВт = 1000 Вт).' },
+      { t: +(P_kw / 2).toFixed(1) + ' кВт', why: 'Заниженная мощность двигателя.' },
+      { t: +(P_kw * 2).toFixed(1) + ' кВт', why: 'Завышенная механическая мощность.' },
+      { t: +(A_j / n_cycles).toFixed(2) + ' кВт', why: 'Работа поделена на частоту циклов вместо умножения.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Двигатель совершает полезную работу ' + A_j + ' Дж за один цикл. За одну секунду двигатель совершает ' + n_cycles + ' циклов. Какова полезная мощность двигателя в киловаттах?',
+      opts: opts,
+      hint: 'Полезная мощность равна работе за одну секунду: P = A · ν_циклов.',
+      formulas: ['P = A · ν', '1 кВт = 1000 Вт'],
+      sol: ['P = ' + A_j + ' Дж · ' + n_cycles + ' с⁻¹ = ' + (A_j * n_cycles) + ' Вт = ' + P_kw + ' кВт.']
+    };
+  }
+
+  // 25. Нагревание при изобарном расширении (доля работы)
+  function genQ25() {
+    var opts = [
+      { t: '40 %', correct: true },
+      { t: '60 %', why: '60% переданного тепла идёт на увеличение внутренней энергии (ΔU/Q = 1,5/2,5 = 0,6).' },
+      { t: '100 %', why: '100% тепла превращается в работу только в изотермическом процессе.' },
+      { t: '50 %', why: 'Для одноатомного газа доли энергии и работы делятся в отношении 3 : 2.' },
+      { t: '25 %', why: 'Неверный расчет доли.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Какой процент количества теплоты, переданного идеальному одноатомному газу в изобарном процессе, расходуется на совершение механической работы?',
+      opts: opts,
+      hint: 'Для одноатомного газа Q = 2,5 pΔV, а работа A = pΔV. Доля: A / Q = 1 / 2,5 = 0,4 (40%).',
+      formulas: ['A / Q = pΔV / (2,5 pΔV) = 0,40'],
+      sol: ['Доля тепла, идущая на совершение работы: A / Q = A / (2,5 A) = 0,40, то есть ровно 40%. Остальные 60% идут на увеличение внутренней энергии.']
+    };
+  }
+
+  /* ================= РАЗДЕЛ 3: КОНТЕКСТ (Замкнутый термодинамический цикл энергоустановки, 26–30) ================= */
+
+  function makeContextBlock() {
+    // Прямоугольный цикл на p-V диаграмме: 1 -> 2 -> 3 -> 4 -> 1
+    // 1(p1, V1) -> 2(p2, V1) -> 3(p2, V2) -> 4(p1, V2) -> 1(p1, V1)
+    var p1_kpa = randChoice([100, 150]);
+    var p2_kpa = p1_kpa + randChoice([150, 200]);
+    var V1_l = randChoice([2, 4]);
+    var V2_l = V1_l + randChoice([4, 6]);
+
+    var delta_p_kpa = p2_kpa - p1_kpa;
+    var delta_V_l = V2_l - V1_l;
+
+    // 26. Работа газа на изобарном участке расширения 2 -> 3 при p2:
+    var A_23_j = Math.round((p2_kpa * 1000) * (delta_V_l / 1000));
+
+    // 27. Работа газа на участках изохорного нагрева/охлаждения (1->2 и 3->4):
+    // A_12 = 0, A_34 = 0
+
+    // 28. Полная полезная работа за один цикл (площадь прямоугольника):
+    var A_cycle_j = Math.round((delta_p_kpa * 1000) * (delta_V_l / 1000));
+
+    // 29. Изменение внутренней энергии за полный цикл ΔU_полн:
+    // По определению функции состояния ΔU_цикл = 0
+
+    // 30. Количество теплоты Q1, полученное от нагревателя на участках 1->2 и 2->3:
+    // Q_12 = 1.5 * V1 * (p2 - p1)
+    // Q_23 = 2.5 * p2 * (V2 - V1)
+    var Q_12_j = Math.round(1.5 * (V1_l / 1000) * (delta_p_kpa * 1000));
+    var Q_23_j = Math.round(2.5 * (p2_kpa * 1000) * (delta_V_l / 1000));
+    var Q1_total_j = Q_12_j + Q_23_j;
+    var eta_cycle_pct = +((A_cycle_j / Q1_total_j) * 100).toFixed(1);
+
+    var ctxText = 'В энергетической установке орбитального модуля одноатомный идеальный газ совершает замкнутый круговой цикл 1 → 2 → 3 → 4 → 1. На p-V диаграмме состояния газа имеют параметры: 1 (p₁ = ' + p1_kpa + ' кПа, V₁ = ' + V1_l + ' л), 2 (p₂ = ' + p2_kpa + ' кПа, V₁ = ' + V1_l + ' л), 3 (p₂ = ' + p2_kpa + ' кПа, V₂ = ' + V2_l + ' л), 4 (p₁ = ' + p1_kpa + ' кПа, V₂ = ' + V2_l + ' л). Процессы 1 → 2 и 3 → 4 являются изохорными, а 2 → 3 и 4 → 1 — изобарными.';
+
+    // 26
+    var p1 = {
+      type: 'single',
+      stem: 'Чему равна механическая работа, совершённая газом при изобарном расширении на участке 2 → 3?',
+      opts: [
+        { t: A_23_j + ' Дж', correct: true },
+        { t: Math.round(A_23_j / 2) + ' Дж', why: 'Лишнее деление на 2.' },
+        { t: (A_23_j * 2) + ' Дж', why: 'Завышенная работа.' },
+        { t: Math.round(p1_kpa * 1000 * (delta_V_l / 1000)) + ' Дж', why: 'Взято нижнее давление p₁ вместо давления p₂ на участке 2 → 3.' },
+        { t: (A_23_j * 10) + ' Дж', why: 'Ошибка при переводе литров в м³.' }
+      ],
+      hint: 'На участке 2 → 3 давление постоянно и равно p₂. Работа A₂₃ = p₂ · (V₂ − V₁).',
+      formulas: ['A₂₃ = p₂(V₂ − V₁)'],
+      sol: ['A₂₃ = ' + (p2_kpa * 1000) + ' Па · (' + (V2_l - V1_l) + ' · 10⁻³ м³) = ' + A_23_j + ' Дж.']
+    };
+
+    // 27
+    var p2 = {
+      type: 'single',
+      stem: 'Чему равна работа газа на участке 1 → 2 изохорного нагревания?',
+      opts: [
+        { t: '0 Дж', correct: true },
+        { t: A_23_j + ' Дж', why: 'На участке 1 → 2 объём постоянен, газ не перемещает границы сосуда.' },
+        { t: Math.round(delta_p_kpa * V1_l) + ' Дж', why: 'При неизменном объёме (ΔV = 0) работа газа строго равна 0.' },
+        { t: (p1_kpa * V1_l) + ' Дж', why: 'Работа совершается только при наличии изменения объёма.' },
+        { t: '100 Дж', why: 'В изохорном процессе работа всегда равна нулю.' }
+      ],
+      hint: 'На участке 1 → 2 объём зафиксирован: V = const ⇒ ΔV = 0.',
+      formulas: ['A₁₂ = 0  (V = const)'],
+      sol: ['Поскольку на участке 1 → 2 объём газа не меняется (ΔV = 0), работа газа A₁₂ = 0 Дж.']
+    };
+
+    // 28
+    var p3 = {
+      type: 'single',
+      stem: 'Чему равна полезная работа газа за один полный замкнутый цикл 1 → 2 → 3 → 4 → 1?',
+      opts: [
+        { t: A_cycle_j + ' Дж', correct: true },
+        { t: (A_cycle_j * 2) + ' Дж', why: 'Завышенная площадь цикла.' },
+        { t: Math.round(A_cycle_j / 2) + ' Дж', why: 'Цикл прямоугольный, делить площадь пополам не требуется.' },
+        { t: A_23_j + ' Дж', why: 'Это работа только на участке расширения без вычитания работы сжатия.' },
+        { t: (A_cycle_j * 10) + ' Дж', why: 'Ошибка в единицах объёма.' }
+      ],
+      hint: 'Полезная работа цикла равна площади прямоугольника на p-V диаграмме: A_цикла = (p₂ − p₁) · (V₂ − V₁).',
+      formulas: ['A_цикла = Δp · ΔV'],
+      sol: ['A_цикла = (' + (p2_kpa - p1_kpa) + ' · 10³ Па) · (' + (V2_l - V1_l) + ' · 10⁻³ м³) = ' + A_cycle_j + ' Дж.']
+    };
+
+    // 29
+    var p4 = {
+      type: 'single',
+      stem: 'Чему равно суммарное изменение внутренней энергии газа ΔU за весь замкнутый цикл?',
+      opts: [
+        { t: '0 Дж', correct: true },
+        { t: A_cycle_j + ' Дж', why: 'Внутренняя энергия — функция состояния. При возвращении в исходную точку 1 ΔU = 0.' },
+        { t: (-A_cycle_j) + ' Дж', why: 'За полный круговой цикл внутренняя энергия не изменяется.' },
+        { t: (A_cycle_j * 2) + ' Дж', why: 'Не путайте работу цикла с изменением внутренней энергии.' },
+        { t: Q1_total_j + ' Дж', why: 'За цикл ΔU = 0.' }
+      ],
+      hint: 'Внутренняя энергия является функцией состояния. При возврате системы в начальное состояние 1 её изменение равно нулю.',
+      formulas: ['ΔU_цикл = 0'],
+      sol: ['Так как газ в конце цикла возвращается в исходное состояние с параметрами (p₁, V₁), его начальная и конечная температуры совпадают: ΔU = 0 Дж.']
+    };
+
+    // 30
+    var p5 = {
+      type: 'single',
+      stem: 'Определите термический КПД η данного циклического процесса.',
+      opts: [
+        { t: eta_cycle_pct + ' %', correct: true },
+        { t: +(eta_cycle_pct * 2).toFixed(1) + ' %', why: 'Завышенный КПД цикла.' },
+        { t: +(eta_cycle_pct / 2).toFixed(1) + ' %', why: 'Заниженный результат.' },
+        { t: +(100 - eta_cycle_pct).toFixed(1) + ' %', why: 'Вычислена доля отданного тепла, а не полезный КПД.' },
+        { t: '50 %', why: 'Неверный расчет КПД.' }
+      ],
+      hint: 'КПД цикла: η = (A_цикла / Q₁) · 100%, где теплота подводится на участках 1 → 2 и 2 → 3: Q₁ = Q₁₂ + Q₂₃ = 1,5 V₁Δp + 2,5 p₂ΔV.',
+      formulas: ['η = (A_цикла / Q₁) · 100%'],
+      sol: ['Q₁₂ = 1,5 · ' + (V1_l / 1000) + ' · ' + (delta_p_kpa * 1000) + ' = ' + Q_12_j + ' Дж.', 'Q₂₃ = 2,5 · ' + (p2_kpa * 1000) + ' · ' + (delta_V_l / 1000) + ' = ' + Q_23_j + ' Дж.', 'Q₁ = ' + Q_12_j + ' + ' + Q_23_j + ' = ' + Q1_total_j + ' Дж.', 'η = (' + A_cycle_j + ' / ' + Q1_total_j + ') · 100% ≈ ' + eta_cycle_pct + ' %.']
+    };
+
+    return {
+      context: ctxText,
+      parts: [p1, p2, p3, p4, p5]
+    };
+  }
+
+  /* ================= РАЗДЕЛ 4: МНОЖЕСТВЕННЫЙ ВЫБОР (31–40) ================= */
+
+  var MULTI_BANK = [
+    {
+      title: 'Первое начало термодинамики в изопроцессах',
+      stem: 'Выберите ВСЕ верные утверждения о применении первого начала термодинамики к различным процессам идеального газа.',
+      options: [
+        { t: 'В изотермическом процессе всё переданное количество теплоты идёт на совершение газом работы (Q = A)', correct: true, why: 'Верно: при T = const изменение внутренней энергии ΔU = 0.' },
+        { t: 'В изохорном процессе работа газа равна нулю (A = 0), и Q = ΔU', correct: true, why: 'Верно: границы сосуда неподвижны, объём не меняется.' },
+        { t: 'В адиабатном процессе теплообмен с окружающей средой отсутствует (Q = 0)', correct: true, why: 'Верно: по определению адиабатного процесса.' },
+        { t: 'При адиабатном расширении температура газа повышается', correct: false, why: 'Неверно: при адиабатном расширении A > 0, следовательно, ΔU = −A < 0, и газ охлаждается.' },
+        { t: 'В изобарном процессе переданное тепло расходуется как на изменение внутренней энергии, так и на работу', correct: true, why: 'Верно: Q = ΔU + A.' },
+        { t: 'При изотермическом сжатии газ отдаёт теплоту в окружающую среду (Q < 0)', correct: true, why: 'Верно: над газом совершают работу A < 0, значит Q = A < 0.' },
+        { t: 'В изохорном процессе совершаемая газом работа максимальна', correct: false, why: 'Неверно: в изохорном процессе работа строго равна нулю.' },
+        { t: 'В адиабатном процессе работа совершается за счёт убыли внутренней энергии (A = −ΔU)', correct: true, why: 'Верно: прямое следствие Q = 0.' }
+      ],
+      hint: 'Проверьте уравнение Q = ΔU + A для случаев T = const, V = const, p = const и Q = 0.',
+      sol: ['Правильные ответы: A, B, C, E, F, H.']
+    },
+    {
+      title: 'Внутренняя энергия идеального газа',
+      stem: 'Выберите все верные утверждения о внутренней энергии идеального газа.',
+      options: [
+        { t: 'Внутренняя энергия идеального газа зависит только от его абсолютной температуры и количества вещества', correct: true, why: 'Верно: U = (3/2)νRT для одноатомного газа.' },
+        { t: 'Внутренняя энергия идеального газа является функцией состояния системы', correct: true, why: 'Верно: её изменение в любом замкнутом цикле равно нулю.' },
+        { t: 'Потенциальной энергией взаимодействия молекул идеального газа пренебрегают', correct: true, why: 'Верно: молекулы идеального газа взаимодействуют только при соударениях.' },
+        { t: 'При изотермическом расширении внутренняя энергия идеального газа увеличивается', correct: false, why: 'Неверно: при T = const внутренняя энергия остаётся постоянной (ΔU = 0).' },
+        { t: 'Внутренняя энергия одного моля одноатомного газа при температуре T равна (3/2)RT', correct: true, why: 'Верно: U = 1,5 RT.' },
+        { t: 'Внутренняя энергия идеального газа измеряется в Ваттах', correct: false, why: 'Неверно: внутренняя энергия измеряется в Джоулях.' },
+        { t: 'Изменить внутреннюю энергию тела можно двумя способами: совершением работы и теплопередачей', correct: true, why: 'Верно: два фундаментальных способа передачи энергии.' },
+        { t: 'При свободном расширении идеального газа в вакуум его температура и внутренняя энергия не меняются', correct: true, why: 'Верно: опыт Джоуля (Q = 0, A = 0 ⇒ ΔU = 0).' }
+      ],
+      hint: 'Вспомните формулу U = (3/2)νRT и свойства функций состояния.',
+      sol: ['Правильные ответы: A, B, C, E, G, H.']
+    },
+    {
+      title: 'Второе начало термодинамики и тепловые двигатели',
+      stem: 'Выберите ВСЕ верные утверждения, отражающие физический смысл второго начала термодинамики.',
+      options: [
+        { t: 'Невозможен циклический процесс, единственным результатом которого было бы превращение всего полученного тепла в работу', correct: true, why: 'Верно: формулировка Кельвина — Планка.' },
+        { t: 'Теплота не может самопроизвольно переходить от более холодного тела к более горячему', correct: true, why: 'Верно: формулировка Клаузиуса.' },
+        { t: 'КПД реального теплового двигателя всегда строго меньше 100%', correct: true, why: 'Верно: часть тепла обязательно отдаётся холодильнику.' },
+        { t: 'Вечный двигатель второго рода (превращающий в работу всё тепло океанов без холодильника) теоретически возможен', correct: false, why: 'Неверно: второе начало термодинамики прямо запрещает создание такого двигателя.' },
+        { t: 'Энтропия замкнутой изолированной системы при самопроизвольных процессах не убывает', correct: true, why: 'Верно: закон возрастания энтропии (ΔS ≥ 0).' },
+        { t: 'Любой реальный тепловой процесс является необратимым', correct: true, why: 'Верно: все макроскопические процессы в природе необратимы из-за диссипации энергии.' },
+        { t: 'КПД любого теплового двигателя можно сделать равным единице за счёт устранения трения', correct: false, why: 'Неверно: ограничение КПД носит термодинамический характер, а не механический.' },
+        { t: 'Холодильник в тепловом двигателе необходим для возвращения рабочего тела в начальное состояние', correct: true, why: 'Верно: круговой замкнутый процесс невозможен без отвода тепла.' }
+      ],
+      hint: 'Вспомните формулировки Клаузиуса и Кельвина — Планка, а также понятие необратимости процессов.',
+      sol: ['Правильные ответы: A, B, C, E, F, H.']
+    },
+    {
+      title: 'Цикл Карно',
+      stem: 'Выберите все верные утверждения об идеальном цикле Карно.',
+      options: [
+        { t: 'Цикл Карно состоит из двух изотерм и двух адиабат', correct: true, why: 'Верно: классический замкнутый обратимый цикл Карно.' },
+        { t: 'КПД цикла Карно зависит только от абсолютных температур нагревателя и холодильника', correct: true, why: 'Верно: η = (T₁ − T₂) / T₁.' },
+        { t: 'КПД цикла Карно зависит от рода рабочего тела (газа)', correct: false, why: 'Неверно: теорема Карно доказывает независимость КПД от природы рабочего вещества.' },
+        { t: 'Никакой реальный двигатель не может иметь КПД выше, чем идеальная машина Карно при тех же температурах', correct: true, why: 'Верно: первая теорема Карно.' },
+        { t: 'При T₁ = T₂ КПД цикла Карно равен 100%', correct: false, why: 'Неверно: при T₁ = T₂ КПД обращается в ноль.' },
+        { t: 'Все процессы в цикле Карно считаются квазистатическими и обратимыми', correct: true, why: 'Верно: условие максимальной теоретической эффективности.' },
+        { t: 'Для достижения КПД 100% температура холодильника должна быть равна абсолютному нулю (0 К)', correct: true, why: 'Верно: η = 1 − T₂/T₁ = 1 при T₂ = 0 К.' },
+        { t: 'В цикле Карно теплота подводится к газу на участке адиабатного процесса', correct: false, why: 'Неверно: теплота подводится на участке изотермического расширения при температуре T₁.' }
+      ],
+      hint: 'Проверьте теоремы Карно и формулу КПД = (T₁ − T₂)/T₁.',
+      sol: ['Правильные ответы: A, B, D, F, G.']
+    },
+    {
+      title: 'Тепловые явления и фазовые переходы',
+      stem: 'Выберите ВСЕ верные утверждения о фазовых переходах и удельных тепловых величинах.',
+      options: [
+        { t: 'Во время плавления кристаллического тела при температуре плавления его температура не изменяется', correct: true, why: 'Верно: всё подводимое тепло расходуется на разрушение кристаллической решётки.' },
+        { t: 'Удельная теплота парообразования измеряется в Дж/кг', correct: true, why: 'Верно: единица СИ [L] = Дж/кг.' },
+        { t: 'При кристаллизации жидкости выделяется такое же количество теплоты, какое поглощается при её плавлении', correct: true, why: 'Верно: закон сохранения энергии для фазовых переходов.' },
+        { t: 'Удельная теплоёмкость вещества зависит от массы нагреваемого тела', correct: false, why: 'Неверно: удельная теплоёмкость c — характеристика самого вещества, не зависящая от массы.' },
+        { t: 'Конденсация пара сопровождается выделением количества теплоты', correct: true, why: 'Верно: пар отдаёт энергию при переходе в жидкое состояние.' },
+        { t: 'Теплоёмкость тела равна произведению его массы на удельную теплоёмкость (C = cm)', correct: true, why: 'Верно: формула полной теплоёмкости тела.' },
+        { t: 'Кипение — это процесс испарения, происходящий только с открытой поверхности жидкости', correct: false, why: 'Неверно: кипение происходит по всему объёму жидкости с образованием пузырьков пара.' },
+        { t: 'Уравнение теплового баланса выражает закон сохранения энергии в тепловых процессах', correct: true, why: 'Верно: сумма отданных теплот равна сумме полученных.' }
+      ],
+      hint: 'Обратите внимание на постоянство температуры при фазовых переходах и единицы измерения величин.',
+      sol: ['Правильные ответы: A, B, C, E, F, H.']
+    },
+    {
+      title: 'Работа идеального газа',
+      stem: 'Выберите все верные утверждения о механической работе газа.',
+      options: [
+        { t: 'Элементарная работа газа равна произведению давления на изменение объёма: dA = p dV', correct: true, why: 'Верно: дифференциальное выражение работы.' },
+        { t: 'При расширении газа (ΔV > 0) работа самого газа положительна (A > 0)', correct: true, why: 'Верно: сила давления сонаправлена с перемещением поршня.' },
+        { t: 'При сжатии газа (ΔV < 0) работа самого газа отрицательна (A < 0)', correct: true, why: 'Верно: сила давления направлена против движения поршня.' },
+        { t: 'Работа внешних сил A\' связана с работой газа соотношением A\' = −A', correct: true, why: 'Верно: по третьему закону Ньютона.' },
+        { t: 'Работа газа в циклическом процессе равна площади фигуры внутри замкнутой кривой на p-V диаграмме', correct: true, why: 'Верно: геометрический смысл работы за цикл.' },
+        { t: 'Если цикл на p-V диаграмме обходится по часовой стрелке, работа цикла отрицательна', correct: false, why: 'Неверно: при обходе по часовой стрелке работа цикла положительна (A > 0).' },
+        { t: 'Работа газа в изохорном процессе всегда равна pV', correct: false, why: 'Неверно: в изохорном процессе ΔV = 0, и работа равна 0.' },
+        { t: 'В координатах (p, V) работа изобарного расширения равна площади прямоугольника', correct: true, why: 'Верно: A = p(V₂ − V₁).' }
+      ],
+      hint: 'Вспомните знак работы при расширении/сжатии и геометрический смысл работы на p-V диаграмме.',
+      sol: ['Правильные ответы: A, B, C, D, E, H.']
+    },
+    {
+      title: 'Виды теплопередачи',
+      stem: 'Выберите ВСЕ верные утверждения о механизмах теплопередачи.',
+      options: [
+        { t: 'Теплопроводность — это передача тепла от более нагретых частей тела к менее нагретым за счёт микрочастиц без переноса вещества', correct: true, why: 'Верно: определение теплопроводности.' },
+        { t: 'Конвекция возможна в твёрдых кристаллических телах', correct: false, why: 'Неверно: конвекция сопровождается переносом вещества и возможна только в жидкостях и газах.' },
+        { t: 'Излучение — единственный вид теплопередачи, возможный в полном вакууме', correct: true, why: 'Верно: электромагнитные волны распространяются в вакууме (солнечное тепло).' },
+        { t: 'Металлы обладают высокой теплопроводностью благодаря наличию свободных электронов', correct: true, why: 'Верно: электронный механизм теплопроводности.' },
+        { t: 'Тёмные матовые поверхности поглощают и излучают радиационное тепло лучше, чем светлые и зеркальные', correct: true, why: 'Верно: закон теплового излучения Кирхгофа.' },
+        { t: 'Естественная конвекция в гравитационном поле направлена снизу вверх для нагретых слоёв', correct: true, why: 'Верно: нагретая жидкость или газ имеет меньшую плотность и всплывает.' },
+        { t: 'В условиях невесомости естественная конвекция отсутствует', correct: true, why: 'Верно: архимедова сила при g = 0 равна нулю.' },
+        { t: 'Конвекция измеряется в Паскалях', correct: false, why: 'Неверно: конвекция — это физический процесс, а не физическая величина.' }
+      ],
+      hint: 'Вспомните три вида теплопередачи: теплопроводность, конвекцию и тепловое излучение.',
+      sol: ['Правильные ответы: A, C, D, E, F, G.']
+    },
+    {
+      title: 'Адиабатный процесс и уравнение Пуассона',
+      stem: 'Выберите все верные утверждения об адиабатном процессе.',
+      options: [
+        { t: 'Адиабатным называется процесс, протекающий в теплоизолированной системе без теплообмена с внешней средой', correct: true, why: 'Верно: условие Q = 0.' },
+        { t: 'Любой очень быстрый процесс сжатия или расширения газа близок к адиабатному', correct: true, why: 'Верно: теплообмен не успевает произойти за малое время.' },
+        { t: 'При адиабатном расширении температура газа понижается', correct: true, why: 'Верно: газ совершает работу за счёт уменьшения внутренней энергии.' },
+        { t: 'На p-V диаграмме адиабата идёт более круто, чем изотерма', correct: true, why: 'Верно: показатель адиабаты γ = Cp/Cv > 1.' },
+        { t: 'В адиабатном процессе давление газа остаётся постоянным', correct: false, why: 'Неверно: давление резко меняется вместе с объёмом и температурой.' },
+        { t: 'Уравнение Пуассона связывает давление и объём: p · V^γ = const', correct: true, why: 'Верно: уравнение адиабаты идеального газа.' },
+        { t: 'Показатель адиабаты γ равен отношению удельных теплоёмкостей Cp / Cv', correct: true, why: 'Верно: коэффициент Пуассона γ = Cp/Cv.' },
+        { t: 'Теплоёмкость газа в адиабатном процессе равна бесконечности', correct: false, why: 'Неверно: так как Q = 0 при ΔT ≠ 0, теплоёмкость адиабатного процесса C = Q/ΔT = 0.' }
+      ],
+      hint: 'Проверьте свойства адиабаты: Q = 0, крутизну графика p(V) и изменение температуры.',
+      sol: ['Правильные ответы: A, B, C, D, F, G.']
+    },
+    {
+      title: 'Энергетический баланс тепловых двигателей',
+      stem: 'Выберите ВСЕ верные утверждения об устройстве и характеристиках тепловых двигателей.',
+      options: [
+        { t: 'Любой тепловой двигатель включает три основных элемента: нагреватель, рабочее тело и холодильник', correct: true, why: 'Верно: классическая конструктивная схема тепловой машины.' },
+        { t: 'Полезная работа за цикл равна разности полученной и отданной теплоты: A = Q₁ − Q₂', correct: true, why: 'Верно: следствие первого начала термодинамики для кругового процесса.' },
+        { t: 'КПД теплового двигателя определяется формулой η = (Q₁ − Q₂) / Q₁', correct: true, why: 'Верно: базовое термодинамическое определение КПД.' },
+        { t: 'Двигатель внутреннего сгорания (ДВС) является примером теплового двигателя', correct: true, why: 'Верно: топливо сгорает внутри рабочей камеры.' },
+        { t: 'Холодильником в автомобильном двигателе служит окружающая атмосфера', correct: true, why: 'Верно: тепло отводится через радиатор и выхлопные газы.' },
+        { t: 'В идеальном двигателе всё количество теплоты Q₁ можно превратить в работу без потерь в холодильник', correct: false, why: 'Неверно: это противоречит второму началу термодинамики.' },
+        { t: 'Турбина паросиловой установки совершает работу за счёт расширения водяного пара', correct: true, why: 'Верно: принцип действия паровых турбин.' },
+        { t: 'КПД современных тепловых электростанций превышает 95%', correct: false, why: 'Неверно: реальный КПД современных ТЭС составляет порядка 35–45%.' }
+      ],
+      hint: 'Вспомните баланс энергий A = Q₁ − Q₂ и принципиальное устройство тепловых машин.',
+      sol: ['Правильные ответы: A, B, C, D, E, G.']
+    },
+    {
+      title: 'Абсолютная шкала температур и третье начало термодинамики',
+      stem: 'Выберите все верные утверждения об абсолютной температуре и термодинамических принципах.',
+      options: [
+        { t: 'Абсолютный ноль (0 К) недостижим в реальных термодинамических процессах', correct: true, why: 'Верно: формулировка теоремы Нернста (третье начало термодинамики).' },
+        { t: 'Температура по шкале Кельвина не может быть отрицательной в равновесных состояниях', correct: true, why: 'Верно: T ≥ 0 К.' },
+        { t: 'При абсолютном нуле энтропия идеального кристаллического вещества стремится к нулю', correct: true, why: 'Верно: постулат Планка — Нернста.' },
+        { t: 'Шкала Кельвина смещена относительно шкалы Цельсия на 273,15 градуса', correct: true, why: 'Верно: T(K) = t(°C) + 273,15.' },
+        { t: 'При абсолютном нуле давление идеального газа постоянного объёма стремилось бы к нулю', correct: true, why: 'Верно: p = nkT = 0 при T = 0 К.' },
+        { t: 'Один Кельвин по величине изменения температуры в 2 раза больше одного градуса Цельсия', correct: false, why: 'Неверно: масштабы градусов шкал Кельвина и Цельсия абсолютно одинаковы (1 К = 1 °C по шкале разности).' },
+        { t: 'При абсолютном нуле полностью прекращается движение электронов внутри атомов', correct: false, why: 'Неверно: сохраняются квантовые нулевые колебания.' },
+        { t: 'Давление газа при T = 0 К становится бесконечно большим', correct: false, why: 'Неверно: давление стремится к нулю.' }
+      ],
+      hint: 'Вспомните теорему Нернста и физический смысл абсолютного нуля температуры.',
+      sol: ['Правильные ответы: A, B, C, D, E.']
+    }
+  ];
+
+  /* ================= СБОРКА ТЕСТА (40 заданий / 50 баллов) ================= */
+
+  var ZONES = [
+    { n: 'I', name: 'Внутренняя энергия и работа', sub: 'Задания 1–13' },
+    { n: 'II', name: 'Тепловые явления и двигатели', sub: 'Задания 14–25' },
+    { n: 'III', name: 'Контекст: Цикл установки', sub: 'Задания 26–30' },
+    { n: 'IV', name: 'Множественный выбор', sub: 'Задания 31–40 (до 2 баллов)' }
+  ];
+
+  function buildTestInstance() {
+    var levels = [];
+    var singleGenerators = [
+      genQ1, genQ2, genQ3, genQ4, genQ5, genQ6, genQ7, genQ8, genQ9, genQ10, genQ11, genQ12, genQ13,
+      genQ14, genQ15, genQ16, genQ17, genQ18, genQ19, genQ20, genQ21, genQ22, genQ23, genQ24, genQ25
+    ];
+
+    // 1–25: Одиночные вопросы
+    singleGenerators.forEach(function (fn, idx) {
+      var d = fn();
+      var shOpts = shuffle(d.opts);
+      var ansIdx = -1;
+      var optionsList = [];
+      var fbMap = {};
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        if (o.correct) ansIdx = oi;
+        else if (o.why) fbMap[oi] = o.why;
+      });
+
+      levels.push({
+        id: 'q_' + (idx + 1),
+        qNum: idx + 1,
+        zone: idx < 13 ? 0 : 1,
+        title: 'Задание ' + (idx + 1),
+        parts: [{
+          type: 'single',
+          stem: d.stem,
+          options: optionsList,
+          ans: [ansIdx],
+          fb: fbMap,
+          hint: d.hint,
+          formulas: d.formulas,
+          sol: d.sol
+        }]
+      });
+    });
+
+    // 26–30: Контекст (замкнутый цикл энергоустановки)
+    var ctxData = makeContextBlock();
+    var ctxParts = ctxData.parts.map(function (p) {
+      var shOpts = shuffle(p.opts);
+      var ansIdx = -1;
+      var optionsList = [];
+      var fbMap = {};
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        if (o.correct) ansIdx = oi;
+        else if (o.why) fbMap[oi] = o.why;
+      });
+      return {
+        type: 'single',
+        stem: p.stem,
+        options: optionsList,
+        ans: [ansIdx],
+        fb: fbMap,
+        hint: p.hint,
+        formulas: p.formulas,
+        sol: p.sol
+      };
+    });
+
+    levels.push({
+      id: 'q_ctx',
+      qNum: 26,
+      isContext: true,
+      zone: 2,
+      title: 'Контекст: Замкнутый цикл тепловой установки',
+      context: ctxData.context,
+      parts: ctxParts
+    });
+
+    // 31–40: Множественный выбор (10 заданий)
+    var multiShuffled = shuffle(MULTI_BANK);
+    multiShuffled.forEach(function (m, idx) {
+      var qNo = 31 + idx;
+      var shOpts = shuffle(m.options);
+      var ansIndices = [];
+      var optionsList = [];
+      var whyList = [];
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        whyList.push(o.why);
+        if (o.correct) ansIndices.push(oi);
+      });
+
+      levels.push({
+        id: 'q_' + qNo,
+        qNum: qNo,
+        zone: 3,
+        title: 'Задание ' + qNo + ': ' + m.title,
+        parts: [{
+          type: 'multi',
+          max: 2,
+          stem: m.stem,
+          options: optionsList,
+          ans: ansIndices,
+          why: whyList,
+          hint: m.hint,
+          sol: m.sol
+        }]
+      });
+    });
+
+    return levels;
+  }
+
+  /* ================= УПРАВЛЕНИЕ И СОСТОЯНИЕ ================= */
+  var LEVELS = [];
+  var P = { started: false, view: 'intro', cur: 0, q: {} };
+  var SEL = [];
+  var T0 = Date.now();
+
+  function initTest(forceNew) {
+    if (!forceNew) {
+      try {
+        var raw = localStorage.getItem(KEY);
+        if (raw) {
+          var saved = JSON.parse(raw);
+          if (saved && saved.LEVELS && saved.LEVELS.length === 36) {
+            LEVELS = saved.LEVELS;
+            P = saved.P;
+            return;
+          }
+        }
+      } catch (e) {}
+    }
+    LEVELS = buildTestInstance();
+    P = { started: false, view: 'intro', cur: 0, q: {} };
+    save();
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ LEVELS: LEVELS, P: P }));
+    } catch (e) {}
+  }
+
+  function qkey(l, pi) { return l.id + '.' + pi; }
+  function Q(l, pi) {
+    var k = qkey(l, pi);
+    if (!P.q[k]) P.q[k] = { tries: 0, wrong: [], hint: false, done: false, rev: false, pts: 0, stars: 0, ms: 0, note: '' };
+    return P.q[k];
+  }
+  function pmax(p) { return p.type === 'multi' ? p.max : 1; }
+  function levelDone(i) {
+    var l = LEVELS[i];
+    return l.parts.every(function (p, pi) { return Q(l, pi).done; });
+  }
+  function firstOpen() {
+    for (var i = 0; i < LEVELS.length; i++) if (!levelDone(i)) return i;
+    return LEVELS.length;
+  }
+  function activePart(l) {
+    for (var pi = 0; pi < l.parts.length; pi++) if (!Q(l, pi).done) return pi;
+    return -1;
+  }
+
+  function totals() {
+    var pts = 0, stars = 0, doneQ = 0, maxp = 0, totalQ = 0;
+    LEVELS.forEach(function (l) {
+      l.parts.forEach(function (p, pi) {
+        var q = Q(l, pi);
+        pts += q.pts;
+        stars += q.stars;
+        maxp += pmax(p);
+        totalQ++;
+        if (q.done) doneQ++;
+      });
+    });
+    return { pts: pts, stars: stars, doneQ: doneQ, maxp: maxp, totalQ: totalQ };
+  }
+
+  /* ================= ОТРИСОВКА ИНТЕРФЕЙСА ================= */
+  function renderHeader() {
+    var t = totals();
+    $('s-pts').textContent = t.pts;
+    $('s-q').textContent = t.doneQ;
+    $('s-star').textContent = t.stars;
+  }
+
+  function renderTrail() {
+    var first = firstOpen(), html = '', viewIdx = P.view === 'level' ? P.cur : -1;
+    ZONES.forEach(function (z, zi) {
+      html += '<div class="zone"><div class="zone-h"><b>' + z.n + '</b>' + z.name + '</div><div class="nodes">';
+      LEVELS.forEach(function (l, i) {
+        if (l.zone !== zi) return;
+        var done = levelDone(i), st = done ? 'done' : (i === first ? 'now' : 'lock');
+        var labelNo = l.isContext ? '26-30' : l.qNum;
+        html += '<button type="button" class="node ' + st + (i === viewIdx ? ' view' : '') + '" data-i="' + i + '"' + (st === 'lock' ? ' disabled' : '') + '>' + labelNo + '</button>';
+      });
+      html += '</div></div>';
+    });
+    var tr = $('trail');
+    var keep = tr.scrollLeft;
+    tr.innerHTML = html;
+    tr.scrollLeft = keep;
+    var target = tr.querySelector('.node.view') || tr.querySelector('.node.now');
+    if (target) {
+      var want = target.offsetLeft - tr.clientWidth / 2 + target.offsetWidth / 2;
+      tr.scrollTo({ left: Math.max(0, want) });
+    }
+  }
+
+  function optionsHTML(l, pi, mode) {
+    var p = l.parts[pi], q = Q(l, pi), h = '';
+    var multi = p.type === 'multi';
+    p.options.forEach(function (o, i) {
+      var cls = 'opt', dis = '', pressed = 'false', extra = '';
+      var isAns = p.ans.indexOf(i) >= 0;
+      if (mode === 'active') {
+        if (!multi && q.wrong.indexOf(i) >= 0) { cls += ' bad'; dis = ' disabled'; }
+        else if (SEL.indexOf(i) >= 0) { cls += ' sel'; pressed = 'true'; }
+      } else {
+        dis = ' disabled';
+        if (multi) {
+          var chosen = (q.lastSel || []).indexOf(i) >= 0;
+          if (isAns) cls += chosen ? ' ok' : ' miss';
+          else if (chosen) cls += ' bad';
+          extra = '<span class="why">' + nb(p.why[i]) + '</span>';
+        } else {
+          if (isAns) cls += ' ok';
+          else if (q.wrong.indexOf(i) >= 0) cls += ' bad';
+        }
+      }
+      h += '<button type="button" class="' + cls + '" data-o="' + i + '" aria-pressed="' + pressed + '"' + dis + '><span class="lt">' + LET[i] + '</span><span class="tx">' + nb(o) + extra + '</span></button>';
+    });
+    return h;
+  }
+
+  function partHTML(l, pi, total) {
+    var p = l.parts[pi], q = Q(l, pi), act = activePart(l);
+    var multi = p.type === 'multi';
+    var qTitle = l.isContext ? 'Вопрос ' + (26 + pi) + ' из 30 (контекст)' : 'Вопрос';
+    var h = '<section class="part" data-pi="' + pi + '">';
+    if (q.done) {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span></div>';
+      h += '<p class="stem">' + nb(p.stem) + '</p>';
+      h += '<div class="opts">' + optionsHTML(l, pi, 'done') + '</div>';
+      h += '<div class="res-line">';
+      if (q.rev) h += '<span class="pill bad">Разобрано с решением</span>';
+      else if (q.tries === 1) h += '<span class="pill">Верно с 1-й попытки</span>';
+      else h += '<span class="pill warn">Верно со 2-й попытки</span>';
+      h += '<span class="pill ' + (q.pts > 0 ? '' : 'neutral') + '">+' + q.pts + ' из ' + pmax(p) + ' балл(ов)</span>';
+      h += '<span class="pill neutral">⏱ ' + fmtT(q.ms) + '</span></div>';
+      h += solHTML(p);
+    } else if (pi === act) {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span><span class="timer">⏱ <b id="tm">0:00</b></span></div>';
+      h += '<p class="stem">' + nb(p.stem) + '</p>';
+      if (multi) h += '<p class="howto">Выберите все верные утверждения (2 балла за все верные, 1 балл за одну неточность).</p>';
+      h += '<div class="opts">' + optionsHTML(l, pi, 'active') + '</div>';
+      h += '<div class="actions"><button type="button" class="btn pri" id="submit">Ответить</button>' +
+           '<button type="button" class="btn small" id="hint"' + (q.hint ? ' disabled' : '') + '>' + (q.hint ? 'Подсказка открыта' : 'Подсказка (−1 ★)') + '</button></div>';
+      if (q.hint) {
+        h += '<div class="hintbox"><span class="k">Подсказка</span>' + nb(p.hint);
+        if (p.formulas && p.formulas.length) h += '<div class="fx">' + p.formulas.map(function (f) { return '<span>' + f + '</span>'; }).join('') + '</div>';
+        h += '</div>';
+      }
+      if (q.note) h += '<div class="fb ' + (q.noteCls || 'bad') + '">' + q.note + '</div>';
+    } else {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span></div>';
+      h += '<div class="locked">🔒 Вопрос откроется после ответа на предыдущий.</div>';
+    }
+    return h + '</section>';
+  }
+
+  function solHTML(p) {
+    var h = '<div class="sol"><span class="k">Решение и обоснование</span>';
+    p.sol.forEach(function (s) { h += '<p>' + nb(s) + '</p>'; });
+    return h + '</div>';
+  }
+
+  function renderLevel() {
+    var i = P.cur, l = LEVELS[i], zone = ZONES[l.zone];
+    var h = '<article class="card">';
+    h += '<div class="meta"><span class="chip acc">' + zone.name + '</span><span class="chip sky">' + (l.isContext ? 'Контекстное задание (5 вопросов)' : (l.parts[0].type === 'multi' ? 'Множественный выбор (до 2 баллов)' : '1 балл')) + '</span></div>';
+    h += '<h2 class="lt">' + l.title + '</h2><div class="perf"></div>';
+    if (l.context) h += '<div class="ctx"><span class="tag">Контекст физической задачи</span><p>' + nb(l.context) + '</p></div>';
+    l.parts.forEach(function (p, pi) { h += partHTML(l, pi, l.parts.length); });
+    h += '<div class="navrow"><button type="button" class="btn" id="prev"' + (i === 0 ? ' disabled' : '') + '>← Назад</button>' +
+         '<button type="button" class="btn pri" id="next"' + (levelDone(i) ? '' : ' disabled') + '>' + (i === LEVELS.length - 1 ? 'Результаты →' : 'Вперёд →') + '</button></div>';
+    h += '</article>';
+    $('stage').innerHTML = h;
+  }
+
+  function renderIntro() {
+    var h = '<article class="card">';
+    h += '<p class="kicker">Экзаменационный тренажёр ЕНТ</p>';
+    h += '<h2 class="lt">Термодинамика (40 заданий / 50 баллов)</h2>';
+    h += '<div class="perf"></div>';
+    h += '<p>Интерактивный симулятор ЕНТ по термодинамике, тепловым явлениям и тепловым двигателям:</p>';
+    h += '<ul style="margin: 12px 0 18px; padding-left: 20px; line-height: 1.8;">' +
+         '<li><b>Задания 1–13 (Энергия и 1-е начало):</b> Внутренняя энергия газа, работа в изопроцессах, первое начало термодинамики, адиабатный процесс (по 1 баллу).</li>' +
+         '<li><b>Задания 14–25 (Тепловые процессы и машины):</b> Фазовые переходы, сгорание топлива, тепловой баланс, КПД теплового двигателя и цикла Карно (по 1 баллу).</li>' +
+         '<li><b>Задания 26–30 (Контекст):</b> Замкнутый круговой цикл тепловой энергоустановки (5 связанных вопросов по 1 баллу).</li>' +
+         '<li><b>Задания 31–40 (Множественный выбор):</b> 8 вариантов ответов, выбор нескольких верных (по 2 балла за безошибочный выбор, 1 балл при 1 ошибке).</li>' +
+         '<li><b>Все числовые значения</b> генерируются случайным образом при каждой попытке.</li>' +
+         '</ul>';
+    h += '<div class="actions"><button type="button" class="btn pri" id="go">Начать тестирование</button></div>';
+    h += '</article>';
+    $('stage').innerHTML = h;
+  }
+
+  function renderFinal() {
+    var t = totals(), pct = Math.round((t.pts / 50) * 100);
+    var h = '<article class="card">';
+    h += '<p class="kicker">Тестирование завершено</p><h2 class="lt">Итоговый протокол по термодинамике</h2>';
+    h += '<div class="grid3">' +
+         '<div class="big"><b>' + t.pts + ' / 50</b><span>набранных баллов</span></div>' +
+         '<div class="big"><b>' + pct + '%</b><span>процент выполнения</span></div>' +
+         '<div class="big"><b>' + t.stars + '</b><span>заработанных звёзд</span></div>' +
+         '</div>';
+    h += '<div class="rtable">';
+    LEVELS.forEach(function (l, i) {
+      var pts = 0, mx = 0;
+      l.parts.forEach(function (p, pi) { var q = Q(l, pi); pts += q.pts; mx += pmax(p); });
+      h += '<div class="rrow"><span class="no">' + (i + 1) + '</span><span class="nm">' + l.title + '</span>' +
+           '<span><span class="pill ' + (pts === mx ? '' : 'warn') + '">' + pts + ' / ' + mx + ' б.</span> <button type="button" data-open="' + i + '">Разбор</button></span></div>';
+    });
+    h += '</div><div class="navrow"><button type="button" class="btn pri" id="again">Сгенерировать новый вариант</button></div></article>';
+    $('stage').innerHTML = h;
+  }
+
+  function render() {
+    renderHeader();
+    renderTrail();
+    if (P.view === 'intro') renderIntro();
+    else if (P.view === 'final') renderFinal();
+    else renderLevel();
+  }
+
+  /* ================= ОБРАБОТКА ДЕЙСТВИЙ ================= */
+  function startQuestion() { SEL = []; T0 = Date.now(); }
+
+  function go(i) {
+    P.view = 'level'; P.cur = i; P.started = true; save(); startQuestion(); render();
+  }
+
+  function submit() {
+    var l = LEVELS[P.cur], pi = activePart(l);
+    if (pi < 0) return;
+    var p = l.parts[pi], q = Q(l, pi), multi = p.type === 'multi';
+    if (!SEL.length) {
+      q.note = '<b>Выберите вариант ответа!</b>';
+      q.noteCls = 'warn';
+      render();
+      return;
+    }
+    var sel = SEL.slice().sort(function (a, b) { return a - b; });
+    q.tries++;
+    var right = sel.filter(function (i) { return p.ans.indexOf(i) >= 0; }).length;
+    var wrongN = sel.length - right, miss = p.ans.length - right;
+    var exact = wrongN === 0 && miss === 0;
+
+    if (q.tries === 1) {
+      if (multi) {
+        if (exact) q.pts = 2;
+        else if ((wrongN === 1 && miss === 0) || (wrongN === 0 && miss === 1)) q.pts = 1;
+        else q.pts = 0;
+      } else {
+        q.pts = exact ? 1 : 0;
+      }
+    }
+    q.ms += Date.now() - T0;
+    T0 = Date.now();
+
+    if (exact) {
+      q.done = true; q.rev = false; q.lastSel = sel;
+      q.stars = Math.max(1, 3 - (q.tries - 1) - (q.hint ? 1 : 0));
+      q.note = '';
+    } else if (q.tries >= 2) {
+      q.done = true; q.rev = true; q.stars = 0; q.lastSel = sel; q.note = '';
+      if (!multi && q.wrong.indexOf(sel[0]) < 0) q.wrong.push(sel[0]);
+    } else {
+      if (multi) {
+        q.note = '<b>Есть неточности.</b> Найдено верных ответов: ' + right + ' из ' + p.ans.length + ', выбрано лишних: ' + wrongN + '. Осталась одна попытка.';
+      } else {
+        q.wrong.push(sel[0]);
+        q.note = '<b>Неверно (' + LET[sel[0]] + ').</b> ' + nb(p.fb[sel[0]] || 'Проверьте формулу и подстановку значений.') + '<br>Осталась одна попытка.';
+        SEL = [];
+      }
+      q.noteCls = 'bad';
+    }
+    save();
+    if (q.done) { SEL = []; T0 = Date.now(); }
+    render();
+  }
+
+  function toggle(i) {
+    var l = LEVELS[P.cur], pi = activePart(l);
+    if (pi < 0) return;
+    var p = l.parts[pi];
+    if (p.type === 'multi') {
+      var k = SEL.indexOf(i);
+      if (k >= 0) SEL.splice(k, 1);
+      else SEL.push(i);
+    } else {
+      SEL = [i];
+    }
+    var opts = $('stage').querySelectorAll('.opt');
+    Array.prototype.forEach.call(opts, function (b) {
+      var idx = +b.dataset.o;
+      if (b.disabled) return;
+      var on = SEL.indexOf(idx) >= 0;
+      b.classList.toggle('sel', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  /* ================= СОБЫТИЯ ================= */
+  $('stage').addEventListener('click', function (e) {
+    var t = e.target.closest('button');
+    if (!t) return;
+    if (t.classList.contains('opt')) { toggle(+t.dataset.o); return; }
+    if (t.id === 'submit') { submit(); return; }
+    if (t.id === 'hint') {
+      var l = LEVELS[P.cur], pi = activePart(l);
+      if (pi < 0) return;
+      Q(l, pi).hint = true; save(); render(); return;
+    }
+    if (t.id === 'go') { P.started = true; go(Math.min(firstOpen(), LEVELS.length - 1)); return; }
+    if (t.id === 'next') {
+      if (P.cur === LEVELS.length - 1) { P.view = 'final'; save(); render(); }
+      else go(P.cur + 1);
+      return;
+    }
+    if (t.id === 'prev') {
+      if (P.view === 'final') go(LEVELS.length - 1);
+      else if (P.cur > 0) go(P.cur - 1);
+      return;
+    }
+    if (t.id === 'again') { doReset(true); return; }
+    if (t.dataset.open !== undefined) { go(+t.dataset.open); return; }
+  });
+
+  $('trail').addEventListener('click', function (e) {
+    var b = e.target.closest('.node');
+    if (!b || b.disabled) return;
+    go(+b.dataset.i);
+  });
+
+  function doReset(skipConfirm) {
+    if (!skipConfirm && !window.confirm('Сбросить прогресс и сгенерировать новый вариант со случайными числами?')) return;
+    initTest(true);
+    startQuestion();
+    render();
+  }
+  $('reset').addEventListener('click', function () { doReset(false); });
+
+  setInterval(function () {
+    var tm = $('tm');
+    if (!tm || P.view !== 'level') return;
+    tm.textContent = fmtT((function () {
+      var l = LEVELS[P.cur], pi = activePart(l);
+      var q = pi >= 0 ? Q(l, pi) : null;
+      return (q ? q.ms : 0) + (Date.now() - T0);
+    })());
+  }, 1000);
+
+  initTest(false);
+  startQuestion();
+  render();
+})();
+</script>
+</body>
+</html>

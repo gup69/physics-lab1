@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Интерактивный стенд: Основное уравнение МКТ</title>
+  <style>
+    /* =========================================================================
+       БАЗОВЫЕ ПЕРЕМЕННЫЕ И СТИЛИ (СВЕТЛАЯ АКАДЕМИЧЕСКАЯ ТЕМА)
+       ========================================================================= */
+    :root {
+      --bg-main: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-panel: #f8fafc;
+      --bg-input: #f1f5f9;
+      --border-color: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+      --accent-sky: #0284c7;
+      --accent-amber: #d97706;
+      --accent-emerald: #059669;
+      --accent-rose: #e11d48;
+      --accent-indigo: #4f46e5;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      background: rgba(2, 132, 199, 0.2);
+      color: #0369a1;
+    }
+
+    /* =========================================================================
+       ШАПКА И НАВИГАЦИЯ (АДАПТИВНАЯ ПОД СМАРТФОНЫ)
+       ========================================================================= */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+    }
+
+    .container {
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 14px;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.24);
+      flex-shrink: 0;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.78rem;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 1.06rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .brand-badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(5, 150, 105, 0.12);
+      color: #047857;
+      border: 1px solid rgba(5, 150, 105, 0.28);
+    }
+
+    .brand-subtitle {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .nav-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    @media (min-width: 960px) {
+      .nav-controls { width: auto; }
+    }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      gap: 4px;
+      flex: 1 1 auto;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+      flex: 1 1 auto;
+    }
+
+    .tab-btn:hover {
+      color: #0f172a;
+      background: rgba(15, 23, 42, 0.05);
+    }
+
+    .tab-btn.active {
+      background: var(--accent-sky);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.28);
+    }
+
+    .lang-group {
+      display: flex;
+      align-items: center;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      gap: 4px;
+    }
+
+    .lang-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .lang-btn.active {
+      background: #ffffff;
+      color: #0284c7;
+      border-color: #bae6fd;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    /* =========================================================================
+       МАКЕТ, СЕТКА И КАРТОЧКИ
+       ========================================================================= */
+    .main-content {
+      flex: 1;
+      padding: 16px 0 64px 0;
+    }
+
+    .tab-section {
+      display: none;
+      animation: fadeIn 0.2s ease-out;
+    }
+    .tab-section.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .col-span-8 { grid-column: span 8; }
+    .col-span-7 { grid-column: span 7; }
+    .col-span-6 { grid-column: span 6; }
+    .col-span-5 { grid-column: span 5; }
+    .col-span-4 { grid-column: span 4; }
+    .col-span-12 { grid-column: span 12; }
+
+    @media (max-width: 1024px) {
+      .col-span-8, .col-span-7, .col-span-6, .col-span-5, .col-span-4 {
+        grid-column: span 12;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .header { position: static; }
+      .tab-bar { flex-direction: column; width: 100%; }
+      .tab-btn { width: 100%; justify-content: flex-start; white-space: normal; text-align: left; }
+      .lang-group { width: 100%; }
+      .lang-btn { flex: 1; text-align: center; }
+      .telemetry-grid { grid-template-columns: 1fr; }
+      .math-block { flex-direction: column; align-items: flex-start; font-size: 1.02rem; }
+      .card-body { padding: 12px; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 11px 16px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px rgba(5, 150, 105, 0.45);
+    }
+
+    .card-body { padding: 16px; }
+    .mt-4 { margin-top: 16px; }
+
+    /* =========================================================================
+       КНОПКИ И ЭЛЕМЕНТЫ УПРАВЛЕНИЯ
+       ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: #1e293b;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--accent-sky);
+      color: #ffffff;
+      border-color: var(--accent-sky);
+      box-shadow: 0 2px 10px rgba(2, 132, 199, 0.25);
+    }
+    .btn-primary:hover { background: #0369a1; border-color: #0369a1; }
+
+    .btn-emerald {
+      background: rgba(5, 150, 105, 0.1);
+      color: #047857;
+      border-color: rgba(5, 150, 105, 0.35);
+    }
+
+    .btn-amber {
+      background: rgba(217, 119, 6, 0.1);
+      color: #b45309;
+      border-color: rgba(217, 119, 6, 0.35);
+    }
+
+    .btn-group-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    select.styled-select {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      color: #0f172a;
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      border: 1px solid #94a3b8;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 17px;
+      width: 17px;
+      border-radius: 50%;
+      background: var(--accent-sky);
+      border: 2px solid #ffffff;
+      margin-top: -6px;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45);
+    }
+
+    /* =========================================================================
+       ВИЗУАЛИЗАЦИЯ (SVG СЦЕНЫ И ГРАФИКИ) И ТЕЛЕМЕТРИЯ
+       ========================================================================= */
+    .stage-wrapper {
+      width: 100%;
+      height: 325px;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (max-width: 640px) {
+      .stage-wrapper { height: 280px; }
+    }
+
+    .graph-svg-wrapper {
+      width: 100%;
+      height: 220px;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .hud-footer-bar {
+      background: #f8fafc;
+      border-top: 1px solid var(--border-color);
+      padding: 9px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.74rem;
+    }
+
+    .hud-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+    }
+
+    .dot-indicator {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .telemetry-grid {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .telemetry-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .telemetry-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .telemetry-val {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .live-eq-box {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-left: 4px solid var(--accent-sky);
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      color: #0369a1;
+      font-weight: 600;
+      line-height: 1.55;
+    }
+
+    .note-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-left: 4px solid #d97706;
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 0.77rem;
+      color: #78350f;
+      line-height: 1.45;
+    }
+
+    .status-pill {
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .pill-sky { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+    .pill-emerald { background: #d1fae5; color: #047857; border-color: #a7f3d0; }
+    .pill-amber { background: #fef3c7; color: #b45309; border-color: #fde68a; }
+    .pill-rose { background: #ffe4e6; color: #be123c; border-color: #fecdd3; }
+
+    /* Математическая типографика */
+    .math-inline {
+      font-family: "Times New Roman", Georgia, serif;
+      font-style: italic;
+      font-size: 1.08em;
+      color: #0369a1;
+      font-weight: 600;
+      padding: 0 2px;
+    }
+
+    .math-block {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid var(--accent-sky);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-family: "Times New Roman", Georgia, serif;
+      font-size: 1.15rem;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .math-block.amber { border-left-color: var(--accent-amber); background: #fffbeb; }
+    .math-block.emerald { border-left-color: var(--accent-emerald); background: #ecfdf5; }
+    .math-block.rose { border-left-color: var(--accent-rose); background: #fff1f2; }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 4px;
+      font-size: 0.92em;
+    }
+
+    .frac > span:first-child {
+      border-bottom: 1.5px solid #334155;
+      padding: 0 5px 1px 5px;
+      line-height: 1.15;
+    }
+
+    .frac > span:last-child {
+      padding: 1px 5px 0 5px;
+      line-height: 1.15;
+    }
+
+    .theory-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .theory-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .theory-grid-2, .theory-grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .sub-card {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 15px;
+    }
+
+    .sub-card h3, .sub-card h4 { margin-bottom: 8px; color: #0f172a; }
+    .sub-card p, .sub-card li { font-size: 0.86rem; color: #334155; line-height: 1.58; }
+    .sub-card ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+
+    .footer {
+      border-top: 1px solid var(--border-color);
+      background: #ffffff;
+      padding: 16px;
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-dim);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ВЕРХНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
+  <header class="header">
+    <div class="container">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">p=⅓nmv²</div>
+          <div>
+            <div class="brand-title-row">
+              <h1 id="header-title" class="brand-title">Основное уравнение МКТ</h1>
+              <span id="header-badge" class="brand-badge">Молекулярная физика</span>
+            </div>
+            <p id="header-subtitle" class="brand-subtitle">Связь давления идеального газа с концентрацией n и средней кинетической энергией ⟨E_k⟩ молекул</p>
+          </div>
+        </div>
+
+        <div class="nav-controls">
+          <nav class="tab-bar" role="tablist">
+            <button id="tab-btn-stand" class="tab-btn active" onclick="switchTab('stand')">
+              <span>🔬</span>
+              <span id="nav-stand-text">1. Интерактивный стенд</span>
+            </button>
+            <button id="tab-btn-calc" class="tab-btn" onclick="switchTab('calc')">
+              <span>🧮</span>
+              <span id="nav-calc-text">2. Конструктор расчётов</span>
+            </button>
+            <button id="tab-btn-theory" class="tab-btn" onclick="switchTab('theory')">
+              <span>📘</span>
+              <span id="nav-theory-text">3. Вывод и теория</span>
+            </button>
+          </nav>
+
+          <div class="lang-group" role="group" aria-label="Language selector">
+            <button id="lang-btn-ru" class="lang-btn active" onclick="setLanguage('ru')">РУС</button>
+            <button id="lang-btn-kk" class="lang-btn" onclick="setLanguage('kk')">ҚАЗ</button>
+            <button id="lang-btn-en" class="lang-btn" onclick="setLanguage('en')">ENG</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 1: ИНТЕРАКТИВНЫЙ СТЕНД И ГРАФИКИ ЗАВИСИМОСТЕЙ p(n), p(T)  -->
+      <!-- =================================================================== -->
+      <section id="tab-stand" class="tab-section active">
+        <div class="grid-12">
+
+          <!-- Левая колонка (8/12): Цилиндр с подвижным поршнем и молекулами -->
+          <div class="col-span-8 card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="pulse-dot"></span>
+                <span id="t1-arena-title">Модель ударов молекул о стенки и поршень сосуда</span>
+              </div>
+              <div class="btn-group-wrap">
+                <button class="btn btn-amber" onclick="compressPiston()" id="t1-btn-comp">⬇ Сжать газ (n ↑)</button>
+                <button class="btn btn-emerald" onclick="expandPiston()" id="t1-btn-exp">⬆ Расширить (n ↓)</button>
+                <button class="btn" onclick="resetStand()" id="t1-btn-reset">↺ Сброс</button>
+              </div>
+            </div>
+
+            <div class="stage-wrapper">
+              <svg id="pistonSvg" viewBox="0 0 680 315" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: 100%; display: block;"></svg>
+            </div>
+
+            <div class="hud-footer-bar">
+              <div class="hud-legend">
+                <span class="legend-item" style="color: #0284c7;"><span class="dot-indicator" style="background: #0284c7;"></span><span id="t1-leg-mol">Молекулы идеального газа</span></span>
+                <span class="legend-item" style="color: #e11d48;"><span class="dot-indicator" style="background: #e11d48;"></span><span id="t1-leg-hit">Импульсы ударов о стенки (Δp = 2m₀vₓ)</span></span>
+              </div>
+              <div style="font-family: var(--font-mono); color: #334155;">
+                <span>p = </span><span id="t1-p-hud" style="color: #e11d48; font-weight: 700;">249 кПа</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Правая колонка (4/12): Телеметрия основного уравнения МКТ -->
+          <div class="col-span-4 card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="card-header">
+              <div id="t1-tele-title" class="card-title" style="text-transform: none; font-size: 0.9rem;">Показания датчиков</div>
+              <span class="status-pill pill-sky">p = ⅔ n ⟨E_k⟩</span>
+            </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+
+              <div id="t1-eq-box" class="live-eq-box">
+                p = ⅓ · n · m₀ · v²_кв = ⅔ · n · ⟨E_k⟩<br/>
+                p = 249.0 кПа
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="t1-lbl-p" class="telemetry-label">Давление газа p</span>
+                  <span id="t1-val-p" class="telemetry-val" style="color: #e11d48;">249.0 кПа</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-n" class="telemetry-label">Концентрация n</span>
+                  <span id="t1-val-n" class="telemetry-val" style="color: #0284c7;">6.00 × 10²⁵ м⁻³</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-t" class="telemetry-label">Температура T</span>
+                  <span id="t1-val-t" class="telemetry-val" style="color: #d97706;">300 К</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-ek" class="telemetry-label">Средняя кин. энергия ⟨E_k⟩</span>
+                  <span id="t1-val-ek" class="telemetry-val" style="color: #059669;">6.21 × 10⁻²¹ Дж</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-vrms" class="telemetry-label">Ср. кв. скорость v_кв</span>
+                  <span id="t1-val-vrms" class="telemetry-val" style="color: #4f46e5;">484 м/с</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-m0" class="telemetry-label">Масса молекулы m₀</span>
+                  <span id="t1-val-m0" class="telemetry-val" style="color: #0f172a;">4.65 × 10⁻²⁶ кг</span>
+                </div>
+              </div>
+
+              <div class="note-box" id="t1-note">
+                Давление газа растёт как при увеличении концентрации молекул n (числа ударов в единицу объёма), так и при росте их средней кинетической энергии ⟨E_k⟩ (силы каждого удара и частоты соударений).
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Средний ряд: Ползунки управления n, T, m0 -->
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-header">
+              <div id="t1-ctrl-title" class="card-title">Управление параметрами газа: концентрация n, температура T и масса молекулы m₀</div>
+            </div>
+            <div class="card-body">
+              <div class="theory-grid-3">
+                <div class="sub-card" style="background: #f0f9ff; border-color: #bae6fd;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t1-s-n" id="t1-lbl-sn" style="font-size: 0.8rem; font-weight: 700; color: #0369a1;">Концентрация <span class="math-inline">n</span>:</label>
+                    <span id="t1-val-sn" style="font-family: var(--font-mono); font-weight: 700; color: #0284c7;">1.00× n₀</span>
+                  </div>
+                  <input id="t1-s-n" type="range" min="0.4" max="2.5" step="0.05" value="1.0" />
+                </div>
+
+                <div class="sub-card" style="background: #fffbeb; border-color: #fde68a;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t1-s-t" id="t1-lbl-st" style="font-size: 0.8rem; font-weight: 700; color: #b45309;">Температура <span class="math-inline">T</span>:</label>
+                    <span id="t1-val-st" style="font-family: var(--font-mono); font-weight: 700; color: #d97706;">300 К</span>
+                  </div>
+                  <input id="t1-s-t" type="range" min="150" max="900" step="10" value="300" />
+                </div>
+
+                <div class="sub-card" style="background: #eef2ff; border-color: #c7d2fe;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t1-s-m0" id="t1-lbl-sm0" style="font-size: 0.8rem; font-weight: 700; color: #4338ca;">Молярная масса <span class="math-inline">M</span>:</label>
+                    <span id="t1-val-sm0" style="font-family: var(--font-mono); font-weight: 700; color: #4f46e5;">28 г/моль (N₂)</span>
+                  </div>
+                  <input id="t1-s-m0" type="range" min="4" max="64" step="2" value="28" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Нижний ряд: Два графика зависимостей p(n) и p(T) -->
+        <div class="grid-12 mt-4">
+          <div class="col-span-6 card">
+            <div class="card-header">
+              <div id="t1-gn-title" class="card-title">Зависимость давления от концентрации p(n) при T = const</div>
+            </div>
+            <div class="card-body">
+              <div class="graph-svg-wrapper">
+                <svg id="graphNSvg" viewBox="0 0 500 215" preserveAspectRatio="none" style="width: 100%; height: 100%; display: block;"></svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-span-6 card">
+            <div class="card-header">
+              <div id="t1-gt-title" class="card-title">Зависимость давления от температуры p(T) при n = const</div>
+            </div>
+            <div class="card-body">
+              <div class="graph-svg-wrapper">
+                <svg id="graphTSvg" viewBox="0 0 500 215" preserveAspectRatio="none" style="width: 100%; height: 100%; display: block;"></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 2: КОНСТРУКТОР РАСЧЁТОВ ПО ОСНОВНОМУ УРАВНЕНИЮ МКТ          -->
+      <!-- =================================================================== -->
+      <section id="tab-calc" class="tab-section">
+        <div class="card">
+          <div class="card-body" style="padding: 20px; display: flex; flex-direction: column; gap: 20px;">
+
+            <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+              <span class="status-pill pill-emerald" id="calc-pill">Расчёты по основному уравнению МКТ</span>
+              <h2 id="calc-main-title" style="font-size: 1.45rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Калькулятор давления p, концентрации n, энергии ⟨E_k⟩ и скорости v_кв</h2>
+              <p id="calc-main-desc" style="color: var(--text-muted); font-size: 0.88rem; margin-top: 4px;">
+                Выберите тип задачи, введите известные значения и получите пошаговое вычисление.
+              </p>
+            </div>
+
+            <div class="grid-12">
+              <div class="col-span-7 sub-card" style="display: flex; flex-direction: column; gap: 14px;">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+                  <label for="select-target" id="lbl-select-target" style="font-weight: 700; font-size: 0.9rem; color: #0369a1;">
+                    Тип задачи:
+                  </label>
+                  <select id="select-target" class="styled-select" onchange="updateCalculatorFields()">
+                    <option value="p_from_nek" id="opt-p-nek">1. Найти давление p по концентрации n и средней энергии ⟨E_k⟩</option>
+                    <option value="p_from_nvt" id="opt-p-nvt">2. Найти давление p по концентрации n, массе молекулы m₀ и скорости v_кв</option>
+                    <option value="ek_from_p_n" id="opt-ek-pn">3. Найти среднюю кинетическую энергию ⟨E_k⟩ и температуру T (по p и n)</option>
+                    <option value="n_from_p_t" id="opt-n-pt">4. Найти концентрацию молекул n по давлению p и температуре T</option>
+                  </select>
+                </div>
+
+                <div id="calc-inputs-grid" class="theory-grid-2" style="gap: 12px;"></div>
+
+                <div id="calc-solution-box" class="live-eq-box" style="font-family: var(--font-sans); font-size: 0.86rem; line-height: 1.7;"></div>
+              </div>
+
+              <div class="col-span-5 sub-card" style="display: flex; flex-direction: column; gap: 10px; justify-content: center;">
+                <div style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #b45309;" id="map-title">
+                  Формы основного уравнения МКТ
+                </div>
+
+                <div class="math-block rose" style="margin-top: 2px; padding: 10px 14px; font-size: 1.05rem;">
+                  <span><span class="math-inline">p = </span><span class="frac"><span>1</span><span>3</span></span><span class="math-inline"> n m₀ v²<sub>кв</sub></span></span>
+                  <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #e11d48;" id="tag-f1">Через v²_кв</span>
+                </div>
+
+                <div class="math-block" style="margin-top: 2px; padding: 10px 14px; font-size: 1.05rem;">
+                  <span><span class="math-inline">p = </span><span class="frac"><span>2</span><span>3</span></span><span class="math-inline"> n ⟨E_k⟩</span></span>
+                  <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #0284c7;" id="tag-f2">Через ⟨E_k⟩</span>
+                </div>
+
+                <div class="math-block emerald" style="margin-top: 2px; padding: 10px 14px; font-size: 1.05rem;">
+                  <span><span class="math-inline">p = n k T</span> &nbsp;|&nbsp; <span class="math-inline">⟨E_k⟩ = </span><span class="frac"><span>3</span><span>2</span></span><span class="math-inline"> k T</span></span>
+                  <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #059669;" id="tag-f3">Через T</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 3: ВЫВОД ОСНОВНОГО УРАВНЕНИЯ МКТ И ТЕОРИЯ                    -->
+      <!-- =================================================================== -->
+      <section id="tab-theory" class="tab-section">
+        <div id="theory-container" class="card">
+          <div class="card-body" style="padding: 20px; display: flex; flex-direction: column; gap: 20px;"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer id="footer-bar" class="footer">
+    Интерактивный физический стенд • Основное уравнение МКТ идеального газа • <span style="font-family: var(--font-mono); color: #475569;">p = ⅓nm₀v²_кв = ⅔n⟨E_k⟩ = nkT</span>
+  </footer>
+
+  <!-- =================================================================== -->
+  <!-- ЛОКАЛИЗАЦИЯ, ФИЗИКА ОСНОВНОГО УРАВНЕНИЯ МКТ И SVG-РЕНДЕРИНГ         -->
+  <!-- ========================================================================= -->
+  <script>
+    const NA_CONST = 6.022e23;
+    const KB_CONST = 1.38e-23;
+    const N0_BASE = 6.0e25; // Базовая концентрация молекул (м^-3)
+
+    const I18N = {
+      ru: {
+        pageTitle: 'Интерактивный стенд: Основное уравнение МКТ',
+        headerTitle: 'Основное уравнение МКТ',
+        headerBadge: 'Молекулярная физика',
+        headerSubtitle: 'Связь давления идеального газа с концентрацией n и средней кинетической энергией ⟨E_k⟩ молекул',
+        navStand: '1. Интерактивный стенд',
+        navCalc: '2. Конструктор расчётов',
+        navTheory: '3. Вывод и теория',
+        units: { kpa: 'кПа', invm3: 'м⁻³', k: 'К', j: 'Дж', ms: 'м/с', kg: 'кг' },
+        t1ArenaTitle: 'Модель ударов молекул о стенки и поршень сосуда',
+        t1BtnComp: '⬇ Сжать газ (n ↑)',
+        t1BtnExp: '⬆ Расширить (n ↓)',
+        t1BtnReset: '↺ Сброс',
+        t1LegMol: 'Молекулы идеального газа',
+        t1LegHit: 'Удары о стенки (Δp = 2m₀vₓ)',
+        t1TeleTitle: 'Показания датчиков',
+        t1LblP: 'Давление газа p',
+        t1LblN: 'Концентрация n',
+        t1LblT: 'Температура T',
+        t1LblEk: 'Средняя кин. энергия ⟨E_k⟩',
+        t1LblVrms: 'Ср. кв. скорость v_кв',
+        t1LblM0: 'Масса молекулы m₀',
+        t1Note: 'Давление газа растёт как при увеличении концентрации молекул n (числа ударов в единицу объёма), так и при росте их средней кинетической энергии ⟨E_k⟩ (силы каждого удара и частоты соударений).',
+        t1CtrlTitle: 'Управление параметрами газа: концентрация n, температура T и молярная масса M',
+        t1LblSn: 'Концентрация <span class="math-inline">n</span>:',
+        t1LblSt: 'Температура <span class="math-inline">T</span>:',
+        t1LblSm0: 'Молярная масса <span class="math-inline">M</span>:',
+        t1GnTitle: 'Зависимость давления от концентрации p(n) при T = const',
+        t1GtTitle: 'Зависимость давления от температуры p(T) при n = const',
+        calc: {
+          pill: 'Расчёты по основному уравнению МКТ',
+          title: 'Калькулятор давления p, концентрации n, энергии ⟨E_k⟩ и скорости v_кв',
+          desc: 'Выберите тип задачи, введите известные значения и получите пошаговое вычисление.',
+          selectLabel: 'Тип задачи:',
+          opts: {
+            p_from_nek: '1. Найти давление p по концентрации n и средней энергии ⟨E_k⟩',
+            p_from_nvt: '2. Найти давление p по концентрации n, массе молекулы m₀ и скорости v_кв',
+            ek_from_p_n: '3. Найти среднюю кинетическую энергию ⟨E_k⟩ и температуру T (по p и n)',
+            n_from_p_t: '4. Найти концентрацию молекул n по давлению p и температуре T'
+          },
+          fields: {
+            n_exp: 'Концентрация n (×10²⁵ м⁻³)',
+            ek_exp: 'Средняя энергия ⟨E_k⟩ (×10⁻²¹ Дж)',
+            m0_exp: 'Масса молекулы m₀ (×10⁻²⁶ кг)',
+            vrms_ms: 'Ср. кв. скорость v_кв (м/с)',
+            p_kpa: 'Давление p (кПа)',
+            t_k: 'Температура T (К)'
+          },
+          mapTitle: 'Формы основного уравнения МКТ',
+          tagF1: 'Через v²_кв',
+          tagF2: 'Через ⟨E_k⟩',
+          tagF3: 'Через T'
+        },
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Молекулярно-кинетическая теория идеального газа</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Основное уравнение МКТ и его вывод</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              <strong>Основное уравнение МКТ</strong> связывает макроскопический параметр — <strong>давление <span class="math-inline">p</span></strong> разреженного идеального газа — с микроскопическими характеристиками его молекул: концентрацией <span class="math-inline">n</span>, массой <span class="math-inline">m₀</span>, средней квадратичной скоростью <span class="math-inline">v<sub>кв</sub></span> и средней кинетической энергией поступательного движения <span class="math-inline">⟨E<sub>k</sub>⟩</span>.
+            </p>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.05rem;">1. Логика вывода основного уравнения</h3>
+              <ul>
+                <li><strong>Импульс при упругом ударе о стенку:</strong> молекула массы <span class="math-inline">m₀</span>, летящая перпендикулярно стенке со скоростью <span class="math-inline">v<sub>x</sub></span>, при упругом отражении меняет импульс на <span class="math-inline">Δp<sub>⊥</sub> = 2 m₀ v<sub>x</sub></span>.</li>
+                <li><strong>Число ударов о площадку <span class="math-inline">S</span> за время <span class="math-inline">Δt</span>:</strong> к стенке успевают подлететь молекулы из объёма <span class="math-inline">V<sub>уд</sub> = v<sub>x</sub> Δt S</span>. В среднем половина из них движется к стенке, поэтому число ударов <span class="math-inline">z = ½ n v<sub>x</sub> Δt S</span>.</li>
+                <li><strong>Сила и давление:</strong> суммарный импульс за <span class="math-inline">Δt</span> равен <span class="math-inline">z · 2m₀v<sub>x</sub> = n m₀ v<sub>x</sub>² Δt S</span>. Деля силу <span class="math-inline">F = ΔP / Δt</span> на площадь <span class="math-inline">S</span> и усредняя по всем направлениям (<span class="math-inline">⟨v<sub>x</sub>²⟩ = ⅓ v²<sub>кв</sub></span>), получаем основное уравнение МКТ.</li>
+              </ul>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #059669; font-size: 1.05rem;">2. Эквивалентные формы записи</h3>
+              <div class="math-block rose">
+                <span><span class="math-inline">p = </span><span class="frac"><span>1</span><span>3</span></span><span class="math-inline"> n m₀ v²<sub>кв</sub></span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #e11d48;">Через v²_кв</span>
+              </div>
+              <div class="math-block">
+                <span><span class="math-inline">p = </span><span class="frac"><span>2</span><span>3</span></span><span class="math-inline"> n ⟨E<sub>k</sub>⟩</span>, &nbsp; где &nbsp; <span class="math-inline">⟨E<sub>k</sub>⟩ = </span><span class="frac"><span>m₀ v²<sub>кв</sub></span><span>2</span></span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #0284c7;">Через ⟨E_k⟩</span>
+              </div>
+              <div class="math-block emerald">
+                <span><span class="math-inline">p = n k T</span> &nbsp; (при <span class="math-inline">⟨E<sub>k</sub>⟩ = </span><span class="frac"><span>3</span><span>2</span></span><span class="math-inline"> k T</span>)</span>
+                <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #059669;">Через температуру T</span>
+              </div>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Интерактивный физический стенд • Основное уравнение МКТ идеального газа • <span style="font-family: var(--font-mono); color: #475569;">p = ⅓nm₀v²_кв = ⅔n⟨E_k⟩ = nkT</span>'
+      },
+
+      kk: {
+        pageTitle: 'Интерактивті стенд: МКТ-ның негізгі теңдеуі',
+        headerTitle: 'МКТ-ның негізгі теңдеуі',
+        headerBadge: 'Молекулалық физика',
+        headerSubtitle: 'Идеал газ қысымының n концентрациясымен және молекулалардың орташа кинетикалық энергиясы ⟨E_к⟩-мен байланысы',
+        navStand: '1. Интерактивті стенд',
+        navCalc: '2. Есептеулер конструкторы',
+        navTheory: '3. Қорыту және теория',
+        units: { kpa: 'кПа', invm3: 'м⁻³', k: 'К', j: 'Дж', ms: 'м/с', kg: 'кг' },
+        t1ArenaTitle: 'Молекулалардың ыдыс қабырғалары мен поршенге соқтығысу моделі',
+        t1BtnComp: '⬇ Газды сығу (n ↑)',
+        t1BtnExp: '⬆ Ұлғайту (n ↓)',
+        t1BtnReset: '↺ Бастапқы күй',
+        t1LegMol: 'Идеал газ молекулалары',
+        t1LegHit: 'Қабырғаға соқтығыстар (Δp = 2m₀vₓ)',
+        t1TeleTitle: 'Датчик көрсеткіштері',
+        t1LblP: 'Газ қысымы p',
+        t1LblN: 'Концентрация n',
+        t1LblT: 'Температура T',
+        t1LblEk: 'Орташа кин. энергия ⟨E_к⟩',
+        t1LblVrms: 'Орт. кв. жылдамдық v_кв',
+        t1LblM0: 'Молекула массасы m₀',
+        t1Note: 'Газ қысымы n концентрациясы артқанда да (көлем бірлігіндегі соқтығыстар саны), ⟨E_к⟩ орташа кинетикалық энергиясы өскенде де артады.',
+        t1CtrlTitle: 'Газ параметрлерін басқару: n концентрациясы, T температурасы және M молярлық массасы',
+        t1LblSn: 'Концентрация <span class="math-inline">n</span>:',
+        t1LblSt: 'Температура <span class="math-inline">T</span>:',
+        t1LblSm0: 'Молярлық масса <span class="math-inline">M</span>:',
+        t1GnTitle: 'T = const кезіндегі қысымның концентрацияға тәуелділігі p(n)',
+        t1GtTitle: 'n = const кезіндегі қысымның температураға тәуелділігі p(T)',
+        calc: {
+          pill: 'МКТ-ның негізгі теңдеуі бойынша есептеулер',
+          title: 'p қысымы, n концентрациясы, ⟨E_к⟩ энергиясы және v_кв жылдамдығы калькуляторы',
+          desc: 'Есеп түрін таңдап, белгілі мәндерді енгізіңіз және қадамдық есептеуді алыңыз.',
+          selectLabel: 'Есеп түрі:',
+          opts: {
+            p_from_nek: '1. n концентрациясы мен ⟨E_к⟩ орташа энергиясы бойынша p қысымын табу',
+            p_from_nvt: '2. n концентрациясы, m₀ массасы және v_кв жылдамдығы бойынша p қысымын табу',
+            ek_from_p_n: '3. ⟨E_к⟩ орташа кинетикалық энергиясы мен T температурасын табу (p және n бойынша)',
+            n_from_p_t: '4. p қысымы мен T температурасы бойынша n концентрациясын табу'
+          },
+          fields: {
+            n_exp: 'Концентрация n (×10²⁵ м⁻³)',
+            ek_exp: 'Орташа энергия ⟨E_к⟩ (×10⁻²¹ Дж)',
+            m0_exp: 'Молекула массасы m₀ (×10⁻²⁶ кг)',
+            vrms_ms: 'Орт. кв. жылдамдық v_кв (м/с)',
+            p_kpa: 'Қысым p (кПа)',
+            t_k: 'Температура T (К)'
+          },
+          mapTitle: 'МКТ негізгі теңдеуінің түрлері',
+          tagF1: 'v²_кв арқылы',
+          tagF2: '⟨E_к⟩ арқылы',
+          tagF3: 'T арқылы'
+        },
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Идеал газдың молекулалық-кинетикалық теориясы</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">МКТ-ның негізгі теңдеуі және оны қорыту</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              <strong>МКТ-ның негізгі теңдеуі</strong> сиретілген идеал газдың макроскопиялық параметрі — <strong>қысымын <span class="math-inline">p</span></strong> — оның молекулаларының микроскопиялық сипаттамаларымен байланыстырады: концентрациясы <span class="math-inline">n</span>, массасы <span class="math-inline">m₀</span>, орташа квадраттық жылдамдығы <span class="math-inline">v<sub>кв</sub></span> және ілгерілемелі қозғалысының орташа кинетикалық энергиясы <span class="math-inline">⟨E<sub>к</sub>⟩</span>.
+            </p>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.05rem;">1. Негізгі теңдеуді қорыту логикасы</h3>
+              <ul>
+                <li><strong>Қабырғаға серпімді соқтығыс импульсі:</strong> қабырғаға перпендикуляр <span class="math-inline">v<sub>x</sub></span> жылдамдықпен ұшатын <span class="math-inline">m₀</span> массалы молекула серпімді шағылғанда импульсін <span class="math-inline">Δp<sub>⊥</sub> = 2 m₀ v<sub>x</sub></span>-қа өзгертеді.</li>
+                <li><strong><span class="math-inline">Δt</span> уақытта <span class="math-inline">S</span> ауданына соқтығыстар саны:</strong> <span class="math-inline">V<sub>соқ</sub> = v<sub>x</sub> Δt S</span> көлеміндегі молекулалар қабырғаға жетеді, олардың жартысы қабырғаға бағытталған: <span class="math-inline">z = ½ n v<sub>x</sub> Δt S</span>.</li>
+                <li><strong>Күш және қысым:</strong> <span class="math-inline">Δt</span> уақыттағы қорытқы импульс <span class="math-inline">z · 2m₀v<sub>x</sub> = n m₀ v<sub>x</sub>² Δt S</span>. Күшті <span class="math-inline">F = ΔP / Δt</span> ауданға <span class="math-inline">S</span> бөліп және барлық бағыттар бойынша орташалап (<span class="math-inline">⟨v<sub>x</sub>²⟩ = ⅓ v²<sub>кв</sub></span>), МКТ негізгі теңдеуін аламыз.</li>
+              </ul>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #059669; font-size: 1.05rem;">2. Теңдеудің баламалы жазылу түрлері</h3>
+              <div class="math-block rose">
+                <span><span class="math-inline">p = </span><span class="frac"><span>1</span><span>3</span></span><span class="math-inline"> n m₀ v²<sub>кв</sub></span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #e11d48;">v²_кв арқылы</span>
+              </div>
+              <div class="math-block">
+                <span><span class="math-inline">p = </span><span class="frac"><span>2</span><span>3</span></span><span class="math-inline"> n ⟨E<sub>к</sub>⟩</span>, &nbsp; мұндағы &nbsp; <span class="math-inline">⟨E<sub>к</sub>⟩ = </span><span class="frac"><span>m₀ v²<sub>кв</sub></span><span>2</span></span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #0284c7;">⟨E_к⟩ арқылы</span>
+              </div>
+              <div class="math-block emerald">
+                <span><span class="math-inline">p = n k T</span> &nbsp; (<span class="math-inline">⟨E<sub>к</sub>⟩ = </span><span class="frac"><span>3</span><span>2</span></span><span class="math-inline"> k T</span> болғанда)</span>
+                <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #059669;">T температурасы арқылы</span>
+              </div>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Интерактивті физикалық стенд • Идеал газдың МКТ негізгі теңдеуі • <span style="font-family: var(--font-mono); color: #475569;">p = ⅓nm₀v²_кв = ⅔n⟨E_к⟩ = nkT</span>'
+      },
+
+      en: {
+        pageTitle: 'Interactive Stand: Fundamental Equation of KMT',
+        headerTitle: 'Fundamental Equation of KMT',
+        headerBadge: 'Molecular Physics',
+        headerSubtitle: 'Relating ideal gas pressure p to number density n and mean translational kinetic energy ⟨E_k⟩',
+        navStand: '1. Interactive Stand',
+        navCalc: '2. Calculation Builder',
+        navTheory: '3. Derivation & Theory',
+        units: { kpa: 'kPa', invm3: 'm⁻³', k: 'K', j: 'J', ms: 'm/s', kg: 'kg' },
+        t1ArenaTitle: 'Molecular Wall Collisions & Piston Model',
+        t1BtnComp: '⬇ Compress Gas (n ↑)',
+        t1BtnExp: '⬆ Expand Gas (n ↓)',
+        t1BtnReset: '↺ Reset',
+        t1LegMol: 'Ideal gas molecules',
+        t1LegHit: 'Wall impacts (Δp = 2m₀vₓ)',
+        t1TeleTitle: 'Sensor Readouts',
+        t1LblP: 'Gas pressure p',
+        t1LblN: 'Number density n',
+        t1LblT: 'Temperature T',
+        t1LblEk: 'Mean kinetic energy ⟨E_k⟩',
+        t1LblVrms: 'RMS speed v_rms',
+        t1LblM0: 'Molecule mass m₀',
+        t1Note: 'Gas pressure increases both with higher molecular number density n (more collisions per unit volume) and higher mean kinetic energy ⟨E_k⟩ (stronger and more frequent impacts).',
+        t1CtrlTitle: 'Control Gas Parameters: Number Density n, Temperature T & Molar Mass M',
+        t1LblSn: 'Number density <span class="math-inline">n</span>:',
+        t1LblSt: 'Temperature <span class="math-inline">T</span>:',
+        t1LblSm0: 'Molar mass <span class="math-inline">M</span>:',
+        t1GnTitle: 'Pressure vs. Number Density p(n) at Constant T',
+        t1GtTitle: 'Pressure vs. Temperature p(T) at Constant n',
+        calc: {
+          pill: 'Fundamental KMT Equation Calculator',
+          title: 'Calculator for Pressure p, Density n, Energy ⟨E_k⟩ & RMS Speed v_rms',
+          desc: 'Choose a problem type, enter known values, and obtain a step-by-step calculation.',
+          selectLabel: 'Problem type:',
+          opts: {
+            p_from_nek: '1. Find pressure p from number density n and mean kinetic energy ⟨E_k⟩',
+            p_from_nvt: '2. Find pressure p from number density n, molecule mass m₀, and RMS speed v_rms',
+            ek_from_p_n: '3. Find mean kinetic energy ⟨E_k⟩ and temperature T (from p and n)',
+            n_from_p_t: '4. Find number density n from pressure p and temperature T'
+          },
+          fields: {
+            n_exp: 'Number density n (×10²⁵ m⁻³)',
+            ek_exp: 'Mean energy ⟨E_k⟩ (×10⁻²¹ J)',
+            m0_exp: 'Molecule mass m₀ (×10⁻²⁶ kg)',
+            vrms_ms: 'RMS speed v_rms (m/s)',
+            p_kpa: 'Pressure p (kPa)',
+            t_k: 'Temperature T (K)'
+          },
+          mapTitle: 'Forms of the Fundamental KMT Equation',
+          tagF1: 'Via v²_rms',
+          tagF2: 'Via ⟨E_k⟩',
+          tagF3: 'Via T'
+        },
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Kinetic Theory of an Ideal Gas</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Fundamental Equation of KMT & Its Derivation</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              The <strong>fundamental equation of KMT</strong> connects the macroscopic <strong>pressure <span class="math-inline">p</span></strong> of an ideal gas to microscopic molecular properties: number density <span class="math-inline">n</span>, mass <span class="math-inline">m₀</span>, root-mean-square speed <span class="math-inline">v<sub>rms</sub></span>, and mean translational kinetic energy <span class="math-inline">⟨E<sub>k</sub>⟩</span>.
+            </p>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.05rem;">1. Derivation Overview</h3>
+              <ul>
+                <li><strong>Momentum transfer per elastic collision:</strong> a molecule of mass <span class="math-inline">m₀</span> moving normal to a wall with speed <span class="math-inline">v<sub>x</sub></span> reverses its normal velocity upon elastic rebound, changing momentum by <span class="math-inline">Δp<sub>⊥</sub> = 2 m₀ v<sub>x</sub></span>.</li>
+                <li><strong>Impacts on area <span class="math-inline">S</span> in time <span class="math-inline">Δt</span>:</strong> molecules within volume <span class="math-inline">V<sub>hit</sub> = v<sub>x</sub> Δt S</span> can reach the wall, and on average half move toward it: <span class="math-inline">z = ½ n v<sub>x</sub> Δt S</span>.</li>
+                <li><strong>Force & pressure:</strong> total momentum delivered in <span class="math-inline">Δt</span> is <span class="math-inline">z · 2m₀v<sub>x</sub> = n m₀ v<sub>x</sub>² Δt S</span>. Dividing force <span class="math-inline">F = ΔP / Δt</span> by area <span class="math-inline">S</span> and averaging over isotropy (<span class="math-inline">⟨v<sub>x</sub>²⟩ = ⅓ v²<sub>rms</sub></span>) gives the kinetic pressure relation.</li>
+              </ul>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #059669; font-size: 1.05rem;">2. Equivalent Formulations</h3>
+              <div class="math-block rose">
+                <span><span class="math-inline">p = </span><span class="frac"><span>1</span><span>3</span></span><span class="math-inline"> n m₀ v²<sub>rms</sub></span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #e11d48;">Via v²_rms</span>
+              </div>
+              <div class="math-block">
+                <span><span class="math-inline">p = </span><span class="frac"><span>2</span><span>3</span></span><span class="math-inline"> n ⟨E<sub>k</sub>⟩</span>, &nbsp; where &nbsp; <span class="math-inline">⟨E<sub>k</sub>⟩ = </span><span class="frac"><span>m₀ v²<sub>rms</sub></span><span>2</span></span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #0284c7;">Via ⟨E_k⟩</span>
+              </div>
+              <div class="math-block emerald">
+                <span><span class="math-inline">p = n k T</span> &nbsp; (with &nbsp; <span class="math-inline">⟨E<sub>k</sub>⟩ = </span><span class="frac"><span>3</span><span>2</span></span><span class="math-inline"> k T</span>)</span>
+                <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #059669;">Via Temperature T</span>
+              </div>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Interactive Physics Stand • Fundamental Equation of KMT • <span style="font-family: var(--font-mono); color: #475569;">p = ⅓nm₀v²_rms = ⅔n⟨E_k⟩ = nkT</span>'
+      }
+    };
+
+    // =========================================================================
+    // СОСТОЯНИЕ СТЕНДА И РАСЧЁТЫ ОСНОВНОГО УРАВНЕНИЯ МКТ
+    // =========================================================================
+    const state = {
+      lang: 'ru',
+      activeTab: 'stand',
+      lastTimestamp: 0,
+      nMult: 1.0,     // Относительная концентрация n / n0 (0.4 .. 2.5)
+      tempK: 300,     // Температура (К)
+      molarGmol: 28,  // Молярная масса (г/моль)
+      particles: [],
+      impacts: [],
+      calcTarget: 'p_from_nek',
+      calcValues: { n_exp: 6.0, ek_exp: 6.21, m0_exp: 4.65, vrms_ms: 484, p_kpa: 249, t_k: 300 }
+    };
+
+    function formatSci(val, unit = '') {
+      if (!isFinite(val) || val === 0) return `0 ${unit}`.trim();
+      const abs = Math.abs(val);
+      if (abs >= 0.01 && abs < 10000) return `${val.toFixed(2)} ${unit}`.trim();
+      const exp = Math.floor(Math.log10(abs));
+      const mant = val / Math.pow(10, exp);
+      const supMap = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+      const expStr = String(exp).split('').map((c) => supMap[c] || c).join('');
+      return `${mant.toFixed(2)} × 10${expStr} ${unit}`.trim();
+    }
+
+    function getGasMetrics() {
+      const n = N0_BASE * state.nMult;
+      const m0 = (state.molarGmol / 1000) / NA_CONST;
+      const ekMean = 1.5 * KB_CONST * state.tempK;
+      const vRms = Math.sqrt((3 * ekMean) / m0);
+      const pPa = (2 / 3) * n * ekMean; // Тождественно n * kB * T
+      const pKpa = pPa / 1000;
+      return { n, m0, ekMean, vRms, pPa, pKpa };
+    }
+
+    function initParticles() {
+      const arr = [];
+      for (let i = 0; i < 65; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 80 + Math.random() * 70;
+        arr.push({
+          x: 110 + Math.random() * 260,
+          y: 55 + Math.random() * 205,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd
+        });
+      }
+      state.particles = arr;
+      state.impacts = [];
+    }
+
+    function compressPiston() {
+      state.nMult = Math.min(2.5, +(state.nMult + 0.35).toFixed(2));
+      updateStandUI();
+    }
+
+    function expandPiston() {
+      state.nMult = Math.max(0.4, +(state.nMult - 0.35).toFixed(2));
+      updateStandUI();
+    }
+
+    function resetStand() {
+      state.nMult = 1.0;
+      state.tempK = 300;
+      state.molarGmol = 28;
+      updateStandUI();
+    }
+
+    document.getElementById('t1-s-n').addEventListener('input', (e) => {
+      state.nMult = parseFloat(e.target.value);
+      updateStandUI();
+    });
+    document.getElementById('t1-s-t').addEventListener('input', (e) => {
+      state.tempK = parseFloat(e.target.value);
+      updateStandUI();
+    });
+    document.getElementById('t1-s-m0').addEventListener('input', (e) => {
+      state.molarGmol = parseFloat(e.target.value);
+      updateStandUI();
+    });
+
+    function updateStandUI() {
+      const t = I18N[state.lang];
+      const met = getGasMetrics();
+
+      document.getElementById('t1-s-n').value = state.nMult;
+      document.getElementById('t1-s-t').value = state.tempK;
+      document.getElementById('t1-s-m0').value = state.molarGmol;
+
+      document.getElementById('t1-val-sn').textContent = `${state.nMult.toFixed(2)}× n₀`;
+      document.getElementById('t1-val-st').textContent = `${state.tempK} ${t.units.k}`;
+      document.getElementById('t1-val-sm0').textContent = `${state.molarGmol} г/моль`;
+
+      document.getElementById('t1-p-hud').textContent = `${met.pKpa.toFixed(1)} ${t.units.kpa}`;
+      document.getElementById('t1-val-p').textContent = `${met.pKpa.toFixed(1)} ${t.units.kpa}`;
+      document.getElementById('t1-val-n').textContent = formatSci(met.n, t.units.invm3);
+      document.getElementById('t1-val-t').textContent = `${state.tempK} ${t.units.k}`;
+      document.getElementById('t1-val-ek').textContent = formatSci(met.ekMean, t.units.j);
+      document.getElementById('t1-val-vrms').textContent = `${Math.round(met.vRms)} ${t.units.ms}`;
+      document.getElementById('t1-val-m0').textContent = formatSci(met.m0, t.units.kg);
+
+      document.getElementById('t1-eq-box').innerHTML =
+        `p = ⅓ · n · m₀ · v²_кв = ⅔ · n · ⟨E_k⟩<br/>p = ${met.pKpa.toFixed(1)} ${t.units.kpa}`;
+
+      renderGraphs(met);
+    }
+
+    function stepAndRenderPiston(dt, met) {
+      const boxL = 85;
+      const boxT = 40;
+      const boxB = 275;
+      // Положение поршня зависит от концентрации n (при сжатии n ↑ поршень сдвигается влево)
+      const ratioNorm = (state.nMult - 0.4) / (2.5 - 0.4);
+      const pistonX = Math.round(555 - ratioNorm * 235);
+
+      const speedFactor = Math.sqrt(state.tempK / 300) * Math.sqrt(28 / state.molarGmol);
+      const activeCount = Math.min(state.particles.length, Math.max(12, Math.round(18 + state.nMult * 18)));
+
+      for (let i = 0; i < activeCount; i++) {
+        const p = state.particles[i];
+        p.x += p.vx * speedFactor * dt;
+        p.y += p.vy * speedFactor * dt;
+
+        if (p.x < boxL + 5) {
+          p.x = boxL + 5;
+          p.vx = Math.abs(p.vx);
+          state.impacts.push({ x: boxL + 2, y: p.y, life: 0.25 });
+        }
+        if (p.x > pistonX - 5) {
+          p.x = pistonX - 5;
+          p.vx = -Math.abs(p.vx);
+          state.impacts.push({ x: pistonX - 2, y: p.y, life: 0.25 });
+        }
+        if (p.y < boxT + 5) {
+          p.y = boxT + 5;
+          p.vy = Math.abs(p.vy);
+          state.impacts.push({ x: p.x, y: boxT + 2, life: 0.25 });
+        }
+        if (p.y > boxB - 5) {
+          p.y = boxB - 5;
+          p.vy = -Math.abs(p.vy);
+          state.impacts.push({ x: p.x, y: boxB - 2, life: 0.25 });
+        }
+      }
+
+      let svg = '';
+      // Цилиндр
+      svg += `<rect x="${boxL}" y="${boxT}" width="${pistonX - boxL}" height="${boxB - boxT}" fill="#f0f9ff" stroke="#334155" stroke-width="2.5"/>`;
+      // Подвижный поршень и шток
+      svg += `<rect x="${pistonX}" y="${boxT - 4}" width="18" height="${boxB - boxT + 8}" rx="3" fill="#0284c7" stroke="#0369a1" stroke-width="2"/>`;
+      svg += `<rect x="${pistonX + 18}" y="${(boxT + boxB) / 2 - 6}" width="${635 - pistonX - 18}" height="12" fill="#94a3b8"/>`;
+
+      // Вспышки ударов молекул о стенки
+      for (let i = state.impacts.length - 1; i >= 0; i--) {
+        const imp = state.impacts[i];
+        imp.life -= dt;
+        if (imp.life <= 0) {
+          state.impacts.splice(i, 1);
+          continue;
+        }
+        svg += `<circle cx="${imp.x.toFixed(1)}" cy="${imp.y.toFixed(1)}" r="${(8 * (1 - imp.life / 0.25) + 3).toFixed(1)}" fill="rgba(225, 29, 72, ${(imp.life / 0.25 * 0.75).toFixed(2)})"/>`;
+      }
+
+      // Молекулы газа
+      for (let i = 0; i < activeCount; i++) {
+        const p = state.particles[i];
+        svg += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="#0284c7" stroke="#ffffff" stroke-width="1"/>`;
+      }
+
+      // Подпись давления на поршне
+      svg += `<text x="${(boxL + pistonX) / 2}" y="26" fill="#0f172a" font-family="monospace" font-size="12" font-weight="bold" text-anchor="middle">p = ${met.pKpa.toFixed(1)} кПа</text>`;
+
+      document.getElementById('pistonSvg').innerHTML = svg;
+    }
+
+    function renderGraphs(met) {
+      const W = 500, H = 215, padL = 46, padR = 16, padT = 16, padB = 26;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+
+      // 1. График p(n) при текущем T
+      const nMin = 0.4, nMax = 2.5;
+      const pAtMaxN = (2 / 3) * (N0_BASE * nMax) * (1.5 * KB_CONST * state.tempK) / 1000;
+      const maxP1 = Math.max(300, pAtMaxN * 1.15);
+      const toXn = (nm) => padL + ((nm - nMin) / (nMax - nMin)) * plotW;
+      const toYn1 = (pk) => padT + plotH * (1 - pk / maxP1);
+
+      let svgN = '';
+      for (let i = 0; i <= 4; i++) {
+        const val = (maxP1 * i) / 4;
+        const py = toYn1(val);
+        svgN += `<line x1="${padL}" y1="${py.toFixed(1)}" x2="${padL + plotW}" y2="${py.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+        svgN += `<text x="${padL - 6}" y="${(py + 3).toFixed(1)}" fill="#475569" font-family="monospace" font-size="10" text-anchor="end">${val.toFixed(0)}</text>`;
+      }
+      const pMinKpa = (2 / 3) * (N0_BASE * nMin) * (1.5 * KB_CONST * state.tempK) / 1000;
+      svgN += `<line x1="${toXn(nMin)}" y1="${toYn1(pMinKpa).toFixed(1)}" x2="${toXn(nMax)}" y2="${toYn1(pAtMaxN).toFixed(1)}" stroke="#0284c7" stroke-width="2.5"/>`;
+      svgN += `<circle cx="${toXn(state.nMult).toFixed(1)}" cy="${toYn1(met.pKpa).toFixed(1)}" r="5" fill="#e11d48"/>`;
+      svgN += `<text x="${padL + plotW}" y="${padT + plotH + 16}" fill="#475569" font-family="monospace" font-size="10" text-anchor="end">n / n₀</text>`;
+      document.getElementById('graphNSvg').innerHTML = svgN;
+
+      // 2. График p(T) при текущем n
+      const tMin = 150, tMax = 900;
+      const pAtMaxT = (2 / 3) * met.n * (1.5 * KB_CONST * tMax) / 1000;
+      const pAtMinT = (2 / 3) * met.n * (1.5 * KB_CONST * tMin) / 1000;
+      const maxP2 = Math.max(300, pAtMaxT * 1.15);
+      const toXt = (tk) => padL + ((tk - tMin) / (tMax - tMin)) * plotW;
+      const toYn2 = (pk) => padT + plotH * (1 - pk / maxP2);
+
+      let svgT = '';
+      for (let i = 0; i <= 4; i++) {
+        const val = (maxP2 * i) / 4;
+        const py = toYn2(val);
+        svgT += `<line x1="${padL}" y1="${py.toFixed(1)}" x2="${padL + plotW}" y2="${py.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+        svgT += `<text x="${padL - 6}" y="${(py + 3).toFixed(1)}" fill="#475569" font-family="monospace" font-size="10" text-anchor="end">${val.toFixed(0)}</text>`;
+      }
+      svgT += `<line x1="${toXt(tMin)}" y1="${toYn2(pAtMinT).toFixed(1)}" x2="${toXt(tMax)}" y2="${toYn2(pAtMaxT).toFixed(1)}" stroke="#059669" stroke-width="2.5"/>`;
+      svgT += `<circle cx="${toXt(state.tempK).toFixed(1)}" cy="${toYn2(met.pKpa).toFixed(1)}" r="5" fill="#e11d48"/>`;
+      svgT += `<text x="${padL + plotW}" y="${padT + plotH + 16}" fill="#475569" font-family="monospace" font-size="10" text-anchor="end">T (К)</text>`;
+      document.getElementById('graphTSvg').innerHTML = svgT;
+    }
+
+    // =========================================================================
+    // КАЛЬКУЛЯТОР ОСНОВНОГО УРАВНЕНИЯ МКТ
+    // =========================================================================
+    function updateCalculatorFields() {
+      const t = I18N[state.lang];
+      const target = document.getElementById('select-target').value;
+      state.calcTarget = target;
+      const grid = document.getElementById('calc-inputs-grid');
+
+      const neededMap = {
+        p_from_nek: ['n_exp', 'ek_exp'],
+        p_from_nvt: ['n_exp', 'm0_exp', 'vrms_ms'],
+        ek_from_p_n: ['p_kpa', 'n_exp'],
+        n_from_p_t: ['p_kpa', 't_k']
+      };
+
+      const keys = neededMap[target];
+      grid.innerHTML = keys.map((k) => `
+        <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+          <label for="cfield-${k}" style="font-size: 0.79rem; font-weight: 600; color: #334155;">${t.calc.fields[k]}</label>
+          <input id="cfield-${k}" type="number" step="0.1" value="${state.calcValues[k]}"
+            oninput="state.calcValues['${k}'] = parseFloat(this.value) || 0; solveOnly();"
+            style="width: 88px; background: #f8fafc; border: 1px solid var(--border-color); color: #0f172a; padding: 5px 8px; border-radius: 7px; font-family: var(--font-mono); font-weight: 700; text-align: right;" />
+        </div>
+      `).join('');
+
+      solveOnly();
+    }
+
+    function solveOnly() {
+      const t = I18N[state.lang];
+      const target = state.calcTarget;
+      const v = state.calcValues;
+      const box = document.getElementById('calc-solution-box');
+
+      let html = '';
+      if (target === 'p_from_nek') {
+        const n = v.n_exp * 1e25;
+        const ek = v.ek_exp * 1e-21;
+        const pKpa = ((2 / 3) * n * ek) / 1000;
+        html = `<div><strong>p = ⅔ · n · ⟨E_k⟩</strong> = <strong style="color:#e11d48; font-size:1.05rem;">${pKpa.toFixed(1)} ${t.units.kpa}</strong></div>`;
+      } else if (target === 'p_from_nvt') {
+        const n = v.n_exp * 1e25;
+        const m0 = v.m0_exp * 1e-26;
+        const pKpa = ((1 / 3) * n * m0 * v.vrms_ms * v.vrms_ms) / 1000;
+        html = `<div><strong>p = ⅓ · n · m₀ · v²_кв</strong> = <strong style="color:#e11d48; font-size:1.05rem;">${pKpa.toFixed(1)} ${t.units.kpa}</strong></div>`;
+      } else if (target === 'ek_from_p_n') {
+        const pPa = v.p_kpa * 1000;
+        const n = Math.max(1, v.n_exp * 1e25);
+        const ek = (3 / 2) * (pPa / n);
+        const tempK = ek / (1.5 * KB_CONST);
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">⟨E_k⟩ = 3p / (2n) = <strong style="color:#0284c7;">${formatSci(ek, t.units.j)}</strong></span></div>
+          <div><strong>2.</strong> <span class="math-inline">T = 2⟨E_k⟩ / (3k) = <strong style="color:#d97706;">${tempK.toFixed(1)} ${t.units.k}</strong></span></div>
+        `;
+      } else if (target === 'n_from_p_t') {
+        const pPa = v.p_kpa * 1000;
+        const tk = Math.max(1, v.t_k);
+        const n = pPa / (KB_CONST * tk);
+        html = `<div><strong>n = p / (k · T)</strong> = <strong style="color:#0284c7; font-size:1.05rem;">${formatSci(n, t.units.invm3)}</strong></div>`;
+      }
+
+      box.innerHTML = html;
+    }
+
+    // =========================================================================
+    // ЯЗЫКИ, ВКЛАДКИ И АНИМАЦИЯ
+    // =========================================================================
+    function setLanguage(lang) {
+      if (!I18N[lang]) return;
+      state.lang = lang;
+      document.documentElement.lang = lang;
+      ['ru', 'kk', 'en'].forEach((code) => {
+        const btn = document.getElementById(`lang-btn-${code}`);
+        if (btn) btn.classList.toggle('active', code === lang);
+      });
+      applyTranslations();
+      updateStandUI();
+      updateCalculatorFields();
+    }
+
+    function applyTranslations() {
+      const t = I18N[state.lang];
+      document.title = t.pageTitle;
+      document.getElementById('header-title').textContent = t.headerTitle;
+      document.getElementById('header-badge').textContent = t.headerBadge;
+      document.getElementById('header-subtitle').textContent = t.headerSubtitle;
+
+      document.getElementById('nav-stand-text').textContent = t.navStand;
+      document.getElementById('nav-calc-text').textContent = t.navCalc;
+      document.getElementById('nav-theory-text').textContent = t.navTheory;
+
+      document.getElementById('t1-arena-title').textContent = t.t1ArenaTitle;
+      document.getElementById('t1-btn-comp').textContent = t.t1BtnComp;
+      document.getElementById('t1-btn-exp').textContent = t.t1BtnExp;
+      document.getElementById('t1-btn-reset').textContent = t.t1BtnReset;
+      document.getElementById('t1-leg-mol').textContent = t.t1LegMol;
+      document.getElementById('t1-leg-hit').textContent = t.t1LegHit;
+      document.getElementById('t1-tele-title').textContent = t.t1TeleTitle;
+      document.getElementById('t1-lbl-p').textContent = t.t1LblP;
+      document.getElementById('t1-lbl-n').textContent = t.t1LblN;
+      document.getElementById('t1-lbl-t').textContent = t.t1LblT;
+      document.getElementById('t1-lbl-ek').textContent = t.t1LblEk;
+      document.getElementById('t1-lbl-vrms').textContent = t.t1LblVrms;
+      document.getElementById('t1-lbl-m0').textContent = t.t1LblM0;
+      document.getElementById('t1-note').textContent = t.t1Note;
+      document.getElementById('t1-ctrl-title').textContent = t.t1CtrlTitle;
+      document.getElementById('t1-lbl-sn').innerHTML = t.t1LblSn;
+      document.getElementById('t1-lbl-st').innerHTML = t.t1LblSt;
+      document.getElementById('t1-lbl-sm0').innerHTML = t.t1LblSm0;
+      document.getElementById('t1-gn-title').textContent = t.t1GnTitle;
+      document.getElementById('t1-gt-title').textContent = t.t1GtTitle;
+
+      document.getElementById('calc-pill').textContent = t.calc.pill;
+      document.getElementById('calc-main-title').textContent = t.calc.title;
+      document.getElementById('calc-main-desc').textContent = t.calc.desc;
+      document.getElementById('lbl-select-target').textContent = t.calc.selectLabel;
+      document.getElementById('opt-p-nek').textContent = t.calc.opts.p_from_nek;
+      document.getElementById('opt-p-nvt').textContent = t.calc.opts.p_from_nvt;
+      document.getElementById('opt-ek-pn').textContent = t.calc.opts.ek_from_p_n;
+      document.getElementById('opt-n-pt').textContent = t.calc.opts.n_from_p_t;
+      document.getElementById('map-title').textContent = t.calc.mapTitle;
+      document.getElementById('tag-f1').textContent = t.calc.tagF1;
+      document.getElementById('tag-f2').textContent = t.calc.tagF2;
+      document.getElementById('tag-f3').textContent = t.calc.tagF3;
+
+      document.querySelector('#theory-container .card-body').innerHTML = t.theoryHtml;
+      document.getElementById('footer-bar').innerHTML = t.footerHtml;
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['stand', 'calc', 'theory'].forEach((name) => {
+        document.getElementById(`tab-${name}`).classList.toggle('active', name === tabName);
+        document.getElementById(`tab-btn-${name}`).classList.toggle('active', name === tabName);
+      });
+    }
+
+    function animate(timestamp) {
+      const now = timestamp || performance.now();
+      if (!state.lastTimestamp) state.lastTimestamp = now;
+      const dt = Math.min(0.05, Math.max(0.001, (now - state.lastTimestamp) / 1000));
+      state.lastTimestamp = now;
+
+      if (state.activeTab === 'stand') {
+        stepAndRenderPiston(dt, getGasMetrics());
+      }
+      requestAnimationFrame(animate);
+    }
+
+    let initialized = false;
+    function initApp() {
+      if (initialized) return;
+      initialized = true;
+      state.lastTimestamp = performance.now();
+      initParticles();
+      applyTranslations();
+      updateStandUI();
+      updateCalculatorFields();
+      requestAnimationFrame(animate);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+    window.addEventListener('load', initApp);
+  </script>
+</body>
+</html>

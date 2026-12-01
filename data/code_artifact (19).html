@@ -1,0 +1,2509 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Интерактивный стенд: Равномерное прямолинейное движение</title>
+  <style>
+    /* =========================================================================
+       БАЗОВЫЕ ПЕРЕМЕННЫЕ И СТИЛИ (СВЕТЛАЯ АКАДЕМИЧЕСКАЯ ТЕМА)
+       ========================================================================= */
+    :root {
+      --bg-main: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-panel: #f8fafc;
+      --bg-input: #f1f5f9;
+      --border-color: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+      --accent-sky: #0284c7;
+      --accent-amber: #d97706;
+      --accent-emerald: #059669;
+      --accent-rose: #e11d48;
+      --accent-indigo: #4f46e5;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      background: rgba(2, 132, 199, 0.2);
+      color: #0369a1;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-main);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent-sky);
+    }
+
+    /* =========================================================================
+       ШАПКА И НАВИГАЦИЯ
+       ========================================================================= */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+    }
+
+    .container {
+      max-width: 1340px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0284c7, #059669);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.24);
+      flex-shrink: 0;
+      color: #fff;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(5, 150, 105, 0.12);
+      color: #047857;
+      border: 1px solid rgba(5, 150, 105, 0.28);
+    }
+
+    .brand-subtitle {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .nav-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    @media (min-width: 900px) {
+      .nav-controls {
+        width: auto;
+      }
+    }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      gap: 4px;
+      flex: 1 1 auto;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+      flex: 1 1 auto;
+    }
+
+    .tab-btn:hover {
+      color: #0f172a;
+      background: rgba(15, 23, 42, 0.05);
+    }
+
+    .tab-btn.active {
+      background: var(--accent-sky);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.28);
+    }
+
+    .lang-group {
+      display: flex;
+      align-items: center;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      gap: 4px;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+
+    .tab-btn:hover {
+      color: #0f172a;
+      background: rgba(15, 23, 42, 0.05);
+    }
+
+    .tab-btn.active {
+      background: var(--accent-sky);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.28);
+    }
+
+    .lang-group {
+      display: flex;
+      align-items: center;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      gap: 2px;
+    }
+
+    .lang-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .lang-btn:hover { color: #0f172a; }
+    .lang-btn.active {
+      background: #ffffff;
+      color: #0284c7;
+      border-color: #bae6fd;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    /* =========================================================================
+       МАКЕТ, СЕТКА И КАРТОЧКИ
+       ========================================================================= */
+    .main-content {
+      flex: 1;
+      padding: 18px 0 36px 0;
+    }
+
+    .tab-section {
+      display: none;
+      animation: fadeIn 0.22s ease-out;
+    }
+    .tab-section.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .col-span-8 { grid-column: span 8; }
+    .col-span-7 { grid-column: span 7; }
+    .col-span-6 { grid-column: span 6; }
+    .col-span-5 { grid-column: span 5; }
+    .col-span-4 { grid-column: span 4; }
+    .col-span-12 { grid-column: span 12; }
+
+    @media (max-width: 1024px) {
+      .col-span-8, .col-span-7, .col-span-6, .col-span-5, .col-span-4 {
+        grid-column: span 12;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .header {
+        position: static;
+      }
+      .header-inner {
+        padding: 10px 0;
+        gap: 8px;
+      }
+      .brand-title {
+        font-size: 0.96rem;
+      }
+      .brand-subtitle {
+        font-size: 0.7rem;
+        line-height: 1.35;
+      }
+      .tab-bar {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        gap: 4px;
+      }
+      .tab-btn {
+        width: 100%;
+        justify-content: flex-start;
+        padding: 9px 12px;
+        font-size: 0.8rem;
+        white-space: normal;
+        text-align: left;
+      }
+      .lang-group {
+        width: 100%;
+        justify-content: center;
+      }
+      .lang-btn {
+        flex: 1;
+        text-align: center;
+        padding: 6px 8px;
+      }
+      .telemetry-grid {
+        grid-template-columns: 1fr;
+      }
+      .math-block {
+        flex-direction: column;
+        align-items: flex-start;
+        font-size: 1.02rem;
+        padding: 10px 12px;
+      }
+      .card-body {
+        padding: 12px;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 11px 16px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px rgba(5, 150, 105, 0.45);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .card-body { padding: 16px; }
+    .stack-col { display: flex; flex-direction: column; gap: 16px; }
+    .mt-4 { margin-top: 16px; }
+
+    /* =========================================================================
+       КНОПКИ, ПОЛЯ ВВОДА И ПОЛЗУНКИ
+       ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: #1e293b;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--accent-sky);
+      color: #ffffff;
+      border-color: var(--accent-sky);
+      box-shadow: 0 2px 10px rgba(2, 132, 199, 0.25);
+    }
+    .btn-primary:hover { background: #0369a1; border-color: #0369a1; }
+
+    .btn-emerald {
+      background: rgba(5, 150, 105, 0.1);
+      color: #047857;
+      border-color: rgba(5, 150, 105, 0.35);
+    }
+    .btn-emerald:hover { background: rgba(5, 150, 105, 0.18); }
+
+    .btn-amber {
+      background: rgba(217, 119, 6, 0.1);
+      color: #b45309;
+      border-color: rgba(217, 119, 6, 0.35);
+    }
+    .btn-amber:hover { background: rgba(217, 119, 6, 0.18); }
+
+    .btn-indigo {
+      background: rgba(79, 70, 229, 0.1);
+      color: #4338ca;
+      border-color: rgba(79, 70, 229, 0.35);
+    }
+    .btn-indigo.active-toggle {
+      background: #4f46e5;
+      color: #ffffff;
+      border-color: #4338ca;
+      box-shadow: 0 2px 10px rgba(79, 70, 229, 0.3);
+    }
+
+    .btn-group-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .num-input-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 3px 8px;
+    }
+
+    .num-input-box:focus-within {
+      border-color: var(--accent-sky);
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.18);
+    }
+
+    .num-input {
+      width: 68px;
+      background: transparent;
+      border: none;
+      color: #0f172a;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-align: right;
+      outline: none;
+    }
+
+    .num-unit {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    select.styled-select {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      color: #0f172a;
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    select.styled-select:focus {
+      border-color: var(--accent-sky);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      border: 1px solid #94a3b8;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 17px;
+      width: 17px;
+      border-radius: 50%;
+      background: var(--accent-sky);
+      border: 2px solid #ffffff;
+      margin-top: -6px;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45);
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #0369a1;
+    }
+
+    /* =========================================================================
+       CANVAS, ТЕЛЕМЕТРИЯ И ФОРМУЛЬНЫЕ БЛОКИ
+       ========================================================================= */
+    .track-canvas-wrapper {
+      position: relative;
+      width: 100%;
+      height: 295px;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    }
+
+    @media (max-width: 640px) {
+      .track-canvas-wrapper { height: 255px; }
+    }
+
+    .graph-canvas-wrapper {
+      position: relative;
+      width: 100%;
+      height: 235px;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud-overlay {
+      position: static;
+      background: #f8fafc;
+      border-top: 1px solid var(--border-color);
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.72rem;
+    }
+
+    .hud-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+
+    .dot-indicator {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .telemetry-grid {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 11px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .telemetry-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .telemetry-label {
+      font-size: 0.71rem;
+      color: var(--text-muted);
+    }
+
+    .telemetry-val {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .live-eq-box {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-left: 4px solid var(--accent-sky);
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      color: #0369a1;
+      font-weight: 600;
+    }
+
+    .status-pill {
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .pill-sky { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+    .pill-emerald { background: #d1fae5; color: #047857; border-color: #a7f3d0; }
+    .pill-amber { background: #fef3c7; color: #b45309; border-color: #fde68a; }
+    .pill-rose { background: #ffe4e6; color: #be123c; border-color: #fecdd3; }
+
+    /* Математическая типографика */
+    .math-inline {
+      font-family: "Times New Roman", Georgia, serif;
+      font-style: italic;
+      font-size: 1.08em;
+      color: #0369a1;
+      font-weight: 600;
+      padding: 0 2px;
+    }
+
+    .math-block {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid var(--accent-sky);
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-family: "Times New Roman", Georgia, serif;
+      font-size: 1.18rem;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .math-block.amber { border-left-color: var(--accent-amber); background: #fffbeb; }
+    .math-block.emerald { border-left-color: var(--accent-emerald); background: #ecfdf5; }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 4px;
+      font-size: 0.92em;
+    }
+
+    .frac > span:first-child {
+      border-bottom: 1.5px solid #334155;
+      padding: 0 5px 1px 5px;
+      line-height: 1.15;
+    }
+
+    .frac > span:last-child {
+      padding: 1px 5px 0 5px;
+      line-height: 1.15;
+    }
+
+    /* Треугольник формул (SVG интерактивный) */
+    .triangle-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .theory-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .theory-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .theory-grid-2, .theory-grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .sub-card {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .sub-card h3, .sub-card h4 { margin-bottom: 8px; color: #0f172a; }
+    .sub-card p, .sub-card li { font-size: 0.87rem; color: #334155; line-height: 1.6; }
+    .sub-card ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+
+    /* Toast и подвал */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid #38bdf8;
+      color: #0369a1;
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+      transition: all 0.25s ease;
+    }
+
+    .toast.success { border-color: #10b981; color: #047857; }
+
+    .footer {
+      border-top: 1px solid var(--border-color);
+      background: #ffffff;
+      padding: 16px;
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-dim);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ВЕРХНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
+  <header class="header">
+    <div class="container">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <!-- SVG иконка координатной оси, вектора скорости v = const и стробоскопа -->
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="3" y1="17" x2="21" y2="17" />
+              <polyline points="18 14 21 17 18 20" />
+              <circle cx="6" cy="11" r="2" fill="currentColor" />
+              <circle cx="12" cy="11" r="2" fill="currentColor" fill-opacity="0.6" />
+              <circle cx="18" cy="11" r="2" fill="currentColor" fill-opacity="0.3" />
+              <line x1="6" y1="6" x2="15" y2="6" />
+              <polyline points="12 4 15 6 12 8" />
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title-row">
+              <h1 id="header-title" class="brand-title">Равномерное прямолинейное движение</h1>
+              <span id="header-badge" class="brand-badge">Интерактивный стенд</span>
+            </div>
+            <p id="header-subtitle" class="brand-subtitle">Вся кинематика: координата x(t), скорость vₓ = const, перемещение sₓ, графики и конструктор задач</p>
+          </div>
+        </div>
+
+        <div class="nav-controls">
+          <nav class="tab-bar" role="tablist">
+            <button id="tab-btn-stand" class="tab-btn active" onclick="switchTab('stand')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polygon points="5 3 19 12 5 21 5 3" fill="currentColor"></polygon>
+              </svg>
+              <span id="nav-stand-text">1. Интерактивный стенд</span>
+            </button>
+            <button id="tab-btn-calc" class="tab-btn" onclick="switchTab('calc')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <rect x="4" y="2" width="16" height="20" rx="2"></rect>
+                <line x1="8" y1="6" x2="16" y2="6"></line>
+                <line x1="8" y1="10" x2="16" y2="10"></line>
+                <line x1="8" y1="14" x2="12" y2="14"></line>
+              </svg>
+              <span id="nav-calc-text">2. Связь величин и задачи</span>
+            </button>
+            <button id="tab-btn-theory" class="tab-btn" onclick="switchTab('theory')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+              </svg>
+              <span id="nav-theory-text">3. Краткая теория</span>
+            </button>
+          </nav>
+
+          <!-- Переключатель языков [РУС | ҚАЗ | ENG] -->
+          <div class="lang-group" role="group" aria-label="Language selector">
+            <button id="lang-btn-ru" class="lang-btn active" onclick="setLanguage('ru')">РУС</button>
+            <button id="lang-btn-kk" class="lang-btn" onclick="setLanguage('kk')">ҚАЗ</button>
+            <button id="lang-btn-en" class="lang-btn" onclick="setLanguage('en')">ENG</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <main class="main-content">
+    <div class="container">
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 1: ИНТЕРАКТИВНЫЙ СТЕНД И ГРАФИКИ КИНЕМАТИКИ                 -->
+      <!-- =================================================================== -->
+      <section id="tab-stand" class="tab-section active">
+
+        <!-- Верхний блок: Визуализация движения на координатной оси OX (8/12) + Телеметрия (4/12) -->
+        <div class="grid-12">
+
+          <!-- Дорожка с координатной осью OX -->
+          <div class="col-span-8 card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="pulse-dot"></span>
+                <span id="arena-title">Координатная ось OX и стробоскопическая лента</span>
+              </div>
+              <div class="btn-group-wrap">
+                <button id="btn-play" class="btn btn-primary" onclick="togglePlay()">
+                  <span id="play-icon">▶</span>
+                  <span id="play-text">Старт</span>
+                </button>
+                <button class="btn" onclick="stepTime(-0.5)" id="btn-step-back">−0.5 с</button>
+                <button class="btn" onclick="stepTime(0.5)" id="btn-step-fwd">+0.5 с</button>
+                <button id="btn-two-bodies" class="btn btn-indigo" onclick="toggleTwoBodies()">
+                  <span>⇄</span>
+                  <span id="two-bodies-text">Второе тело B: Выкл</span>
+                </button>
+                <button class="btn" onclick="resetMotion()" id="btn-reset">↺ Сброс (t = 0)</button>
+              </div>
+            </div>
+
+            <div class="track-canvas-wrapper">
+              <canvas id="trackCanvas"></canvas>
+            </div>
+
+            <div class="hud-overlay">
+              <div class="hud-legend">
+                <span class="legend-item" style="color: #0284c7;">
+                  <span class="dot-indicator" style="background: #0284c7;"></span>
+                  <span id="legend-body-a">Тело A (x₀, vₓ)</span>
+                </span>
+                <span id="legend-body-b-wrap" class="legend-item" style="color: #d97706; display: none;">
+                  <span class="dot-indicator" style="background: #d97706;"></span>
+                  <span id="legend-body-b">Тело B (x₀B, vₓB)</span>
+                </span>
+                <span class="legend-item" style="color: #059669;">
+                  <span class="dot-indicator" style="background: #059669;"></span>
+                  <span id="legend-disp">Вектор перемещения sₓ = x − x₀</span>
+                </span>
+              </div>
+              <div style="font-family: var(--font-mono); color: #334155;">
+                <span id="hud-t-lbl">Время t:</span>
+                <span id="hud-t-val" style="color: #0284c7; font-weight: 700;">0.00 с</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Правая колонка: Текущие кинематические величины и живое уравнение -->
+          <div class="col-span-4 card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="card-header">
+              <div id="tele-title" class="card-title" style="text-transform: none; font-size: 0.9rem;">Кинематика в момент t</div>
+              <span id="dir-badge" class="status-pill pill-sky">vₓ &gt; 0 (вдоль OX)</span>
+            </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 11px;">
+
+              <!-- Живое уравнение движения с подставленными числами -->
+              <div>
+                <div id="live-eq-label" style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 4px;">Уравнение координаты x(t) = x₀ + vₓ·t:</div>
+                <div id="live-eq-box" class="live-eq-box">x(t) = -40.0 + 10.0 · t</div>
+              </div>
+
+              <!-- Сетка мгновенных значений -->
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="lbl-cur-x" class="telemetry-label">Координата x(t)</span>
+                  <span id="val-cur-x" class="telemetry-val" style="color: #0284c7;">-40.00 м</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="lbl-cur-vx" class="telemetry-label">Проекция скорости vₓ</span>
+                  <span id="val-cur-vx" class="telemetry-val" style="color: #b45309;">+10.00 м/с</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="lbl-cur-sx" class="telemetry-label">Перемещение sₓ = x − x₀</span>
+                  <span id="val-cur-sx" class="telemetry-val" style="color: #059669;">0.00 м</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="lbl-cur-path" class="telemetry-label">Пройденный путь l = |vₓ|·t</span>
+                  <span id="val-cur-path" class="telemetry-val" style="color: #4f46e5;">0.00 м</span>
+                </div>
+              </div>
+
+              <!-- Информация о встрече двух тел (отображается в режиме 2 тел) -->
+              <div id="meeting-box" style="display: none; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 9px 11px; font-size: 0.76rem;">
+                <div style="font-weight: 700; color: #b45309; margin-bottom: 2px;" id="meeting-title">Анализ встречи тел A и B:</div>
+                <div id="meeting-info" style="font-family: var(--font-mono); color: #0f172a; font-weight: 600;">t_встр = 4.00 с, x_встр = 0.00 м</div>
+              </div>
+
+              <!-- Перемотка времени ползунком вручную -->
+              <div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.74rem; margin-bottom: 4px;">
+                  <span id="lbl-scrub-t" style="color: var(--text-muted);">Ручная перемотка времени t:</span>
+                  <span id="val-scrub-t" style="font-family: var(--font-mono); color: #0284c7; font-weight: 700;">0.00 с / 12.0 с</span>
+                </div>
+                <input id="slider-time" type="range" min="0" max="12" step="0.05" value="0" />
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Средний блок: Прямой ввод параметров тел A и B (12/12) -->
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-header">
+              <div id="inputs-panel-title" class="card-title">Ввод начальных данных (ползунки или точный ввод с клавиатуры)</div>
+              <div class="btn-group-wrap">
+                <button class="btn" onclick="applyPreset('forward')" id="preset-fwd">1. Вдоль оси OX (vₓ &gt; 0)</button>
+                <button class="btn" onclick="applyPreset('backward')" id="preset-bwd">2. Против оси OX (vₓ &lt; 0)</button>
+                <button class="btn" onclick="applyPreset('rest')" id="preset-rest">3. Покой (vₓ = 0)</button>
+                <button class="btn btn-amber" onclick="applyPreset('meeting')" id="preset-meet">4. Встреча двух тел</button>
+                <button class="btn btn-emerald" onclick="applyPreset('overtake')" id="preset-overtake">5. Догонялки (вдогонку)</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="grid-12">
+
+                <!-- Параметры Тела A -->
+                <div id="panel-body-a" class="col-span-6 sub-card" style="border-color: #bae6fd; background: #f0f9ff;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <span style="font-weight: 700; font-size: 0.85rem; color: #0284c7;" id="title-body-a">● Тело A (основное)</span>
+                    <span style="font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-muted);" id="eq-mini-a">x_A(t) = -40 + 10t</span>
+                  </div>
+
+                  <div style="display: flex; flex-direction: column; gap: 12px;">
+                    <!-- Начальная координата x0 -->
+                    <div>
+                      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <label for="input-x0" id="lbl-x0" style="font-size: 0.79rem; font-weight: 600;">
+                          Начальная координата <span class="math-inline">x₀</span>:
+                        </label>
+                        <div class="num-input-box">
+                          <input id="input-x0" class="num-input" type="number" min="-80" max="80" step="1" value="-40" />
+                          <span class="num-unit" id="unit-x0">м</span>
+                        </div>
+                      </div>
+                      <input id="slider-x0" type="range" min="-80" max="80" step="1" value="-40" />
+                    </div>
+
+                    <!-- Проекция скорости vx -->
+                    <div>
+                      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <label for="input-vx" id="lbl-vx" style="font-size: 0.79rem; font-weight: 600;">
+                          Проекция скорости <span class="math-inline">vₓ</span>:
+                        </label>
+                        <div class="num-input-box">
+                          <input id="input-vx" class="num-input" type="number" min="-25" max="25" step="0.5" value="10" />
+                          <span class="num-unit" id="unit-vx">м/с</span>
+                        </div>
+                      </div>
+                      <input id="slider-vx" type="range" min="-25" max="25" step="0.5" value="10" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Параметры Тела B (активны при включении 2-го тела или выборе пресетов 4-5) -->
+                <div id="panel-body-b" class="col-span-6 sub-card" style="border-color: #fde68a; background: #fffbeb;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <span style="font-weight: 700; font-size: 0.85rem; color: #d97706;" id="title-body-b">● Тело B (для сравнения и встреч)</span>
+                    <button class="btn" style="padding: 3px 9px; font-size: 0.72rem;" onclick="toggleTwoBodies()" id="btn-toggle-b-inline">Включить</button>
+                  </div>
+
+                  <div id="body-b-controls" style="display: flex; flex-direction: column; gap: 12px; opacity: 0.45; pointer-events: none; transition: opacity 0.2s;">
+                    <!-- Начальная координата x0B -->
+                    <div>
+                      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <label for="input-x0b" id="lbl-x0b" style="font-size: 0.79rem; font-weight: 600;">
+                          Начальная координата <span class="math-inline">x₀B</span>:
+                        </label>
+                        <div class="num-input-box">
+                          <input id="input-x0b" class="num-input" type="number" min="-80" max="80" step="1" value="40" />
+                          <span class="num-unit" id="unit-x0b">м</span>
+                        </div>
+                      </div>
+                      <input id="slider-x0b" type="range" min="-80" max="80" step="1" value="40" />
+                    </div>
+
+                    <!-- Проекция скорости vxB -->
+                    <div>
+                      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <label for="input-vxb" id="lbl-vxb" style="font-size: 0.79rem; font-weight: 600;">
+                          Проекция скорости <span class="math-inline">vₓB</span>:
+                        </label>
+                        <div class="num-input-box">
+                          <input id="input-vxb" class="num-input" type="number" min="-25" max="25" step="0.5" value="-10" />
+                          <span class="num-unit" id="unit-vxb">м/с</span>
+                        </div>
+                      </div>
+                      <input id="slider-vxb" type="range" min="-25" max="25" step="0.5" value="-10" />
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Нижний блок: Два синхронных кинематических графика x(t) и vx(t) -->
+        <div class="grid-12 mt-4">
+
+          <!-- График координаты x(t) -->
+          <div class="col-span-6 card">
+            <div class="card-header">
+              <div>
+                <div id="graph-x-title" class="card-title">График координаты x(t) = x₀ + vₓ·t</div>
+                <div id="graph-x-sub" style="font-size: 0.72rem; color: var(--text-muted);">Линейная зависимость; тангенс угла наклона равен проекции скорости vₓ</div>
+              </div>
+              <span id="slope-badge" class="status-pill pill-sky">tg α = +10.0 м/с</span>
+            </div>
+            <div class="card-body">
+              <div class="graph-canvas-wrapper">
+                <canvas id="graphXCanvas"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- График проекции скорости vx(t) и геометрический смысл площади -->
+          <div class="col-span-6 card">
+            <div class="card-header">
+              <div>
+                <div id="graph-v-title" class="card-title">График скорости vₓ(t) = const</div>
+                <div id="graph-v-sub" style="font-size: 0.72rem; color: var(--text-muted);">Геометрический смысл: площадь фигуры под графиком численно равна перемещению sₓ</div>
+              </div>
+              <span id="area-badge" class="status-pill pill-emerald">Площадь S = sₓ = 0.0 м</span>
+            </div>
+            <div class="card-body">
+              <div class="graph-canvas-wrapper">
+                <canvas id="graphVCanvas"></canvas>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 2: СВЯЗЬ ВЕЛИЧИН И ИНТЕРАКТИВНЫЙ КАЛЬКУЛЯТОР-КОНСТРУКТОР    -->
+      <!-- =================================================================== -->
+      <section id="tab-calc" class="tab-section">
+        <div class="card">
+          <div class="card-body" style="padding: 24px; display: flex; flex-direction: column; gap: 22px;">
+
+            <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+              <span class="status-pill pill-emerald" id="calc-pill">Взаимосвязь кинематических характеристик</span>
+              <h2 id="calc-main-title" style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Конструктор связей: x₀, x, sₓ, vₓ, t</h2>
+              <p id="calc-main-desc" style="color: var(--text-muted); font-size: 0.9rem; margin-top: 4px;">
+                Выберите искомую величину, введите известные значения и нажмите «Рассчитать и показать на стенде» — стенд автоматически построит движение по вашим данным.
+              </p>
+            </div>
+
+            <div class="grid-12">
+
+              <!-- Левая колонка (7/12): Интерактивный калькулятор с выбором неизвестной -->
+              <div class="col-span-7 sub-card" style="display: flex; flex-direction: column; gap: 14px;">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+                  <label for="select-target" id="lbl-select-target" style="font-weight: 700; font-size: 0.9rem; color: #0369a1;">
+                    Что требуется найти?
+                  </label>
+                  <select id="select-target" class="styled-select" onchange="updateCalculatorFields()">
+                    <option value="x" id="opt-find-x">Конечную координату x (по x₀, vₓ, t)</option>
+                    <option value="sx" id="opt-find-sx">Перемещение sₓ и путь l (по vₓ, t)</option>
+                    <option value="vx" id="opt-find-vx">Проекцию скорости vₓ (по x₀, x, t)</option>
+                    <option value="t" id="opt-find-t">Время движения t (по x₀, x, vₓ)</option>
+                    <option value="x0" id="opt-find-x0">Начальную координату x₀ (по x, vₓ, t)</option>
+                  </select>
+                </div>
+
+                <!-- Поля ввода известных величин -->
+                <div id="calc-inputs-grid" class="theory-grid-2" style="gap: 12px;">
+                  <!-- Динамически заполняется -->
+                </div>
+
+                <div class="btn-group-wrap">
+                  <button class="btn btn-primary" style="padding: 9px 16px;" onclick="solveAndApplyToStand()" id="btn-solve-apply">
+                    ⚡ Рассчитать и визуализировать на стенде
+                  </button>
+                  <button class="btn" style="padding: 9px 14px;" onclick="solveOnly()" id="btn-solve-only">
+                    Рассчитать здесь
+                  </button>
+                </div>
+
+                <!-- Блок пошагового решения -->
+                <div id="calc-solution-box" class="live-eq-box" style="font-family: var(--font-sans); line-height: 1.65;">
+                  <!-- Динамический вывод решения -->
+                </div>
+              </div>
+
+              <!-- Правая колонка (5/12): Интерактивная схема связи величин (Треугольник s - v - t и граф связей) -->
+              <div class="col-span-5 triangle-box" style="gap: 14px;">
+                <div style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #b45309;" id="tri-title">
+                  Карта связей кинематических величин
+                </div>
+
+                <!-- SVG-схема треугольника формул s_x = v_x * t и связи с координатой x -->
+                <svg width="100%" height="230" viewBox="0 0 340 230" style="max-width: 340px;">
+                  <defs>
+                    <linearGradient id="triGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#0284c7" stop-opacity="0.14" />
+                      <stop offset="100%" stop-color="#059669" stop-opacity="0.14" />
+                    </linearGradient>
+                  </defs>
+
+                  <!-- Треугольник -->
+                  <polygon points="170,22 65,185 275,185" fill="url(#triGrad)" stroke="#0284c7" stroke-width="2.2" />
+                  <!-- Горизонтальная линия деления -->
+                  <line x1="115" y1="108" x2="225" y2="108" stroke="#64748b" stroke-width="2" />
+                  <!-- Вертикальная линия умножения -->
+                  <line x1="170" y1="108" x2="170" y2="185" stroke="#64748b" stroke-width="2" />
+
+                  <!-- Вершина s_x = x - x0 -->
+                  <text x="170" y="76" fill="#059669" font-family="Times New Roman, serif" font-style="italic" font-size="24" font-weight="bold" text-anchor="middle">sₓ = x − x₀</text>
+                  <text x="170" y="96" fill="#475569" font-family="sans-serif" font-size="10" font-weight="600" text-anchor="middle" id="svg-disp-lbl">Перемещение</text>
+
+                  <!-- Левый нижний угол v_x -->
+                  <text x="128" y="152" fill="#0284c7" font-family="Times New Roman, serif" font-style="italic" font-size="24" font-weight="bold" text-anchor="middle">vₓ</text>
+                  <text x="128" y="172" fill="#475569" font-family="sans-serif" font-size="10" font-weight="600" text-anchor="middle" id="svg-vel-lbl">Скорость</text>
+
+                  <!-- Знак умножения -->
+                  <text x="170" y="153" fill="#d97706" font-family="sans-serif" font-size="18" font-weight="bold" text-anchor="middle">×</text>
+
+                  <!-- Правый нижний угол t -->
+                  <text x="212" y="152" fill="#b45309" font-family="Times New Roman, serif" font-style="italic" font-size="24" font-weight="bold" text-anchor="middle">t</text>
+                  <text x="212" y="172" fill="#475569" font-family="sans-serif" font-size="10" font-weight="600" text-anchor="middle" id="svg-time-lbl">Время</text>
+
+                  <!-- Нижняя подпись -->
+                  <text x="170" y="214" fill="#1e293b" font-family="Times New Roman, serif" font-style="italic" font-size="15" font-weight="bold" text-anchor="middle">x(t) = x₀ + sₓ = x₀ + vₓ · t</text>
+                </svg>
+
+                <div style="width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; font-family: 'Times New Roman', serif; font-size: 1.05rem;">
+                  <div style="background: #ffffff; padding: 8px; border-radius: 9px; border: 1px solid var(--border-color);">
+                    <span class="math-inline">sₓ = vₓ · t</span>
+                  </div>
+                  <div style="background: #ffffff; padding: 8px; border-radius: 9px; border: 1px solid var(--border-color);">
+                    <span class="math-inline">vₓ = sₓ / t</span>
+                  </div>
+                  <div style="background: #ffffff; padding: 8px; border-radius: 9px; border: 1px solid var(--border-color);">
+                    <span class="math-inline">t = sₓ / vₓ</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 3: КРАТКАЯ ТЕОРИЯ РАВНОМЕРНОГО ПРЯМОЛИНЕЙНОГО ДВИЖЕНИЯ      -->
+      <!-- =================================================================== -->
+      <section id="tab-theory" class="tab-section">
+        <div id="theory-container" class="card">
+          <div class="card-body" style="padding: 24px; display: flex; flex-direction: column; gap: 22px;">
+            <!-- Рендерится динамически на выбранном языке -->
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer id="footer-bar" class="footer">
+    Интерактивный физический стенд • Кинематика равномерного прямолинейного движения • <span style="font-family: var(--font-mono); color: #475569;">x(t) = x₀ + vₓ·t</span>
+  </footer>
+
+  <!-- =================================================================== -->
+  <!-- ЛОКАЛИЗАЦИЯ, КИНЕМАТИКА И ОТРИСОВКА CANVAS                          -->
+  <!-- =================================================================== -->
+  <script>
+    const I18N = {
+      ru: {
+        pageTitle: 'Интерактивный стенд: Равномерное прямолинейное движение',
+        headerTitle: 'Равномерное прямолинейное движение',
+        headerBadge: 'Интерактивный стенд',
+        headerSubtitle: 'Вся кинематика: координата x(t), скорость vₓ = const, перемещение sₓ, графики и конструктор задач',
+        navStand: '1. Интерактивный стенд',
+        navCalc: '2. Связь величин и задачи',
+        navTheory: '3. Краткая теория',
+        arenaTitle: 'Координатная ось OX и стробоскопическая лента',
+        play: 'Старт',
+        pause: 'Пауза',
+        twoBodiesOn: 'Второе тело B: Вкл',
+        twoBodiesOff: 'Второе тело B: Выкл',
+        resetBtn: '↺ Сброс (t = 0)',
+        legendBodyA: 'Тело A (x₀, vₓ)',
+        legendBodyB: 'Тело B (x₀B, vₓB)',
+        legendDisp: 'Вектор перемещения sₓ = x − x₀',
+        hudTLbl: 'Время t:',
+        teleTitle: 'Кинематика в момент t',
+        dirForward: 'vₓ > 0 (вдоль оси OX)',
+        dirBackward: 'vₓ < 0 (против оси OX)',
+        dirRest: 'vₓ = 0 (покой)',
+        liveEqLabel: 'Уравнение координаты x(t) = x₀ + vₓ·t:',
+        lblCurX: 'Координата x(t)',
+        lblCurVx: 'Проекция скорости vₓ',
+        lblCurSx: 'Перемещение sₓ = x − x₀',
+        lblCurPath: 'Пройденный путь l = |vₓ|·t',
+        meetingTitle: 'Анализ встречи тел A и B:',
+        meetingYes: (tm, xm) => `Встреча в момент t = ${tm.toFixed(2)} с в точке x = ${xm.toFixed(2)} м`,
+        meetingPast: (tm, xm) => `Встреча была бы при t = ${tm.toFixed(2)} с (x = ${xm.toFixed(2)} м)`,
+        meetingParallel: 'Тела движутся параллельно (vₓA = vₓB), встречи нет',
+        lblScrubT: 'Ручная перемотка времени t:',
+        inputsPanelTitle: 'Ввод начальных данных (ползунки или точный ввод с клавиатуры)',
+        presetFwd: '1. Вдоль оси OX (vₓ > 0)',
+        presetBwd: '2. Против оси OX (vₓ < 0)',
+        presetRest: '3. Покой (vₓ = 0)',
+        presetMeet: '4. Встреча двух тел',
+        presetOvertake: '5. Догонялки (вдогонку)',
+        titleBodyA: '● Тело A (основное)',
+        titleBodyB: '● Тело B (для сравнения и встреч)',
+        btnEnableB: 'Включить',
+        btnDisableB: 'Выключить',
+        lblX0: 'Начальная координата <span class="math-inline">x₀</span>:',
+        lblVx: 'Проекция скорости <span class="math-inline">vₓ</span>:',
+        lblX0B: 'Начальная координата <span class="math-inline">x₀B</span>:',
+        lblVxB: 'Проекция скорости <span class="math-inline">vₓB</span>:',
+        graphXTitle: 'График координаты x(t) = x₀ + vₓ·t',
+        graphXSub: 'Линейная зависимость; наклон прямой определяется проекции скорости vₓ',
+        graphVTitle: 'График скорости vₓ(t) = const',
+        graphVSub: 'Геометрический смысл: заштрихованная площадь численно равна перемещению sₓ',
+        areaBadge: (s) => `Площадь S = sₓ = ${s.toFixed(1)} м`,
+        units: { m: 'м', s: 'с', ms: 'м/с' },
+        calc: {
+          pill: 'Взаимосвязь кинематических характеристик',
+          title: 'Конструктор связей: x₀, x, sₓ, vₓ, t',
+          desc: 'Выберите искомую величину, введите известные значения и нажмите «Рассчитать и показать на стенде» — стенд автоматически построит движение по вашим данным.',
+          selectLabel: 'Что требуется найти?',
+          opts: {
+            x: 'Конечную координату x (по x₀, vₓ, t)',
+            sx: 'Перемещение sₓ и путь l (по vₓ, t)',
+            vx: 'Проекцию скорости vₓ (по x₀, x, t)',
+            t: 'Время движения t (по x₀, x, vₓ)',
+            x0: 'Начальную координату x₀ (по x, vₓ, t)'
+          },
+          fields: {
+            x0: 'Начальная координата x₀ (м)',
+            x: 'Конечная координата x (м)',
+            vx: 'Проекция скорости vₓ (м/с)',
+            t: 'Время движения t (с)'
+          },
+          btnApply: '⚡ Рассчитать и визуализировать на стенде',
+          btnOnly: 'Рассчитать здесь',
+          triTitle: 'Карта связей кинематических величин',
+          svgDisp: 'Перемещение',
+          svgVel: 'Скорость',
+          svgTime: 'Время',
+          toastApplied: 'Параметры задачи перенесены на интерактивный стенд!'
+        },
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Краткий справочник по кинематике</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Равномерное прямолинейное движение (РПД)</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              <strong>Определение:</strong> Равномерным прямолинейным движением называют движение, при котором тело за любые равные промежутки времени совершает одинаковые перемещения (<span class="math-inline">v⃗ = const</span>, ускорение <span class="math-inline">a⃗ = 0</span>).
+            </p>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.05rem;">1. Основные кинематические формулы</h3>
+              <div class="math-block">
+                <span><span class="math-inline">vₓ = </span><span class="frac"><span>x − x₀</span><span>t</span></span><span class="math-inline"> = </span><span class="frac"><span>sₓ</span><span>t</span></span><span class="math-inline"> = const</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: var(--text-muted);">Скорость</span>
+              </div>
+              <div class="math-block emerald">
+                <span><span class="math-inline">sₓ = x − x₀ = vₓ · t</span> &nbsp;|&nbsp; <span class="math-inline">l = |vₓ| · t</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #059669; font-weight: 600;">Перемещение и путь</span>
+              </div>
+              <div class="math-block amber">
+                <span><span class="math-inline">x(t) = x₀ + vₓ · t</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #d97706; font-weight: 600;">Закон движения</span>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #b45309; font-size: 1.05rem;">2. Знаки величин и различие пути и перемещения</h3>
+              <ul>
+                <li><strong>Знак проекции скорости <span class="math-inline">vₓ</span>:</strong> если тело движется по направлению оси <span class="math-inline">OX</span>, то <span class="math-inline">vₓ &gt; 0</span> (координата <span class="math-inline">x</span> растёт); если против оси <span class="math-inline">OX</span> — то <span class="math-inline">vₓ &lt; 0</span> (координата <span class="math-inline">x</span> уменьшается).</li>
+                <li><strong>Перемещение <span class="math-inline">sₓ</span> vs Путь <span class="math-inline">l</span>:</strong> проекция перемещения <span class="math-inline">sₓ = x − x₀</span> может быть положительной, отрицательной или равной нулю. Пройденный путь <span class="math-inline">l = |sₓ| = |vₓ|·t</span> всегда неотрицателен (<span class="math-inline">l ≥ 0</span>).</li>
+                <li><strong>Условие встречи двух тел A и B:</strong> в момент встречи <span class="math-inline">t<sub>встр</sub></span> их координаты совпадают: <span class="math-inline">x<sub>A</sub>(t<sub>встр</sub>) = x<sub>B</sub>(t<sub>встр</sub>)</span>, откуда <span class="math-inline">t<sub>встр</sub> = (x₀<sub>B</sub> − x₀<sub>A</sub>) / (vₓ<sub>A</sub> − vₓ<sub>B</sub>)</span>.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="theory-grid-3">
+            <div class="sub-card">
+              <h4 style="color: #0284c7;">График координаты x(t)</h4>
+              <p>Прямая линия, выходящая из точки <span class="math-inline">(0; x₀)</span>. Чем круче наклон прямой, тем больше модуль скорости <span class="math-inline">|vₓ|</span>. Точка пересечения двух прямых на графике <span class="math-inline">x(t)</span> указывает время и место встречи двух тел.</p>
+            </div>
+            <div class="sub-card">
+              <h4 style="color: #059669;">График скорости vₓ(t)</h4>
+              <p>Прямая, параллельная оси времени <span class="math-inline">t</span>. Площадь прямоугольника между графиком скорости и осью времени численно равна проекции перемещения <span class="math-inline">sₓ</span> (с учётом знака).</p>
+            </div>
+            <div class="sub-card">
+              <h4 style="color: #4f46e5;">Стробоскопический метод</h4>
+              <p>Если фиксировать положение тела через равные промежутки времени <span class="math-inline">Δt</span> (на стенде <span class="math-inline">Δt = 1 с</span>), то при равномерном движении расстояния между соседними метками строго одинаковы: <span class="math-inline">Δx = vₓ·Δt = const</span>.</p>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Интерактивный физический стенд • Кинематика равномерного прямолинейного движения • <span style="font-family: var(--font-mono); color: #475569;">x(t) = x₀ + vₓ·t</span>'
+      },
+
+      kk: {
+        pageTitle: 'Интерактивті стенд: Бірқалыпты түзусызықты қозғалыс',
+        headerTitle: 'Бірқалыпты түзусызықты қозғалыс',
+        headerBadge: 'Интерактивті стенд',
+        headerSubtitle: 'Бүкіл кинематика: координата x(t), жылдамдық vₓ = const, орын ауыстыру sₓ, графиктер және есептер конструкторы',
+        navStand: '1. Интерактивті стенд',
+        navCalc: '2. Шамалар байланысы және есептер',
+        navTheory: '3. Қысқаша теория',
+        arenaTitle: 'OX координаталық осі және стробоскоптық таспа',
+        play: 'Бастау',
+        pause: 'Кідірту',
+        twoBodiesOn: 'Екінші дене B: Қосулы',
+        twoBodiesOff: 'Екінші дене B: Өшірулі',
+        resetBtn: '↺ Бастапқы күй (t = 0)',
+        legendBodyA: 'Дене A (x₀, vₓ)',
+        legendBodyB: 'Дене B (x₀B, vₓB)',
+        legendDisp: 'Орын ауыстыру векторы sₓ = x − x₀',
+        hudTLbl: 'Уақыт t:',
+        teleTitle: 't сәтіндегі кинематика',
+        dirForward: 'vₓ > 0 (OX осі бойымен)',
+        dirBackward: 'vₓ < 0 (OX осіне қарсы)',
+        dirRest: 'vₓ = 0 (тыныштық)',
+        liveEqLabel: 'Координата теңдеуі x(t) = x₀ + vₓ·t:',
+        lblCurX: 'Координата x(t)',
+        lblCurVx: 'Жылдамдық проекциясы vₓ',
+        lblCurSx: 'Орын ауыстыру sₓ = x − x₀',
+        lblCurPath: 'Жүрілген жол l = |vₓ|·t',
+        meetingTitle: 'A және B денелерінің кездесуін талдау:',
+        meetingYes: (tm, xm) => `Кездесу уақыты t = ${tm.toFixed(2)} с, нүктесі x = ${xm.toFixed(2)} м`,
+        meetingPast: (tm, xm) => `Кездесу t = ${tm.toFixed(2)} с кезінде болар еді (x = ${xm.toFixed(2)} м)`,
+        meetingParallel: 'Денелер параллель қозғалады (vₓA = vₓB), кездесу жоқ',
+        lblScrubT: 'Уақытты қолмен жылжыту t:',
+        inputsPanelTitle: 'Бастапқы деректерді енгізу (жүгірткілер немесе пернетақтадан нақты енгізу)',
+        presetFwd: '1. OX осі бойымен (vₓ > 0)',
+        presetBwd: '2. OX осіне қарсы (vₓ < 0)',
+        presetRest: '3. Тыныштық (vₓ = 0)',
+        presetMeet: '4. Екі дененің кездесуі',
+        presetOvertake: '5. Қуып жету қозғалысы',
+        titleBodyA: '● Дене A (негізгі)',
+        titleBodyB: '● Дене B (салыстыру және кездесу үшін)',
+        btnEnableB: 'Қосу',
+        btnDisableB: 'Өшіру',
+        lblX0: 'Бастапқы координата <span class="math-inline">x₀</span>:',
+        lblVx: 'Жылдамдық проекциясы <span class="math-inline">vₓ</span>:',
+        lblX0B: 'Бастапқы координата <span class="math-inline">x₀B</span>:',
+        lblVxB: 'Жылдамдық проекциясы <span class="math-inline">vₓB</span>:',
+        graphXTitle: 'Координата графигі x(t) = x₀ + vₓ·t',
+        graphXSub: 'Сызықтық тәуелділік; түзудің көлбеулігі vₓ жылдамдық проекциясымен анықталады',
+        graphVTitle: 'Жылдамдық графигі vₓ(t) = const',
+        graphVSub: 'Геометриялық мағынасы: график астындағы аудан сан жағынан sₓ орын ауыстыруға тең',
+        areaBadge: (s) => `Аудан S = sₓ = ${s.toFixed(1)} м`,
+        units: { m: 'м', s: 'с', ms: 'м/с' },
+        calc: {
+          pill: 'Кинематикалық сипаттамалардың өзара байланысы',
+          title: 'Байланыстар конструкторы: x₀, x, sₓ, vₓ, t',
+          desc: 'Ізделінді шаманы таңдап, белгілі мәндерді енгізіңіз де «Есептеу және стендте көрсету» батырмасын басыңыз.',
+          selectLabel: 'Нені табу керек?',
+          opts: {
+            x: 'Соңғы координатаны x (x₀, vₓ, t бойынша)',
+            sx: 'Орын ауыстыру sₓ пен жол l (vₓ, t бойынша)',
+            vx: 'Жылдамдық проекциясын vₓ (x₀, x, t бойынша)',
+            t: 'Қозғалыс уақытын t (x₀, x, vₓ бойынша)',
+            x0: 'Бастапқы координатаны x₀ (x, vₓ, t бойынша)'
+          },
+          fields: {
+            x0: 'Бастапқы координата x₀ (м)',
+            x: 'Соңғы координата x (м)',
+            vx: 'Жылдамдық проекциясы vₓ (м/с)',
+            t: 'Қозғалыс уақыты t (с)'
+          },
+          btnApply: '⚡ Есептеу және стендте көрсету',
+          btnOnly: 'Осында есептеу',
+          triTitle: 'Кинематикалық шамалардың байланыс картасы',
+          svgDisp: 'Орын ауыстыру',
+          svgVel: 'Жылдамдық',
+          svgTime: 'Уақыт',
+          toastApplied: 'Есеп параметрлері интерактивті стендке көшірілді!'
+        },
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Кинематика бойынша қысқаша анықтамалық</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Бірқалыпты түзусызықты қозғалыс (БТҚ)</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              <strong>Анықтама:</strong> Дене кез келген тең уақыт аралықтарында бірдей орын ауыстырулар жасайтын қозғалыс бірқалыпты түзусызықты қозғалыс деп аталады (<span class="math-inline">v⃗ = const</span>, үдеу <span class="math-inline">a⃗ = 0</span>).
+            </p>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.05rem;">1. Негізгі кинематикалық формулалар</h3>
+              <div class="math-block">
+                <span><span class="math-inline">vₓ = </span><span class="frac"><span>x − x₀</span><span>t</span></span><span class="math-inline"> = </span><span class="frac"><span>sₓ</span><span>t</span></span><span class="math-inline"> = const</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: var(--text-muted);">Жылдамдық</span>
+              </div>
+              <div class="math-block emerald">
+                <span><span class="math-inline">sₓ = x − x₀ = vₓ · t</span> &nbsp;|&nbsp; <span class="math-inline">l = |vₓ| · t</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #059669; font-weight: 600;">Орын ауыстыру және жол</span>
+              </div>
+              <div class="math-block amber">
+                <span><span class="math-inline">x(t) = x₀ + vₓ · t</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #d97706; font-weight: 600;">Қозғалыс заңы</span>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #b45309; font-size: 1.05rem;">2. Шамалар таңбалары және жол мен орын ауыстыру айырмашылығы</h3>
+              <ul>
+                <li><strong>Жылдамдық проекциясының таңбасы <span class="math-inline">vₓ</span>:</strong> егер дене <span class="math-inline">OX</span> осінің бағытымен қозғалса, онда <span class="math-inline">vₓ &gt; 0</span> (<span class="math-inline">x</span> координатасы өседі); егер <span class="math-inline">OX</span> осіне қарсы болса — <span class="math-inline">vₓ &lt; 0</span> (<span class="math-inline">x</span> координатасы кемиді).</li>
+                <li><strong>Орын ауыстыру <span class="math-inline">sₓ</span> және Жол <span class="math-inline">l</span>:</strong> орын ауыстыру проекциясы <span class="math-inline">sₓ = x − x₀</span> оң, теріс немесе нөлге тең болуы мүмкін. Жүрілген жол <span class="math-inline">l = |sₓ| = |vₓ|·t</span> әрқашан теріс емес (<span class="math-inline">l ≥ 0</span>).</li>
+                <li><strong>Екі дененің кездесу шарты:</strong> кездесу сәтінде <span class="math-inline">t<sub>кезд</sub></span> олардың координаталары теңеседі: <span class="math-inline">x<sub>A</sub>(t<sub>кезд</sub>) = x<sub>B</sub>(t<sub>кезд</sub>)</span>.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="theory-grid-3">
+            <div class="sub-card">
+              <h4 style="color: #0284c7;">Координата графигі x(t)</h4>
+              <p><span class="math-inline">(0; x₀)</span> нүктесінен шығатын түзу сызық. Түзу неғұрлым тік болса, жылдамдық модулі <span class="math-inline">|vₓ|</span> соғұрлым үлкен. Екі түзудің қиылысу нүктесі денелердің кездесу уақыты мен орнын көрсетеді.</p>
+            </div>
+            <div class="sub-card">
+              <h4 style="color: #059669;">Жылдамдық графигі vₓ(t)</h4>
+              <p><span class="math-inline">t</span> уақыт осіне параллель түзу. Жылдамдық графигі мен уақыт осі арасындағы тіктөртбұрыштың ауданы сан жағынан <span class="math-inline">sₓ</span> орын ауыстыру проекциясына тең.</p>
+            </div>
+            <div class="sub-card">
+              <h4 style="color: #4f46e5;">Стробоскоптық әдіс</h4>
+              <p>Бірдей <span class="math-inline">Δt</span> уақыт аралықтарында дененің орнын белгілесек (<span class="math-inline">Δt = 1 с</span>), бірқалыпты қозғалыс кезінде көрші белгілер арасындағы қашықтықтар қатаң тең болады: <span class="math-inline">Δx = vₓ·Δt = const</span>.</p>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Интерактивті физикалық стенд • Бірқалыпты түзусызықты қозғалыс кинематикасы • <span style="font-family: var(--font-mono); color: #475569;">x(t) = x₀ + vₓ·t</span>'
+      },
+
+      en: {
+        pageTitle: 'Interactive Stand: Uniform Rectilinear Motion',
+        headerTitle: 'Uniform Rectilinear Motion',
+        headerBadge: 'Interactive Stand',
+        headerSubtitle: 'Complete kinematics: position x(t), velocity vₓ = const, displacement sₓ, graphs & problem solver',
+        navStand: '1. Interactive Stand',
+        navCalc: '2. Kinematic Relations & Solver',
+        navTheory: '3. Concise Theory',
+        arenaTitle: 'OX Coordinate Axis & Stroboscopic Strip',
+        play: 'Start',
+        pause: 'Pause',
+        twoBodiesOn: 'Second Body B: On',
+        twoBodiesOff: 'Second Body B: Off',
+        resetBtn: '↺ Reset (t = 0)',
+        legendBodyA: 'Body A (x₀, vₓ)',
+        legendBodyB: 'Body B (x₀B, vₓB)',
+        legendDisp: 'Displacement vector sₓ = x − x₀',
+        hudTLbl: 'Time t:',
+        teleTitle: 'Kinematics at Instant t',
+        dirForward: 'vₓ > 0 (along +OX)',
+        dirBackward: 'vₓ < 0 (along −OX)',
+        dirRest: 'vₓ = 0 (at rest)',
+        liveEqLabel: 'Position equation x(t) = x₀ + vₓ·t:',
+        lblCurX: 'Position x(t)',
+        lblCurVx: 'Velocity component vₓ',
+        lblCurSx: 'Displacement sₓ = x − x₀',
+        lblCurPath: 'Distance traveled l = |vₓ|·t',
+        meetingTitle: 'Rendezvous Analysis (Bodies A & B):',
+        meetingYes: (tm, xm) => `Meeting at t = ${tm.toFixed(2)} s at x = ${xm.toFixed(2)} m`,
+        meetingPast: (tm, xm) => `Virtual intersection at t = ${tm.toFixed(2)} s (x = ${xm.toFixed(2)} m)`,
+        meetingParallel: 'Parallel motion (vₓA = vₓB), no meeting',
+        lblScrubT: 'Manual time scrubber t:',
+        inputsPanelTitle: 'Input Initial Data (Sliders or Exact Keyboard Entry)',
+        presetFwd: '1. Forward (+OX, vₓ > 0)',
+        presetBwd: '2. Backward (−OX, vₓ < 0)',
+        presetRest: '3. At Rest (vₓ = 0)',
+        presetMeet: '4. Head-On Meeting',
+        presetOvertake: '5. Pursuit / Overtaking',
+        titleBodyA: '● Body A (Primary)',
+        titleBodyB: '● Body B (Comparison & Meetings)',
+        btnEnableB: 'Enable',
+        btnDisableB: 'Disable',
+        lblX0: 'Initial position <span class="math-inline">x₀</span>:',
+        lblVx: 'Velocity component <span class="math-inline">vₓ</span>:',
+        lblX0B: 'Initial position <span class="math-inline">x₀B</span>:',
+        lblVxB: 'Velocity component <span class="math-inline">vₓB</span>:',
+        graphXTitle: 'Position-Time Graph x(t) = x₀ + vₓ·t',
+        graphXSub: 'Linear relation; the slope of the line equals the velocity component vₓ',
+        graphVTitle: 'Velocity-Time Graph vₓ(t) = const',
+        graphVSub: 'Geometric meaning: the shaded area equals the signed displacement sₓ',
+        areaBadge: (s) => `Area S = sₓ = ${s.toFixed(1)} m`,
+        units: { m: 'm', s: 's', ms: 'm/s' },
+        calc: {
+          pill: 'Relationships Between Kinematic Quantities',
+          title: 'Kinematic Relation Builder: x₀, x, sₓ, vₓ, t',
+          desc: 'Choose the unknown quantity, enter the known values, and click "Calculate & Visualize on Stand" to animate your exact problem.',
+          selectLabel: 'What do you want to find?',
+          opts: {
+            x: 'Final position x (from x₀, vₓ, t)',
+            sx: 'Displacement sₓ & distance l (from vₓ, t)',
+            vx: 'Velocity component vₓ (from x₀, x, t)',
+            t: 'Time of motion t (from x₀, x, vₓ)',
+            x0: 'Initial position x₀ (from x, vₓ, t)'
+          },
+          fields: {
+            x0: 'Initial position x₀ (m)',
+            x: 'Final position x (m)',
+            vx: 'Velocity component vₓ (m/s)',
+            t: 'Time interval t (s)'
+          },
+          btnApply: '⚡ Calculate & Visualize on Stand',
+          btnOnly: 'Calculate Here',
+          triTitle: 'Map of Kinematic Relationships',
+          svgDisp: 'Displacement',
+          svgVel: 'Velocity',
+          svgTime: 'Time',
+          toastApplied: 'Problem parameters applied to the interactive stand!'
+        },
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Concise Kinematics Reference</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Uniform Rectilinear Motion (URM)</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              <strong>Definition:</strong> Uniform rectilinear motion is motion along a straight line in which a body undergoes equal displacements in any equal intervals of time (<span class="math-inline">v⃗ = const</span>, acceleration <span class="math-inline">a⃗ = 0</span>).
+            </p>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.05rem;">1. Core Kinematic Equations</h3>
+              <div class="math-block">
+                <span><span class="math-inline">vₓ = </span><span class="frac"><span>x − x₀</span><span>t</span></span><span class="math-inline"> = </span><span class="frac"><span>sₓ</span><span>t</span></span><span class="math-inline"> = const</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: var(--text-muted);">Velocity</span>
+              </div>
+              <div class="math-block emerald">
+                <span><span class="math-inline">sₓ = x − x₀ = vₓ · t</span> &nbsp;|&nbsp; <span class="math-inline">l = |vₓ| · t</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #059669; font-weight: 600;">Displacement & Distance</span>
+              </div>
+              <div class="math-block amber">
+                <span><span class="math-inline">x(t) = x₀ + vₓ · t</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.74rem; color: #d97706; font-weight: 600;">Equation of Motion</span>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #b45309; font-size: 1.05rem;">2. Algebraic Signs & Distance vs. Displacement</h3>
+              <ul>
+                <li><strong>Sign of velocity component <span class="math-inline">vₓ</span>:</strong> if the body moves in the <span class="math-inline">+OX</span> direction, <span class="math-inline">vₓ &gt; 0</span> (<span class="math-inline">x</span> increases); if opposite to <span class="math-inline">OX</span>, <span class="math-inline">vₓ &lt; 0</span> (<span class="math-inline">x</span> decreases).</li>
+                <li><strong>Displacement <span class="math-inline">sₓ</span> vs. Distance <span class="math-inline">l</span>:</strong> displacement <span class="math-inline">sₓ = x − x₀</span> is a signed scalar (positive, negative, or zero), whereas path length <span class="math-inline">l = |sₓ| = |vₓ|·t</span> is always non-negative (<span class="math-inline">l ≥ 0</span>).</li>
+                <li><strong>Rendezvous condition for bodies A & B:</strong> at meeting time <span class="math-inline">t<sub>meet</sub></span>, <span class="math-inline">x<sub>A</sub>(t<sub>meet</sub>) = x<sub>B</sub>(t<sub>meet</sub>)</span>, yielding <span class="math-inline">t<sub>meet</sub> = (x₀<sub>B</sub> − x₀<sub>A</sub>) / (vₓ<sub>A</sub> − vₓ<sub>B</sub>)</span>.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="theory-grid-3">
+            <div class="sub-card">
+              <h4 style="color: #0284c7;">Position Graph x(t)</h4>
+              <p>A straight line starting at <span class="math-inline">(0; x₀)</span>. Steeper slopes indicate higher speed <span class="math-inline">|vₓ|</span>. The intersection of two lines on an <span class="math-inline">x(t)</span> plot gives the exact time and position where two bodies meet.</p>
+            </div>
+            <div class="sub-card">
+              <h4 style="color: #059669;">Velocity Graph vₓ(t)</h4>
+              <p>A horizontal line parallel to the time axis <span class="math-inline">t</span>. The signed area of the rectangle between the velocity line and the time axis equals the displacement <span class="math-inline">sₓ</span>.</p>
+            </div>
+            <div class="sub-card">
+              <h4 style="color: #4f46e5;">Stroboscopic Method</h4>
+              <p>Recording the body’s position at equal time intervals <span class="math-inline">Δt</span> (<span class="math-inline">Δt = 1 s</span> on the stand) produces equally spaced markers: <span class="math-inline">Δx = vₓ·Δt = const</span>.</p>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Interactive Physics Stand • Kinematics of Uniform Rectilinear Motion • <span style="font-family: var(--font-mono); color: #475569;">x(t) = x₀ + vₓ·t</span>'
+      }
+    };
+
+    // =========================================================================
+    // СОСТОЯНИЕ СТЕНДА
+    // =========================================================================
+    const state = {
+      lang: 'ru',
+      t: 0.0,
+      tMax: 12.0,
+      isPlaying: false,
+      lastTimestamp: 0,
+      x0A: -40.0,
+      vxA: 10.0,
+      twoBodies: false,
+      x0B: 40.0,
+      vxB: -10.0,
+      calcTarget: 'x',
+      calcValues: { x0: -20, x: 40, vx: 12, t: 5 }
+    };
+
+    const trackCanvas = document.getElementById('trackCanvas');
+    const trackCtx = trackCanvas.getContext('2d');
+    const graphXCanvas = document.getElementById('graphXCanvas');
+    const graphXCtx = graphXCanvas.getContext('2d');
+    const graphVCanvas = document.getElementById('graphVCanvas');
+    const graphVCtx = graphVCanvas.getContext('2d');
+
+    const sliderTime = document.getElementById('slider-time');
+    const sliderX0 = document.getElementById('slider-x0');
+    const inputX0 = document.getElementById('input-x0');
+    const sliderVx = document.getElementById('slider-vx');
+    const inputVx = document.getElementById('input-vx');
+    const sliderX0B = document.getElementById('slider-x0b');
+    const inputX0B = document.getElementById('input-x0b');
+    const sliderVxB = document.getElementById('slider-vxb');
+    const inputVxB = document.getElementById('input-vxb');
+
+    // =========================================================================
+    // ПЕРЕКЛЮЧЕНИЕ ЯЗЫКОВ
+    // =========================================================================
+    function setLanguage(lang) {
+      if (!I18N[lang]) return;
+      state.lang = lang;
+      document.documentElement.lang = lang;
+      ['ru', 'kk', 'en'].forEach((code) => {
+        const btn = document.getElementById(`lang-btn-${code}`);
+        if (btn) btn.classList.toggle('active', code === lang);
+      });
+      applyTranslations();
+      updateCalculatorFields();
+      updateAllUI();
+    }
+
+    function applyTranslations() {
+      const t = I18N[state.lang];
+      document.title = t.pageTitle;
+      document.getElementById('header-title').textContent = t.headerTitle;
+      document.getElementById('header-badge').textContent = t.headerBadge;
+      document.getElementById('header-subtitle').textContent = t.headerSubtitle;
+
+      document.getElementById('nav-stand-text').textContent = t.navStand;
+      document.getElementById('nav-calc-text').textContent = t.navCalc;
+      document.getElementById('nav-theory-text').textContent = t.navTheory;
+
+      document.getElementById('arena-title').textContent = t.arenaTitle;
+      document.getElementById('play-text').textContent = state.isPlaying ? t.pause : t.play;
+      document.getElementById('two-bodies-text').textContent = state.twoBodies ? t.twoBodiesOn : t.twoBodiesOff;
+      document.getElementById('btn-reset').textContent = t.resetBtn;
+
+      document.getElementById('legend-body-a').textContent = t.legendBodyA;
+      document.getElementById('legend-body-b').textContent = t.legendBodyB;
+      document.getElementById('legend-disp').textContent = t.legendDisp;
+      document.getElementById('hud-t-lbl').textContent = t.hudTLbl;
+
+      document.getElementById('tele-title').textContent = t.teleTitle;
+      document.getElementById('live-eq-label').textContent = t.liveEqLabel;
+      document.getElementById('lbl-cur-x').textContent = t.lblCurX;
+      document.getElementById('lbl-cur-vx').textContent = t.lblCurVx;
+      document.getElementById('lbl-cur-sx').textContent = t.lblCurSx;
+      document.getElementById('lbl-cur-path').textContent = t.lblCurPath;
+      document.getElementById('meeting-title').textContent = t.meetingTitle;
+      document.getElementById('lbl-scrub-t').textContent = t.lblScrubT;
+
+      document.getElementById('inputs-panel-title').textContent = t.inputsPanelTitle;
+      document.getElementById('preset-fwd').textContent = t.presetFwd;
+      document.getElementById('preset-bwd').textContent = t.presetBwd;
+      document.getElementById('preset-rest').textContent = t.presetRest;
+      document.getElementById('preset-meet').textContent = t.presetMeet;
+      document.getElementById('preset-overtake').textContent = t.presetOvertake;
+
+      document.getElementById('title-body-a').textContent = t.titleBodyA;
+      document.getElementById('title-body-b').textContent = t.titleBodyB;
+      document.getElementById('btn-toggle-b-inline').textContent = state.twoBodies ? t.btnDisableB : t.btnEnableB;
+
+      document.getElementById('lbl-x0').innerHTML = t.lblX0;
+      document.getElementById('lbl-vx').innerHTML = t.lblVx;
+      document.getElementById('lbl-x0b').innerHTML = t.lblX0B;
+      document.getElementById('lbl-vxb').innerHTML = t.lblVxB;
+
+      document.getElementById('unit-x0').textContent = t.units.m;
+      document.getElementById('unit-vx').textContent = t.units.ms;
+      document.getElementById('unit-x0b').textContent = t.units.m;
+      document.getElementById('unit-vxb').textContent = t.units.ms;
+
+      document.getElementById('graph-x-title').textContent = t.graphXTitle;
+      document.getElementById('graph-x-sub').textContent = t.graphXSub;
+      document.getElementById('graph-v-title').textContent = t.graphVTitle;
+      document.getElementById('graph-v-sub').textContent = t.graphVSub;
+
+      // Калькулятор
+      document.getElementById('calc-pill').textContent = t.calc.pill;
+      document.getElementById('calc-main-title').textContent = t.calc.title;
+      document.getElementById('calc-main-desc').textContent = t.calc.desc;
+      document.getElementById('lbl-select-target').textContent = t.calc.selectLabel;
+      document.getElementById('opt-find-x').textContent = t.calc.opts.x;
+      document.getElementById('opt-find-sx').textContent = t.calc.opts.sx;
+      document.getElementById('opt-find-vx').textContent = t.calc.opts.vx;
+      document.getElementById('opt-find-t').textContent = t.calc.opts.t;
+      document.getElementById('opt-find-x0').textContent = t.calc.opts.x0;
+      document.getElementById('btn-solve-apply').textContent = t.calc.btnApply;
+      document.getElementById('btn-solve-only').textContent = t.calc.btnOnly;
+      document.getElementById('tri-title').textContent = t.calc.triTitle;
+      document.getElementById('svg-disp-lbl').textContent = t.calc.svgDisp;
+      document.getElementById('svg-vel-lbl').textContent = t.calc.svgVel;
+      document.getElementById('svg-time-lbl').textContent = t.calc.svgTime;
+
+      // Теория и подвал
+      document.querySelector('#theory-container .card-body').innerHTML = t.theoryHtml;
+      document.getElementById('footer-bar').innerHTML = t.footerHtml;
+    }
+
+    // =========================================================================
+    // СИНХРОНИЗАЦИЯ ДАННЫХ И РАСЧЁТ КИНЕМАТИКИ
+    // =========================================================================
+    function formatSigned(val, decimals = 1) {
+      const s = val >= 0 ? '+' : '−';
+      return `${s} ${Math.abs(val).toFixed(decimals)}`;
+    }
+
+    function updateAllUI() {
+      const t = I18N[state.lang];
+      const xA = state.x0A + state.vxA * state.t;
+      const sxA = xA - state.x0A;
+      const pathA = Math.abs(state.vxA) * state.t;
+
+      // Значения в полях ввода
+      sliderX0.value = Math.max(-80, Math.min(80, state.x0A));
+      inputX0.value = state.x0A;
+      sliderVx.value = Math.max(-25, Math.min(25, state.vxA));
+      inputVx.value = state.vxA;
+
+      sliderX0B.value = Math.max(-80, Math.min(80, state.x0B));
+      inputX0B.value = state.x0B;
+      sliderVxB.value = Math.max(-25, Math.min(25, state.vxB));
+      inputVxB.value = state.vxB;
+
+      sliderTime.max = state.tMax;
+      sliderTime.value = state.t;
+
+      // Статус направления
+      const dirBadge = document.getElementById('dir-badge');
+      if (state.vxA > 0) {
+        dirBadge.textContent = t.dirForward;
+        dirBadge.className = 'status-pill pill-sky';
+      } else if (state.vxA < 0) {
+        dirBadge.textContent = t.dirBackward;
+        dirBadge.className = 'status-pill pill-rose';
+      } else {
+        dirBadge.textContent = t.dirRest;
+        dirBadge.className = 'status-pill pill-amber';
+      }
+
+      // Живое уравнение
+      const eqStr = `x(t) = ${state.x0A.toFixed(1)} ${formatSigned(state.vxA, 1)}·t`;
+      document.getElementById('live-eq-box').textContent =
+        `${eqStr}  ⇒  x(${state.t.toFixed(2)}) = ${xA.toFixed(2)} ${t.units.m}`;
+      document.getElementById('eq-mini-a').textContent = eqStr;
+
+      // Телеметрия
+      document.getElementById('hud-t-val').textContent = `${state.t.toFixed(2)} ${t.units.s}`;
+      document.getElementById('val-scrub-t').textContent = `${state.t.toFixed(2)} ${t.units.s} / ${state.tMax.toFixed(1)} ${t.units.s}`;
+      document.getElementById('val-cur-x').textContent = `${xA.toFixed(2)} ${t.units.m}`;
+      document.getElementById('val-cur-vx').textContent = `${state.vxA >= 0 ? '+' : ''}${state.vxA.toFixed(2)} ${t.units.ms}`;
+      document.getElementById('val-cur-sx').textContent = `${sxA >= 0 ? '+' : ''}${sxA.toFixed(2)} ${t.units.m}`;
+      document.getElementById('val-cur-path').textContent = `${pathA.toFixed(2)} ${t.units.m}`;
+
+      // Бейджи графиков
+      document.getElementById('slope-badge').textContent = `tg α = vₓ = ${state.vxA >= 0 ? '+' : ''}${state.vxA.toFixed(1)} ${t.units.ms}`;
+      document.getElementById('area-badge').textContent = t.areaBadge(sxA);
+
+      // Информация о встрече 2 тел
+      const meetBox = document.getElementById('meeting-box');
+      if (state.twoBodies) {
+        meetBox.style.display = 'block';
+        const dv = state.vxA - state.vxB;
+        if (Math.abs(dv) < 1e-6) {
+          document.getElementById('meeting-info').textContent = t.meetingParallel;
+        } else {
+          const tMeet = (state.x0B - state.x0A) / dv;
+          const xMeet = state.x0A + state.vxA * tMeet;
+          document.getElementById('meeting-info').textContent =
+            tMeet >= 0 ? t.meetingYes(tMeet, xMeet) : t.meetingPast(tMeet, xMeet);
+        }
+      } else {
+        meetBox.style.display = 'none';
+      }
+
+      drawTrackScene();
+      drawGraphs();
+    }
+
+    // Привязка ползунков и числовых полей ввода
+    sliderX0.addEventListener('input', (e) => { state.x0A = parseFloat(e.target.value); updateAllUI(); });
+    inputX0.addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      if (!isNaN(v)) { state.x0A = v; updateAllUI(); }
+    });
+
+    sliderVx.addEventListener('input', (e) => { state.vxA = parseFloat(e.target.value); updateAllUI(); });
+    inputVx.addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      if (!isNaN(v)) { state.vxA = v; updateAllUI(); }
+    });
+
+    sliderX0B.addEventListener('input', (e) => { state.x0B = parseFloat(e.target.value); updateAllUI(); });
+    inputX0B.addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      if (!isNaN(v)) { state.x0B = v; updateAllUI(); }
+    });
+
+    sliderVxB.addEventListener('input', (e) => { state.vxB = parseFloat(e.target.value); updateAllUI(); });
+    inputVxB.addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      if (!isNaN(v)) { state.vxB = v; updateAllUI(); }
+    });
+
+    sliderTime.addEventListener('input', (e) => {
+      state.t = parseFloat(e.target.value);
+      updateAllUI();
+    });
+
+    // =========================================================================
+    // УПРАВЛЕНИЕ ВОСПРОИЗВЕДЕНИЕМ И ПРЕСЕТАМИ
+    // =========================================================================
+    function togglePlay() {
+      const t = I18N[state.lang];
+      if (!state.isPlaying && state.t >= state.tMax - 0.01) {
+        state.t = 0;
+      }
+      state.isPlaying = !state.isPlaying;
+      document.getElementById('play-icon').textContent = state.isPlaying ? '⏸' : '▶';
+      document.getElementById('play-text').textContent = state.isPlaying ? t.pause : t.play;
+    }
+
+    function stepTime(delta) {
+      state.isPlaying = false;
+      document.getElementById('play-icon').textContent = '▶';
+      document.getElementById('play-text').textContent = I18N[state.lang].play;
+      state.t = Math.max(0, Math.min(state.tMax, +(state.t + delta).toFixed(2)));
+      updateAllUI();
+    }
+
+    function toggleTwoBodies(forceVal = null) {
+      const t = I18N[state.lang];
+      state.twoBodies = forceVal !== null ? forceVal : !state.twoBodies;
+
+      const topBtn = document.getElementById('btn-two-bodies');
+      topBtn.classList.toggle('active-toggle', state.twoBodies);
+      document.getElementById('two-bodies-text').textContent = state.twoBodies ? t.twoBodiesOn : t.twoBodiesOff;
+      document.getElementById('btn-toggle-b-inline').textContent = state.twoBodies ? t.btnDisableB : t.btnEnableB;
+
+      const bControls = document.getElementById('body-b-controls');
+      bControls.style.opacity = state.twoBodies ? '1' : '0.45';
+      bControls.style.pointerEvents = state.twoBodies ? 'auto' : 'none';
+
+      document.getElementById('legend-body-b-wrap').style.display = state.twoBodies ? 'inline-flex' : 'none';
+      updateAllUI();
+    }
+
+    function resetMotion() {
+      state.isPlaying = false;
+      state.t = 0;
+      document.getElementById('play-icon').textContent = '▶';
+      document.getElementById('play-text').textContent = I18N[state.lang].play;
+      updateAllUI();
+    }
+
+    function applyPreset(name) {
+      state.isPlaying = false;
+      state.t = 0;
+      state.tMax = 12.0;
+      document.getElementById('play-icon').textContent = '▶';
+      document.getElementById('play-text').textContent = I18N[state.lang].play;
+
+      if (name === 'forward') {
+        toggleTwoBodies(false);
+        state.x0A = -40;
+        state.vxA = 10;
+      } else if (name === 'backward') {
+        toggleTwoBodies(false);
+        state.x0A = 50;
+        state.vxA = -12;
+      } else if (name === 'rest') {
+        toggleTwoBodies(false);
+        state.x0A = 15;
+        state.vxA = 0;
+      } else if (name === 'meeting') {
+        toggleTwoBodies(true);
+        state.x0A = -50;
+        state.vxA = 12;
+        state.x0B = 46;
+        state.vxB = -12; // Встреча при t = 4.0 с в точке x = -2 м
+      } else if (name === 'overtake') {
+        toggleTwoBodies(true);
+        state.x0A = -60;
+        state.vxA = 15;
+        state.x0B = -20;
+        state.vxB = 7;   // Тело A догоняет B при t = 5.0 с в точке x = 15 м
+      }
+      updateAllUI();
+    }
+
+    // =========================================================================
+    // КАЛЬКУЛЯТОР-КОНСТРУКТОР СВЯЗЕЙ МЕЖДУ ВЕЛИЧИНАМИ
+    // =========================================================================
+    function updateCalculatorFields() {
+      const t = I18N[state.lang];
+      const target = document.getElementById('select-target').value;
+      state.calcTarget = target;
+      const grid = document.getElementById('calc-inputs-grid');
+
+      const neededMap = {
+        x: ['x0', 'vx', 't'],
+        sx: ['vx', 't'],
+        vx: ['x0', 'x', 't'],
+        t: ['x0', 'x', 'vx'],
+        x0: ['x', 'vx', 't']
+      };
+
+      const keys = neededMap[target];
+      grid.innerHTML = keys.map((k) => `
+        <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+          <label for="cfield-${k}" style="font-size: 0.8rem; font-weight: 600; color: #334155;">${t.calc.fields[k]}</label>
+          <input id="cfield-${k}" type="number" step="0.1" value="${state.calcValues[k]}"
+            oninput="state.calcValues['${k}'] = parseFloat(this.value) || 0; solveOnly();"
+            style="width: 84px; background: #f8fafc; border: 1px solid var(--border-color); color: #0f172a; padding: 5px 8px; border-radius: 7px; font-family: var(--font-mono); font-weight: 700; text-align: right;" />
+        </div>
+      `).join('');
+
+      solveOnly();
+    }
+
+    function solveOnly() {
+      const t = I18N[state.lang];
+      const target = state.calcTarget;
+      const v = state.calcValues;
+      const box = document.getElementById('calc-solution-box');
+
+      let html = '';
+      let res = { x0: v.x0, vx: v.vx, t: Math.max(1, v.t) };
+
+      if (target === 'x') {
+        const x = v.x0 + v.vx * v.t;
+        const sx = v.vx * v.t;
+        res = { x0: v.x0, vx: v.vx, t: Math.max(1, v.t) };
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">sₓ = vₓ · t = ${v.vx} · ${v.t} = ${sx.toFixed(2)} ${t.units.m}</span></div>
+          <div><strong>2.</strong> <span class="math-inline">x = x₀ + vₓ · t = ${v.x0} + (${v.vx}) · ${v.t} = <strong style="color:#0284c7; font-size:1.05rem;">${x.toFixed(2)} ${t.units.m}</strong></span></div>
+        `;
+      } else if (target === 'sx') {
+        const sx = v.vx * v.t;
+        const l = Math.abs(sx);
+        res = { x0: 0, vx: v.vx, t: Math.max(1, v.t) };
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">sₓ = vₓ · t = ${v.vx} · ${v.t} = <strong style="color:#059669; font-size:1.05rem;">${sx.toFixed(2)} ${t.units.m}</strong></span></div>
+          <div><strong>2.</strong> <span class="math-inline">l = |vₓ| · t = |${v.vx}| · ${v.t} = <strong style="color:#4f46e5;">${l.toFixed(2)} ${t.units.m}</strong></span></div>
+        `;
+      } else if (target === 'vx') {
+        const dt = Math.abs(v.t) < 1e-6 ? 1 : v.t;
+        const sx = v.x - v.x0;
+        const vx = sx / dt;
+        res = { x0: v.x0, vx, t: Math.max(1, dt) };
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">sₓ = x − x₀ = ${v.x} − (${v.x0}) = ${sx.toFixed(2)} ${t.units.m}</span></div>
+          <div><strong>2.</strong> <span class="math-inline">vₓ = sₓ / t = ${sx.toFixed(2)} / ${dt} = <strong style="color:#d97706; font-size:1.05rem;">${vx.toFixed(2)} ${t.units.ms}</strong></span></div>
+        `;
+      } else if (target === 't') {
+        const sx = v.x - v.x0;
+        if (Math.abs(v.vx) < 1e-6) {
+          html = `<div style="color:#e11d48;">vₓ = 0 ⇒ t = ∞</div>`;
+        } else {
+          const timeVal = sx / v.vx;
+          res = { x0: v.x0, vx: v.vx, t: Math.max(1, Math.abs(timeVal)) };
+          html = `
+            <div><strong>1.</strong> <span class="math-inline">sₓ = x − x₀ = ${v.x} − (${v.x0}) = ${sx.toFixed(2)} ${t.units.m}</span></div>
+            <div><strong>2.</strong> <span class="math-inline">t = (x − x₀) / vₓ = ${sx.toFixed(2)} / (${v.vx}) = <strong style="color:#0284c7; font-size:1.05rem;">${timeVal.toFixed(2)} ${t.units.s}</strong></span></div>
+          `;
+        }
+      } else if (target === 'x0') {
+        const x0 = v.x - v.vx * v.t;
+        res = { x0, vx: v.vx, t: Math.max(1, v.t) };
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">x₀ = x − vₓ · t = ${v.x} − (${v.vx}) · ${v.t} = <strong style="color:#0284c7; font-size:1.05rem;">${x0.toFixed(2)} ${t.units.m}</strong></span></div>
+        `;
+      }
+
+      box.innerHTML = html;
+      return res;
+    }
+
+    function solveAndApplyToStand() {
+      const res = solveOnly();
+      toggleTwoBodies(false);
+      state.x0A = +res.x0.toFixed(1);
+      state.vxA = +res.vx.toFixed(2);
+      state.tMax = Math.max(6, Math.min(60, Math.ceil(res.t * 1.2)));
+      state.t = Math.min(state.tMax, +res.t.toFixed(2));
+      state.isPlaying = false;
+      switchTab('stand');
+      updateAllUI();
+      showToast(I18N[state.lang].calc.toastApplied, 'success');
+    }
+
+    // =========================================================================
+    // ОТРИСОВКА КООРДИНАТНОЙ ОСИ OX И СТРОБОСКОПА (TRACK CANVAS)
+    // =========================================================================
+    function resizeCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+      [
+        { canvas: trackCanvas, ctx: trackCtx },
+        { canvas: graphXCanvas, ctx: graphXCtx },
+        { canvas: graphVCanvas, ctx: graphVCtx }
+      ].forEach(({ canvas, ctx }) => {
+        if (!canvas || !canvas.parentElement) return;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        canvas.width = Math.max(120, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(120, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      });
+      drawTrackScene();
+      drawGraphs();
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, width = 2.4) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 3) return;
+      const angle = Math.atan2(dy, dx);
+      const headLen = Math.min(10, len * 0.35);
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawTrackScene() {
+      const w = trackCanvas.clientWidth;
+      const h = trackCanvas.clientHeight;
+      if (!w || !h) return;
+
+      trackCtx.clearRect(0, 0, w, h);
+
+      const padL = 36;
+      const padR = 36;
+      const trackW = w - padL - padR;
+
+      // Динамический диапазон координатной оси OX (не менее [-100, +100] м)
+      const xEndA = state.x0A + state.vxA * state.tMax;
+      const xEndB = state.twoBodies ? state.x0B + state.vxB * state.tMax : 0;
+      const maxAbsX = Math.max(100, Math.abs(state.x0A), Math.abs(xEndA), Math.abs(state.x0B), Math.abs(xEndB)) * 1.1;
+      const minX = -maxAbsX;
+      const maxX = maxAbsX;
+      const toPx = (xm) => padL + ((xm - minX) / (maxX - minX)) * trackW;
+
+      const axisY = h * 0.62;
+      const bodyAY = h * 0.42;
+      const bodyBY = h * 0.25;
+
+      // Сетка и деления шкалы OX (светлая палитра)
+      const stepM = maxAbsX <= 120 ? 20 : (maxAbsX <= 260 ? 50 : 100);
+      trackCtx.strokeStyle = '#e2e8f0';
+      trackCtx.lineWidth = 1;
+
+      for (let xm = Math.ceil(minX / stepM) * stepM; xm <= maxX; xm += stepM) {
+        const px = toPx(xm);
+        trackCtx.beginPath();
+        trackCtx.moveTo(px, 18);
+        trackCtx.lineTo(px, axisY + 12);
+        trackCtx.stroke();
+
+        // Штрихи на оси OX
+        trackCtx.strokeStyle = xm === 0 ? '#0284c7' : '#64748b';
+        trackCtx.lineWidth = xm === 0 ? 2 : 1.2;
+        trackCtx.beginPath();
+        trackCtx.moveTo(px, axisY - 6);
+        trackCtx.lineTo(px, axisY + 6);
+        trackCtx.stroke();
+
+        trackCtx.fillStyle = xm === 0 ? '#0284c7' : '#475569';
+        trackCtx.font = xm === 0 ? 'bold 11px monospace' : '10px monospace';
+        trackCtx.textAlign = 'center';
+        trackCtx.fillText(`${xm}`, px, axisY + 21);
+        trackCtx.strokeStyle = '#e2e8f0';
+        trackCtx.lineWidth = 1;
+      }
+
+      // Главная координатная ось OX со стрелкой направления
+      drawArrow(trackCtx, padL - 10, axisY, w - padR + 14, axisY, '#334155', 2);
+      trackCtx.fillStyle = '#0f172a';
+      trackCtx.font = 'bold 12px sans-serif';
+      trackCtx.fillText('X (м)', w - padR + 14, axisY - 10);
+
+      // Функция отрисовки одного тела, его стробоскопа, вектора скорости и перемещения
+      const renderBody = (x0, vx, yRow, colorMain, colorLight, label) => {
+        const curX = x0 + vx * state.t;
+        const px0 = toPx(x0);
+        const pxCur = toPx(curX);
+
+        // Начальная отметка x0
+        trackCtx.save();
+        trackCtx.setLineDash([3, 3]);
+        trackCtx.strokeStyle = '#94a3b8';
+        trackCtx.beginPath();
+        trackCtx.moveTo(px0, yRow);
+        trackCtx.lineTo(px0, axisY);
+        trackCtx.stroke();
+        trackCtx.restore();
+
+        trackCtx.fillStyle = '#475569';
+        trackCtx.font = 'bold 10px monospace';
+        trackCtx.textAlign = 'center';
+        trackCtx.fillText(`x₀=${x0}`, px0, yRow - 16);
+
+        // Стробоскопические следы через каждую 1.0 секунду (показывают равенство Δx за равные Δt!)
+        const maxSec = Math.floor(state.t);
+        for (let s = 0; s <= maxSec; s++) {
+          const sx = toPx(x0 + vx * s);
+          trackCtx.fillStyle = colorLight;
+          trackCtx.beginPath();
+          trackCtx.arc(sx, yRow, 3.4, 0, Math.PI * 2);
+          trackCtx.fill();
+        }
+
+        // Вектор перемещения sx = x - x0 вдоль оси OX
+        if (Math.abs(pxCur - px0) > 4) {
+          drawArrow(trackCtx, px0, axisY - 12, pxCur, axisY - 12, '#059669', 2.4);
+        }
+
+        // Пунктирная проекция текущего положения на ось OX
+        trackCtx.save();
+        trackCtx.setLineDash([2, 2]);
+        trackCtx.strokeStyle = colorMain;
+        trackCtx.beginPath();
+        trackCtx.moveTo(pxCur, yRow);
+        trackCtx.lineTo(pxCur, axisY);
+        trackCtx.stroke();
+        trackCtx.restore();
+
+        // Вектор скорости vx
+        if (Math.abs(vx) > 0.05) {
+          const vLen = Math.sign(vx) * Math.min(75, Math.max(22, Math.abs(vx) * 2.8));
+          drawArrow(trackCtx, pxCur, yRow, pxCur + vLen, yRow, '#d97706', 2.5);
+          trackCtx.fillStyle = '#b45309';
+          trackCtx.font = 'bold 11px sans-serif';
+          trackCtx.fillText(`vₓ=${vx}`, pxCur + vLen / 2, yRow - 12);
+        }
+
+        // Само тело (сфера)
+        trackCtx.save();
+        trackCtx.fillStyle = colorMain;
+        trackCtx.shadowColor = colorMain;
+        trackCtx.shadowBlur = 8;
+        trackCtx.beginPath();
+        trackCtx.arc(pxCur, yRow, 8.5, 0, Math.PI * 2);
+        trackCtx.fill();
+        trackCtx.fillStyle = '#ffffff';
+        trackCtx.font = 'bold 10px sans-serif';
+        trackCtx.textAlign = 'center';
+        trackCtx.fillText(label, pxCur, yRow + 3.5);
+        trackCtx.restore();
+      };
+
+      renderBody(state.x0A, state.vxA, bodyAY, '#0284c7', 'rgba(2, 132, 199, 0.35)', 'A');
+      if (state.twoBodies) {
+        renderBody(state.x0B, state.vxB, bodyBY, '#d97706', 'rgba(217, 119, 6, 0.35)', 'B');
+      }
+    }
+
+    // =========================================================================
+    // ОТРИСОВКА ГРАФИКОВ x(t) И vx(t) (СВЕТЛАЯ ТЕМА)
+    // =========================================================================
+    function drawGraphs() {
+      drawGraphX();
+      drawGraphV();
+    }
+
+    function drawGraphX() {
+      const w = graphXCanvas.clientWidth;
+      const h = graphXCanvas.clientHeight;
+      if (!w || !h) return;
+
+      graphXCtx.clearRect(0, 0, w, h);
+
+      const padL = 46;
+      const padR = 18;
+      const padT = 18;
+      const padB = 28;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const xEndA = state.x0A + state.vxA * state.tMax;
+      const xEndB = state.twoBodies ? state.x0B + state.vxB * state.tMax : 0;
+      const maxAbsY = Math.max(60, Math.abs(state.x0A), Math.abs(xEndA), Math.abs(state.x0B), Math.abs(xEndB)) * 1.15;
+      const yMin = -maxAbsY;
+      const yMax = maxAbsY;
+
+      const toX = (ti) => padL + (ti / state.tMax) * plotW;
+      const toY = (xv) => padT + plotH * (1 - (xv - yMin) / (yMax - yMin));
+
+      // Сетка
+      graphXCtx.strokeStyle = '#e2e8f0';
+      graphXCtx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const val = yMin + ((yMax - yMin) * i) / 4;
+        const y = toY(val);
+        graphXCtx.beginPath();
+        graphXCtx.moveTo(padL, y);
+        graphXCtx.lineTo(padL + plotW, y);
+        graphXCtx.stroke();
+
+        graphXCtx.fillStyle = '#475569';
+        graphXCtx.font = '10px monospace';
+        graphXCtx.textAlign = 'right';
+        graphXCtx.fillText(`${val.toFixed(0)}m`, padL - 6, y + 3);
+      }
+
+      // Ось x = 0
+      const y0 = toY(0);
+      graphXCtx.strokeStyle = '#94a3b8';
+      graphXCtx.beginPath();
+      graphXCtx.moveTo(padL, y0);
+      graphXCtx.lineTo(padL + plotW, y0);
+      graphXCtx.stroke();
+
+      for (let i = 0; i <= 4; i++) {
+        const ti = (state.tMax * i) / 4;
+        const x = toX(ti);
+        graphXCtx.strokeStyle = '#e2e8f0';
+        graphXCtx.beginPath();
+        graphXCtx.moveTo(x, padT);
+        graphXCtx.lineTo(x, padT + plotH);
+        graphXCtx.stroke();
+
+        graphXCtx.fillStyle = '#475569';
+        graphXCtx.font = '10px monospace';
+        graphXCtx.textAlign = 'center';
+        graphXCtx.fillText(`${ti.toFixed(1)}s`, x, padT + plotH + 15);
+      }
+
+      // Линия x_A(t)
+      graphXCtx.strokeStyle = '#0284c7';
+      graphXCtx.lineWidth = 2.5;
+      graphXCtx.beginPath();
+      graphXCtx.moveTo(toX(0), toY(state.x0A));
+      graphXCtx.lineTo(toX(state.tMax), toY(xEndA));
+      graphXCtx.stroke();
+
+      // Линия x_B(t)
+      if (state.twoBodies) {
+        graphXCtx.strokeStyle = '#d97706';
+        graphXCtx.lineWidth = 2.5;
+        graphXCtx.beginPath();
+        graphXCtx.moveTo(toX(0), toY(state.x0B));
+        graphXCtx.lineTo(toX(state.tMax), toY(xEndB));
+        graphXCtx.stroke();
+      }
+
+      // Текущий курсор времени t
+      const curPxX = toX(state.t);
+      const curPxYA = toY(state.x0A + state.vxA * state.t);
+      graphXCtx.save();
+      graphXCtx.setLineDash([3, 3]);
+      graphXCtx.strokeStyle = '#475569';
+      graphXCtx.beginPath();
+      graphXCtx.moveTo(curPxX, padT);
+      graphXCtx.lineTo(curPxX, padT + plotH);
+      graphXCtx.stroke();
+      graphXCtx.restore();
+
+      graphXCtx.fillStyle = '#0284c7';
+      graphXCtx.beginPath();
+      graphXCtx.arc(curPxX, curPxYA, 5, 0, Math.PI * 2);
+      graphXCtx.fill();
+
+      if (state.twoBodies) {
+        const curPxYB = toY(state.x0B + state.vxB * state.t);
+        graphXCtx.fillStyle = '#d97706';
+        graphXCtx.beginPath();
+        graphXCtx.arc(curPxX, curPxYB, 5, 0, Math.PI * 2);
+        graphXCtx.fill();
+      }
+    }
+
+    function drawGraphV() {
+      const w = graphVCanvas.clientWidth;
+      const h = graphVCanvas.clientHeight;
+      if (!w || !h) return;
+
+      graphVCtx.clearRect(0, 0, w, h);
+
+      const padL = 46;
+      const padR = 18;
+      const padT = 18;
+      const padB = 28;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const maxAbsV = Math.max(25, Math.abs(state.vxA), state.twoBodies ? Math.abs(state.vxB) : 0) * 1.15;
+      const yMin = -maxAbsV;
+      const yMax = maxAbsV;
+
+      const toX = (ti) => padL + (ti / state.tMax) * plotW;
+      const toY = (vv) => padT + plotH * (1 - (vv - yMin) / (yMax - yMin));
+
+      // Сетка
+      graphVCtx.strokeStyle = '#e2e8f0';
+      graphVCtx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const val = yMin + ((yMax - yMin) * i) / 4;
+        const y = toY(val);
+        graphVCtx.beginPath();
+        graphVCtx.moveTo(padL, y);
+        graphVCtx.lineTo(padL + plotW, y);
+        graphVCtx.stroke();
+
+        graphVCtx.fillStyle = '#475569';
+        graphVCtx.font = '10px monospace';
+        graphVCtx.textAlign = 'right';
+        graphVCtx.fillText(`${val.toFixed(0)}`, padL - 6, y + 3);
+      }
+
+      const y0 = toY(0);
+      graphVCtx.strokeStyle = '#94a3b8';
+      graphVCtx.beginPath();
+      graphVCtx.moveTo(padL, y0);
+      graphVCtx.lineTo(padL + plotW, y0);
+      graphVCtx.stroke();
+
+      for (let i = 0; i <= 4; i++) {
+        const ti = (state.tMax * i) / 4;
+        const x = toX(ti);
+        graphVCtx.strokeStyle = '#e2e8f0';
+        graphVCtx.beginPath();
+        graphVCtx.moveTo(x, padT);
+        graphVCtx.lineTo(x, padT + plotH);
+        graphVCtx.stroke();
+
+        graphVCtx.fillStyle = '#475569';
+        graphVCtx.font = '10px monospace';
+        graphVCtx.textAlign = 'center';
+        graphVCtx.fillText(`${ti.toFixed(1)}s`, x, padT + plotH + 15);
+      }
+
+      // Заштрихованная площадь под графиком скорости A от 0 до t (геометрический смысл перемещения sx)
+      const yVA = toY(state.vxA);
+      const xCur = toX(state.t);
+      if (state.t > 0 && Math.abs(state.vxA) > 0.01) {
+        graphVCtx.fillStyle = state.vxA > 0 ? 'rgba(5, 150, 105, 0.2)' : 'rgba(225, 29, 72, 0.18)';
+        const rectY = Math.min(y0, yVA);
+        const rectH = Math.abs(yVA - y0);
+        graphVCtx.fillRect(padL, rectY, xCur - padL, rectH);
+      }
+
+      // Горизонтальная линия скорости vxA = const
+      graphVCtx.strokeStyle = '#0284c7';
+      graphVCtx.lineWidth = 2.5;
+      graphVCtx.beginPath();
+      graphVCtx.moveTo(padL, yVA);
+      graphVCtx.lineTo(padL + plotW, yVA);
+      graphVCtx.stroke();
+
+      // Горизонтальная линия скорости vxB = const
+      if (state.twoBodies) {
+        const yVB = toY(state.vxB);
+        graphVCtx.strokeStyle = '#d97706';
+        graphVCtx.lineWidth = 2.3;
+        graphVCtx.beginPath();
+        graphVCtx.moveTo(padL, yVB);
+        graphVCtx.lineTo(padL + plotW, yVB);
+        graphVCtx.stroke();
+      }
+
+      // Точка текущего момента времени
+      graphVCtx.fillStyle = '#0284c7';
+      graphVCtx.beginPath();
+      graphVCtx.arc(xCur, yVA, 5, 0, Math.PI * 2);
+      graphVCtx.fill();
+    }
+
+    // =========================================================================
+    // ЦИКЛ АНИМАЦИИ, ВКЛАДКИ И УВЕДОМЛЕНИЯ
+    // =========================================================================
+    function animate(timestamp) {
+      if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - state.lastTimestamp) / 1000);
+      state.lastTimestamp = timestamp;
+
+      if (state.isPlaying) {
+        state.t += dt;
+        if (state.t >= state.tMax) {
+          state.t = state.tMax;
+          state.isPlaying = false;
+          document.getElementById('play-icon').textContent = '▶';
+          document.getElementById('play-text').textContent = I18N[state.lang].play;
+        }
+        updateAllUI();
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function switchTab(tabName) {
+      ['stand', 'calc', 'theory'].forEach((name) => {
+        document.getElementById(`tab-${name}`).classList.toggle('active', name === tabName);
+        document.getElementById(`tab-btn-${name}`).classList.toggle('active', name === tabName);
+      });
+      if (tabName === 'stand') {
+        setTimeout(resizeCanvases, 15);
+      }
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    window.addEventListener('resize', resizeCanvases);
+    window.onload = function () {
+      resizeCanvases();
+      applyTranslations();
+      updateCalculatorFields();
+      updateAllUI();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>

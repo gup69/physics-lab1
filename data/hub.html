@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ЕНТ Физика — Портал тестирования</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap">
+
+<!-- Библиотека EmailJS для отправки уведомлений на почту без сервера -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f4f6fa;
+  --card: #ffffff;
+  --ink: #0f172a;
+  --ink2: #334155;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --acc: #2563eb;
+  --acc-soft: #dbeafe;
+  --ok: #15803d;
+  --ok-soft: #dcfce7;
+  --gold: #d97706;
+  --gold-soft: #fef3c7;
+  --err: #dc2626;
+  --err-soft: #fee2e2;
+  --disp: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --sans: "Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #0b1120; --card: #131d35; --ink: #f8fafc; --ink2: #cbd5e1; --muted: #8492a6; --line: #1e293b;
+    --acc: #38bdf8; --acc-soft: #082f49; --ok: #4ade80; --ok-soft: #052e16; --gold: #fbbf24; --gold-soft: #451a03;
+    --err: #f87171; --err-soft: #450a0a;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--sans); min-height: 100vh; }
+.app { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
+
+/* Шапка и дашборд */
+.header { margin-bottom: 24px; }
+.kicker { margin: 0 0 6px; font: 700 12px/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--acc); }
+h1 { margin: 0 0 16px; font: 800 clamp(1.6rem, 5vw, 2.4rem)/1.1 var(--disp); }
+
+.dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 28px; }
+.dash-card { background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 14px 18px; box-shadow: 0 4px 12px -4px rgba(15, 23, 42, .05); }
+.dash-card b { display: block; font: 800 clamp(1.4rem, 4vw, 1.9rem)/1.1 var(--disp); color: var(--acc); margin-top: 4px; }
+.dash-card span { font-size: 13px; color: var(--muted); }
+
+/* Сетка карточек */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; }
+.topic-card { background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; transition: transform .15s, border-color .15s, box-shadow .15s; }
+.topic-card:hover { transform: translateY(-3px); border-color: var(--acc); box-shadow: 0 10px 24px -10px rgba(37, 99, 235, .18); }
+
+.card-top { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 14px; }
+.picto { width: 48px; height: 48px; border-radius: 14px; background: var(--acc-soft); display: grid; place-items: center; font-size: 24px; flex: none; }
+.topic-info h2 { margin: 0 0 4px; font: 700 16px/1.25 var(--sans); }
+.topic-info p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
+
+.card-bot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.badge { font: 600 12px/1 var(--sans); padding: 5px 10px; border-radius: 999px; background: var(--paper); color: var(--muted); border: 1px solid var(--line); }
+.badge.done { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+.badge.part { background: var(--gold-soft); color: var(--gold); border-color: transparent; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; font: 700 14px/1 var(--sans); padding: 10px 16px; border-radius: 10px; background: var(--acc); color: #fff; text-decoration: none; border: 0; cursor: pointer; transition: opacity .12s; }
+.btn:hover { opacity: .9; }
+
+/* ================= СТИЛИ ЭКРАНА БЛОКИРОВКИ ================= */
+#lock-screen {
+  display: none;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100vw; height: 100vh;
+  background: var(--paper);
+  z-index: 99999;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.lock-card {
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 20px;
+  max-width: 440px;
+  width: 100%;
+  padding: 32px 24px;
+  text-align: center;
+  box-shadow: 0 16px 36px -8px rgba(15, 23, 42, 0.2);
+}
+.lock-card h2 {
+  font: 800 1.5rem/1.2 var(--disp);
+  margin: 0 0 10px;
+  color: var(--ink);
+}
+.lock-card p {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0 0 16px;
+  line-height: 1.5;
+}
+.code-display {
+  font: 800 28px/1.2 var(--disp);
+  letter-spacing: .15em;
+  color: var(--acc);
+  background: var(--acc-soft);
+  padding: 14px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  user-select: all;
+}
+.pass-input {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 16px/1 var(--sans);
+  text-align: center;
+  letter-spacing: .08em;
+  margin-bottom: 12px;
+}
+.pass-input:focus {
+  outline: none;
+  border-color: var(--acc);
+}
+.unlock-btn {
+  width: 100%;
+  padding: 13px;
+  border-radius: 10px;
+  background: var(--acc);
+  color: #fff;
+  border: none;
+  font: 700 15px/1 var(--sans);
+  cursor: pointer;
+  transition: opacity .12s;
+}
+.unlock-btn:hover { opacity: .9; }
+.err-box {
+  display: none;
+  color: var(--err);
+  background: var(--err-soft);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 12px;
+}
+</style>
+</head>
+<body>
+
+<!-- Экран блокировки (по умолчанию скрыт) -->
+<div id="lock-screen">
+  <div class="lock-card">
+    <div style="font-size: 40px; margin-bottom: 10px;">🔒</div>
+    <h2>Лимит входов исчерпан</h2>
+    <p>Ознакомительный доступ (3 входа) завершён.<br>Сообщите преподавателю ваш цифровой код:</p>
+    
+    <div class="code-display" id="user-req-code">------</div>
+    
+    <input type="text" id="pass-field" class="pass-input" placeholder="Введите ключ доступа" maxlength="6">
+    <button class="unlock-btn" onclick="tryUnlock()">Активировать навсегда</button>
+    <div class="err-box" id="lock-err">Неверный ключ. Проверьте ввод или код!</div>
+  </div>
+</div>
+
+<div class="app" id="main-app">
+  <header class="header">
+    <p class="kicker">Подготовка к ЕНТ · Физика</p>
+    <h1>Тренажёрный комплекс ЕНТ</h1>
+    
+    <!-- Сводная аналитика по всем разделам -->
+    <div class="dashboard" aria-label="Общая статистика">
+      <div class="dash-card">
+        <span>Общий балл ЕНТ</span>
+        <b id="tot-pts">0 / 550</b>
+      </div>
+      <div class="dash-card">
+        <span>Пройдено разделов</span>
+        <b id="tot-topics">0 / 11</b>
+      </div>
+      <div class="dash-card">
+        <span>Суммарно звёзд</span>
+        <b id="tot-stars">0 ★</b>
+      </div>
+      <div class="dash-card">
+        <span>Общий прогресс</span>
+        <b id="tot-pct">0%</b>
+      </div>
+    </div>
+  </header>
+
+  <!-- Сетка тематических карточек -->
+  <main class="grid" id="topics-grid"></main>
+</div>
+
+<script>
+/* ========================================================
+   СЕКЦИЯ 1. ЗАЩИТА И КОНТРОЛЬ ДОСТУПА
+   ======================================================== */
+var KEY_MULTIPLIER = 83;  // Секретный множитель
+var KEY_SALT = 47291;     // Секретная добавка
+
+// Расчет пароля по 6-значному коду
+function computePassword(code) {
+  var num = parseInt(code, 10);
+  var gen = (num * KEY_MULTIPLIER + KEY_SALT) % 1000000;
+  return ('000000' + gen).slice(-6);
+}
+
+// Настройки отправки почты через EmailJS
+var EMAILJS_KEY = "YOUR_PUBLIC_KEY";
+var EMAILJS_SVC = "YOUR_SERVICE_ID";
+var EMAILJS_TMP = "YOUR_TEMPLATE_ID";
+
+if (typeof emailjs !== 'undefined' && EMAILJS_KEY !== "YOUR_PUBLIC_KEY") {
+  emailjs.init(EMAILJS_KEY);
+}
+
+function sendMailNotification(code, pass) {
+  if (typeof emailjs === 'undefined' || EMAILJS_KEY === "YOUR_PUBLIC_KEY") return;
+  emailjs.send(EMAILJS_SVC, EMAILJS_TMP, {
+    request_code: code,
+    unlock_key: pass,
+    date_time: new Date().toLocaleString()
+  });
+}
+
+function checkAccessControl() {
+  var isUnlocked = localStorage.getItem('ent_hub_unlocked') === 'true';
+  if (isUnlocked) return true; // Доступ разрешен без ограничений
+
+  var count = parseInt(localStorage.getItem('ent_hub_visits') || '0', 10);
+  count += 1;
+  localStorage.setItem('ent_hub_visits', count.toString());
+
+  if (count > 3) {
+    // Блокируем доступ
+    document.getElementById('main-app').style.display = 'none';
+    document.getElementById('lock-screen').style.display = 'flex';
+
+    var code = localStorage.getItem('ent_hub_device_code');
+    if (!code) {
+      code = Math.floor(100000 + Math.random() * 900000).toString();
+      localStorage.setItem('ent_hub_device_code', code);
+      sendMailNotification(code, computePassword(code));
+    }
+    document.getElementById('user-req-code').textContent = code;
+    return false;
+  }
+  return true;
+}
+
+function tryUnlock() {
+  var inp = document.getElementById('pass-field').value.trim();
+  var code = localStorage.getItem('ent_hub_device_code');
+  var correct = computePassword(code);
+  var errEl = document.getElementById('lock-err');
+
+  if (inp === correct) {
+    localStorage.setItem('ent_hub_unlocked', 'true');
+    localStorage.removeItem('ent_hub_visits');
+    localStorage.removeItem('ent_hub_device_code');
+    alert('Доступ успешно активирован навсегда на этом устройстве!');
+    window.location.reload();
+  } else {
+    errEl.style.display = 'block';
+  }
+}
+
+/* ========================================================
+   СЕКЦИЯ 2. ИСХОДНАЯ ЛОГИКА ТРЕНАЖЕРА ЕНТ
+   ======================================================== */
+(function () {
+  'use strict';
+
+  // Проверяем доступ перед инициализацией
+  if (!checkAccessControl()) {
+    return; // Останавливаем рендер, если страница заблокирована
+  }
+
+  // Реестр разделов: имя файла, заголовок, пиктограмма, ключ localStorage и описание
+  var TOPICS = [
+    {
+      id: 'kinematics',
+      file: 'kinematics.html',
+      storageKey: 'baikonur_ent_50pts_v2',
+      picto: '🚀',
+      title: 'Кинематика и динамика',
+      desc: 'Скорость, ускорение, законы Ньютона, баллистика, импульс и энергия.'
+    },
+    {
+      id: 'hydro',
+      file: 'hydro.html',
+      storageKey: 'hydro_ent_50pts_v1',
+      picto: '💧',
+      title: 'Гидромеханика',
+      desc: 'Давление жидкости, закон Архимеда, сообщающиеся сосуды, закон Бернулли.'
+    },
+    {
+      id: 'mkt',
+      file: 'mkt.html',
+      storageKey: 'mkt_ent_50pts_v1',
+      picto: '⚛️',
+      title: 'МКТ и газовые законы',
+      desc: 'Уравнение Менделеева — Клапейрона, изопроцессы, температура и скорости.'
+    },
+    {
+      id: 'thermo',
+      file: 'thermo.html',
+      storageKey: 'thermo_ent_50pts_v1',
+      picto: '🔥',
+      title: 'Термодинамика',
+      desc: 'Внутренняя энергия, первое начало, работа газа, цикл Карно и КПД.'
+    },
+    {
+      id: 'solids_liquids',
+      file: 'solids_liquids.html',
+      storageKey: 'solids_liquids_ent_50pts_v1',
+      picto: '💎',
+      title: 'Свойства твёрдых тел и жидкостей',
+      desc: 'Закон Гука, модуль Юнга, поверхностное натяжение и формула Жюрена.'
+    },
+    {
+      id: 'electrostatics',
+      file: 'electrostatics.html',
+      storageKey: 'electrostatics_ent_50pts_v1',
+      picto: '⚡',
+      title: 'Электростатика',
+      desc: 'Закон Кулона, напряжённость, потенциал поля, конденсаторы и диэлектрики.'
+    },
+    {
+      id: 'electrodynamics',
+      file: 'electrodynamics.html',
+      storageKey: 'electrodynamics_ent_50pts_v1',
+      picto: '💡',
+      title: 'Электродинамика',
+      desc: 'Закон Ома для полной цепи, работа и мощность тока, электролиз и среды.'
+    },
+    {
+      id: 'magnetism',
+      file: 'magnetism.html',
+      storageKey: 'magnetism_ent_50pts_v1',
+      picto: '🧲',
+      title: 'Магнетизм',
+      desc: 'Сила Ампера, сила Лоренца, закон Фарадея, самоиндукция и магнетики.'
+    },
+    {
+      id: 'waves',
+      file: 'waves.html',
+      storageKey: 'oscillations_waves_ent_50pts_v1',
+      picto: '〰️',
+      title: 'Колебания и волны',
+      desc: 'Маятники, формула Томсона, резонанс, звук и электромагнитные волны.'
+    },
+    {
+      id: 'optics',
+      file: 'optics.html',
+      storageKey: 'optics_ent_50pts_v1',
+      picto: '🌈',
+      title: 'Оптика',
+      desc: 'Линзы, закон Снеллиуса, интерференция, дифракционная решётка, дисперсия.'
+    },
+    {
+      id: 'quantum',
+      file: 'quantum.html',
+      storageKey: 'quantum_physics_ent_50pts_v1',
+      picto: '🔬',
+      title: 'Квантовая и ядерная физика',
+      desc: 'Фотоэффект, постулаты Бора, закон радиоактивного распада и энергия связи.'
+    }
+  ];
+
+  // Сбор сохранённой статистики из localStorage
+  function getTopicStats(storageKey) {
+    try {
+      var raw = localStorage.getItem(storageKey);
+      if (!raw) return { pts: 0, stars: 0, doneQ: 0, completed: false, started: false };
+      var data = JSON.parse(raw);
+      if (!data || !data.P || !data.P.q) return { pts: 0, stars: 0, doneQ: 0, completed: false, started: false };
+      
+      var qMap = data.P.q;
+      var pts = 0, stars = 0, doneQ = 0;
+      Object.keys(qMap).forEach(function (k) {
+        var item = qMap[k];
+        if (item.done) doneQ++;
+        pts += (item.pts || 0);
+        stars += (item.stars || 0);
+      });
+      return {
+        pts: pts,
+        stars: stars,
+        doneQ: doneQ,
+        completed: doneQ >= 40,
+        started: doneQ > 0
+      };
+    } catch (e) {
+      return { pts: 0, stars: 0, doneQ: 0, completed: false, started: false };
+    }
+  }
+
+  // Отрисовка сводной панели и карточек
+  function render() {
+    var totPts = 0, totStars = 0, completedTopics = 0;
+    var maxTotalPts = TOPICS.length * 50; // 550 баллов
+    var gridHTML = '';
+
+    TOPICS.forEach(function (topic) {
+      var st = getTopicStats(topic.storageKey);
+      totPts += st.pts;
+      totStars += st.stars;
+      if (st.completed) completedTopics++;
+
+      var badgeClass = 'badge';
+      var badgeText = 'Не начато';
+      if (st.completed) {
+        badgeClass += ' done';
+        badgeText = 'Пройдено: ' + st.pts + ' / 50 б.';
+      } else if (st.started) {
+        badgeClass += ' part';
+        badgeText = 'В процессе (' + st.pts + ' б.)';
+      }
+
+      gridHTML += '<article class="topic-card">' +
+        '<div>' +
+          '<div class="card-top">' +
+            '<div class="picto" aria-hidden="true">' + topic.picto + '</div>' +
+            '<div class="topic-info">' +
+              '<h2>' + topic.title + '</h2>' +
+              '<p>' + topic.desc + '</p>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="card-bot">' +
+          '<span class="' + badgeClass + '">' + badgeText + '</span>' +
+          '<a href="' + topic.file + '" class="btn">' + (st.started ? 'Продолжить' : 'Начать') + ' →</a>' +
+        '</div>' +
+      '</article>';
+    });
+
+    // Обновление дашборда
+    document.getElementById('tot-pts').textContent = totPts + ' / ' + maxTotalPts;
+    document.getElementById('tot-topics').textContent = completedTopics + ' / ' + TOPICS.length;
+    document.getElementById('tot-stars').textContent = totStars + ' ★';
+    document.getElementById('tot-pct').textContent = Math.round((totPts / maxTotalPts) * 100) + '%';
+
+    // Вывод сетки карточек
+    document.getElementById('topics-grid').innerHTML = gridHTML;
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

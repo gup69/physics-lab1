@@ -1,0 +1,2543 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Интерактивный стенд: Магнитное поле и электромагнитная индукция</title>
+  <style>
+    /* =========================================================================
+       БАЗОВЫЕ ПЕРЕМЕННЫЕ И КРАСОЧНАЯ ПАЛИТРА СТЕНДА
+       ========================================================================= */
+    :root {
+      --bg-main: #eef2ff;
+      --bg-card: #ffffff;
+      --bg-panel: #f8fafc;
+      --bg-input: #f1f5f9;
+      --border-color: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+      --accent-sky: #0284c7;
+      --accent-amber: #d97706;
+      --accent-emerald: #059669;
+      --accent-rose: #e11d48;
+      --accent-indigo: #4f46e5;
+      --accent-purple: #7c3aed;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at 12% 8%, #e0f2fe 0%, #eef2ff 48%, #fdf2f8 100%);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      background: rgba(79, 70, 229, 0.22);
+      color: #3730a3;
+    }
+
+    /* =========================================================================
+       ШАПКА И НАВИГАЦИЯ (АДАПТИВНАЯ ПОД СМАРТФОНЫ И ПК)
+       ========================================================================= */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: linear-gradient(90deg, rgba(255,255,255,0.96) 0%, rgba(240,249,255,0.96) 50%, rgba(245,243,255,0.96) 100%);
+      backdrop-filter: blur(12px);
+      border-bottom: 2px solid #c7d2fe;
+      box-shadow: 0 4px 18px rgba(79, 70, 229, 0.08);
+    }
+
+    .container {
+      max-width: 1380px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 14px;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #0284c7 0%, #4f46e5 55%, #e11d48 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.32);
+      flex-shrink: 0;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.92rem;
+    }
+
+    .brand-icon .vec {
+      font-style: normal;
+      font-weight: 800;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 1.06rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #0f172a, #4338ca);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #fae8ff, #e0e7ff);
+      color: #6d28d9;
+      border: 1px solid #c4b5fd;
+    }
+
+    .brand-subtitle {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .nav-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    @media (min-width: 1120px) {
+      .nav-controls { width: auto; }
+    }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 13px;
+      border: 1px solid #cbd5e1;
+      gap: 4px;
+      flex: 1 1 auto;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 7px 9px;
+      border-radius: 9px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: none;
+      background: transparent;
+      color: #334155;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+      flex: 1 1 auto;
+    }
+
+    .tab-btn:hover {
+      color: #0f172a;
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(79, 70, 229, 0.32);
+    }
+
+    .lang-group {
+      display: flex;
+      align-items: center;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 13px;
+      border: 1px solid #cbd5e1;
+      gap: 4px;
+    }
+
+    .lang-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .lang-btn.active {
+      background: #ffffff;
+      color: #4f46e5;
+      border-color: #c7d2fe;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.1);
+    }
+
+    /* =========================================================================
+       МАКЕТ, СЕТКА И КАРТОЧКИ
+       ========================================================================= */
+    .main-content {
+      flex: 1;
+      padding: 16px 0 64px 0;
+    }
+
+    .tab-section {
+      display: none;
+      animation: fadeIn 0.22s ease-out;
+    }
+    .tab-section.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .col-span-8 { grid-column: span 8; }
+    .col-span-6 { grid-column: span 6; }
+    .col-span-4 { grid-column: span 4; }
+    .col-span-12 { grid-column: span 12; }
+
+    @media (max-width: 1024px) {
+      .col-span-8, .col-span-6, .col-span-4 {
+        grid-column: span 12;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .header { position: static; }
+      .tab-bar { flex-direction: column; width: 100%; }
+      .tab-btn { width: 100%; justify-content: flex-start; white-space: normal; text-align: left; }
+      .lang-group { width: 100%; }
+      .lang-btn { flex: 1; text-align: center; }
+      .telemetry-grid { grid-template-columns: 1fr; }
+      .math-block { flex-direction: column; align-items: flex-start; font-size: 1.02rem; }
+      .card-body { padding: 12px; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid #c7d2fe;
+      border-radius: 18px;
+      box-shadow: 0 6px 24px rgba(30, 41, 59, 0.07);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 11px 16px;
+      background: linear-gradient(90deg, #f8fafc 0%, #eff6ff 100%);
+      border-bottom: 1px solid #dbeafe;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.84rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #10b981, #0284c7);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.65);
+    }
+
+    .card-body { padding: 16px; }
+    .mt-4 { margin-top: 16px; }
+
+    /* =========================================================================
+       КНОПКИ И ПОЛЗУНКИ
+       ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: #1e293b;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      color: #ffffff;
+      border-color: #4f46e5;
+      box-shadow: 0 3px 12px rgba(79, 70, 229, 0.28);
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+      color: #065f46;
+      border-color: #6ee7b7;
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #fffbeb, #fef3c7);
+      color: #92400e;
+      border-color: #fcd34d;
+    }
+
+    .btn-rose {
+      background: linear-gradient(135deg, #fff1f2, #ffe4e6);
+      color: #9f1239;
+      border-color: #fda4af;
+    }
+
+    .btn-indigo {
+      background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+      color: #3730a3;
+      border-color: #a5b4fc;
+    }
+
+    .btn-group-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .mode-bar {
+      padding: 10px 14px;
+      background: linear-gradient(90deg, #eff6ff 0%, #f5f3ff 100%);
+      border-bottom: 1px solid #dbeafe;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 7px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #bae6fd, #c7d2fe);
+      border: 1px solid #93c5fd;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border: 2px solid #ffffff;
+      margin-top: -6px;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.45);
+    }
+
+    /* =========================================================================
+       ВИЗУАЛИЗАЦИЯ (SVG СЦЕНЫ) И ТЕЛЕМЕТРИЯ
+       ========================================================================= */
+    .stage-wrapper {
+      width: 100%;
+      height: 350px;
+      background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f0f9ff 65%, #e0e7ff 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (max-width: 640px) {
+      .stage-wrapper { height: 300px; }
+    }
+
+    .hud-footer-bar {
+      background: linear-gradient(90deg, #f8fafc, #eff6ff);
+      border-top: 1px solid #dbeafe;
+      padding: 9px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.74rem;
+    }
+
+    .hud-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 700;
+    }
+
+    .dot-indicator {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .telemetry-grid {
+      background: linear-gradient(145deg, #f8fafc, #f0f9ff);
+      border: 1px solid #bae6fd;
+      border-radius: 13px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .telemetry-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .telemetry-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .telemetry-val {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .live-eq-box {
+      background: linear-gradient(135deg, #eff6ff, #eef2ff);
+      border: 1px solid #a5b4fc;
+      border-left: 4px solid #4f46e5;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      color: #3730a3;
+      font-weight: 700;
+      line-height: 1.55;
+    }
+
+    .note-box {
+      background: linear-gradient(135deg, #fffbeb, #fef3c7);
+      border: 1px solid #fcd34d;
+      border-left: 4px solid #d97706;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 0.77rem;
+      color: #78350f;
+      line-height: 1.45;
+    }
+
+    .status-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .pill-sky { background: #e0f2fe; color: #0369a1; border-color: #7dd3fc; }
+    .pill-emerald { background: #d1fae5; color: #047857; border-color: #6ee7b7; }
+    .pill-amber { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
+    .pill-rose { background: #ffe4e6; color: #be123c; border-color: #fda4af; }
+
+    /* Математическая типографика */
+    .math-inline {
+      font-family: "Times New Roman", Georgia, serif;
+      font-style: italic;
+      font-size: 1.08em;
+      color: #4338ca;
+      font-weight: 700;
+      padding: 0 2px;
+    }
+
+    .vec {
+      position: relative;
+      display: inline-block;
+      font-style: italic;
+      padding-top: 2px;
+    }
+
+    .vec::before {
+      content: "→";
+      position: absolute;
+      top: -0.58em;
+      left: 50%;
+      transform: translateX(-50%);
+      font-style: normal;
+      font-size: 0.72em;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .math-block {
+      background: linear-gradient(135deg, #f8fafc, #eff6ff);
+      border: 1px solid #bfdbfe;
+      border-left: 4px solid #0284c7;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-family: "Times New Roman", Georgia, serif;
+      font-size: 1.12rem;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .math-block.amber { border-left-color: #d97706; background: linear-gradient(135deg, #fffbeb, #fef3c7); border-color: #fde68a; }
+    .math-block.emerald { border-left-color: #059669; background: linear-gradient(135deg, #ecfdf5, #d1fae5); border-color: #a7f3d0; }
+    .math-block.rose { border-left-color: #e11d48; background: linear-gradient(135deg, #fff1f2, #ffe4e6); border-color: #fecdd3; }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 4px;
+      font-size: 0.92em;
+    }
+
+    .frac > span:first-child {
+      border-bottom: 1.5px solid #334155;
+      padding: 0 5px 1px 5px;
+      line-height: 1.15;
+    }
+
+    .frac > span:last-child {
+      padding: 1px 5px 0 5px;
+      line-height: 1.15;
+    }
+
+    .theory-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .theory-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .theory-grid-2, .theory-grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .sub-card {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 15px;
+    }
+
+    .poster-banner {
+      background: linear-gradient(135deg, #1e1b4b 0%, #312e81 45%, #0369a1 100%);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 8px 24px rgba(49, 46, 129, 0.25);
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid #c7d2fe;
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 9px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      border-right: 1px solid #e2e8f0;
+    }
+
+    th {
+      background: #eef2ff;
+      font-weight: 700;
+      color: #1e1b4b;
+    }
+
+    .footer {
+      border-top: 1px solid #c7d2fe;
+      background: #ffffff;
+      padding: 16px;
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-dim);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ВЕРХНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
+  <header class="header">
+    <div class="container">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true"><span class="vec">B</span>, Φ</div>
+          <div>
+            <div class="brand-title-row">
+              <h1 id="header-title" class="brand-title">Магнитное поле и ЭМИ</h1>
+              <span id="header-badge" class="brand-badge">Электромагнетизм</span>
+            </div>
+            <p id="header-subtitle" class="brand-subtitle">Магнитная индукция <span class="vec">B</span>, силы Ампера и Лоренца, закон ЭМИ, ЭДС в движущихся проводниках, самоиндукция и энергия поля</p>
+          </div>
+        </div>
+
+        <div class="nav-controls">
+          <nav class="tab-bar" role="tablist">
+            <button id="tab-btn-field" class="tab-btn active" onclick="switchTab('field')">
+              <span>🧲</span>
+              <span id="nav-field-text">1. Поле <span class="vec">B</span> и поток Φ</span>
+            </button>
+            <button id="tab-btn-forces" class="tab-btn" onclick="switchTab('forces')">
+              <span>✋</span>
+              <span id="nav-forces-text">2. Силы Ампера и Лоренца</span>
+            </button>
+            <button id="tab-btn-emi" class="tab-btn" onclick="switchTab('emi')">
+              <span>⚡</span>
+              <span id="nav-emi-text">3. Закон ЭМИ и Ленца</span>
+            </button>
+            <button id="tab-btn-rod" class="tab-btn" onclick="switchTab('rod')">
+              <span>🚄</span>
+              <span id="nav-rod-text">4. ЭДС в движ. проводнике</span>
+            </button>
+            <button id="tab-btn-self" class="tab-btn" onclick="switchTab('self')">
+              <span>🌀</span>
+              <span id="nav-self-text">5. Самоиндукция и W<sub>m</sub></span>
+            </button>
+            <button id="tab-btn-theory" class="tab-btn" onclick="switchTab('theory')">
+              <span>📘</span>
+              <span id="nav-theory-text">6. Сводный справочник</span>
+            </button>
+          </nav>
+
+          <div class="lang-group" role="group" aria-label="Language selector">
+            <button id="lang-btn-ru" class="lang-btn active" onclick="setLanguage('ru')">РУС</button>
+            <button id="lang-btn-kk" class="lang-btn" onclick="setLanguage('kk')">ҚАЗ</button>
+            <button id="lang-btn-en" class="lang-btn" onclick="setLanguage('en')">ENG</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 1: МАГНИТНОЕ ПОЛЕ, ЛИНИИ B⃗ И МАГНИТНЫЙ ПОТОК Φ             -->
+      <!-- =================================================================== -->
+      <section id="tab-field" class="tab-section active">
+        <div class="grid-12">
+
+          <div class="col-span-8 card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="pulse-dot"></span>
+                <span id="t1-arena-title">Линии магнитной индукции <span class="vec">B</span>, правило буравчика и магнитный поток Φ</span>
+              </div>
+              <div class="btn-group-wrap">
+                <button class="btn btn-rose" onclick="flipT1Polarity()" id="t1-btn-pol">⇄ Поменять направление тока / полюса</button>
+              </div>
+            </div>
+
+            <div class="mode-bar">
+              <button class="btn btn-sky" onclick="setT1Source('wire')" id="t1-s-wire">1. Прямой проводник с током (правило буравчика)</button>
+              <button class="btn btn-indigo" onclick="setT1Source('solenoid')" id="t1-s-sol">2. Катушка с током (соленоид)</button>
+              <button class="btn btn-emerald" onclick="setT1Source('flux')" id="t1-s-flux">3. Магнитный поток Φ = B·S·cos α</button>
+            </div>
+
+            <div class="stage-wrapper">
+              <svg id="fieldStageSvg" viewBox="0 0 680 340" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: 100%; display: block;"></svg>
+            </div>
+
+            <div class="hud-footer-bar">
+              <div class="hud-legend">
+                <span class="legend-item" style="color: #0284c7;"><span class="dot-indicator" style="background: #0284c7;"></span><span id="t1-leg-b">Линии магнитной индукции <span class="vec">B</span> (замкнуты!)</span></span>
+                <span class="legend-item" style="color: #e11d48;"><span class="dot-indicator" style="background: #e11d48;"></span><span id="t1-leg-n">Северный полюс N / Ток I</span></span>
+              </div>
+              <div style="font-family: var(--font-mono); color: #334155;">
+                <span>Φ = </span><span id="t1-fhud" style="color: #4f46e5; font-weight: 800;">35.4 мВб</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-span-4 card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="card-header">
+              <div id="t1-tele-title" class="card-title" style="text-transform: none; font-size: 0.9rem;">Характеристики магнитного поля</div>
+              <span class="status-pill pill-sky">Вихревое поле (div <span class="vec">B</span> = 0)</span>
+            </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+              <div id="t1-eq-box" class="live-eq-box">
+                Φ = B · S · cos α = 0.50 · 0.08 · cos 30°<br/>
+                Φ = 34.6 мВб (1 Вб = 1 Тл · м²)
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="t1-lbl-b" class="telemetry-label">Магнитная индукция B</span>
+                  <span id="t1-val-b" class="telemetry-val" style="color: #0284c7;">0.50 Тл</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-flux" class="telemetry-label">Магнитный поток Φ</span>
+                  <span id="t1-val-flux" class="telemetry-val" style="color: #4f46e5;">34.6 мВб</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-ang" class="telemetry-label">Угол α между <span class="vec">B</span> и нормалью <span class="vec">n</span></span>
+                  <span id="t1-val-ang" class="telemetry-val" style="color: #d97706;">30°</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-s" class="telemetry-label">Площадь контура S</span>
+                  <span id="t1-val-s" class="telemetry-val" style="color: #059669;">800 см²</span>
+                </div>
+              </div>
+
+              <div class="note-box" id="t1-note">
+                <strong>Магнитное поле</strong> порождается движущимися электрическими зарядами (токами) и действует на движущиеся заряды. Линии магнитной индукции <span class="vec">B</span> всегда замкнуты (вихревое поле, магнитных зарядов не существует).
+              </div>
+            </div>
+          </div>
+
+        </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+              <div id="t1-eq-box" class="live-eq-box">
+                Φ = B · S · cos α = 0.50 · 0.08 · cos 30°<br/>
+                Φ = 34.6 мВб (1 Вб = 1 Тл · м²)
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="t1-lbl-b" class="telemetry-label">Магнитная индукция B</span>
+                  <span id="t1-val-b" class="telemetry-val" style="color: #0284c7;">0.50 Тл</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-flux" class="telemetry-label">Магнитный поток Φ</span>
+                  <span id="t1-val-flux" class="telemetry-val" style="color: #4f46e5;">34.6 мВб</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-ang" class="telemetry-label">Угол α между B⃗ и нормалью n⃗</span>
+                  <span id="t1-val-ang" class="telemetry-val" style="color: #d97706;">30°</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-s" class="telemetry-label">Площадь контура S</span>
+                  <span id="t1-val-s" class="telemetry-val" style="color: #059669;">800 см²</span>
+                </div>
+              </div>
+
+              <div class="note-box" id="t1-note">
+                <strong>Магнитное поле</strong> порождается движущимися электрическими зарядами (токами) и действует на движущиеся заряды. Линии магнитной индукции B⃗ всегда замкнуты (вихревое поле, магнитных зарядов не существует).
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-body">
+              <div class="theory-grid-2">
+                <div class="sub-card" style="background: #f0f9ff; border-color: #bae6fd;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t1-s-b" id="t1-lbl-sb" style="font-size: 0.82rem; font-weight: 700; color: #0369a1;">Индукция поля / Ток <span class="math-inline">B</span>:</label>
+                    <span id="t1-val-sb" style="font-family: var(--font-mono); font-weight: 700; color: #0284c7;">0.50 Тл</span>
+                  </div>
+                  <input id="t1-s-b" type="range" min="0.1" max="1.5" step="0.05" value="0.50" />
+                </div>
+
+                <div class="sub-card" style="background: #fffbeb; border-color: #fde68a;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t1-s-ang" id="t1-lbl-sang" style="font-size: 0.82rem; font-weight: 700; color: #b45309;">Угол наклона рамки <span class="math-inline">α</span>:</label>
+                    <span id="t1-val-sang" style="font-family: var(--font-mono); font-weight: 700; color: #d97706;">30°</span>
+                  </div>
+                  <input id="t1-s-ang" type="range" min="0" max="90" step="5" value="30" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 2: СИЛА АМПЕРА И СИЛА ЛОРЕНЦА (ПРАВИЛО ЛЕВОЙ РУКИ)          -->
+      <!-- =================================================================== -->
+      <section id="tab-forces" class="tab-section">
+        <div class="grid-12">
+
+          <div class="col-span-8 card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="pulse-dot"></span>
+                <span id="t2-arena-title">Действие магнитного поля: Сила Ампера и Сила Лоренца</span>
+              </div>
+              <div class="btn-group-wrap">
+                <button class="btn btn-rose" onclick="flipT2ChargeOrCurrent()" id="t2-btn-flip">± Сменить знак q / направление I</button>
+                <button class="btn btn-indigo" onclick="flipT2Field()" id="t2-btn-bdir">⇄ Повернуть поле <span class="vec">B</span></button>
+              </div>
+            </div>
+
+            <div class="mode-bar">
+              <button class="btn btn-sky" onclick="setT2Mode('ampere')" id="t2-m-amp">1. Сила Ампера (F<sub>А</sub> = I·B·l·sin α)</button>
+              <button class="btn btn-emerald" onclick="setT2Mode('lorentz_circle')" id="t2-m-lorc">2. Сила Лоренца (α = 90° ⇒ окружность R = mv/qB)</button>
+              <button class="btn btn-amber" onclick="setT2Mode('lorentz_helix')" id="t2-m-lorh">3. Сила Лоренца (0° &lt; α &lt; 90° ⇒ винтовая линия)</button>
+            </div>
+
+            <div class="stage-wrapper">
+              <svg id="forcesStageSvg" viewBox="0 0 680 340" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: 100%; display: block;"></svg>
+            </div>
+
+            <div class="hud-footer-bar">
+              <div class="hud-legend">
+                <span class="legend-item" style="color: #0284c7;"><span class="dot-indicator" style="background: #0284c7;"></span><span id="t2-leg-b">Магнитное поле <span class="vec">B</span></span></span>
+                <span class="legend-item" style="color: #059669;"><span class="dot-indicator" style="background: #059669;"></span><span id="t2-leg-iv">Ток <span class="vec">I</span> / Скорость <span class="vec">v</span></span></span>
+                <span class="legend-item" style="color: #e11d48;"><span class="dot-indicator" style="background: #e11d48;"></span><span id="t2-leg-f">Сила Ампера <span class="vec">F</span><sub>А</sub> / Лоренца <span class="vec">F</span><sub>Л</sub></span></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-span-4 card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="card-header">
+              <div id="t2-tele-title" class="card-title" style="text-transform: none; font-size: 0.9rem;">Правило левой руки и расчёт</div>
+              <span id="t2-badge" class="status-pill pill-sky">F<sub>А</sub> = I·B·l·sin α</span>
+            </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+              <div id="t2-eq-box" class="live-eq-box">
+                F<sub>А</sub> = I · B · l · sin 90° = 4.0 · 0.5 · 0.25 = 0.50 Н<br/>
+                Направление — по правилу левой руки!
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="t2-lbl-p1" class="telemetry-label">Сила F<sub>А</sub> / F<sub>Л</sub></span>
+                  <span id="t2-val-p1" class="telemetry-val" style="color: #e11d48;">0.50 Н</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t2-lbl-p2" class="telemetry-label">Радиус орбиты R = mv/(|q|B)</span>
+                  <span id="t2-val-p2" class="telemetry-val" style="color: #0284c7;">—</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t2-lbl-p3" class="telemetry-label">Период обращения T = 2πm/(|q|B)</span>
+                  <span id="t2-val-p3" class="telemetry-val" style="color: #059669;">—</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t2-lbl-p4" class="telemetry-label">Шаг винта h / Работа A<sub>Л</sub></span>
+                  <span id="t2-val-p4" class="telemetry-val" style="color: #4f46e5;">0 Дж (<span class="vec">F</span><sub>Л</sub> ⊥ <span class="vec">v</span>)</span>
+                </div>
+              </div>
+
+              <div class="note-box" id="t2-note">
+                <strong>Правило левой руки:</strong> если левую руку расположить так, чтобы линии <span class="vec">B</span> входили в ладонь, а 4 вытянутых пальца указывали направление тока I (или скорости +q), то отогнутый на 90° большой палец покажет направление силы Ампера (Лоренца). Сила Лоренца работы не совершает!
+              </div>
+            </div>
+          </div>
+
+        </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+              <div id="t2-eq-box" class="live-eq-box">
+                F_А = I · B · l · sin 90° = 4.0 · 0.5 · 0.25 = 0.50 Н<br/>
+                Направление — по правилу левой руки!
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="t2-lbl-p1" class="telemetry-label">Сила F_А / F_Л</span>
+                  <span id="t2-val-p1" class="telemetry-val" style="color: #e11d48;">0.50 Н</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t2-lbl-p2" class="telemetry-label">Радиус орбиты R = mv/(|q|B)</span>
+                  <span id="t2-val-p2" class="telemetry-val" style="color: #0284c7;">—</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t2-lbl-p3" class="telemetry-label">Период обращения T = 2πm/(|q|B)</span>
+                  <span id="t2-val-p3" class="telemetry-val" style="color: #059669;">—</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t2-lbl-p4" class="telemetry-label">Работа силы Лоренца A_Л</span>
+                  <span id="t2-val-p4" class="telemetry-val" style="color: #4f46e5;">0 Дж (F⃗_Л ⊥ v⃗)</span>
+                </div>
+              </div>
+
+              <div class="note-box" id="t2-note">
+                <strong>Правило левой руки:</strong> если левую руку расположить так, чтобы линии B⃗ входили в ладонь, а 4 вытянутых пальца указывали направление тока I (или скорости +q), то отогнутый на 90° большой палец покажет направление силы Ампера (Лоренца). Сила Лоренца работы не совершает!
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-body">
+              <div class="theory-grid-2">
+                <div class="sub-card" style="background: #f0f9ff; border-color: #bae6fd;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t2-s-b" id="t2-lbl-sb" style="font-size: 0.82rem; font-weight: 700; color: #0369a1;">Индукция магнитного поля <span class="math-inline">B</span>:</label>
+                    <span id="t2-val-sb" style="font-family: var(--font-mono); font-weight: 700; color: #0284c7;">0.50 Тл</span>
+                  </div>
+                  <input id="t2-s-b" type="range" min="0.2" max="1.2" step="0.05" value="0.50" />
+                </div>
+
+                <div class="sub-card" style="background: #ecfdf5; border-color: #a7f3d0;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t2-s-iv" id="t2-lbl-siv" style="font-size: 0.82rem; font-weight: 700; color: #047857;">Сила тока <span class="math-inline">I</span> / Скорость <span class="math-inline">v</span>:</label>
+                    <span id="t2-val-siv" style="font-family: var(--font-mono); font-weight: 700; color: #059669;">4.0</span>
+                  </div>
+                  <input id="t2-s-iv" type="range" min="1.0" max="8.0" step="0.5" value="4.0" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 3: ЯВЛЕНИЕ ЭМИ, ЗАКОН ФАРАДЕЯ И ПРАВИЛО ЛЕНЦА               -->
+      <!-- =================================================================== -->
+      <section id="tab-emi" class="tab-section">
+        <div class="grid-12">
+
+          <div class="col-span-8 card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="pulse-dot"></span>
+                <span id="t3-arena-title">Опыт Фарадея: электромагнитная индукция и правило Ленца</span>
+              </div>
+              <div class="btn-group-wrap">
+                <button class="btn btn-primary" onclick="triggerMagnetMove(1)" id="t3-btn-in">➡ Вдвинуть магнит в катушку</button>
+                <button class="btn btn-amber" onclick="triggerMagnetMove(-1)" id="t3-btn-out">⬅ Выдвинуть магнит</button>
+                <button class="btn btn-rose" onclick="flipMagnetPoles()" id="t3-btn-poles">🔄 Перевернуть полюса N/S</button>
+              </div>
+            </div>
+
+            <div class="stage-wrapper">
+              <svg id="emiStageSvg" viewBox="0 0 680 340" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: 100%; display: block;"></svg>
+            </div>
+
+            <div class="hud-footer-bar">
+              <div class="hud-legend">
+                <span class="legend-item" style="color: #e11d48;"><span class="dot-indicator" style="background: #e11d48;"></span><span id="t3-leg-mag">Постоянный магнит (поток Φ)</span></span>
+                <span class="legend-item" style="color: #059669;"><span class="dot-indicator" style="background: #059669;"></span><span id="t3-leg-ind">Индукционный ток I<sub>i</sub> и поле <span class="vec">B</span><sub>i</sub> (правило Ленца)</span></span>
+              </div>
+              <div style="font-family: var(--font-mono); color: #334155;">
+                <span>ℰ<sub>i</sub> = </span><span id="t3-ehud" style="color: #e11d48; font-weight: 800;">0.00 В</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-span-4 card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="card-header">
+              <div id="t3-tele-title" class="card-title" style="text-transform: none; font-size: 0.9rem;">Закон Фарадея и правило Ленца</div>
+              <span class="status-pill pill-rose">ℰ<sub>i</sub> = −N · ΔΦ/Δt</span>
+            </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+              <div id="t3-eq-box" class="live-eq-box">
+                ℰ<sub>i</sub> = −N · (ΔΦ / Δt) = 0.00 В<br/>
+                При неподвижном магните ΔΦ/Δt = 0 ⇒ I<sub>i</sub> = 0
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="t3-lbl-ei" class="telemetry-label">ЭДС индукции ℰ<sub>i</sub></span>
+                  <span id="t3-val-ei" class="telemetry-val" style="color: #e11d48;">0.00 В</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t3-lbl-ii" class="telemetry-label">Индукционный ток I<sub>i</sub></span>
+                  <span id="t3-val-ii" class="telemetry-val" style="color: #0284c7;">0.00 А</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t3-lbl-n" class="telemetry-label">Число витков катушки N</span>
+                  <span id="t3-val-n" class="telemetry-val" style="color: #059669;">200 витков</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t3-lbl-lenz" class="telemetry-label">Взаимодействие по Ленцу</span>
+                  <span id="t3-val-lenz" class="telemetry-val" style="color: #4f46e5;">Покой (нет тока)</span>
+                </div>
+              </div>
+
+              <div class="note-box" id="t3-note">
+                <strong>Правило Ленца:</strong> возникающий в замкнутом контуре индукционный ток своим магнитным полем <span class="vec">B</span><sub>i</sub> <em>противодействует</em> тому изменению магнитного потока, которым он вызван (при вдвижении N-полюса катушка отталкивает магнит, при выдвижении — притягивает).
+              </div>
+            </div>
+          </div>
+
+        </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+              <div id="t3-eq-box" class="live-eq-box">
+                ℰ_i = −N · (ΔΦ / Δt) = 0.00 В<br/>
+                При неподвижном магните ΔΦ/Δt = 0 ⇒ I_i = 0
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="t3-lbl-ei" class="telemetry-label">ЭДС индукции ℰ_i</span>
+                  <span id="t3-val-ei" class="telemetry-val" style="color: #e11d48;">0.00 В</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t3-lbl-ii" class="telemetry-label">Индукционный ток I_i</span>
+                  <span id="t3-val-ii" class="telemetry-val" style="color: #0284c7;">0.00 А</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t3-lbl-n" class="telemetry-label">Число витков катушки N</span>
+                  <span id="t3-val-n" class="telemetry-val" style="color: #059669;">200 витков</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t3-lbl-lenz" class="telemetry-label">Взаимодействие по Ленцу</span>
+                  <span id="t3-val-lenz" class="telemetry-val" style="color: #4f46e5;">Покой (нет тока)</span>
+                </div>
+              </div>
+
+              <div class="note-box" id="t3-note">
+                <strong>Правило Ленца:</strong> возникающий в замкнутом контуре индукционный ток своим магнитным полем B⃗_i <em>противодействует</em> тому изменению магнитного потока, которым он вызван (при вдвижении N-полюса катушка отталкивает магнит, при выдвижении — притягивает).
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-body">
+              <div class="theory-grid-2">
+                <div class="sub-card" style="background: #fff1f2; border-color: #fecdd3;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t3-s-pos" id="t3-lbl-spos" style="font-size: 0.82rem; font-weight: 700; color: #be123c;">Положение магнита <span class="math-inline">x</span> (двигайте вручную!):</label>
+                    <span id="t3-val-spos" style="font-family: var(--font-mono); font-weight: 700; color: #e11d48;">0%</span>
+                  </div>
+                  <input id="t3-s-pos" type="range" min="0" max="100" step="1" value="0" />
+                </div>
+
+                <div class="sub-card" style="background: #ecfdf5; border-color: #a7f3d0;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t3-s-n" id="t3-lbl-sn" style="font-size: 0.82rem; font-weight: 700; color: #047857;">Число витков катушки <span class="math-inline">N</span>:</label>
+                    <span id="t3-val-sn" style="font-family: var(--font-mono); font-weight: 700; color: #059669;">200</span>
+                  </div>
+                  <input id="t3-s-n" type="range" min="50" max="500" step="25" value="200" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 4: ЭДС ИНДУКЦИИ В ДВИЖУЩИХСЯ ПРОВОДНИКАХ (ℰ_i = B l v sin α)-->
+      <!-- =================================================================== -->
+      <section id="tab-rod" class="tab-section">
+        <div class="grid-12">
+
+          <div class="col-span-8 card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="pulse-dot"></span>
+                <span id="t4-arena-title">Движение перемычки длиной l со скоростью v в магнитном поле <span class="vec">B</span></span>
+              </div>
+              <div class="btn-group-wrap">
+                <button class="btn btn-primary" onclick="toggleRodMove()" id="t4-btn-run">▶ Движение: ВКЛ</button>
+                <button class="btn" onclick="resetRod()" id="t4-btn-reset">↺ Сброс</button>
+              </div>
+            </div>
+
+            <div class="stage-wrapper">
+              <svg id="rodStageSvg" viewBox="0 0 680 340" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: 100%; display: block;"></svg>
+            </div>
+
+            <div class="hud-footer-bar">
+              <div class="hud-legend">
+                <span class="legend-item" style="color: #059669;"><span class="dot-indicator" style="background: #059669;"></span><span id="t4-leg-v">Скорость проводника <span class="vec">v</span></span></span>
+                <span class="legend-item" style="color: #e11d48;"><span class="dot-indicator" style="background: #e11d48;"></span><span id="t4-leg-fa">Тормозящая сила Ампера <span class="vec">F</span><sub>А</sub></span></span>
+              </div>
+              <div style="font-family: var(--font-mono); color: #334155;">
+                <span>ℰ<sub>i</sub> = </span><span id="t4-ehud" style="color: #0284c7; font-weight: 800;">1.20 В</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-span-4 card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="card-header">
+              <div id="t4-tele-title" class="card-title" style="text-transform: none; font-size: 0.9rem;">Параметры движущегося проводника</div>
+              <span class="status-pill pill-sky">ℰ<sub>i</sub> = B · l · v · sin α</span>
+            </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+              <div id="t4-eq-box" class="live-eq-box">
+                ℰ<sub>i</sub> = B · l · v · sin 90° = 0.8 · 0.5 · 3.0 = 1.20 В<br/>
+                I<sub>i</sub> = ℰ<sub>i</sub> / R = 0.60 А &nbsp;|&nbsp; F<sub>А</sub> = I<sub>i</sub> · B · l = 0.24 Н
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="t4-lbl-ei" class="telemetry-label">ЭДС индукции ℰ<sub>i</sub></span>
+                  <span id="t4-val-ei" class="telemetry-val" style="color: #0284c7;">1.20 В</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t4-lbl-ii" class="telemetry-label">Индукционный ток I<sub>i</sub></span>
+                  <span id="t4-val-ii" class="telemetry-val" style="color: #059669;">0.60 А</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t4-lbl-fa" class="telemetry-label">Тормоз. сила Ампера F<sub>А</sub></span>
+                  <span id="t4-val-fa" class="telemetry-val" style="color: #e11d48;">0.24 Н</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t4-lbl-p" class="telemetry-label">Мех. мощность F<sub>внеш</sub> · v</span>
+                  <span id="t4-val-p" class="telemetry-val" style="color: #d97706;">0.72 Вт</span>
+                </div>
+              </div>
+
+              <div class="note-box" id="t4-note">
+                При движении проводника со скоростью <span class="vec">v</span> в магнитном поле на свободные электроны действует сила Лоренца <span class="vec">F</span><sub>Л</sub>, разделяющая заряды на концах проводника и создающая ЭДС индукции ℰ<sub>i</sub> = B l v sin α (правило правой руки).
+              </div>
+            </div>
+          </div>
+
+        </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+              <div id="t4-eq-box" class="live-eq-box">
+                ℰ_i = B · l · v · sin 90° = 0.8 · 0.5 · 3.0 = 1.20 В<br/>
+                I_i = ℰ_i / R = 0.60 А &nbsp;|&nbsp; F_А = I_i · B · l = 0.24 Н
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="t4-lbl-ei" class="telemetry-label">ЭДС индукции ℰ_i</span>
+                  <span id="t4-val-ei" class="telemetry-val" style="color: #0284c7;">1.20 В</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t4-lbl-ii" class="telemetry-label">Индукционный ток I_i</span>
+                  <span id="t4-val-ii" class="telemetry-val" style="color: #059669;">0.60 А</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t4-lbl-fa" class="telemetry-label">Тормоз. сила Ампера F_А</span>
+                  <span id="t4-val-fa" class="telemetry-val" style="color: #e11d48;">0.24 Н</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t4-lbl-p" class="telemetry-label">Мех. мощность F_внеш · v</span>
+                  <span id="t4-val-p" class="telemetry-val" style="color: #d97706;">0.72 Вт</span>
+                </div>
+              </div>
+
+              <div class="note-box" id="t4-note">
+                При движении проводника со скоростью v⃗ в магнитном поле на свободные электроны действует сила Лоренца F⃗_Л, разделяющая заряды на концах проводника и создающая ЭДС индукции ℰ_i = B l v sin α (правило правой руки).
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-body">
+              <div class="theory-grid-3">
+                <div class="sub-card" style="background: #f0f9ff; border-color: #bae6fd;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t4-s-b" id="t4-lbl-sb" style="font-size: 0.8rem; font-weight: 700; color: #0369a1;">Индукция <span class="math-inline">B</span>:</label>
+                    <span id="t4-val-sb" style="font-family: var(--font-mono); font-weight: 700; color: #0284c7;">0.80 Тл</span>
+                  </div>
+                  <input id="t4-s-b" type="range" min="0.2" max="1.6" step="0.1" value="0.80" />
+                </div>
+
+                <div class="sub-card" style="background: #ecfdf5; border-color: #a7f3d0;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t4-s-v" id="t4-lbl-sv" style="font-size: 0.8rem; font-weight: 700; color: #047857;">Скорость <span class="math-inline">v</span>:</label>
+                    <span id="t4-val-sv" style="font-family: var(--font-mono); font-weight: 700; color: #059669;">3.0 м/с</span>
+                  </div>
+                  <input id="t4-s-v" type="range" min="0.5" max="6.0" step="0.5" value="3.0" />
+                </div>
+
+                <div class="sub-card" style="background: #fffbeb; border-color: #fde68a;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t4-s-l" id="t4-lbl-sl" style="font-size: 0.8rem; font-weight: 700; color: #b45309;">Длина проводника <span class="math-inline">l</span>:</label>
+                    <span id="t4-val-sl" style="font-family: var(--font-mono); font-weight: 700; color: #d97706;">0.50 м</span>
+                  </div>
+                  <input id="t4-s-l" type="range" min="0.2" max="1.0" step="0.05" value="0.50" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 5: САМОИНДУКЦИЯ, ИНДУКТИВНОСТЬ L И ЭНЕРГИЯ МАГН. ПОЛЯ W_m  -->
+      <!-- =================================================================== -->
+      <section id="tab-self" class="tab-section">
+        <div class="grid-12">
+
+          <div class="col-span-8 card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="pulse-dot"></span>
+                <span id="t5-arena-title">Явление самоиндукции: замыкание и размыкание цепи с катушкой L</span>
+              </div>
+              <div class="btn-group-wrap">
+                <button class="btn btn-primary" onclick="toggleSelfSwitch()" id="t5-btn-sw">🔌 Ключ: ЗАМКНУТЬ / РАЗОМКНУТЬ</button>
+              </div>
+            </div>
+
+            <div class="stage-wrapper">
+              <svg id="selfStageSvg" viewBox="0 0 680 340" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: 100%; display: block;"></svg>
+            </div>
+
+            <div class="hud-footer-bar">
+              <div class="hud-legend">
+                <span class="legend-item" style="color: #0284c7;"><span class="dot-indicator" style="background: #0284c7;"></span><span id="t5-leg-l">Ветвь 1: Катушка индуктивности L</span></span>
+                <span class="legend-item" style="color: #059669;"><span class="dot-indicator" style="background: #059669;"></span><span id="t5-leg-r">Ветвь 2: Активный резистор R</span></span>
+              </div>
+              <div style="font-family: var(--font-mono); color: #334155;">
+                <span>W<sub>m</sub> = </span><span id="t5-whud" style="color: #d97706; font-weight: 800;">2.00 Дж</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-span-4 card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="card-header">
+              <div id="t5-tele-title" class="card-title" style="text-transform: none; font-size: 0.9rem;">Индуктивность и энергия поля</div>
+              <span class="status-pill pill-amber">W<sub>m</sub> = L·I² / 2</span>
+            </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+              <div id="t5-eq-box" class="live-eq-box">
+                ℰ<sub>si</sub> = −L · (ΔI / Δt)<br/>
+                W<sub>m</sub> = L · I² / 2 = 2.00 Дж
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="t5-lbl-l" class="telemetry-label">Индуктивность катушки L</span>
+                  <span id="t5-val-l" class="telemetry-val" style="color: #0284c7;">1.00 Гн</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t5-lbl-il" class="telemetry-label">Ток в ветви катушки I<sub>L</sub></span>
+                  <span id="t5-val-il" class="telemetry-val" style="color: #059669;">2.00 А</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t5-lbl-wm" class="telemetry-label">Энергия магн. поля W<sub>m</sub></span>
+                  <span id="t5-val-wm" class="telemetry-val" style="color: #d97706;">2.00 Дж</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t5-lbl-esi" class="telemetry-label">ЭДС самоиндукции ℰ<sub>si</sub></span>
+                  <span id="t5-val-esi" class="telemetry-val" style="color: #e11d48;">0.00 В</span>
+                </div>
+              </div>
+
+              <div class="note-box" id="t5-note">
+                <strong>Самоиндукция:</strong> при замыкании ключа лампа в ветви с катушкой L загорается с запаздыванием (ЭДС самоиндукции мешает росту тока). При размыкании ключа энергия магнитного поля W<sub>m</sub> = LI²/2 выделяется на лампах, вызывая яркую кратковременную вспышку!
+              </div>
+            </div>
+          </div>
+
+        </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+              <div id="t5-eq-box" class="live-eq-box">
+                ℰ_si = −L · (ΔI / Δt)<br/>
+                W_m = L · I² / 2 = 2.00 Дж
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="t5-lbl-l" class="telemetry-label">Индуктивность катушки L</span>
+                  <span id="t5-val-l" class="telemetry-val" style="color: #0284c7;">1.00 Гн</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t5-lbl-il" class="telemetry-label">Ток в ветви катушки I_L</span>
+                  <span id="t5-val-il" class="telemetry-val" style="color: #059669;">2.00 А</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t5-lbl-wm" class="telemetry-label">Энергия магн. поля W_m</span>
+                  <span id="t5-val-wm" class="telemetry-val" style="color: #d97706;">2.00 Дж</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t5-lbl-esi" class="telemetry-label">ЭДС самоиндукции ℰ_si</span>
+                  <span id="t5-val-esi" class="telemetry-val" style="color: #e11d48;">0.00 В</span>
+                </div>
+              </div>
+
+              <div class="note-box" id="t5-note">
+                <strong>Самоиндукция:</strong> при замыкании ключа лампа в ветви с катушкой L загорается с запаздыванием (ЭДС самоиндукции мешает росту тока). При размыкании ключа энергия магнитного поля W_m = LI²/2 выделяется на лампах, вызывая яркую кратковременную вспышку!
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-body">
+              <div class="theory-grid-2">
+                <div class="sub-card" style="background: #f0f9ff; border-color: #bae6fd;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t5-s-l" id="t5-lbl-sl" style="font-size: 0.82rem; font-weight: 700; color: #0369a1;">Индуктивность катушки <span class="math-inline">L</span>:</label>
+                    <span id="t5-val-sl" style="font-family: var(--font-mono); font-weight: 700; color: #0284c7;">1.00 Гн</span>
+                  </div>
+                  <input id="t5-s-l" type="range" min="0.2" max="2.5" step="0.1" value="1.0" />
+                </div>
+
+                <div class="sub-card" style="background: #fffbeb; border-color: #fde68a;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t5-s-imax" id="t5-lbl-simax" style="font-size: 0.82rem; font-weight: 700; color: #b45309;">Установившийся ток <span class="math-inline">I₀</span>:</label>
+                    <span id="t5-val-simax" style="font-family: var(--font-mono); font-weight: 700; color: #d97706;">2.0 А</span>
+                  </div>
+                  <input id="t5-s-imax" type="range" min="0.5" max="4.0" step="0.5" value="2.0" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 6: СВОДНЫЙ СПРАВОЧНЫЙ ПЛАКАТ                                -->
+      <!-- =================================================================== -->
+      <section id="tab-theory" class="tab-section">
+        <div id="theory-container" class="card">
+          <div class="card-body" style="padding: 20px; display: flex; flex-direction: column; gap: 20px;"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer id="footer-bar" class="footer">
+    Интерактивный физический стенд • Магнитное поле, силы Ампера и Лоренца, электромагнитная индукция, самоиндукция и энергия поля
+  </footer>
+
+  <!-- =================================================================== -->
+  <!-- ЛОКАЛИЗАЦИЯ, ФИЗИКА ЭЛЕКТРОМАГНЕТИЗМА И SVG-РЕНДЕРИНГ               -->
+  <!-- =================================================================== -->
+  <script>
+    const I18N = {
+      ru: {
+        pageTitle: 'Интерактивный стенд: Магнитное поле и электромагнитная индукция',
+        headerTitle: 'Магнитное поле и ЭМИ',
+        headerBadge: 'Электромагнетизм',
+        headerSubtitle: 'Магнитная индукция <span class="vec">B</span>, силы Ампера и Лоренца, закон ЭМИ, ЭДС в движущихся проводниках, самоиндукция и энергия поля',
+        navField: '1. Поле <span class="vec">B</span> и поток Φ',
+        navForces: '2. Силы Ампера и Лоренца',
+        navEmi: '3. Закон ЭМИ и Ленца',
+        navRod: '4. ЭДС в движ. проводнике',
+        navSelf: '5. Самоиндукция и W<sub>m</sub>',
+        navTheory: '6. Сводный справочник',
+        units: { tl: 'Тл', mwb: 'мВб', n: 'Н', v: 'В', a: 'А', h: 'Гн', j: 'Дж' },
+
+        // Вкладка 1
+        t1ArenaTitle: 'Линии магнитной индукции <span class="vec">B</span>, правило буравчика и магнитный поток Φ',
+        t1BtnPol: '⇄ Поменять направление тока / полюса',
+        t1SWire: '1. Прямой проводник с током (правило буравчика)',
+        t1SSol: '2. Катушка с током (соленоид)',
+        t1SFlux: '3. Магнитный поток Φ = B·S·cos α',
+        t1LegB: 'Линии магнитной индукции <span class="vec">B</span> (замкнуты!)',
+        t1LegN: 'Северный полюс N / Ток I',
+        t1TeleTitle: 'Характеристики магнитного поля',
+        t1LblB: 'Магнитная индукция B',
+        t1LblFlux: 'Магнитный поток Φ',
+        t1LblAng: 'Угол α между <span class="vec">B</span> и нормалью <span class="vec">n</span>',
+        t1LblS: 'Площадь контура S',
+        t1LblSb: 'Индукция поля / Ток <span class="math-inline">B</span>:',
+        t1LblSang: 'Угол наклона рамки <span class="math-inline">α</span>:',
+
+        // Вкладка 2
+        t2ArenaTitle: 'Действие магнитного поля: Сила Ампера и Сила Лоренца',
+        t2BtnFlip: '± Сменить знак q / направление I',
+        t2BtnBdir: '⇄ Повернуть поле <span class="vec">B</span>',
+        t2MAmp: '1. Сила Ампера (F<sub>А</sub> = I·B·l·sin α)',
+        t2MLorc: '2. Сила Лоренца (α = 90° ⇒ окружность R = mv/qB)',
+        t2MLorh: '3. Сила Лоренца (0° < α < 90° ⇒ винтовая линия)',
+        t2LegB: 'Магнитное поле <span class="vec">B</span>',
+        t2LegIv: 'Ток <span class="vec">I</span> / Скорость <span class="vec">v</span>',
+        t2LegF: 'Сила Ампера <span class="vec">F</span><sub>А</sub> / Лоренца <span class="vec">F</span><sub>Л</sub>',
+        t2TeleTitle: 'Правило левой руки и расчёт',
+        t2LblP1: 'Сила F<sub>А</sub> / F<sub>Л</sub>',
+        t2LblP2: 'Радиус орбиты R = mv/(|q|B)',
+        t2LblP3: 'Период обращения T = 2πm/(|q|B)',
+        t2LblP4: 'Шаг винта h / Работа A<sub>Л</sub>',
+        t2LblSb: 'Индукция магнитного поля <span class="math-inline">B</span>:',
+        t2LblSiv: 'Сила тока <span class="math-inline">I</span> / Скорость <span class="math-inline">v</span>:',
+
+        // Вкладка 3
+        t3ArenaTitle: 'Опыт Фарадея: электромагнитная индукция и правило Ленца',
+        t3BtnIn: '➡ Вдвинуть магнит в катушку',
+        t3BtnOut: '⬅ Выдвинуть магнит',
+        t3BtnPoles: '🔄 Перевернуть полюса N/S',
+        t3LegMag: 'Постоянный магнит (поток Φ)',
+        t3LegInd: 'Индукционный ток I<sub>i</sub> и поле <span class="vec">B</span><sub>i</sub> (правило Ленца)',
+        t3TeleTitle: 'Закон Фарадея и правило Ленца',
+        t3LblEi: 'ЭДС индукции ℰ<sub>i</sub>',
+        t3LblIi: 'Индукционный ток I<sub>i</sub>',
+        t3LblN: 'Число витков катушки N',
+        t3LblLenz: 'Взаимодействие по Ленцу',
+        t3LblSpos: 'Положение магнита <span class="math-inline">x</span> (двигайте вручную!):',
+        t3LblSn: 'Число витков катушки <span class="math-inline">N</span>:',
+
+        // Вкладка 4
+        t4ArenaTitle: 'Движение перемычки длиной l со скоростью v в магнитном поле <span class="vec">B</span>',
+        t4RunOn: '⏸ Остановить перемычку',
+        t4RunOff: '▶ Запустить движение',
+        t4Reset: '↺ Сброс',
+        t4LegV: 'Скорость проводника <span class="vec">v</span>',
+        t4LegFa: 'Тормозящая сила Ампера <span class="vec">F</span><sub>А</sub>',
+        t4TeleTitle: 'Параметры движущегося проводника',
+        t4LblEi: 'ЭДС индукции ℰ<sub>i</sub>',
+        t4LblIi: 'Индукционный ток I<sub>i</sub>',
+        t4LblFa: 'Тормоз. сила Ампера F<sub>А</sub>',
+        t4LblP: 'Мех. мощность F<sub>внеш</sub> · v',
+        t4LblSb: 'Индукция <span class="math-inline">B</span>:',
+        t4LblSv: 'Скорость <span class="math-inline">v</span>:',
+        t4LblSl: 'Длина проводника <span class="math-inline">l</span>:',
+
+        // Вкладка 5
+        t5ArenaTitle: 'Явление самоиндукции: замыкание и размыкание цепи с катушкой L',
+        t5SwClose: '🔌 Замкнуть ключ',
+        t5SwOpen: '⚡ Разомкнуть ключ (Вспышка!)',
+        t5LegL: 'Ветвь 1: Катушка индуктивности L',
+        t5LegR: 'Ветвь 2: Активный резистор R',
+        t5TeleTitle: 'Индуктивность и энергия поля',
+        t5LblL: 'Индуктивность катушки L',
+        t5LblIl: 'Ток в ветви катушки I<sub>L</sub>',
+        t5LblWm: 'Энергия магн. поля W<sub>m</sub>',
+        t5LblEsi: 'ЭДС самоиндукции ℰ<sub>si</sub>',
+        t5LblSl: 'Индуктивность катушки <span class="math-inline">L</span>:',
+        t5LblSimax: 'Установившийся ток <span class="math-inline">I₀</span>:',
+
+        // Вкладка 6: Сводный справочник
+        theoryHtml: `
+          <div class="poster-banner">
+            <div style="font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.08em; color: #93c5fd; font-weight: 700;">Сводный справочник по разделу</div>
+            <h2 style="font-size: 1.5rem; font-weight: 800; margin-top: 4px;">Магнитное поле и электромагнитная индукция</h2>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.02rem;">1. Вектор магнитной индукции <span class="vec">B</span> и магнитный поток Φ</h3>
+              <div class="math-block">
+                <span><span class="math-inline">B = </span><span class="frac"><span>F<sub>max</sub></span><span>I · l</span></span> &nbsp;|&nbsp; <span class="math-inline">Φ = B · S · cos α</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #0284c7;">[B] = Тл, [Φ] = Вб</span>
+              </div>
+              <p style="margin-top: 8px;"><strong>Правило буравчика (правого винта):</strong> если поступательное движение буравчика совпадает с направлением тока, то направление вращения его ручки указывает направление линий магнитной индукции <span class="math-inline"><span class="vec">B</span></span>.</p>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #e11d48; font-size: 1.02rem;">2. Сила Ампера и Сила Лоренца (Правило левой руки)</h3>
+              <div class="math-block rose">
+                <span><span class="math-inline">F<sub>А</sub> = I B l sin α</span> &nbsp;|&nbsp; <span class="math-inline">F<sub>Л</sub> = |q| v B sin α</span></span>
+              </div>
+              <p style="margin-top: 8px;">При движении заряда перпендикулярно однородному полю (<span class="math-inline">α = 90°</span>) сила Лоренца является центростремительной: <span class="math-inline">R = mv/(|q|B)</span>, период обращения <span class="math-inline">T = 2πm/(|q|B)</span>. При влёте под углом <span class="math-inline">α</span> частица движется по <strong>винтовой линии</strong> радиуса <span class="math-inline">R = (mv sin α)/(|q|B)</span> с <strong>шагом винта</strong> <span class="math-inline">h = v<sub>∥</sub> T = (2πmv cos α)/(|q|B)</span>.</p>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #059669; font-size: 1.02rem;">3. Закон электромагнитной индукции (Фарадея) и правило Ленца</h3>
+              <div class="math-block emerald">
+                <span><span class="math-inline">ℰ<sub>i</sub> = −N </span><span class="frac"><span>ΔΦ</span><span>Δt</span></span> &nbsp;|&nbsp; <span class="math-inline">ℰ<sub>i (движ)</sub> = B l v sin α</span></span>
+              </div>
+              <p style="margin-top: 8px;">ЭДС индукции в замкнутом контуре равна по модулю скорости изменения магнитного потока через поверхность, ограниченную контуром. Знак «минус» отражает <strong>правило Ленца</strong>.</p>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #d97706; font-size: 1.02rem;">4. Самоиндукция, индуктивность L и энергия магнитного поля</h3>
+              <div class="math-block amber">
+                <span><span class="math-inline">Φ = L I</span>, &nbsp; <span class="math-inline">ℰ<sub>si</sub> = −L </span><span class="frac"><span>ΔI</span><span>Δt</span></span>, &nbsp; <span class="math-inline">W<sub>m</sub> = </span><span class="frac"><span>L I²</span><span>2</span></span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #b45309;">[L] = 1 Гн</span>
+              </div>
+              <p style="margin-top: 8px;">Индуктивность соленоида: <span class="math-inline">L = μ₀ μ n² V</span>. Объёмная плотность энергии магнитного поля: <span class="math-inline">w<sub>m</sub> = B² / (2μ₀μ)</span>.</p>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Интерактивный физический стенд • Магнитное поле, силы Ампера и Лоренца, электромагнитная индукция, самоиндукция и энергия поля'
+      },
+
+      kk: {
+        pageTitle: 'Интерактивті стенд: Магнит өрісі және электромагниттік индукция',
+        headerTitle: 'Магнит өрісі және ЭМИ',
+        headerBadge: 'Электромагнетизм',
+        headerSubtitle: 'Магнит индукциясы <span class="vec">B</span>, Ампер және Лоренц күштері, ЭМИ заңы, қозғалыстағы өткізгіштегі ЭҚК, өздік индукция және өріс энергиясы',
+        navField: '1. <span class="vec">B</span> өрісі және Φ ағыны',
+        navForces: '2. Ампер және Лоренц күштері',
+        navEmi: '3. ЭМИ заңы және Ленц',
+        navRod: '4. Қозғ. өткізгіштегі ЭҚК',
+        navSelf: '5. Өздік индукция және W<sub>m</sub>',
+        navTheory: '6. Жиынтық анықтамалық',
+        units: { tl: 'Тл', mwb: 'мВб', n: 'Н', v: 'В', a: 'А', h: 'Гн', j: 'Дж' },
+
+        t1ArenaTitle: 'Магнит индукциясының сызықтары <span class="vec">B</span>, бұрғы ережесі және магнит ағыны Φ',
+        t1BtnPol: '⇄ Ток бағытын / полюстерді өзгерту',
+        t1SWire: '1. Тогы бар түзу өткізгіш (бұрғы ережесі)',
+        t1SSol: '2. Тогы бар катушка (соленоид)',
+        t1SFlux: '3. Магнит ағыны Φ = B·S·cos α',
+        t1LegB: 'Магнит индукциясының сызықтары <span class="vec">B</span> (тұйық!)',
+        t1LegN: 'Солтүстік полюс N / Ток I',
+        t1TeleTitle: 'Магнит өрісінің сипаттамалары',
+        t1LblB: 'Магнит индукциясы B',
+        t1LblFlux: 'Магнит ағыны Φ',
+        t1LblAng: '<span class="vec">B</span> мен нормаль <span class="vec">n</span> арасындағы α бұрышы',
+        t1LblS: 'Контур ауданы S',
+        t1LblSb: 'Өріс индукциясы / Ток <span class="math-inline">B</span>:',
+        t1LblSang: 'Рамканың көлбеу бұрышы <span class="math-inline">α</span>:',
+
+        t2ArenaTitle: 'Магнит өрісінің әсері: Ампер күші және Лоренц күші',
+        t2BtnFlip: '± q таңбасын / I бағытын өзгерту',
+        t2BtnBdir: '⇄ <span class="vec">B</span> өрісін бұру',
+        t2MAmp: '1. Ампер күші (F<sub>А</sub> = I·B·l·sin α)',
+        t2MLorc: '2. Лоренц күші (α = 90° ⇒ шеңбер R = mv/qB)',
+        t2MLorh: '3. Лоренц күші (0° < α < 90° ⇒ бұрандалы сызық)',
+        t2LegB: 'Магнит өрісі <span class="vec">B</span>',
+        t2LegIv: 'Ток <span class="vec">I</span> / Жылдамдық <span class="vec">v</span>',
+        t2LegF: 'Ампер күші <span class="vec">F</span><sub>А</sub> / Лоренц <span class="vec">F</span><sub>Л</sub>',
+        t2TeleTitle: 'Сол қол ережесі және есептеу',
+        t2LblP1: 'Күш F<sub>А</sub> / F<sub>Л</sub>',
+        t2LblP2: 'Орбита радиусы R = mv/(|q|B)',
+        t2LblP3: 'Айналу периоды T = 2πm/(|q|B)',
+        t2LblP4: 'Бұранда қадамы h / Жұмыс A<sub>Л</sub>',
+        t2LblSb: 'Магнит өрісінің индукциясы <span class="math-inline">B</span>:',
+        t2LblSiv: 'Ток күші <span class="math-inline">I</span> / Жылдамдық <span class="math-inline">v</span>:',
+
+        t3ArenaTitle: 'Фарадей тәжірибесі: электромагниттік индукция және Ленц ережесі',
+        t3BtnIn: '➡ Магнитті катушкаға кіргізу',
+        t3BtnOut: '⬅ Магнитті шығару',
+        t3BtnPoles: '🔄 N/S полюстерін ауыстыру',
+        t3LegMag: 'Тұрақты магнит (Φ ағыны)',
+        t3LegInd: 'Индукциялық ток I<sub>i</sub> және өріс <span class="vec">B</span><sub>i</sub> (Ленц ережесі)',
+        t3TeleTitle: 'Фарадей заңы және Ленц ережесі',
+        t3LblEi: 'Индукция ЭҚК-і ℰ<sub>i</sub>',
+        t3LblIi: 'Индукциялық ток I<sub>i</sub>',
+        t3LblN: 'Катушка орам саны N',
+        t3LblLenz: 'Ленц бойынша өзара әрекет',
+        t3LblSpos: 'Магнит орны <span class="math-inline">x</span> (қолмен жылжытыңыз!):',
+        t3LblSn: 'Катушка орам саны <span class="math-inline">N</span>:',
+
+        t4ArenaTitle: 'Магнит өрісінде <span class="vec">B</span> v жылдамдықпен қозғалатын l өткізгіш',
+        t4RunOn: '⏸ Өткізгішті тоқтату',
+        t4RunOff: '▶ Қозғалысты іске қосу',
+        t4Reset: '↺ Бастапқы күй',
+        t4LegV: 'Өткізгіш жылдамдығы <span class="vec">v</span>',
+        t4LegFa: 'Тежеуші Ампер күші <span class="vec">F</span><sub>А</sub>',
+        t4TeleTitle: 'Қозғалатын өткізгіш параметрлері',
+        t4LblEi: 'Индукция ЭҚК-і ℰ<sub>i</sub>',
+        t4LblIi: 'Индукциялық ток I<sub>i</sub>',
+        t4LblFa: 'Тежеуші Ампер күші F<sub>А</sub>',
+        t4LblP: 'Мех. қуат F<sub>сырт</sub> · v',
+        t4LblSb: 'Индукция <span class="math-inline">B</span>:',
+        t4LblSv: 'Жылдамдық <span class="math-inline">v</span>:',
+        t4LblSl: 'Өткізгіш ұзындығы <span class="math-inline">l</span>:',
+
+        t5ArenaTitle: 'Өздік индукция құбылысы: L катушкасы бар тізбекті тұйықтау және ажырату',
+        t5SwClose: '🔌 Кілтті тұйықтау',
+        t5SwOpen: '⚡ Кілтті ажырату (Жарқыл!)',
+        t5LegL: '1-тармақ: Индуктивтілік катушкасы L',
+        t5LegR: '2-тармақ: Активті резистор R',
+        t5TeleTitle: 'Индуктивтілік және өріс энергиясы',
+        t5LblL: 'Катушка индуктивтілігі L',
+        t5LblIl: 'Катушка тармағындағы ток I<sub>L</sub>',
+        t5LblWm: 'Магн. өріс энергиясы W<sub>m</sub>',
+        t5LblEsi: 'Өздік индукция ЭҚК-і ℰ<sub>si</sub>',
+        t5LblSl: 'Катушка индуктивтілігі <span class="math-inline">L</span>:',
+        t5LblSimax: 'Тұрақталған ток <span class="math-inline">I₀</span>:',
+
+        theoryHtml: `
+          <div class="poster-banner">
+            <div style="font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.08em; color: #93c5fd; font-weight: 700;">Бөлім бойынша жиынтық анықтамалық</div>
+            <h2 style="font-size: 1.5rem; font-weight: 800; margin-top: 4px;">Магнит өрісі және электромагниттік индукция</h2>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.02rem;">1. Магнит индукциясының векторы <span class="vec">B</span> және магнит ағыны Φ</h3>
+              <div class="math-block">
+                <span><span class="math-inline">B = </span><span class="frac"><span>F<sub>max</sub></span><span>I · l</span></span> &nbsp;|&nbsp; <span class="math-inline">Φ = B · S · cos α</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #0284c7;">[B] = Тл, [Φ] = Вб</span>
+              </div>
+              <p style="margin-top: 8px;"><strong>Бұрғы ережесі:</strong> бұрғының ілгерілемелі қозғалысы ток бағытымен сәйкес келсе, оның сабының айналу бағыты <span class="math-inline"><span class="vec">B</span></span> магнит индукциясы сызықтарының бағытын көрсетеді.</p>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #e11d48; font-size: 1.02rem;">2. Ампер күші және Лоренц күші (Сол қол ережесі)</h3>
+              <div class="math-block rose">
+                <span><span class="math-inline">F<sub>А</sub> = I B l sin α</span> &nbsp;|&nbsp; <span class="math-inline">F<sub>Л</sub> = |q| v B sin α</span></span>
+              </div>
+              <p style="margin-top: 8px;">Заряд біртекті өріске перпендикуляр қозғалғанда (<span class="math-inline">α = 90°</span>) орбита радиусы <span class="math-inline">R = mv/(|q|B)</span>, айналу периоды <span class="math-inline">T = 2πm/(|q|B)</span>. <span class="math-inline">α</span> бұрышпен ұшып кіргенде бөлшек радиусы <span class="math-inline">R = (mv sin α)/(|q|B)</span> және <strong>бұранда қадамы</strong> <span class="math-inline">h = v<sub>∥</sub> T = (2πmv cos α)/(|q|B)</span> болатын бұрандалы сызық бойымен қозғалады.</p>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #059669; font-size: 1.02rem;">3. Электромагниттік индукция заңы (Фарадей) және Ленц ережесі</h3>
+              <div class="math-block emerald">
+                <span><span class="math-inline">ℰ<sub>i</sub> = −N </span><span class="frac"><span>ΔΦ</span><span>Δt</span></span> &nbsp;|&nbsp; <span class="math-inline">ℰ<sub>i (қозғ)</sub> = B l v sin α</span></span>
+              </div>
+              <p style="margin-top: 8px;">Тұйық контурдағы индукция ЭҚК-і контур шектейтін бет арқылы өтетін магнит ағынының өзгеру жылдамдығына тең. «Минус» таңбасы <strong>Ленц ережесін</strong> білдіреді.</p>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #d97706; font-size: 1.02rem;">4. Өздік индукция, индуктивтілік L және магнит өрісінің энергиясы</h3>
+              <div class="math-block amber">
+                <span><span class="math-inline">Φ = L I</span>, &nbsp; <span class="math-inline">ℰ<sub>si</sub> = −L </span><span class="frac"><span>ΔI</span><span>Δt</span></span>, &nbsp; <span class="math-inline">W<sub>m</sub> = </span><span class="frac"><span>L I²</span><span>2</span></span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #b45309;">[L] = 1 Гн</span>
+              </div>
+              <p style="margin-top: 8px;">Соленоид индуктивтілігі: <span class="math-inline">L = μ₀ μ n² V</span>. Магнит өрісі энергиясының көлемдік тығыздығы: <span class="math-inline">w<sub>m</sub> = B² / (2μ₀μ)</span>.</p>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Интерактивті физикалық стенд • Магнит өрісі, Ампер және Лоренц күштері, электромагниттік индукция, өздік индукция және өріс энергиясы'
+      },
+
+      en: {
+        pageTitle: 'Interactive Stand: Magnetic Field & Electromagnetic Induction',
+        headerTitle: 'Magnetic Field & EMI',
+        headerBadge: 'Electromagnetism',
+        headerSubtitle: 'Magnetic induction <span class="vec">B</span>, Ampère & Lorentz forces, Faraday’s law, motional EMF, self-induction & magnetic energy',
+        navField: '1. Field <span class="vec">B</span> & Flux Φ',
+        navForces: '2. Ampère & Lorentz Forces',
+        navEmi: '3. Faraday & Lenz Laws',
+        navRod: '4. Motional EMF (Blv)',
+        navSelf: '5. Self-Induction & W<sub>m</sub>',
+        navTheory: '6. Reference Summary',
+        units: { tl: 'T', mwb: 'mWb', n: 'N', v: 'V', a: 'A', h: 'H', j: 'J' },
+
+        t1ArenaTitle: 'Magnetic Field Lines <span class="vec">B</span>, Right-Hand Grip Rule & Magnetic Flux Φ',
+        t1BtnPol: '⇄ Reverse Current / Poles',
+        t1SWire: '1. Straight Current-Carrying Wire (Right-Hand Rule)',
+        t1SSol: '2. Current-Carrying Solenoid',
+        t1SFlux: '3. Magnetic Flux Φ = B·S·cos α',
+        t1LegB: 'Magnetic field lines <span class="vec">B</span> (closed loops!)',
+        t1LegN: 'North pole N / Current I',
+        t1TeleTitle: 'Magnetic Field Characteristics',
+        t1LblB: 'Magnetic induction B',
+        t1LblFlux: 'Magnetic flux Φ',
+        t1LblAng: 'Angle α between <span class="vec">B</span> and normal <span class="vec">n</span>',
+        t1LblS: 'Loop area S',
+        t1LblSb: 'Field induction / Current <span class="math-inline">B</span>:',
+        t1LblSang: 'Loop tilt angle <span class="math-inline">α</span>:',
+
+        t2ArenaTitle: 'Magnetic Force: Ampère’s Force & Lorentz Force',
+        t2BtnFlip: '± Flip Charge q / Current I',
+        t2BtnBdir: '⇄ Reverse Magnetic Field <span class="vec">B</span>',
+        t2MAmp: '1. Ampère’s Force (F<sub>A</sub> = I·B·l·sin α)',
+        t2MLorc: '2. Lorentz Force (α = 90° ⇒ Circle R = mv/qB)',
+        t2MLorh: '3. Lorentz Force (0° < α < 90° ⇒ Helical Path)',
+        t2LegB: 'Magnetic field <span class="vec">B</span>',
+        t2LegIv: 'Current <span class="vec">I</span> / Velocity <span class="vec">v</span>',
+        t2LegF: 'Ampère <span class="vec">F</span><sub>A</sub> / Lorentz Force <span class="vec">F</span><sub>L</sub>',
+        t2TeleTitle: 'Left-Hand Rule & Calculation',
+        t2LblP1: 'Force F<sub>A</sub> / F<sub>L</sub>',
+        t2LblP2: 'Cyclotron radius R = mv/(|q|B)',
+        t2LblP3: 'Cyclotron period T = 2πm/(|q|B)',
+        t2LblP4: 'Helix pitch h / Work W<sub>L</sub>',
+        t2LblSb: 'Magnetic field induction <span class="math-inline">B</span>:',
+        t2LblSiv: 'Current <span class="math-inline">I</span> / Speed <span class="math-inline">v</span>:',
+
+        t3ArenaTitle: 'Faraday’s Experiment: Electromagnetic Induction & Lenz’s Law',
+        t3BtnIn: '➡ Push Magnet into Coil',
+        t3BtnOut: '⬅ Pull Magnet Out',
+        t3BtnPoles: '🔄 Flip N/S Poles',
+        t3LegMag: 'Permanent magnet (flux Φ)',
+        t3LegInd: 'Induced current I<sub>i</sub> & field <span class="vec">B</span><sub>i</sub> (Lenz’s law)',
+        t3TeleTitle: 'Faraday’s Law & Lenz’s Law',
+        t3LblEi: 'Induced EMF ℰ<sub>i</sub>',
+        t3LblIi: 'Induced current I<sub>i</sub>',
+        t3LblN: 'Coil turns N',
+        t3LblLenz: 'Lenz’s Law Reaction',
+        t3LblSpos: 'Magnet position <span class="math-inline">x</span> (drag manually!):',
+        t3LblSn: 'Number of coil turns <span class="math-inline">N</span>:',
+
+        t4ArenaTitle: 'Conducting Rod of Length l Moving at Velocity v in Field <span class="vec">B</span>',
+        t4RunOn: '⏸ Pause Rod',
+        t4RunOff: '▶ Start Motion',
+        t4Reset: '↺ Reset',
+        t4LegV: 'Conductor velocity <span class="vec">v</span>',
+        t4LegFa: 'Braking Ampère force <span class="vec">F</span><sub>A</sub>',
+        t4TeleTitle: 'Motional EMF Parameters',
+        t4LblEi: 'Motional EMF ℰ<sub>i</sub>',
+        t4LblIi: 'Induced current I<sub>i</sub>',
+        t4LblFa: 'Braking Ampère force F<sub>A</sub>',
+        t4LblP: 'Mechanical power F<sub>ext</sub> · v',
+        t4LblSb: 'Magnetic field <span class="math-inline">B</span>:',
+        t4LblSv: 'Velocity <span class="math-inline">v</span>:',
+        t4LblSl: 'Rod length <span class="math-inline">l</span>:',
+
+        t5ArenaTitle: 'Self-Induction: Closing & Opening a Circuit with Inductor L',
+        t5SwClose: '🔌 Close Switch',
+        t5SwOpen: '⚡ Open Switch (Flash!)',
+        t5LegL: 'Branch 1: Inductor L',
+        t5LegR: 'Branch 2: Pure Resistor R',
+        t5TeleTitle: 'Inductance & Magnetic Energy',
+        t5LblL: 'Coil inductance L',
+        t5LblIl: 'Inductor branch current I<sub>L</sub>',
+        t5LblWm: 'Magnetic field energy W<sub>m</sub>',
+        t5LblEsi: 'Self-induced EMF ℰ<sub>si</sub>',
+        t5LblSl: 'Inductance <span class="math-inline">L</span>:',
+        t5LblSimax: 'Steady-state current <span class="math-inline">I₀</span>:',
+
+        theoryHtml: `
+          <div class="poster-banner">
+            <div style="font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.08em; color: #93c5fd; font-weight: 700;">Comprehensive Reference Summary</div>
+            <h2 style="font-size: 1.5rem; font-weight: 800; margin-top: 4px;">Magnetic Field & Electromagnetic Induction</h2>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.02rem;">1. Magnetic Induction Vector <span class="vec">B</span> & Magnetic Flux Φ</h3>
+              <div class="math-block">
+                <span><span class="math-inline">B = </span><span class="frac"><span>F<sub>max</sub></span><span>I · l</span></span> &nbsp;|&nbsp; <span class="math-inline">Φ = B · S · cos α</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #0284c7;">[B] = T, [Φ] = Wb</span>
+              </div>
+              <p style="margin-top: 8px;"><strong>Right-Hand Grip Rule:</strong> point the right thumb in the direction of conventional current; the curled fingers show the direction of closed magnetic field lines <span class="math-inline"><span class="vec">B</span></span>.</p>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #e11d48; font-size: 1.02rem;">2. Ampère’s Force & Lorentz Force (Left-Hand Rule)</h3>
+              <div class="math-block rose">
+                <span><span class="math-inline">F<sub>A</sub> = I B l sin α</span> &nbsp;|&nbsp; <span class="math-inline">F<sub>L</sub> = |q| v B sin α</span></span>
+              </div>
+              <p style="margin-top: 8px;">When a charge enters a uniform field perpendicularly (<span class="math-inline">α = 90°</span>), <span class="math-inline">R = mv/(|q|B)</span> and period <span class="math-inline">T = 2πm/(|q|B)</span>. Entering at angle <span class="math-inline">α</span> yields a <strong>helical trajectory</strong> of radius <span class="math-inline">R = (mv sin α)/(|q|B)</span> and <strong>helical pitch</strong> <span class="math-inline">h = v<sub>∥</sub> T = (2πmv cos α)/(|q|B)</span>.</p>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #059669; font-size: 1.02rem;">3. Faraday’s Law of Induction & Lenz’s Law</h3>
+              <div class="math-block emerald">
+                <span><span class="math-inline">ℰ<sub>i</sub> = −N </span><span class="frac"><span>ΔΦ</span><span>Δt</span></span> &nbsp;|&nbsp; <span class="math-inline">ℰ<sub>i (motional)</sub> = B l v sin α</span></span>
+              </div>
+              <p style="margin-top: 8px;">The induced EMF in a closed loop equals the negative rate of change of magnetic flux through the loop. The minus sign expresses <strong>Lenz’s law</strong>.</p>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #d97706; font-size: 1.02rem;">4. Self-Induction, Inductance L & Magnetic Field Energy</h3>
+              <div class="math-block amber">
+                <span><span class="math-inline">Φ = L I</span>, &nbsp; <span class="math-inline">ℰ<sub>si</sub> = −L </span><span class="frac"><span>ΔI</span><span>Δt</span></span>, &nbsp; <span class="math-inline">W<sub>m</sub> = </span><span class="frac"><span>L I²</span><span>2</span></span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #b45309;">[L] = 1 H</span>
+              </div>
+              <p style="margin-top: 8px;">Solenoid inductance: <span class="math-inline">L = μ₀ μ n² V</span>. Magnetic energy density: <span class="math-inline">w<sub>m</sub> = B² / (2μ₀μ)</span>.</p>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Interactive Physics Stand • Magnetic Field, Ampère & Lorentz Forces, Electromagnetic Induction, Self-Induction & Field Energy'
+      }
+    };
+
+    // =========================================================================
+    // СОСТОЯНИЕ СТЕНДА
+    // =========================================================================
+    const state = {
+      lang: 'ru',
+      activeTab: 'field',
+      lastTimestamp: 0,
+      clock: 0,
+      t1: { source: 'wire', pol: 1, bVal: 0.50, angleDeg: 30, areaM2: 0.08 },
+      t2: { mode: 'ampere', pol: 1, bDir: 1, bVal: 0.50, ivVal: 4.0 },
+      t3: { magPos: 0, prevPos: 0, magVel: 0, autoDir: 0, nTurns: 200, nLeft: true },
+      t4: { running: true, bVal: 0.80, velMs: 3.0, lenM: 0.50, rodX: 240, dir: 1 },
+      t5: { closed: true, lHenry: 1.0, iMax: 2.0, iCur: 2.0, eSelf: 0, flashGlow: 0 }
+    };
+
+    function buildArrowSvg(x1, y1, x2, y2, color, width = 2.6) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 4) return '';
+      const ang = Math.atan2(dy, dx);
+      const hl = Math.min(9, len * 0.35);
+      const p1x = x2 - hl * Math.cos(ang - Math.PI / 6);
+      const p1y = y2 - hl * Math.sin(ang - Math.PI / 6);
+      const p2x = x2 - hl * Math.cos(ang + Math.PI / 6);
+      const p2y = y2 - hl * Math.sin(ang + Math.PI / 6);
+      return `
+        <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>
+        <polygon points="${x2.toFixed(1)},${y2.toFixed(1)} ${p1x.toFixed(1)},${p1y.toFixed(1)} ${p2x.toFixed(1)},${p2y.toFixed(1)}" fill="${color}"/>
+      `;
+    }
+
+    // =========================================================================
+    // ВКЛАДКА 1: МАГНИТНОЕ ПОЛЕ B⃗ И ПОТОК Φ
+    // =========================================================================
+    function setT1Source(src) { state.t1.source = src; updateT1UI(); }
+    function flipT1Polarity() { state.t1.pol *= -1; updateT1UI(); }
+    document.getElementById('t1-s-b').addEventListener('input', (e) => { state.t1.bVal = parseFloat(e.target.value); updateT1UI(); });
+    document.getElementById('t1-s-ang').addEventListener('input', (e) => { state.t1.angleDeg = parseFloat(e.target.value); updateT1UI(); });
+
+    function updateT1UI() {
+      const t = I18N[state.lang];
+      const s = state.t1;
+      const fluxMwb = s.bVal * s.areaM2 * Math.cos((s.angleDeg * Math.PI) / 180) * 1000;
+      document.getElementById('t1-val-sb').textContent = `${s.bVal.toFixed(2)} ${t.units.tl}`;
+      document.getElementById('t1-val-sang').textContent = `${s.angleDeg}°`;
+      document.getElementById('t1-fhud').textContent = `${fluxMwb.toFixed(1)} ${t.units.mwb}`;
+      document.getElementById('t1-val-b').textContent = `${s.bVal.toFixed(2)} ${t.units.tl}`;
+      document.getElementById('t1-val-flux').textContent = `${fluxMwb.toFixed(1)} ${t.units.mwb}`;
+      document.getElementById('t1-val-ang').textContent = `${s.angleDeg}°`;
+      document.getElementById('t1-eq-box').innerHTML =
+        `Φ = B · S · cos α = ${s.bVal.toFixed(2)} · 0.08 · cos ${s.angleDeg}°<br/>Φ = ${fluxMwb.toFixed(1)} ${t.units.mwb}`;
+      renderT1Svg();
+    }
+
+    function renderT1Svg() {
+      const s = state.t1;
+      const cx = 340, cy = 170;
+      let svg = '';
+
+      if (s.source === 'wire') {
+        // Прямой вертикальный проводник с током и концентрические линии B⃗ вокруг него
+        [55, 100, 145].forEach((rx) => {
+          const ry = rx * 0.34;
+          svg += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry.toFixed(1)}" fill="none" stroke="#0284c7" stroke-width="2" stroke-dasharray="6,3"/>`;
+          const dir = s.pol > 0 ? 1 : -1;
+          svg += buildArrowSvg(cx - dir * 12, cy + ry, cx + dir * 12, cy + ry, '#0284c7', 2.4);
+        });
+        svg += `<line x1="${cx}" y1="30" x2="${cx}" y2="310" stroke="#475569" stroke-width="8" stroke-linecap="round"/>`;
+        const iy1 = s.pol > 0 ? 110 : 70;
+        const iy2 = s.pol > 0 ? 60 : 120;
+        svg += buildArrowSvg(cx + 18, iy1, cx + 18, iy2, '#e11d48', 3.2);
+        svg += `<text x="${cx + 28}" y="92" fill="#e11d48" font-family="sans-serif" font-size="13" font-weight="bold">I</text>`;
+      } else if (s.source === 'solenoid') {
+        // Объёмная винтовая катушка с током (соленоид): задние полувитки, линии B, передние полувитки и выводы к батарее
+        const turns = 7;
+        const startX = 215;
+        const stepX = 36;
+        const rx = 14;
+        const ry = 56;
+        const endX = startX + (turns - 1) * stepX;
+
+        // 1. Задние полувитки катушки (темнее, за линиями поля)
+        for (let k = 0; k < turns; k++) {
+          const wx = startX + k * stepX;
+          svg += `<path d="M ${wx} ${cy - ry} A ${rx} ${ry} 0 0 0 ${wx} ${cy + ry}" fill="none" stroke="#92400e" stroke-width="3.5"/>`;
+        }
+
+        // 2. Замкнутые линии магнитной индукции B⃗ внутри и снаружи соленоида
+        for (let l = -2; l <= 2; l++) {
+          const ly = cy + l * 17;
+          const x1 = s.pol > 0 ? 120 : 560;
+          const x2 = s.pol > 0 ? 560 : 120;
+          svg += buildArrowSvg(x1, ly, x2, ly, '#0284c7', 2.2);
+        }
+        // Внешние дуги замыкания магнитных линий
+        [-1, 1].forEach((side) => {
+          const yOuter = cy + side * 112;
+          const yInner = cy + side * 34;
+          svg += `<path d="M ${startX - 20} ${yInner} C 115 ${yInner}, 115 ${yOuter}, 340 ${yOuter} C 565 ${yOuter}, 565 ${yInner}, ${endX + 20} ${yInner}" fill="none" stroke="rgba(2,132,199,0.45)" stroke-width="1.6" stroke-dasharray="5,4"/>`;
+          const ax1 = s.pol > 0 ? 360 : 320;
+          const ax2 = s.pol > 0 ? 320 : 360;
+          svg += buildArrowSvg(ax1, yOuter, ax2, yOuter, '#0284c7', 2.0);
+        });
+
+        // 3. Передние полувитки катушки со стрелками направления тока I на каждом витке
+        for (let k = 0; k < turns; k++) {
+          const wx = startX + k * stepX;
+          svg += `<path d="M ${wx} ${cy - ry} A ${rx} ${ry} 0 0 1 ${wx} ${cy + ry}" fill="none" stroke="#f59e0b" stroke-width="4.2"/>`;
+          // Если s.pol > 0: ток по передней стороне течёт ВВЕРХ => по правилу правой руки N справа!
+          const iy1 = s.pol > 0 ? cy + 16 : cy - 16;
+          const iy2 = s.pol > 0 ? cy - 16 : cy + 16;
+          svg += buildArrowSvg(wx + rx, iy1, wx + rx, iy2, '#e11d48', 2.2);
+        }
+        svg += `<text x="${startX + 3 * stepX + rx + 10}" y="${cy - 18}" fill="#e11d48" font-family="sans-serif" font-size="11" font-weight="bold">I</text>`;
+
+        // 4. Подводящие провода снизу и полярность источника (+ / −)
+        svg += `<path d="M ${startX} ${cy + ry} L ${startX} 295 L 295 295" fill="none" stroke="#334155" stroke-width="2.6"/>`;
+        svg += `<path d="M ${endX} ${cy + ry} L ${endX} 295 L 385 295" fill="none" stroke="#334155" stroke-width="2.6"/>`;
+        const leftPlus = s.pol < 0;
+        svg += `<circle cx="295" cy="295" r="12" fill="${leftPlus ? '#e11d48' : '#0284c7'}"/>`;
+        svg += `<text x="295" y="300" fill="#fff" font-family="monospace" font-size="15" font-weight="bold" text-anchor="middle">${leftPlus ? '+' : '−'}</text>`;
+        svg += `<circle cx="385" cy="295" r="12" fill="${!leftPlus ? '#e11d48' : '#0284c7'}"/>`;
+        svg += `<text x="385" y="300" fill="#fff" font-family="monospace" font-size="15" font-weight="bold" text-anchor="middle">${!leftPlus ? '+' : '−'}</text>`;
+        // Стрелки тока в проводах
+        svg += buildArrowSvg(leftPlus ? 255 : 225, 295, leftPlus ? 225 : 255, 295, '#e11d48', 2.2);
+        svg += buildArrowSvg(!leftPlus ? 425 : 455, 295, !leftPlus ? 455 : 425, 295, '#e11d48', 2.2);
+
+        // 5. Магнитные полюса N и S на торцах соленоида
+        const nSide = s.pol > 0 ? endX + 46 : startX - 46;
+        const sSide = s.pol > 0 ? startX - 46 : endX + 46;
+        svg += `<rect x="${nSide - 16}" y="${cy - 86}" width="32" height="26" rx="6" fill="#e11d48"/>`;
+        svg += `<text x="${nSide}" y="${cy - 68}" fill="#ffffff" font-family="sans-serif" font-size="15" font-weight="bold" text-anchor="middle">N</text>`;
+        svg += `<rect x="${sSide - 16}" y="${cy - 86}" width="32" height="26" rx="6" fill="#0284c7"/>`;
+        svg += `<text x="${sSide}" y="${cy - 68}" fill="#ffffff" font-family="sans-serif" font-size="15" font-weight="bold" text-anchor="middle">S</text>`;
+      } else {
+        // Магнитный поток Φ = B·S·cos α через объёмный проволочный контур (рамку площади S)
+        const angRad = (s.angleDeg * Math.PI) / 180;
+        const cosA = Math.cos(angRad);
+        const sinA = Math.sin(angRad);
+        // Перспективная проекция прямоугольного витка (рамки), повёрнутого на угол α от перпендикуляра к B
+        const halfH = 82;
+        const perspW = 48 * Math.max(0.14, cosA);
+        const skewY = 26 * sinA;
+
+        // Задняя половина рамки (до плоскости поля)
+        svg += `<polyline points="${cx},${cy - halfH} ${(cx - perspW).toFixed(1)},${(cy - halfH + skewY).toFixed(1)} ${(cx - perspW).toFixed(1)},${(cy + halfH + skewY).toFixed(1)} ${cx},${cy + halfH}" fill="rgba(79, 70, 229, 0.14)" stroke="#4338ca" stroke-width="4" stroke-linejoin="round"/>`;
+
+        // Линии магнитной индукции B⃗, пронизывающие площадку контура S
+        for (let ly = 72; ly <= 268; ly += 39) {
+          svg += buildArrowSvg(95, ly, 585, ly, '#0284c7', 2.2);
+        }
+        svg += `<text x="115" y="60" fill="#0284c7" font-family="sans-serif" font-size="13" font-weight="bold">B</text>`;
+
+        // Передняя половина проволочной рамки (витка) и полупрозрачная площадка S
+        svg += `<polygon points="${cx},${cy - halfH} ${(cx + perspW).toFixed(1)},${(cy - halfH - skewY).toFixed(1)} ${(cx + perspW).toFixed(1)},${(cy + halfH - skewY).toFixed(1)} ${cx},${cy + halfH} ${(cx - perspW).toFixed(1)},${(cy + halfH + skewY).toFixed(1)} ${(cx - perspW).toFixed(1)},${(cy - halfH + skewY).toFixed(1)}" fill="rgba(79, 70, 229, 0.18)" stroke="none"/>`;
+        svg += `<polyline points="${cx},${cy - halfH} ${(cx + perspW).toFixed(1)},${(cy - halfH - skewY).toFixed(1)} ${(cx + perspW).toFixed(1)},${(cy + halfH - skewY).toFixed(1)} ${cx},${cy + halfH}" fill="none" stroke="#4f46e5" stroke-width="4.5" stroke-linejoin="round"/>`;
+        svg += `<text x="${(cx + perspW + 10).toFixed(1)}" y="${(cy - halfH - skewY).toFixed(1)}" fill="#3730a3" font-family="sans-serif" font-size="12" font-weight="bold">S</text>`;
+
+        // Вектор нормали n⃗ к плоскости рамки под углом α к линиям B⃗
+        const nx2 = cx + 82 * cosA;
+        const ny2 = cy - 82 * sinA;
+        svg += buildArrowSvg(cx, cy, nx2, ny2, '#059669', 3.0);
+        svg += `<text x="${(nx2 + 8).toFixed(1)}" y="${(ny2 - 4).toFixed(1)}" fill="#047857" font-family="sans-serif" font-size="13" font-weight="bold">n</text>`;
+        // Пунктирная горизонталь от центра для наглядности угла α
+        svg += `<line x1="${cx}" y1="${cy}" x2="${cx + 85}" y2="${cy}" stroke="#64748b" stroke-width="1.3" stroke-dasharray="4,3"/>`;
+        svg += `<text x="340" y="34" fill="#4338ca" font-family="monospace" font-size="12" font-weight="bold" text-anchor="middle">α = ${s.angleDeg}° ⇒ Φ = B·S·cos α</text>`;
+      }
+
+      document.getElementById('fieldStageSvg').innerHTML = svg;
+    }
+
+    // =========================================================================
+    // ВКЛАДКА 2: СИЛА АМПЕРА И СИЛА ЛОРЕНЦА
+    // =========================================================================
+    function setT2Mode(m) { state.t2.mode = m; updateT2UI(); }
+    function flipT2ChargeOrCurrent() { state.t2.pol *= -1; updateT2UI(); }
+    function flipT2Field() { state.t2.bDir *= -1; updateT2UI(); }
+    document.getElementById('t2-s-b').addEventListener('input', (e) => { state.t2.bVal = parseFloat(e.target.value); updateT2UI(); });
+    document.getElementById('t2-s-iv').addEventListener('input', (e) => { state.t2.ivVal = parseFloat(e.target.value); updateT2UI(); });
+
+    function updateT2UI() {
+      const t = I18N[state.lang];
+      const s = state.t2;
+      document.getElementById('t2-val-sb').textContent = `${s.bVal.toFixed(2)} ${t.units.tl}`;
+      document.getElementById('t2-val-siv').textContent = s.mode === 'ampere' ? `${s.ivVal.toFixed(1)} А` : `${s.ivVal.toFixed(1)}×10⁶ м/с`;
+
+      if (s.mode === 'ampere') {
+        const fAmp = s.ivVal * s.bVal * 0.25;
+        document.getElementById('t2-badge').innerHTML = 'F<sub>А</sub> = I·B·l·sin α';
+        document.getElementById('t2-val-p1').textContent = `${fAmp.toFixed(2)} ${t.units.n}`;
+        document.getElementById('t2-val-p2').textContent = '—';
+        document.getElementById('t2-val-p3').textContent = '—';
+        document.getElementById('t2-val-p4').innerHTML = '—';
+        document.getElementById('t2-eq-box').innerHTML = `F<sub>А</sub> = I · B · l = ${s.ivVal.toFixed(1)} · ${s.bVal.toFixed(2)} · 0.25 = ${fAmp.toFixed(2)} ${t.units.n}`;
+      } else if (s.mode === 'lorentz_circle') {
+        // Протон в поле B (α = 90°)
+        const mP = 1.67e-27, qP = 1.6e-19, vMs = s.ivVal * 1e6;
+        const fLor = qP * vMs * s.bVal;
+        const rCm = ((mP * vMs) / (qP * s.bVal)) * 100;
+        const tNs = ((2 * Math.PI * mP) / (qP * s.bVal)) * 1e9;
+        document.getElementById('t2-badge').innerHTML = 'F<sub>Л</sub> = |q|·v·B (α = 90°)';
+        document.getElementById('t2-val-p1').textContent = `${(fLor * 1e13).toFixed(2)}×10⁻¹³ Н`;
+        document.getElementById('t2-val-p2').textContent = `${rCm.toFixed(2)} см`;
+        document.getElementById('t2-val-p3').textContent = `${tNs.toFixed(1)} нс`;
+        document.getElementById('t2-val-p4').innerHTML = 'h = 0 (A<sub>Л</sub> = 0)';
+        document.getElementById('t2-eq-box').innerHTML = `R = m·v / (|q|·B) = ${rCm.toFixed(2)} см<br/>T = 2π·m / (|q|·B) = ${tNs.toFixed(1)} нс`;
+      } else {
+        // Винтовая линия при α = 60° (sin 60° ≈ 0.866, cos 60° = 0.5)
+        const mP = 1.67e-27, qP = 1.6e-19, vMs = s.ivVal * 1e6;
+        const alphaRad = (60 * Math.PI) / 180;
+        const fLor = qP * vMs * s.bVal * Math.sin(alphaRad);
+        const rCm = ((mP * vMs * Math.sin(alphaRad)) / (qP * s.bVal)) * 100;
+        const tSec = (2 * Math.PI * mP) / (qP * s.bVal);
+        const tNs = tSec * 1e9;
+        const hCm = (vMs * Math.cos(alphaRad) * tSec) * 100;
+        document.getElementById('t2-badge').innerHTML = 'h = v<sub>∥</sub>·T = (2πmv cos α)/(|q|B)';
+        document.getElementById('t2-val-p1').textContent = `${(fLor * 1e13).toFixed(2)}×10⁻¹³ Н`;
+        document.getElementById('t2-val-p2').textContent = `${rCm.toFixed(2)} см`;
+        document.getElementById('t2-val-p3').textContent = `${tNs.toFixed(1)} нс`;
+        document.getElementById('t2-val-p4').textContent = `h = ${hCm.toFixed(2)} см`;
+        document.getElementById('t2-eq-box').innerHTML =
+          `R = (m·v·sin 60°)/(|q|·B) = ${rCm.toFixed(2)} см<br/>` +
+          `h = (2π·m·v·cos 60°)/(|q|·B) = ${hCm.toFixed(2)} см`;
+      }
+    }
+
+    function stepAndRenderT2() {
+      const s = state.t2;
+      let svg = '';
+      if (s.mode === 'ampere') {
+        // Полюса магнита N и S и проводник с током в центре
+        const topN = s.bDir > 0;
+        svg += `<rect x="230" y="25" width="220" height="36" rx="8" fill="${topN ? '#e11d48' : '#0284c7'}"/>`;
+        svg += `<text x="340" y="48" fill="#ffffff" font-family="sans-serif" font-size="14" font-weight="bold" text-anchor="middle">${topN ? 'N' : 'S'}</text>`;
+        svg += `<rect x="230" y="275" width="220" height="36" rx="8" fill="${!topN ? '#e11d48' : '#0284c7'}"/>`;
+        svg += `<text x="340" y="298" fill="#ffffff" font-family="sans-serif" font-size="14" font-weight="bold" text-anchor="middle">${!topN ? 'N' : 'S'}</text>`;
+
+        for (let lx = 260; lx <= 420; lx += 40) {
+          const y1 = topN ? 66 : 270;
+          const y2 = topN ? 270 : 66;
+          svg += buildArrowSvg(lx, y1, lx, y2, 'rgba(2, 132, 199, 0.35)', 1.8);
+        }
+
+        // Проводник (кружок с точкой или крестиком)
+        const dirF = s.pol * s.bDir;
+        const cx = 340 + dirF * 35;
+        const cy = 170;
+        svg += `<circle cx="${cx}" cy="${cy}" r="18" fill="#d97706" stroke="#0f172a" stroke-width="2.5"/>`;
+        if (s.pol > 0) {
+          svg += `<circle cx="${cx}" cy="${cy}" r="4.5" fill="#ffffff"/>`;
+        } else {
+          svg += `<line x1="${cx - 7}" y1="${cy - 7}" x2="${cx + 7}" y2="${cy + 7}" stroke="#ffffff" stroke-width="2.5"/>`;
+          svg += `<line x1="${cx + 7}" y1="${cy - 7}" x2="${cx - 7}" y2="${cy + 7}" stroke="#ffffff" stroke-width="2.5"/>`;
+        }
+
+        const fLen = 40 + s.ivVal * s.bVal * 12;
+        svg += buildArrowSvg(cx, cy, cx + dirF * fLen, cy, '#e11d48', 3.4);
+        svg += `<text x="${(cx + dirF * fLen / 2).toFixed(1)}" y="${cy - 14}" fill="#be123c" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">F<tspan dy="3" font-size="9">А</tspan></text>`;
+      } else if (s.mode === 'lorentz_circle') {
+        // Однородное поле B (крестики или точки) и вращение частицы по окружности
+        for (let gx = 120; gx <= 560; gx += 70) {
+          for (let gy = 55; gy <= 285; gy += 65) {
+            if (s.bDir > 0) {
+              svg += `<text x="${gx}" y="${gy}" fill="rgba(2,132,199,0.35)" font-family="monospace" font-size="16" font-weight="bold" text-anchor="middle">⊗</text>`;
+            } else {
+              svg += `<text x="${gx}" y="${gy}" fill="rgba(2,132,199,0.35)" font-family="monospace" font-size="16" font-weight="bold" text-anchor="middle">⊙</text>`;
+            }
+          }
+        }
+        const rPx = Math.min(115, Math.max(38, (s.ivVal / s.bVal) * 11));
+        svg += `<circle cx="340" cy="170" r="${rPx.toFixed(1)}" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="5,4"/>`;
+        const omega = (s.pol * s.bDir) * (1.5 + s.bVal * 1.8);
+        const ang = state.clock * omega;
+        const px = 340 + rPx * Math.cos(ang);
+        const py = 170 + rPx * Math.sin(ang);
+
+        // Вектор силы Лоренца F_Л всегда направлен к центру окружности!
+        svg += buildArrowSvg(px, py, px + (340 - px) * 0.45, py + (170 - py) * 0.45, '#e11d48', 2.8);
+        svg += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="9" fill="${s.pol > 0 ? '#e11d48' : '#0284c7'}" stroke="#ffffff" stroke-width="2"/>`;
+        svg += `<text x="${px.toFixed(1)}" y="${(py + 4).toFixed(1)}" fill="#fff" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">${s.pol > 0 ? '+' : '−'}</text>`;
+      } else {
+        // Винтовая линия (спираль) вдоль горизонтального поля B с обозначением шага винта h и радиуса R
+        for (let ly = 85; ly <= 255; ly += 85) {
+          svg += buildArrowSvg(90, ly, 590, ly, 'rgba(2,132,199,0.3)', 2);
+        }
+        svg += `<line x1="100" y1="170" x2="580" y2="170" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,4"/>`;
+        let pathD = '';
+        for (let i = 0; i <= 120; i++) {
+          const t = i / 120;
+          const hx = 120 + t * 440;
+          const hy = 170 + Math.sin(t * Math.PI * 8 + state.clock * 4 * s.pol) * 55;
+          pathD += (i === 0 ? `M ${hx} ${hy}` : ` L ${hx.toFixed(1)} ${hy.toFixed(1)}`);
+        }
+        svg += `<path d="${pathD}" fill="none" stroke="#059669" stroke-width="2.6"/>`;
+
+        // Размерная скобка одного шага винта h (период спирали = 440 / 4 = 110 пикс)
+        const pitchW = 110;
+        const hx1 = 230, hx2 = hx1 + pitchW, hyDim = 258;
+        svg += `<line x1="${hx1}" y1="225" x2="${hx1}" y2="${hyDim + 4}" stroke="#4f46e5" stroke-width="1.2" stroke-dasharray="3,3"/>`;
+        svg += `<line x1="${hx2}" y1="225" x2="${hx2}" y2="${hyDim + 4}" stroke="#4f46e5" stroke-width="1.2" stroke-dasharray="3,3"/>`;
+        svg += `<line x1="${hx1}" y1="${hyDim}" x2="${hx2}" y2="${hyDim}" stroke="#4f46e5" stroke-width="2"/>`;
+        svg += `<text x="${(hx1 + hx2) / 2}" y="${hyDim + 16}" fill="#3730a3" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">h = v∥·T</text>`;
+
+        const curT = (state.clock * 0.25) % 1;
+        const cx = 120 + curT * 440;
+        const cy = 170 + Math.sin(curT * Math.PI * 8 + state.clock * 4 * s.pol) * 55;
+        svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="8" fill="${s.pol > 0 ? '#e11d48' : '#0284c7'}"/>`;
+      }
+      document.getElementById('forcesStageSvg').innerHTML = svg;
+    }
+
+    // =========================================================================
+    // ВКЛАДКА 3: ЗАКОН ЭМИ ФАРАДЕЯ И ПРАВИЛО ЛЕНЦА
+    // =========================================================================
+    function triggerMagnetMove(dir) { state.t3.autoDir = dir; }
+    function flipMagnetPoles() { state.t3.nLeft = !state.t3.nLeft; updateT3UI(); }
+    document.getElementById('t3-s-pos').addEventListener('input', (e) => {
+      state.t3.autoDir = 0;
+      state.t3.magPos = parseFloat(e.target.value);
+    });
+    document.getElementById('t3-s-n').addEventListener('input', (e) => {
+      state.t3.nTurns = parseFloat(e.target.value);
+      updateT3UI();
+    });
+
+    function updateT3UI() {
+      const t = I18N[state.lang];
+      const s = state.t3;
+      document.getElementById('t3-s-pos').value = Math.round(s.magPos);
+      document.getElementById('t3-val-spos').textContent = `${Math.round(s.magPos)}%`;
+      document.getElementById('t3-val-sn').textContent = `${s.nTurns}`;
+      document.getElementById('t3-val-n').textContent = `${s.nTurns}`;
+    }
+
+    function stepAndRenderT3(dt) {
+      const s = state.t3;
+      if (s.autoDir !== 0) {
+        s.magPos += s.autoDir * 68 * dt;
+        if (s.magPos >= 100) { s.magPos = 100; s.autoDir = 0; }
+        if (s.magPos <= 0) { s.magPos = 0; s.autoDir = 0; }
+        document.getElementById('t3-s-pos').value = Math.round(s.magPos);
+        document.getElementById('t3-val-spos').textContent = `${Math.round(s.magPos)}%`;
+      }
+
+      const dPos = (s.magPos - s.prevPos) / Math.max(0.005, dt);
+      s.prevPos = s.magPos;
+      s.magVel = s.magVel * 0.8 + dPos * 0.2;
+
+      const poleSign = s.nLeft ? 1 : -1;
+      const eInd = -(s.nTurns / 200) * (s.magVel / 55) * 1.8 * poleSign;
+      const iInd = eInd / 2.0;
+
+      document.getElementById('t3-ehud').textContent = `${eInd >= 0 ? '+' : ''}${eInd.toFixed(2)} В`;
+      document.getElementById('t3-val-ei').textContent = `${eInd >= 0 ? '+' : ''}${eInd.toFixed(2)} В`;
+      document.getElementById('t3-val-ii').textContent = `${iInd >= 0 ? '+' : ''}${iInd.toFixed(2)} А`;
+      document.getElementById('t3-val-lenz').textContent = Math.abs(s.magVel) < 2
+        ? 'Покой (нет тока)'
+        : (s.magVel > 0 ? 'Отталкивает магнит!' : 'Притягивает магнит!');
+
+      let svg = '';
+      // Объёмная катушка справа (x = 340..515) и гальванометр снизу
+      const coilL = 340, coilR = 508, cy = 125;
+      const turns = 8;
+      const stepX = (coilR - coilL) / (turns - 1);
+      const rx = 12, ry = 52;
+
+      // Соединительные провода от концов катушки к гальванометру (G)
+      svg += `<path d="M ${coilL} ${cy + ry} L ${coilL} 265 L 392 265" fill="none" stroke="#334155" stroke-width="2.6"/>`;
+      svg += `<path d="M ${coilR} ${cy + ry} L ${coilR} 265 L 458 265" fill="none" stroke="#334155" stroke-width="2.6"/>`;
+
+      // Гальванометр (G)
+      svg += `<circle cx="425" cy="265" r="32" fill="#ffffff" stroke="#0284c7" stroke-width="3"/>`;
+      const gAngle = Math.max(-48, Math.min(48, eInd * 24));
+      const gRad = (gAngle * Math.PI) / 180;
+      svg += `<line x1="425" y1="282" x2="${(425 + 28 * Math.sin(gRad)).toFixed(1)}" y2="${(282 - 28 * Math.cos(gRad)).toFixed(1)}" stroke="#e11d48" stroke-width="3" stroke-linecap="round"/>`;
+      svg += `<text x="425" y="252" fill="#0284c7" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">G</text>`;
+
+      // Каркас (гильза) катушки
+      svg += `<rect x="${coilL - 6}" y="${cy - ry + 6}" width="${coilR - coilL + 12}" height="${(ry - 6) * 2}" rx="6" fill="rgba(254, 243, 199, 0.45)" stroke="#cbd5e1" stroke-width="1.2"/>`;
+
+      // Задние полувитки катушки
+      for (let k = 0; k < turns; k++) {
+        const wx = coilL + k * stepX;
+        svg += `<path d="M ${wx.toFixed(1)} ${cy - ry} A ${rx} ${ry} 0 0 0 ${wx.toFixed(1)} ${cy + ry}" fill="none" stroke="#92400e" stroke-width="3.2"/>`;
+      }
+
+      // Собственное магнитное поле катушки B_i (по правилу Ленца при движении магнита)
+      const hasCurrent = Math.abs(iInd) > 0.04;
+      if (hasCurrent) {
+        // По правилу Ленца: если магнит приближается (magVel > 0), катушка обращает к нему одноимённый полюс!
+        const leftCoilPoleN = (s.magVel > 0) ? s.nLeft : !s.nLeft;
+        const bx1 = leftCoilPoleN ? coilR + 18 : coilL - 18;
+        const bx2 = leftCoilPoleN ? coilL - 18 : coilR + 18;
+        svg += buildArrowSvg(bx1, cy - 16, bx2, cy - 16, '#059669', 2.4);
+        svg += buildArrowSvg(bx1, cy + 16, bx2, cy + 16, '#059669', 2.4);
+
+        // Полюса катушки N / S, возникающие при индукционном токе
+        svg += `<rect x="${coilL - 16}" y="${cy - ry - 26}" width="26" height="20" rx="4" fill="${leftCoilPoleN ? '#e11d48' : '#0284c7'}"/>`;
+        svg += `<text x="${coilL - 3}" y="${cy - ry - 12}" fill="#fff" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">${leftCoilPoleN ? 'N' : 'S'}</text>`;
+
+        svg += `<rect x="${coilR - 10}" y="${cy - ry - 26}" width="26" height="20" rx="4" fill="${!leftCoilPoleN ? '#e11d48' : '#0284c7'}"/>`;
+        svg += `<text x="${coilR + 3}" y="${cy - ry - 12}" fill="#fff" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">${!leftCoilPoleN ? 'N' : 'S'}</text>`;
+      }
+
+      // Передние полувитки катушки и стрелки индукционного тока I_i на витках
+      for (let k = 0; k < turns; k++) {
+        const wx = coilL + k * stepX;
+        svg += `<path d="M ${wx.toFixed(1)} ${cy - ry} A ${rx} ${ry} 0 0 1 ${wx.toFixed(1)} ${cy + ry}" fill="none" stroke="#f59e0b" stroke-width="3.8"/>`;
+        if (hasCurrent) {
+          const leftCoilPoleN = (s.magVel > 0) ? s.nLeft : !s.nLeft;
+          // Если N слева, ток по передней стороне витков течёт ВНИЗ
+          const iy1 = leftCoilPoleN ? cy - 14 : cy + 14;
+          const iy2 = leftCoilPoleN ? cy + 14 : cy - 14;
+          svg += buildArrowSvg(wx + rx, iy1, wx + rx, iy2, '#059669', 2.0);
+        }
+      }
+      if (hasCurrent) {
+        svg += `<text x="${coilR + 24}" y="${cy - 22}" fill="#047857" font-family="sans-serif" font-size="11" font-weight="bold">I<tspan dy="3" font-size="8.5">i</tspan></text>`;
+      }
+
+      // Постоянный магнит слева, вдвигающийся в катушку
+      const magX = 85 + (s.magPos / 100) * 235;
+      const leftCol = s.nLeft ? '#0284c7' : '#e11d48';
+      const rightCol = s.nLeft ? '#e11d48' : '#0284c7';
+      svg += `<rect x="${magX.toFixed(1)}" y="${cy - 22}" width="80" height="44" rx="4" fill="${leftCol}"/>`;
+      svg += `<rect x="${(magX + 80).toFixed(1)}" y="${cy - 22}" width="80" height="44" rx="4" fill="${rightCol}"/>`;
+      svg += `<text x="${(magX + 40).toFixed(1)}" y="${cy + 6}" fill="#ffffff" font-family="sans-serif" font-size="15" font-weight="bold" text-anchor="middle">${s.nLeft ? 'S' : 'N'}</text>`;
+      svg += `<text x="${(magX + 120).toFixed(1)}" y="${cy + 6}" fill="#ffffff" font-family="sans-serif" font-size="15" font-weight="bold" text-anchor="middle">${s.nLeft ? 'N' : 'S'}</text>`;
+
+      document.getElementById('emiStageSvg').innerHTML = svg;
+    }
+
+    // =========================================================================
+    // ВКЛАДКА 4: ЭДС ИНДУКЦИИ В ДВИЖУЩИХСЯ ПРОВОДНИКАХ (ℰ_i = B l v)
+    // =========================================================================
+    function toggleRodMove() {
+      const t = I18N[state.lang];
+      state.t4.running = !state.t4.running;
+      document.getElementById('t4-btn-run').textContent = state.t4.running ? t.t4RunOn : t.t4RunOff;
+    }
+    function resetRod() { state.t4.rodX = 240; state.t4.dir = 1; }
+    ['t4-s-b', 't4-s-v', 't4-s-l'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', () => {
+        state.t4.bVal = parseFloat(document.getElementById('t4-s-b').value);
+        state.t4.velMs = parseFloat(document.getElementById('t4-s-v').value);
+        state.t4.lenM = parseFloat(document.getElementById('t4-s-l').value);
+        updateT4UI();
+      });
+    });
+
+    function updateT4UI() {
+      const s = state.t4;
+      const eInd = s.bVal * s.lenM * s.velMs;
+      const iInd = eInd / 2.0; // R = 2 Ом
+      const fAmp = iInd * s.bVal * s.lenM;
+      const pMech = fAmp * s.velMs;
+
+      document.getElementById('t4-val-sb').textContent = `${s.bVal.toFixed(2)} Тл`;
+      document.getElementById('t4-val-sv').textContent = `${s.velMs.toFixed(1)} м/с`;
+      document.getElementById('t4-val-sl').textContent = `${s.lenM.toFixed(2)} м`;
+
+      document.getElementById('t4-ehud').textContent = `${eInd.toFixed(2)} В`;
+      document.getElementById('t4-val-ei').textContent = `${eInd.toFixed(2)} В`;
+      document.getElementById('t4-val-ii').textContent = `${iInd.toFixed(2)} А`;
+      document.getElementById('t4-val-fa').textContent = `${fAmp.toFixed(2)} Н`;
+      document.getElementById('t4-val-p').textContent = `${pMech.toFixed(2)} Вт`;
+      document.getElementById('t4-eq-box').innerHTML =
+        `ℰ_i = B · l · v = ${s.bVal.toFixed(2)} · ${s.lenM.toFixed(2)} · ${s.velMs.toFixed(1)} = ${eInd.toFixed(2)} В<br/>` +
+        `I_i = ℰ_i / R = ${iInd.toFixed(2)} А &nbsp;|&nbsp; F_А = ${fAmp.toFixed(2)} Н`;
+    }
+
+    function stepAndRenderT4(dt) {
+      const s = state.t4;
+      if (s.running) {
+        s.rodX += s.dir * s.velMs * 24 * dt;
+        if (s.rodX >= 530) { s.rodX = 530; s.dir = -1; }
+        if (s.rodX <= 220) { s.rodX = 220; s.dir = 1; }
+      }
+
+      let svg = '';
+      // Однородное магнитное поле B (крестики)
+      for (let gx = 160; gx <= 560; gx += 65) {
+        for (let gy = 65; gy <= 275; gy += 65) {
+          svg += `<text x="${gx}" y="${gy}" fill="rgba(2,132,199,0.32)" font-family="monospace" font-size="16" font-weight="bold" text-anchor="middle">⊗</text>`;
+        }
+      }
+
+      // П-образные рельсы с резистором R слева
+      const topY = 95, botY = 245, railL = 140, railR = 560;
+      svg += `<path d="M ${railR} ${topY} L ${railL} ${topY} L ${railL} ${botY} L ${railR} ${botY}" fill="none" stroke="#334155" stroke-width="3.5"/>`;
+      svg += `<rect x="${railL - 14}" y="142" width="28" height="56" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="2.5"/>`;
+      svg += `<text x="${railL}" y="174" fill="#b45309" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">R</text>`;
+
+      // Подвижная перемычка
+      const rx = s.rodX;
+      svg += `<rect x="${rx - 6}" y="${topY - 12}" width="12" height="${botY - topY + 24}" rx="4" fill="#0284c7" stroke="#0369a1" stroke-width="2"/>`;
+      svg += buildArrowSvg(rx, 155, rx + s.dir * 52, 155, '#059669', 3.0);
+      svg += `<text x="${(rx + s.dir * 26).toFixed(1)}" y="146" fill="#047857" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">v</text>`;
+
+      // Тормозящая сила Ампера F_А (всегда против скорости v⃗!)
+      svg += buildArrowSvg(rx, 195, rx - s.dir * 45, 195, '#e11d48', 2.8);
+      svg += `<text x="${(rx - s.dir * 24).toFixed(1)}" y="213" fill="#be123c" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">F<tspan dy="3" font-size="8.5">А</tspan></text>`;
+
+      document.getElementById('rodStageSvg').innerHTML = svg;
+    }
+
+    // =========================================================================
+    // ВКЛАДКА 5: САМОИНДУКЦИЯ, ИНДУКТИВНОСТЬ L И ЭНЕРГИЯ МАГН. ПОЛЯ W_m
+    // =========================================================================
+    function toggleSelfSwitch() {
+      const s = state.t5;
+      s.closed = !s.closed;
+      if (!s.closed && s.iCur > 0.2) {
+        s.flashGlow = Math.min(1.0, (s.lHenry * s.iCur) / 2.2);
+      }
+      updateT5UI();
+    }
+
+    document.getElementById('t5-s-l').addEventListener('input', (e) => { state.t5.lHenry = parseFloat(e.target.value); updateT5UI(); });
+    document.getElementById('t5-s-imax').addEventListener('input', (e) => { state.t5.iMax = parseFloat(e.target.value); updateT5UI(); });
+
+    function updateT5UI() {
+      const t = I18N[state.lang];
+      const s = state.t5;
+      document.getElementById('t5-btn-sw').textContent = s.closed ? t.t5SwOpen : t.t5SwClose;
+      document.getElementById('t5-val-sl').textContent = `${s.lHenry.toFixed(2)} Гн`;
+      document.getElementById('t5-val-simax').textContent = `${s.iMax.toFixed(1)} А`;
+    }
+
+    function stepAndRenderT5(dt) {
+      const s = state.t5;
+      const tau = Math.max(0.15, s.lHenry * 0.65);
+      const targetI = s.closed ? s.iMax : 0;
+      const dI = (targetI - s.iCur) * (dt / tau);
+      s.iCur += dI;
+      s.eSelf = -s.lHenry * (dI / Math.max(0.005, dt));
+      if (s.flashGlow > 0) s.flashGlow = Math.max(0, s.flashGlow - dt * 1.4);
+
+      const wMag = 0.5 * s.lHenry * s.iCur * s.iCur;
+      document.getElementById('t5-whud').textContent = `${wMag.toFixed(2)} Дж`;
+      document.getElementById('t5-val-l').textContent = `${s.lHenry.toFixed(2)} Гн`;
+      document.getElementById('t5-val-il').textContent = `${s.iCur.toFixed(2)} А`;
+      document.getElementById('t5-val-wm').textContent = `${wMag.toFixed(2)} Дж`;
+      document.getElementById('t5-val-esi').textContent = `${s.eSelf.toFixed(1)} В`;
+      document.getElementById('t5-eq-box').innerHTML =
+        `ℰ<sub>si</sub> = −L · (ΔI / Δt) = ${s.eSelf.toFixed(1)} В<br/>W<sub>m</sub> = L · I² / 2 = ${wMag.toFixed(2)} Дж`;
+
+      let svg = '';
+      // Схема с двумя параллельными ветвями: верхняя (L + Лампа 1), нижняя (R + Лампа 2)
+      svg += `<path d="M 110 275 L 110 85 L 220 85" fill="none" stroke="#334155" stroke-width="2.5"/>`;
+      svg += `<path d="M 275 85 L 550 85 L 550 275 L 110 275" fill="none" stroke="#334155" stroke-width="2.5"/>`;
+      svg += `<line x1="170" y1="185" x2="550" y2="185" stroke="#334155" stroke-width="2.5"/>`;
+      svg += `<line x1="170" y1="85" x2="170" y2="185" stroke="#334155" stroke-width="2.5"/>`;
+
+      // Ключ сверху
+      svg += `<circle cx="220" cy="85" r="4.5" fill="#0f172a"/><circle cx="275" cy="85" r="4.5" fill="#0f172a"/>`;
+      if (s.closed) {
+        svg += `<line x1="220" y1="85" x2="275" y2="85" stroke="#059669" stroke-width="3.5"/>`;
+      } else {
+        svg += `<line x1="220" y1="85" x2="270" y2="62" stroke="#e11d48" stroke-width="3.5"/>`;
+      }
+
+      // Катушка индуктивности L в верхней ветви (наглядные витки соленоида и сердечник)
+      svg += `<line x1="170" y1="126" x2="262" y2="126" stroke="#334155" stroke-width="2.5"/>`;
+      svg += `<line x1="398" y1="126" x2="550" y2="126" stroke="#334155" stroke-width="2.5"/>`;
+      // Магнитный сердечник катушки (две линии над витками)
+      svg += `<line x1="266" y1="103" x2="394" y2="103" stroke="#0284c7" stroke-width="2.2"/>`;
+      svg += `<line x1="266" y1="108" x2="394" y2="108" stroke="#0284c7" stroke-width="2.2"/>`;
+      // Дуги витков катушки индуктивности
+      let coilPath = 'M 262 126 ';
+      const coilLoops = 6;
+      const loopW = 136 / coilLoops;
+      for (let c = 0; c < coilLoops; c++) {
+        const xStart = 262 + c * loopW;
+        const xMid = xStart + loopW / 2;
+        const xEnd = xStart + loopW;
+        coilPath += `A ${(loopW / 2).toFixed(1)} 14 0 0 1 ${xEnd.toFixed(1)} 126 `;
+      }
+      svg += `<path d="${coilPath}" fill="none" stroke="#0284c7" stroke-width="3.2" stroke-linecap="round"/>`;
+      svg += `<text x="330" y="96" fill="#0369a1" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">L = ${s.lHenry.toFixed(1)} Гн</text>`;
+
+      // Резистор R в нижней ветви
+      svg += `<rect x="275" y="167" width="110" height="36" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="2.5"/>`;
+      svg += `<text x="330" y="190" fill="#047857" font-family="monospace" font-size="12" font-weight="bold" text-anchor="middle">R</text>`;
+
+      // Лампы 1 и 2 справа (показывают запаздывание при включении и вспышку при размыкании!)
+      const glow1 = Math.min(1, s.iCur / Math.max(0.5, s.iMax) + s.flashGlow);
+      const glow2 = s.closed ? 0.85 : s.flashGlow;
+
+      svg += `<circle cx="465" cy="126" r="22" fill="${glow1 > 0.08 ? '#fef08a' : '#f1f5f9'}" stroke="#475569" stroke-width="2"/>`;
+      svg += `<circle cx="465" cy="185" r="22" fill="${glow2 > 0.08 ? '#fef08a' : '#f1f5f9'}" stroke="#475569" stroke-width="2"/>`;
+
+      document.getElementById('selfStageSvg').innerHTML = svg;
+    }
+
+    // =========================================================================
+    // ЯЗЫКИ, ВКЛАДКИ И АНИМАЦИЯ
+    // =========================================================================
+    function setLanguage(lang) {
+      if (!I18N[lang]) return;
+      state.lang = lang;
+      document.documentElement.lang = lang;
+      ['ru', 'kk', 'en'].forEach((code) => {
+        const btn = document.getElementById(`lang-btn-${code}`);
+        if (btn) btn.classList.toggle('active', code === lang);
+      });
+      applyTranslations();
+      updateT1UI();
+      updateT2UI();
+      updateT3UI();
+      updateT4UI();
+      updateT5UI();
+    }
+
+    function applyTranslations() {
+      const t = I18N[state.lang];
+      document.title = t.pageTitle;
+      document.getElementById('header-title').textContent = t.headerTitle;
+      document.getElementById('header-badge').textContent = t.headerBadge;
+      document.getElementById('header-subtitle').innerHTML = t.headerSubtitle;
+
+      document.getElementById('nav-field-text').innerHTML = t.navField;
+      document.getElementById('nav-forces-text').innerHTML = t.navForces;
+      document.getElementById('nav-emi-text').innerHTML = t.navEmi;
+      document.getElementById('nav-rod-text').innerHTML = t.navRod;
+      document.getElementById('nav-self-text').innerHTML = t.navSelf;
+      document.getElementById('nav-theory-text').innerHTML = t.navTheory;
+
+      // Вкладка 1
+      document.getElementById('t1-arena-title').innerHTML = t.t1ArenaTitle;
+      document.getElementById('t1-btn-pol').innerHTML = t.t1BtnPol;
+      document.getElementById('t1-s-wire').innerHTML = t.t1SWire;
+      document.getElementById('t1-s-sol').innerHTML = t.t1SSol;
+      document.getElementById('t1-s-flux').innerHTML = t.t1SFlux;
+      document.getElementById('t1-leg-b').innerHTML = t.t1LegB;
+      document.getElementById('t1-leg-n').innerHTML = t.t1LegN;
+      document.getElementById('t1-tele-title').innerHTML = t.t1TeleTitle;
+      document.getElementById('t1-lbl-b').innerHTML = t.t1LblB;
+      document.getElementById('t1-lbl-flux').innerHTML = t.t1LblFlux;
+      document.getElementById('t1-lbl-ang').innerHTML = t.t1LblAng;
+      document.getElementById('t1-lbl-s').innerHTML = t.t1LblS;
+      document.getElementById('t1-lbl-sb').innerHTML = t.t1LblSb;
+      document.getElementById('t1-lbl-sang').innerHTML = t.t1LblSang;
+
+      // Вкладка 2
+      document.getElementById('t2-arena-title').innerHTML = t.t2ArenaTitle;
+      document.getElementById('t2-btn-flip').innerHTML = t.t2BtnFlip;
+      document.getElementById('t2-btn-bdir').innerHTML = t.t2BtnBdir;
+      document.getElementById('t2-m-amp').innerHTML = t.t2MAmp;
+      document.getElementById('t2-m-lorc').innerHTML = t.t2MLorc;
+      document.getElementById('t2-m-lorh').innerHTML = t.t2MLorh;
+      document.getElementById('t2-leg-b').innerHTML = t.t2LegB;
+      document.getElementById('t2-leg-iv').innerHTML = t.t2LegIv;
+      document.getElementById('t2-leg-f').innerHTML = t.t2LegF;
+      document.getElementById('t2-tele-title').innerHTML = t.t2TeleTitle;
+      document.getElementById('t2-lbl-p1').innerHTML = t.t2LblP1;
+      document.getElementById('t2-lbl-p2').innerHTML = t.t2LblP2;
+      document.getElementById('t2-lbl-p3').innerHTML = t.t2LblP3;
+      document.getElementById('t2-lbl-p4').innerHTML = t.t2LblP4;
+      document.getElementById('t2-lbl-sb').innerHTML = t.t2LblSb;
+      document.getElementById('t2-lbl-siv').innerHTML = t.t2LblSiv;
+
+      // Вкладка 3
+      document.getElementById('t3-arena-title').innerHTML = t.t3ArenaTitle;
+      document.getElementById('t3-btn-in').innerHTML = t.t3BtnIn;
+      document.getElementById('t3-btn-out').innerHTML = t.t3BtnOut;
+      document.getElementById('t3-btn-poles').innerHTML = t.t3BtnPoles;
+      document.getElementById('t3-leg-mag').innerHTML = t.t3LegMag;
+      document.getElementById('t3-leg-ind').innerHTML = t.t3LegInd;
+      document.getElementById('t3-tele-title').innerHTML = t.t3TeleTitle;
+      document.getElementById('t3-lbl-ei').innerHTML = t.t3LblEi;
+      document.getElementById('t3-lbl-ii').innerHTML = t.t3LblIi;
+      document.getElementById('t3-lbl-n').innerHTML = t.t3LblN;
+      document.getElementById('t3-lbl-lenz').innerHTML = t.t3LblLenz;
+      document.getElementById('t3-lbl-spos').innerHTML = t.t3LblSpos;
+      document.getElementById('t3-lbl-sn').innerHTML = t.t3LblSn;
+
+      // Вкладка 4
+      document.getElementById('t4-arena-title').innerHTML = t.t4ArenaTitle;
+      document.getElementById('t4-btn-run').innerHTML = state.t4.running ? t.t4RunOn : t.t4RunOff;
+      document.getElementById('t4-btn-reset').innerHTML = t.t4Reset;
+      document.getElementById('t4-leg-v').innerHTML = t.t4LegV;
+      document.getElementById('t4-leg-fa').innerHTML = t.t4LegFa;
+      document.getElementById('t4-tele-title').innerHTML = t.t4TeleTitle;
+      document.getElementById('t4-lbl-ei').innerHTML = t.t4LblEi;
+      document.getElementById('t4-lbl-ii').innerHTML = t.t4LblIi;
+      document.getElementById('t4-lbl-fa').innerHTML = t.t4LblFa;
+      document.getElementById('t4-lbl-p').innerHTML = t.t4LblP;
+      document.getElementById('t4-lbl-sb').innerHTML = t.t4LblSb;
+      document.getElementById('t4-lbl-sv').innerHTML = t.t4LblSv;
+      document.getElementById('t4-lbl-sl').innerHTML = t.t4LblSl;
+
+      // Вкладка 5
+      document.getElementById('t5-arena-title').innerHTML = t.t5ArenaTitle;
+      document.getElementById('t5-leg-l').innerHTML = t.t5LegL;
+      document.getElementById('t5-leg-r').innerHTML = t.t5LegR;
+      document.getElementById('t5-tele-title').innerHTML = t.t5TeleTitle;
+      document.getElementById('t5-lbl-l').innerHTML = t.t5LblL;
+      document.getElementById('t5-lbl-il').innerHTML = t.t5LblIl;
+      document.getElementById('t5-lbl-wm').innerHTML = t.t5LblWm;
+      document.getElementById('t5-lbl-esi').innerHTML = t.t5LblEsi;
+      document.getElementById('t5-lbl-sl').innerHTML = t.t5LblSl;
+      document.getElementById('t5-lbl-simax').innerHTML = t.t5LblSimax;
+
+      // Вкладка 6 и подвал
+      document.querySelector('#theory-container .card-body').innerHTML = t.theoryHtml;
+      document.getElementById('footer-bar').innerHTML = t.footerHtml;
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['field', 'forces', 'emi', 'rod', 'self', 'theory'].forEach((name) => {
+        document.getElementById(`tab-${name}`).classList.toggle('active', name === tabName);
+        document.getElementById(`tab-btn-${name}`).classList.toggle('active', name === tabName);
+      });
+    }
+
+    function animate(timestamp) {
+      const now = timestamp || performance.now();
+      if (!state.lastTimestamp) state.lastTimestamp = now;
+      const dt = Math.min(0.05, Math.max(0.001, (now - state.lastTimestamp) / 1000));
+      state.lastTimestamp = now;
+      state.clock += dt;
+
+      if (state.activeTab === 'forces') stepAndRenderT2();
+      else if (state.activeTab === 'emi') stepAndRenderT3(dt);
+      else if (state.activeTab === 'rod') stepAndRenderT4(dt);
+      else if (state.activeTab === 'self') stepAndRenderT5(dt);
+
+      requestAnimationFrame(animate);
+    }
+
+    let initialized = false;
+    function initApp() {
+      if (initialized) return;
+      initialized = true;
+      state.lastTimestamp = performance.now();
+      applyTranslations();
+      updateT1UI();
+      updateT2UI();
+      updateT3UI();
+      updateT4UI();
+      updateT5UI();
+      requestAnimationFrame(animate);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+    window.addEventListener('load', initApp);
+  </script>
+</body>
+</html>

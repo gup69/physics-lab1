@@ -1,0 +1,1509 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Микромир: МКТ и газовые законы — ЕНТ Физика</title>
+<script src="guard.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --paper: #fbf5ee;
+  --card: #ffffff;
+  --ink: #2b1810;
+  --ink2: #5c4033;
+  --muted: #8c7365;
+  --line: #ebdcd0;
+  --acc: #d9531e;
+  --acc-soft: #fbeee7;
+  --sky: #b45309;
+  --sky-soft: #fef3c7;
+  --ok: #15803d;
+  --ok-soft: #dcfce7;
+  --bad: #b91c1c;
+  --bad-soft: #fee2e2;
+  --gold: #d97706;
+  --hint: #fffbeb;
+  --glow1: rgba(217, 83, 30, .10);
+  --glow2: rgba(180, 83, 9, .08);
+  --disp: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --sans: "Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --math: "STIX Two Text", "Cambria Math", "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #18110c; --card: #241a14; --ink: #fdf5f0; --ink2: #dfcec4; --muted: #a38c7f; --line: #423025;
+    --acc: #f97316; --acc-soft: #431b07; --sky: #fbbf24; --sky-soft: #451a03;
+    --ok: #4ade80; --ok-soft: #052e16; --bad: #f87171; --bad-soft: #450a0a; --gold: #fde047; --hint: #3a220f;
+    --glow1: rgba(249, 115, 22, .12); --glow2: rgba(251, 191, 36, .08);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--sans); min-height: 100vh; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(1100px 480px at 90% -10%, var(--glow1), transparent 60%), radial-gradient(900px 420px at -10% 110%, var(--glow2), transparent 60%); }
+.app { max-width: 980px; margin: 0 auto; padding: 18px 16px 56px; }
+button { font-family: inherit; }
+:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+
+.top { display: grid; gap: 14px; grid-template-columns: 1fr; align-items: end; }
+@media (min-width: 760px) { .top { grid-template-columns: 1fr auto; } }
+.kicker { margin: 0 0 6px; font: 700 12px/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--acc); }
+h1 { margin: 0; font: 800 clamp(1.4rem, 4.5vw, 2.2rem)/1.08 var(--disp); text-wrap: balance; }
+.stats { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+.stat { background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; padding: 7px 12px; min-width: 86px; }
+.stat b { font: 800 19px/1.1 var(--disp); }
+.stat span { font-size: 13px; color: var(--muted); }
+.stat small { display: block; font-size: 11px; color: var(--muted); letter-spacing: .04em; }
+.linkbtn { background: none; border: 0; color: var(--muted); font-size: 12px; cursor: pointer; text-decoration: underline; align-self: end; padding: 6px 2px; }
+
+.trail { margin: 16px 0; background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 12px 14px 8px;
+  display: flex; gap: 26px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: thin; }
+.zone { flex: none; }
+.zone-h { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); margin-bottom: 4px; }
+.zone-h b { font-family: var(--disp); color: var(--acc); margin-right: 4px; }
+.nodes { display: flex; gap: 10px; position: relative; padding: 22px 2px 18px; }
+.nodes::before { content: ""; position: absolute; left: 16px; right: 16px; top: 40px; border-top: 3px dashed var(--line); }
+.node { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--ink2); background: var(--card);
+  color: var(--ink); font: 800 12px var(--disp); cursor: pointer; padding: 0; flex: none; }
+.node.done { background: var(--ok); border-color: var(--ok); color: #fff; }
+.node.now { background: var(--acc); border-color: var(--acc); color: #fff; animation: pulse 1.8s ease-out infinite; }
+.node.lock { border-style: dashed; border-color: var(--line); color: var(--muted); cursor: not-allowed; }
+.node.view { outline: 3px solid var(--acc); outline-offset: 3px; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(217, 83, 30, .5); } 100% { box-shadow: 0 0 0 10px rgba(217, 83, 30, 0); } }
+
+.card { background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 22px; position: relative;
+  box-shadow: 0 1px 0 rgba(43, 24, 16, .05), 0 14px 30px -18px rgba(43, 24, 16, .25); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 600 12px/1 var(--sans); padding: 6px 10px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--ink2); }
+.chip.acc { background: var(--acc-soft); border-color: transparent; color: var(--acc); }
+.chip.sky { background: var(--sky-soft); border-color: transparent; color: var(--sky); }
+h2.lt { margin: 12px 0 0; font: 800 clamp(1.2rem, 3.2vw, 1.55rem)/1.15 var(--disp); }
+.perf { position: relative; border-top: 2px dashed var(--line); margin: 16px -22px; }
+.perf::before, .perf::after { content: ""; position: absolute; top: -9px; width: 16px; height: 16px; border-radius: 50%; background: var(--paper); border: 1.5px solid var(--line); }
+.perf::before { left: -9px; clip-path: inset(0 0 0 50%); }
+.perf::after { right: -9px; clip-path: inset(0 50% 0 0); }
+
+.ctx { background: var(--sky-soft); border-left: 4px solid var(--sky); border-radius: 10px; padding: 14px 16px; margin: 0 0 16px; }
+.ctx .tag { display: block; font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--sky); margin-bottom: 6px; }
+.ctx p { margin: 0 0 6px; }
+.ctx p:last-child { margin-bottom: 0; }
+
+.part + .part { margin-top: 20px; padding-top: 18px; border-top: 1.5px solid var(--line); }
+.qhead { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 6px; }
+.qno { font: 700 12px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.timer { font: 600 12px/1 var(--sans); color: var(--muted); }
+.stem { font-size: 17px; margin: 8px 0 14px; font-weight: 500; }
+.stem sub, .stem sup, .tx sub, .tx sup, .sol sub, .sol sup, .opt sub, .opt sup { line-height: 0; }
+.howto { margin: -4px 0 10px; font-size: 13px; color: var(--muted); }
+.opts { display: grid; gap: 8px; }
+.opt { display: flex; gap: 12px; align-items: flex-start; text-align: left; width: 100%; padding: 10px 12px; border: 1.5px solid var(--line);
+  border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; transition: border-color .12s, background .12s; }
+.opt .lt { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font: 800 13px var(--disp); background: var(--paper); border: 1.5px solid var(--line); }
+.opt .tx { padding-top: 2px; }
+.opt .why { display: block; margin-top: 4px; font-size: 13px; color: var(--ink2); }
+.opt:hover:not(:disabled) { border-color: var(--acc); }
+.opt.sel { border-color: var(--acc); background: var(--acc-soft); }
+.opt.sel .lt { background: var(--acc); border-color: var(--acc); color: #fff; }
+.opt.bad { border-color: var(--bad); background: var(--bad-soft); }
+.opt.bad .lt { background: var(--bad); border-color: var(--bad); color: #fff; }
+.opt.ok { border-color: var(--ok); background: var(--ok-soft); }
+.opt.ok .lt { background: var(--ok); border-color: var(--ok); color: #fff; }
+.opt.miss { border-style: dashed; border-color: var(--ok); }
+.opt.miss .lt { border-color: var(--ok); color: var(--ok); }
+.opt:disabled { cursor: default; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.btn { font: 700 15px/1 var(--sans); padding: 12px 18px; border-radius: 12px; border: 2px solid var(--ink); background: var(--card); color: var(--ink);
+  cursor: pointer; box-shadow: 0 3px 0 var(--ink); transition: transform .08s, box-shadow .08s; min-height: 44px; }
+.btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); }
+.btn.pri { background: var(--acc); color: #fff; }
+.btn:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; transform: none; }
+.btn.small { padding: 9px 12px; font-size: 13px; min-height: 38px; }
+
+.hintbox { margin-top: 12px; background: var(--hint); border: 1.5px solid var(--gold); border-radius: 12px; padding: 10px 14px; }
+.hintbox .k { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); display: block; margin-bottom: 4px; }
+.fx { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 8px; }
+.fx span { font: italic 500 15px var(--math); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; }
+.fb { margin-top: 12px; border-radius: 12px; padding: 11px 14px; border: 1.5px solid; }
+.fb.bad { background: var(--bad-soft); border-color: var(--bad); }
+.fb.warn { background: var(--hint); border-color: var(--gold); }
+.fb.ok { background: var(--ok-soft); border-color: var(--ok); }
+.sol { margin-top: 14px; background: var(--paper); border-left: 4px solid var(--ok); border-radius: 10px; padding: 12px 14px; }
+.sol .k { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ok); display: block; margin-bottom: 6px; }
+.sol p { margin: 0 0 6px; } .sol p:last-child { margin-bottom: 0; }
+.res-line { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.pill { font: 700 12px/1 var(--sans); padding: 5px 9px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
+.pill.warn { background: var(--hint); color: var(--gold); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.neutral { background: var(--paper); color: var(--ink2); border: 1px solid var(--line); }
+.locked { color: var(--muted); font-size: 14px; border: 1.5px dashed var(--line); border-radius: 12px; padding: 12px 14px; }
+.navrow { display: flex; justify-content: space-between; gap: 10px; margin-top: 22px; padding-top: 16px; border-top: 2px dashed var(--line); }
+
+.grid3 { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0; }
+.big { background: var(--paper); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.big b { display: block; font: 800 clamp(1.3rem, 4vw, 1.8rem)/1.1 var(--disp); }
+.big span { font-size: 13px; color: var(--muted); }
+.rtable { display: grid; gap: 6px; margin-top: 8px; max-height: 380px; overflow-y: auto; padding-right: 4px; }
+.rrow { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--card); }
+.rrow .no { font: 800 12px var(--disp); color: var(--muted); }
+.rrow .nm small { display: block; color: var(--muted); font-size: 12px; }
+.rrow button { all: unset; cursor: pointer; font-size: 13px; color: var(--acc); text-decoration: underline; }
+@media (max-width: 560px) {
+  .card { padding: 16px; }
+  .grid3 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div>
+      <p class="kicker">ЕНТ · Физика · Молекулярная физика</p>
+      <h1>Микромир: МКТ и газовые законы</h1>
+    </div>
+    <div class="stats" aria-label="Прогресс">
+      <div class="stat"><b id="s-pts">0</b><span> / 50</span><small>БАЛЛЫ ЕНТ</small></div>
+      <div class="stat"><b id="s-q">0</b><span> / 40</span><small>ВОПРОСОВ</small></div>
+      <div class="stat"><b id="s-star">0</b><span> ★</span><small>ЗВЁЗДЫ</small></div>
+      <button class="linkbtn" id="reset" type="button">Начать заново</button>
+    </div>
+  </header>
+
+  <nav class="trail" id="trail" aria-label="Маршрут по темам"></nav>
+  <main id="stage"></main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LET = 'ABCDEFGH';
+  var KEY = 'mkt_ent_50pts_v1';
+
+  function $(id) { return document.getElementById(id); }
+  function nb(s) { return String(s).replace(/(\d) (?=[A-Za-zА-Яа-яЁё°·%])/g, '$1\u00A0'); }
+  function fmtT(ms) { var s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function randChoice(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  /* ================= РАЗДЕЛ 1: ОСНОВЫ МКТ И СТРОЕНИЕ ВЕЩЕСТВА (1–13) ================= */
+
+  // 1. Количество вещества через массу и молярную массу
+  function genQ1() {
+    var gas = randChoice([
+      { name: 'кислорода (O₂)', M: 32, m: randChoice([64, 96, 160]) },
+      { name: 'азота (N₂)', M: 28, m: randChoice([56, 84, 140]) },
+      { name: 'гелия (He)', M: 4, m: randChoice([8, 12, 20]) }
+    ]);
+    var nu = gas.m / gas.M;
+    var opts = [
+      { t: nu + ' моль', correct: true },
+      { t: (nu * 2) + ' моль', why: 'Завышенное количество вещества.' },
+      { t: (gas.m * gas.M) + ' моль', why: 'Масса умножена на молярную массу вместо деления (ν = m / M).' },
+      { t: (nu / 2).toFixed(1) + ' моль', why: 'Лишнее деление на 2.' },
+      { t: (gas.M / gas.m).toFixed(2) + ' моль', why: 'Отношение перевёрнуто (M / m).' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Определите количество вещества ' + gas.name + ' массой ' + gas.m + ' г, если его молярная масса равна ' + gas.M + ' г/моль.',
+      opts: opts,
+      hint: 'Количество вещества равно отношению массы к молярной массе: ν = m / M.',
+      formulas: ['ν = m / M'],
+      sol: ['ν = ' + gas.m + ' / ' + gas.M + ' = ' + nu + ' моль.']
+    };
+  }
+
+  // 2. Число молекул через число Авогадро
+  function genQ2() {
+    var nu = randChoice([2, 3, 5, 10]);
+    var N_val = +(nu * 6.02).toFixed(2);
+    var opts = [
+      { t: N_val + ' · 10²³', correct: true },
+      { t: (nu * 3.01).toFixed(2) + ' · 10²³', why: 'Взята половина постоянной Авогадро.' },
+      { t: N_val + ' · 10²⁰', why: 'Ошибка в порядке степени числа Авогадро.' },
+      { t: (6.02 / nu).toFixed(2) + ' · 10²³', why: 'Деление вместо умножения на количество вещества.' },
+      { t: (N_val * 2).toFixed(2) + ' · 10²³', why: 'Завышенное число молекул.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Сколько молекул содержится в ' + nu + ' моль идеального газа? (Число Авогадро N_A = 6,02 · 10²³ моль⁻¹).',
+      opts: opts,
+      hint: 'Число молекул равно произведению количества вещества на постоянную Авогадро: N = ν · N_A.',
+      formulas: ['N = ν · N_A'],
+      sol: ['N = ' + nu + ' · 6,02 · 10²³ = ' + N_val + ' · 10²³ молекул.']
+    };
+  }
+
+  // 3. Концентрация молекул
+  function genQ3() {
+    var N_coeff = randChoice([2, 4, 6, 8]);
+    var V_m3 = randChoice([0.01, 0.02, 0.05]);
+    var n_coeff = Math.round(N_coeff / V_m3);
+    var opts = [
+      { t: n_coeff + ' · 10²³ м⁻³', correct: true },
+      { t: (n_coeff / 10) + ' · 10²³ м⁻³', why: 'Ошибка на порядок при делении на объём.' },
+      { t: Math.round(N_coeff * V_m3 * 100) + ' · 10²³ м⁻³', why: 'Число молекул умножено на объём вместо деления.' },
+      { t: (n_coeff * 2) + ' · 10²³ м⁻³', why: 'Завышенная концентрация.' },
+      { t: Math.round(n_coeff / 2) + ' · 10²³ м⁻³', why: 'Лишнее деление на 2.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'В сосуде объёмом ' + V_m3 + ' м³ содержится ' + N_coeff + ' · 10²³ молекул газа. Чему равна концентрация молекул?',
+      opts: opts,
+      hint: 'Концентрация молекул — это число частиц в единице объёма: n = N / V.',
+      formulas: ['n = N / V'],
+      sol: ['n = (' + N_coeff + ' · 10²³) / ' + V_m3 + ' = ' + n_coeff + ' · 10²³ м⁻³.']
+    };
+  }
+
+  // 4. Перевод температуры из Цельсия в Кельвины
+  function genQ4() {
+    var t_C = randChoice([27, 77, 127, 227]);
+    var T_K = t_C + 273;
+    var opts = [
+      { t: T_K + ' К', correct: true },
+      { t: (t_C + 100) + ' К', why: 'Прибавлено 100 вместо 273,15.' },
+      { t: Math.abs(t_C - 273) + ' К', why: 'Вычитание вместо сложения.' },
+      { t: (T_K + 273) + ' К', why: '273 прибавлено дважды.' },
+      { t: (t_C * 2) + ' К', why: 'Умножение вместо перехода по шкале.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Температура газа в камере сгорания составляет ' + t_C + ' °C. Чему равна эта температура по абсолютной шкале Кельвина?',
+      opts: opts,
+      hint: 'Абсолютная температура связана с температурой по шкале Цельсия: T = t + 273.',
+      formulas: ['T = t + 273'],
+      sol: ['T = ' + t_C + ' + 273 = ' + T_K + ' К.']
+    };
+  }
+
+  // 5. Средняя кинетическая энергия теплового движения молекул одноатомного газа
+  function genQ5() {
+    var T = randChoice([300, 400, 500, 600]);
+    var k = 1.38; // 10^-23
+    var Ek = +(1.5 * k * T).toFixed(1);
+    var opts = [
+      { t: Ek + ' · 10⁻²³ Дж', correct: true },
+      { t: +(k * T).toFixed(1) + ' · 10⁻²³ Дж', why: 'Потерян множитель 3/2: E_k = (3/2)kT.' },
+      { t: +(3 * k * T).toFixed(1) + ' · 10⁻²³ Дж', why: 'Забыт делитель 2.' },
+      { t: +(0.5 * k * T).toFixed(1) + ' · 10⁻²³ Дж', why: 'Взята энергия только одной степени свободы.' },
+      { t: +(Ek * 10).toFixed(1) + ' · 10⁻²³ Дж', why: 'Ошибка в порядке величины.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Чему равна средняя кинетическая энергия поступательного теплового движения молекул одноатомного идеального газа при абсолютной температуре ' + T + ' К? (k = 1,38 · 10⁻²³ Дж/К).',
+      opts: opts,
+      hint: 'Средняя кинетическая энергия поступательного движения молекулы: ⟨E_k⟩ = (3/2)kT.',
+      formulas: ['⟨E_k⟩ = (3/2)kT'],
+      sol: ['⟨E_k⟩ = 1,5 · 1,38 · 10⁻²³ · ' + T + ' = ' + Ek + ' · 10⁻²³ Дж.']
+    };
+  }
+
+  // 6. Давление через концентрацию и температуру (p = nkT)
+  function genQ6() {
+    var n_val = randChoice([2, 5]); // 10^25 м^-3
+    var T = randChoice([300, 400]);
+    var k = 1.38;
+    var p_kpa = Math.round((n_val * k * T) * 10); // кПа
+    var opts = [
+      { t: p_kpa + ' кПа', correct: true },
+      { t: Math.round(p_kpa / 10) + ' кПа', why: 'Ошибка на порядок при переводе Па в кПа.' },
+      { t: Math.round(p_kpa * 1.5) + ' кПа', why: 'Применён лишний коэффициент 3/2 (давление p = nkT, а не (3/2)nkT).' },
+      { t: (p_kpa * 2) + ' кПа', why: 'Завышенное давление.' },
+      { t: Math.round(p_kpa / 2) + ' кПа', why: 'Неверный расчет.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Концентрация молекул идеального газа равна ' + n_val + ' · 10²⁵ м⁻³, а температура составляет ' + T + ' К. Каково давление газа? (k = 1,38 · 10⁻²³ Дж/К).',
+      opts: opts,
+      hint: 'Основное уравнение МКТ через температуру: p = n · k · T.',
+      formulas: ['p = nkT', '1 кПа = 1000 Па'],
+      sol: ['p = ' + n_val + ' · 10²⁵ · 1,38 · 10⁻²³ · ' + T + ' = ' + (n_val * 1.38 * T * 100) + ' Па = ' + p_kpa + ' кПа.']
+    };
+  }
+
+  // 7. Основное уравнение МКТ (p = (1/3) n m0 v^2)
+  function genQ7() {
+    var n_val = 3; // 10^25
+    var m0_val = randChoice([3, 5]); // 10^-26 кг
+    var v = randChoice([400, 500, 600]);
+    var p_kpa = Math.round(((1/3) * (n_val * 1e25) * (m0_val * 1e-26) * (v * v)) / 1000);
+    var opts = [
+      { t: p_kpa + ' кПа', correct: true },
+      { t: (p_kpa * 3) + ' кПа', why: 'Потерян коэффициент 1/3 в основном уравнении МКТ.' },
+      { t: Math.round(p_kpa / 2) + ' кПа', why: 'Неверный расчёт.' },
+      { t: (p_kpa * 2) + ' кПа', why: 'Завышенное значение.' },
+      { t: Math.round(p_kpa / 3) + ' кПа', why: 'Лишнее деление на 3.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Концентрация молекул газа равна ' + n_val + ' · 10²⁵ м⁻³, масса одной молекулы ' + m0_val + ' · 10⁻²⁶ кг, а средняя квадратичная скорость ' + v + ' м/с. Найдите давление газа.',
+      opts: opts,
+      hint: 'Основное уравнение МКТ связывает давление, концентрацию, массу молекулы и скорость: p = (1/3) n m₀ v².',
+      formulas: ['p = (1/3) n m₀ v²'],
+      sol: ['p = (1/3) · ' + n_val + ' · 10²⁵ · ' + m0_val + ' · 10⁻²⁶ · ' + (v * v) + ' = ' + (p_kpa * 1000) + ' Па = ' + p_kpa + ' кПа.']
+    };
+  }
+
+  // 8. Давление через среднюю кинетическую энергию (p = (2/3) n E)
+  function genQ8() {
+    var n = 3; // 10^25
+    var Ek = randChoice([4, 6, 8]); // 10^-21 Дж
+    var p_kpa = Math.round(((2/3) * (n * 1e25) * (Ek * 1e-21)) / 1000);
+    var opts = [
+      { t: p_kpa + ' кПа', correct: true },
+      { t: Math.round(p_kpa * 1.5) + ' кПа', why: 'Коэффициент 2/3 не учтен: p = n⟨E_k⟩.' },
+      { t: (p_kpa * 2) + ' кПа', why: 'Завышенное давление.' },
+      { t: Math.round(p_kpa / 2) + ' кПа', why: 'Заниженное давление.' },
+      { t: (p_kpa * 10) + ' кПа', why: 'Ошибка порядка при переводе в кПа.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Средняя кинетическая энергия поступательного движения молекул газа равна ' + Ek + ' · 10⁻²¹ Дж, а их концентрация составляет ' + n + ' · 10²⁵ м⁻³. Чему равно давление газа?',
+      opts: opts,
+      hint: 'Основное уравнение МКТ в энергетической форме: p = (2/3) n ⟨E_k⟩.',
+      formulas: ['p = (2/3) n ⟨E_k⟩'],
+      sol: ['p = (2/3) · ' + n + ' · 10²⁵ · ' + Ek + ' · 10⁻²¹ = ' + (p_kpa * 1000) + ' Па = ' + p_kpa + ' кПа.']
+    };
+  }
+
+  // 9. Отношение средней квадратичной скорости при изменении температуры
+  function genQ9() {
+    var n = randChoice([4, 9, 16]);
+    var factor = Math.sqrt(n);
+    var opts = [
+      { t: 'Увеличится в ' + factor + ' раз(а)', correct: true },
+      { t: 'Увеличится в ' + n + ' раз(а)', why: 'Скорость пропорциональна корню квадратному из температуры (√T), а не температуре.' },
+      { t: 'Уменьшится в ' + factor + ' раз(а)', why: 'При нагревании скорость теплового движения возрастает.' },
+      { t: 'Не изменится', why: 'Скорость молекул напрямую зависит от температуры.' },
+      { t: 'Увеличится в ' + (factor * 2) + ' раз(а)', why: 'Неверный расчет корня.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Как изменится средняя квадратичная скорость теплового движения молекул идеального газа, если его абсолютную температуру увеличить в ' + n + ' раз(а)?',
+      opts: opts,
+      hint: 'Средняя квадратичная скорость молекул: v_кв = √(3RT / M) ∝ √T.',
+      formulas: ['v_кв ∝ √T'],
+      sol: ['Так как температура выросла в ' + n + ' раз, скорость v_кв возрастёт в √' + n + ' = ' + factor + ' раз(а).']
+    };
+  }
+
+  // 10. Масса одной молекулы
+  function genQ10() {
+    var gas = randChoice([
+      { name: 'кислорода (O₂)', M_kg: 0.032, exp: '5,31' },
+      { name: 'азота (N₂)', M_kg: 0.028, exp: '4,65' },
+      { name: 'воды (H₂O)', M_kg: 0.018, exp: '2,99' }
+    ]);
+    var opts = [
+      { t: gas.exp + ' · 10⁻²⁶ кг', correct: true },
+      { t: gas.exp + ' · 10⁻²³ кг', why: 'Молярная масса подставлена в граммах, а не в килограммах (СИ).' },
+      { t: (parseFloat(gas.exp.replace(',', '.')) * 2).toFixed(2).replace('.', ',') + ' · 10⁻²⁶ кг', why: 'Завышенная масса.' },
+      { t: (parseFloat(gas.exp.replace(',', '.')) / 2).toFixed(2).replace('.', ',') + ' · 10⁻²⁶ кг', why: 'Заниженная масса.' },
+      { t: gas.exp + ' · 10⁻²⁸ кг', why: 'Ошибка порядка.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Чему равна масса одной молекулы ' + gas.name + ', если его молярная масса равна ' + (gas.M_kg * 1000) + ' г/моль? (N_A = 6,02 · 10²³ моль⁻¹).',
+      opts: opts,
+      hint: 'Масса одной молекулы: m₀ = M / N_A. Не забудьте перевести молярную массу в кг/моль.',
+      formulas: ['m₀ = M / N_A', '1 г/моль = 10⁻³ кг/моль'],
+      sol: ['m₀ = ' + gas.M_kg + ' / (6,02 · 10²³) ≈ ' + gas.exp + ' · 10⁻²⁶ кг.']
+    };
+  }
+
+  // 11. Плотность идеального газа через p, M, R, T
+  function genQ11() {
+    var p_kpa = 100;
+    var M = 0.032; // кислород
+    var T = randChoice([300, 400]);
+    var R = 8.31;
+    var rho = +( (p_kpa * 1000 * M) / (R * T) ).toFixed(2);
+    var opts = [
+      { t: rho + ' кг/м³', correct: true },
+      { t: +(rho * 10).toFixed(2) + ' кг/м³', why: 'Ошибка порядка при вычислениях.' },
+      { t: +(rho / 2).toFixed(2) + ' кг/м³', why: 'Заниженная плотность.' },
+      { t: +(rho * 2).toFixed(2) + ' кг/м³', why: 'Завышенная плотность.' },
+      { t: +( (R * T) / (p_kpa * 1000 * M) ).toFixed(2) + ' кг/м³', why: 'Формула перевёрнута.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Вычислите плотность кислорода (M = 0,032 кг/моль) при давлении 100 кПа и температуре ' + T + ' К. (R = 8,31 Дж/(моль·К)).',
+      opts: opts,
+      hint: 'Из уравнения Менделеева — Клапейрона: ρ = pM / (RT).',
+      formulas: ['ρ = pM / (RT)'],
+      sol: ['ρ = (100 000 · 0,032) / (8,31 · ' + T + ') ≈ ' + rho + ' кг/м³.']
+    };
+  }
+
+  // 12. Постоянная Больцмана через R и N_A
+  function genQ12() {
+    var opts = [
+      { t: '1,38 · 10⁻²³ Дж/К', correct: true },
+      { t: '8,31 Дж/(моль·К)', why: 'Это универсальная газовая постоянная R, а не постоянная Больцмана k.' },
+      { t: '6,02 · 10²³ моль⁻¹', why: 'Это число Авогадро N_A.' },
+      { t: '1,38 · 10⁻¹⁹ Дж/К', why: 'Неверный порядок степени.' },
+      { t: '2,76 · 10⁻²³ Дж/К', why: 'Удвоенное значение.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Чему равна постоянная Больцмана k, связывающая газовую постоянную R и число Авогадро N_A?',
+      opts: opts,
+      hint: 'Связь фундаментальных констант: k = R / N_A.',
+      formulas: ['k = R / N_A'],
+      sol: ['k = 8,31 / (6,02 · 10²³) ≈ 1,38 · 10⁻²³ Дж/К.']
+    };
+  }
+
+  // 13. Зависимость давления от абсолютной температуры при постоянном объёме
+  function genQ13() {
+    var n = randChoice([2, 3]);
+    var p1 = randChoice([50, 100, 150]);
+    var p2 = p1 * n;
+    var opts = [
+      { t: p2 + ' кПа', correct: true },
+      { t: Math.round(p1 / n) + ' кПа', why: 'При нагревании давление газа в жёстком баллоне увеличивается, а не уменьшается.' },
+      { t: p1 + ' кПа', why: 'Давление не может остаться неизменным при изохорном нагреве.' },
+      { t: (p2 * 2) + ' кПа', why: 'Завышенное давление.' },
+      { t: (p1 + 100) + ' кПа', why: 'Неверный расчет.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'В закрытом баллоне постоянного объёма газ находился под давлением ' + p1 + ' кПа. Абсолютную температуру газа увеличили в ' + n + ' раз(а). Каким стало давление?',
+      opts: opts,
+      hint: 'Закон Шарля (изохорный процесс): p / T = const ⇒ p₂ = p₁ · (T₂ / T₁).',
+      formulas: ['p₁ / T₁ = p₂ / T₂'],
+      sol: ['p₂ = ' + p1 + ' · ' + n + ' = ' + p2 + ' кПа.']
+    };
+  }
+
+  /* ================= РАЗДЕЛ 2: УРАВНЕНИЕ СОСТОЯНИЯ И ГАЗОВЫЕ ЗАКОНЫ (14–25) ================= */
+
+  // 14. Закон Бойля — Мариотта (изотермический процесс)
+  function genQ14() {
+    var k = randChoice([2, 3, 4]);
+    var p1 = randChoice([60, 90, 120]);
+    var p2 = p1 * k;
+    var opts = [
+      { t: p2 + ' кПа', correct: true },
+      { t: Math.round(p1 / k) + ' кПа', why: 'При сжатии газа давление возрастает, а не падает.' },
+      { t: p1 + ' кПа', why: 'Давление обязательно изменится.' },
+      { t: (p2 * 2) + ' кПа', why: 'Неверная пропорция.' },
+      { t: (p1 * (k - 1)) + ' кПа', why: 'Арифметическая ошибка.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Газ постоянной массы изотермически сжали, уменьшив его объём в ' + k + ' раз(а). Начальное давление было ' + p1 + ' кПа. Чему равно конечное давление газа?',
+      opts: opts,
+      hint: 'Закон Бойля — Мариотта (T = const): p₁V₁ = p₂V₂ ⇒ p₂ = p₁ · (V₁ / V₂).',
+      formulas: ['p₁V₁ = p₂V₂'],
+      sol: ['Объём уменьшился в ' + k + ' раз, значит, давление увеличилось в ' + k + ' раз: p₂ = ' + p1 + ' · ' + k + ' = ' + p2 + ' кПа.']
+    };
+  }
+
+  // 15. Закон Гей-Люссака (изобарный процесс)
+  function genQ15() {
+    var T1 = 300;
+    var T2 = randChoice([450, 600]);
+    var V1 = randChoice([2, 4, 6]);
+    var V2 = +(V1 * (T2 / T1)).toFixed(1);
+    var opts = [
+      { t: V2 + ' л', correct: true },
+      { t: +(V1 * (T1 / T2)).toFixed(1) + ' л', why: 'При изобарном нагреве объём увеличивается, а не уменьшается.' },
+      { t: V1 + ' л', why: 'При изобарном нагреве объём не может остаться прежним.' },
+      { t: +(V2 * 2).toFixed(1) + ' л', why: 'Завышенный объём.' },
+      { t: +(V2 / 2).toFixed(1) + ' л', why: 'Заниженный объём.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'При постоянном давлении газ объёмом ' + V1 + ' л нагрели от ' + T1 + ' К до ' + T2 + ' К. Каким стал объём газа?',
+      opts: opts,
+      hint: 'Закон Гей-Люссака (p = const): V / T = const ⇒ V₂ = V₁ · (T₂ / T₁).',
+      formulas: ['V₁ / T₁ = V₂ / T₂'],
+      sol: ['V₂ = ' + V1 + ' · (' + T2 + ' / ' + T1 + ') = ' + V2 + ' л.']
+    };
+  }
+
+  // 16. Уравнение Менделеева — Клапейрона: нахождение массы
+  function genQ16() {
+    var nu = randChoice([2, 4, 5]);
+    var M = 28; // азот, г/моль
+    var m = nu * M;
+    var opts = [
+      { t: m + ' г', correct: true },
+      { t: (m / 2) + ' г', why: 'Заниженная масса.' },
+      { t: (m * 2) + ' г', why: 'Завышенная масса.' },
+      { t: (nu * 14) + ' г', why: 'Взята атомная масса азота вместо молекулярной M = 28 г/моль.' },
+      { t: (M / nu).toFixed(1) + ' г', why: 'Отношение перевернуто.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Баллон содержит ' + nu + ' моль газообразного азота (N₂). Чему равна масса этого газа? (Молярная масса N₂ равна 28 г/моль).',
+      opts: opts,
+      hint: 'Связь массы и количества вещества: m = ν · M.',
+      formulas: ['m = ν · M'],
+      sol: ['m = ' + nu + ' · 28 = ' + m + ' г.']
+    };
+  }
+
+  // 17. Средняя квадратичная скорость водорода/гелия
+  function genQ17() {
+    var gas = randChoice([
+      { name: 'водорода (H₂, M = 0,002 кг/моль)', v: 1934, T: 300 },
+      { name: 'гелия (He, M = 0,004 кг/моль)', v: 1367, T: 300 },
+      { name: 'кислорода (O₂, M = 0,032 кг/моль)', v: 483, T: 300 }
+    ]);
+    var opts = [
+      { t: gas.v + ' м/с', correct: true },
+      { t: Math.round(gas.v * 1.41) + ' м/с', why: 'Завышенная скорость.' },
+      { t: Math.round(gas.v / 1.41) + ' м/с', why: 'Заниженная скорость.' },
+      { t: Math.round(gas.v * 2) + ' м/с', why: 'Потерян корень из молярной массы.' },
+      { t: Math.round(gas.v / 2) + ' м/с', why: 'Неверный расчет.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Найдите среднюю квадратичную скорость молекул ' + gas.name + ' при температуре ' + gas.T + ' К. (R = 8,31 Дж/(моль·К)).',
+      opts: opts,
+      hint: 'Формула средней квадратичной скорости: v_кв = √(3RT / M).',
+      formulas: ['v_кв = √(3RT / M)'],
+      sol: ['v_кв = √(3 · 8,31 · ' + gas.T + ' / M) ≈ ' + gas.v + ' м/с.']
+    };
+  }
+
+  // 18. Относительная влажность воздуха
+  function genQ18() {
+    var p_np = randChoice([2.0, 2.5, 4.0]); // кПа
+    var phi = randChoice([40, 50, 60, 80]); // %
+    var p = +( (phi / 100) * p_np ).toFixed(2);
+    var opts = [
+      { t: phi + ' %', correct: true },
+      { t: (100 - phi) + ' %', why: 'Это дефицит влажности, а не относительная влажность.' },
+      { t: Math.round(phi * 0.8) + ' %', why: 'Неверный расчет процента.' },
+      { t: '100 %', why: 'При 100% пар был бы насыщенным, и p равнялось бы p_н.п.' },
+      { t: (phi / 2) + ' %', why: 'Лишнее деление на 2.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Парциальное давление водяного пара в воздухе составляет ' + p + ' кПа, а давление насыщенного пара при той же температуре равно ' + p_np + ' кПа. Чему равна относительная влажность воздуха?',
+      opts: opts,
+      hint: 'Относительная влажность воздуха: φ = (p / p_н.п.) · 100%.',
+      formulas: ['φ = (p / p_н.п.) · 100%'],
+      sol: ['φ = (' + p + ' / ' + p_np + ') · 100% = ' + phi + ' %.']
+    };
+  }
+
+  // 19. Парциальное давление по влажности
+  function genQ19() {
+    var p_np = randChoice([2.0, 3.0, 4.0]); // кПа
+    var phi = randChoice([30, 50, 70]); // %
+    var p = +( (phi / 100) * p_np ).toFixed(2);
+    var opts = [
+      { t: p + ' кПа', correct: true },
+      { t: p_np + ' кПа', why: 'Это давление насыщенного пара, соответствующее 100% влажности.' },
+      { t: +(p * 2).toFixed(2) + ' кПа', why: 'Завышенное давление.' },
+      { t: +(p / 2).toFixed(2) + ' кПа', why: 'Заниженное парциальное давление.' },
+      { t: +(p_np - p).toFixed(2) + ' кПа', why: 'Вычислена разность давлений.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'При некоторой температуре давление насыщенного водяного пара равно ' + p_np + ' кПа. Каково парциальное давление пара в воздухе при относительной влажности ' + phi + ' %?',
+      opts: opts,
+      hint: 'Из формулы относительной влажности: p = (φ / 100%) · p_н.п.',
+      formulas: ['p = (φ / 100%) · p_н.п.'],
+      sol: ['p = (' + phi + ' / 100) · ' + p_np + ' = ' + p + ' кПа.']
+    };
+  }
+
+  // 20. Изохорный процесс при охлаждении
+  function genQ20() {
+    var T1 = randChoice([400, 600]);
+    var T2 = T1 / 2;
+    var p1 = randChoice([120, 200, 300]);
+    var p2 = p1 / 2;
+    var opts = [
+      { t: p2 + ' кПа', correct: true },
+      { t: (p1 * 2) + ' кПа', why: 'При охлаждении в закрытом баллоне давление падает, а не растёт.' },
+      { t: p1 + ' кПа', why: 'Давление обязано уменьшиться.' },
+      { t: (p2 / 2) + ' кПа', why: 'Лишнее деление.' },
+      { t: (p1 - 50) + ' кПа', why: 'Неверный расчет.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Газ постоянной массы в герметичном баллоне охладили от ' + T1 + ' К до ' + T2 + ' К. Начальное давление составляло ' + p1 + ' кПа. Чему равно конечное давление?',
+      opts: opts,
+      hint: 'Закон Шарля (V = const): p₂ = p₁ · (T₂ / T₁).',
+      formulas: ['p₂ = p₁ · (T₂ / T₁)'],
+      sol: ['Абсолютная температура уменьшилась в 2 раза, следовательно, давление также уменьшилось в 2 раза: p₂ = ' + p1 + ' / 2 = ' + p2 + ' кПа.']
+    };
+  }
+
+  // 21. Объём одного моля идеального газа при нормальных условиях (н.у.)
+  function genQ21() {
+    var nu = randChoice([2, 3, 5]);
+    var V = +(nu * 22.4).toFixed(1);
+    var opts = [
+      { t: V + ' л', correct: true },
+      { t: '22,4 л', why: 'Это молярный объём для 1 моль, а в задаче ' + nu + ' моль.' },
+      { t: +(V * 2).toFixed(1) + ' л', why: 'Завышенный объём.' },
+      { t: +(V / 2).toFixed(1) + ' л', why: 'Заниженный объём.' },
+      { t: (nu * 10) + ' л', why: 'Неверный молярный объём.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Какой объём занимают ' + nu + ' моль идеального газа при нормальных условиях (T = 273 К, p = 101,3 кПа)?',
+      opts: opts,
+      hint: 'При нормальных условиях молярный объём любого идеального газа равен V_m ≈ 22,4 л/моль. V = ν · V_m.',
+      formulas: ['V = ν · V_m', 'V_m = 22,4 л/моль'],
+      sol: ['V = ' + nu + ' · 22,4 = ' + V + ' л.']
+    };
+  }
+
+  // 22. Сравнение средних квадратичных скоростей двух газов при одинаковой T
+  function genQ22() {
+    var opts = [
+      { t: 'В 4 раза', correct: true },
+      { t: 'В 16 раз', why: 'Скорость обратно пропорциональна корню из молярной массы (√(M₂/M₁)), а не отношению масс.' },
+      { t: 'В 2 раза', why: 'Неверный расчет корня.' },
+      { t: 'Скорости одинаковы', why: 'При одинаковой температуре средние кинетические энергии одинаковы, но скорости зависят от массы молекул.' },
+      { t: 'В 8 раз', why: 'Ошибочный коэффициент.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Во сколько раз средняя квадратичная скорость молекул водорода (H₂, M = 2 г/моль) больше скорости молекул кислорода (O₂, M = 32 г/моль) при одинаковой температуре?',
+      opts: opts,
+      hint: 'v₁ / v₂ = √(M₂ / M₁).',
+      formulas: ['v_кв ∝ 1 / √M'],
+      sol: ['v(H₂) / v(O₂) = √(32 / 2) = √16 = 4 раза.']
+    };
+  }
+
+  // 23. Универсальный газовый закон (Клапейрона)
+  function genQ23() {
+    var p1 = 100, V1 = 2, T1 = 300;
+    var p2 = 200, T2 = 600;
+    var V2 = (p1 * V1 / T1) * (T2 / p2);
+    var opts = [
+      { t: V2 + ' л', correct: true },
+      { t: (V2 * 2) + ' л', why: 'Завышенный объём.' },
+      { t: (V2 / 2) + ' л', why: 'Заниженный объём.' },
+      { t: '1 л', why: 'Неверный расчет.' },
+      { t: '4 л', why: 'Арифметическая ошибка.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Газ постоянной массы перевели из состояния (p₁ = 100 кПа, V₁ = 2 л, T₁ = 300 К) в состояние с давлением p₂ = 200 кПа и температурой T₂ = 600 К. Чему равен объём газа V₂?',
+      opts: opts,
+      hint: 'Уравнение Клапейрона: p₁V₁ / T₁ = p₂V₂ / T₂.',
+      formulas: ['p₁V₁ / T₁ = p₂V₂ / T₂'],
+      sol: ['V₂ = (p₁ / p₂) · (T₂ / T₁) · V₁ = (100 / 200) · (600 / 300) · 2 = 0,5 · 2 · 2 = 2 л.']
+    };
+  }
+
+  // 24. Давление смеси газов (закон Дальтона)
+  function genQ24() {
+    var p1 = randChoice([30, 40, 50]);
+    var p2 = randChoice([60, 70, 80]);
+    var p_sum = p1 + p2;
+    var opts = [
+      { t: p_sum + ' кПа', correct: true },
+      { t: Math.abs(p2 - p1) + ' кПа', why: 'Давления вычтены вместо сложения.' },
+      { t: Math.round(p_sum / 2) + ' кПа', why: 'Вычислено среднее арифметическое парциальных давлений.' },
+      { t: (p_sum * 2) + ' кПа', why: 'Завышенное давление.' },
+      { t: (p1 * p2) + ' кПа', why: 'Парциальные давления нельзя перемножать.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'В герметичном баллоне находится смесь двух газов, химически не реагирующих между собой. Их парциальные давления равны ' + p1 + ' кПа и ' + p2 + ' кПа. Чему равно общее давление смеси по закону Дальтона?',
+      opts: opts,
+      hint: 'Закон Дальтона: общее давление смеси равно сумме парциальных давлений компонентов p = p₁ + p₂.',
+      formulas: ['p = p₁ + p₂ + ... + p_n'],
+      sol: ['p = ' + p1 + ' + ' + p2 + ' = ' + p_sum + ' кПа.']
+    };
+  }
+
+  // 25. Изотермический график в осях p-V
+  function genQ25() {
+    var opts = [
+      { t: 'Гиперболой', correct: true },
+      { t: 'Прямой, проходящей через начало координат', why: 'Это изохора в координатах p-T или изобара в координатах V-T.' },
+      { t: 'Горизонтальной прямой', why: 'Это изобара в координатах p-V (p = const).' },
+      { t: 'Вертикальной прямой', why: 'Это изохора в координатах p-V (V = const).' },
+      { t: 'Параболой', why: 'Зависимость p = const / V — обратно пропорциональная (гипербола).' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Какой линией изображается изотермический процесс идеального газа на диаграмме в координатах (p, V)?',
+      opts: opts,
+      hint: 'При T = const выполняется закон Бойля — Мариотта: p = const / V. Графиком обратной пропорциональности является гипербола (изотерма).',
+      formulas: ['p = const / V'],
+      sol: ['График изотермы в координатах p-V представляет собой равнобочную гиперболу.']
+    };
+  }
+
+  /* ================= РАЗДЕЛ 3: КОНТЕКСТ (Вариант 1: Баллон космического аппарата, 26–30) ================= */
+
+  function makeContextBlock() {
+    var V_l = randChoice([40, 50, 60]); // литры
+    var V_m3 = V_l / 1000;
+    var T1_K = 300;
+    var p1_kpa = randChoice([400, 500, 600]);
+    var p1_pa = p1_kpa * 1000;
+    var R = 8.31;
+    var k = 1.38; // 10^-23
+    var M = 0.028; // азот N2 (кг/моль)
+
+    // 1. nu = pV / (RT)
+    var nu = +( (p1_pa * V_m3) / (R * T1_K) ).toFixed(2);
+    // 2. Ek = 1.5 * k * T1
+    var Ek_val = +(1.5 * k * T1_K).toFixed(1); // 10^-23
+    // 3. v_sq = sqrt(3 R T1 / M)
+    var v_sq = Math.round(Math.sqrt((3 * R * T1_K) / M));
+    // 4. Изохорный нагрев до T2 = 450 К: p2 = p1 * (450 / 300) = 1.5 * p1
+    var T2_K = 450;
+    var p2_kpa = +(p1_kpa * (T2_K / T1_K)).toFixed(1);
+    // 5. Стравливание давления обратно до p1_kpa при T2_K: вышедшая масса delta_m
+    // nu_rem = p1_pa * V_m3 / (R * T2_K)
+    var nu_rem = +( (p1_pa * V_m3) / (R * T2_K) ).toFixed(2);
+    var delta_nu = +(nu - nu_rem).toFixed(2);
+    var delta_m_g = +(delta_nu * (M * 1000)).toFixed(1);
+
+    var ctxText = 'На борту космического орбитального модуля установлен стальной герметичный баллон системы ориентации объёмом V = ' + V_l + ' л, содержащий газообразный азот (N₂, молярная масса M = 28 г/моль = 0,028 кг/моль). В исходном состоянии азот находится под давлением p₁ = ' + p1_kpa + ' кПа при температуре T₁ = ' + T1_K + ' К. Азот ведёт себя как идеальный газ. Принять R = 8,31 Дж/(моль·К), k = 1,38 · 10⁻²³ Дж/К.';
+
+    // 26
+    var p1 = {
+      type: 'single',
+      stem: 'Чему равно количество вещества азота в баллоне в исходном состоянии?',
+      opts: [
+        { t: nu + ' моль', correct: true },
+        { t: +(nu * 2).toFixed(2) + ' моль', why: 'Завышенное количество вещества.' },
+        { t: +(nu / 2).toFixed(2) + ' моль', why: 'Заниженное количество вещества.' },
+        { t: +(nu * 10).toFixed(2) + ' моль', why: 'Ошибка в переводе литров в м³ (1 л = 10⁻³ м³).' },
+        { t: +( (p1_pa * V_l) / (R * T1_K) ).toFixed(2) + ' моль', why: 'Литры не переведены в кубические метры.' }
+      ],
+      hint: 'Используйте уравнение Менделеева — Клапейрона: ν = p₁V / (RT₁). Переведите литры в м³.',
+      formulas: ['pV = νRT ⇒ ν = pV / (RT)', '1 л = 10⁻³ м³'],
+      sol: ['V = ' + V_l + ' · 10⁻³ м³ = ' + V_m3 + ' м³.', 'ν = (' + p1_pa + ' · ' + V_m3 + ') / (8,31 · ' + T1_K + ') ≈ ' + nu + ' моль.']
+    };
+
+    // 27
+    var p2 = {
+      type: 'single',
+      stem: 'Чему равна средняя кинетическая энергия поступательного движения одной молекулы азота при начальной температуре T₁ = ' + T1_K + ' К?',
+      opts: [
+        { t: Ek_val + ' · 10⁻²³ Дж', correct: true },
+        { t: +(Ek_val / 1.5).toFixed(1) + ' · 10⁻²³ Дж', why: 'Потерян множитель 3/2 в формуле (3/2)kT.' },
+        { t: +(Ek_val * 2).toFixed(1) + ' · 10⁻²³ Дж', why: 'Завышенная кинетическая энергия.' },
+        { t: +(Ek_val * 10).toFixed(1) + ' · 10⁻²³ Дж', why: 'Ошибка в порядке степени.' },
+        { t: +(Ek_val / 2).toFixed(1) + ' · 10⁻²³ Дж', why: 'Лишнее деление на 2.' }
+      ],
+      hint: '⟨E_k⟩ = (3/2) · k · T₁.',
+      formulas: ['⟨E_k⟩ = (3/2)kT'],
+      sol: ['⟨E_k⟩ = 1,5 · 1,38 · 10⁻²³ · ' + T1_K + ' = ' + Ek_val + ' · 10⁻²³ Дж.']
+    };
+
+    // 28
+    var p3 = {
+      type: 'single',
+      stem: 'Определите среднюю квадратичную скорость теплового движения молекул азота при температуре ' + T1_K + ' К.',
+      opts: [
+        { t: v_sq + ' м/с', correct: true },
+        { t: Math.round(v_sq * 1.41) + ' м/с', why: 'Завышенная скорость.' },
+        { t: Math.round(v_sq / 1.41) + ' м/с', why: 'Заниженная скорость.' },
+        { t: Math.round(v_sq * 2) + ' м/с', why: 'Потерян корень из молярной массы.' },
+        { t: Math.round(v_sq / 10) + ' м/с', why: 'Молярная масса подставлена в граммах, а не в кг/моль.' }
+      ],
+      hint: 'v_кв = √(3RT₁ / M). Не забудьте выразить молярную массу в кг/моль: M = 0,028 кг/моль.',
+      formulas: ['v_кв = √(3RT / M)'],
+      sol: ['v_кв = √(3 · 8,31 · ' + T1_K + ' / 0,028) ≈ ' + v_sq + ' м/с.']
+    };
+
+    // 29
+    var p4 = {
+      type: 'single',
+      stem: 'При прохождении освещённой Солнцем зоны баллон изохорно нагрелся до температуры T₂ = ' + T2_K + ' К. Каким стало давление газа внутри баллона?',
+      opts: [
+        { t: p2_kpa + ' кПа', correct: true },
+        { t: +(p1_kpa * (T1_K / T2_K)).toFixed(1) + ' кПа', why: 'Отношение температур перевёрнуто (давление при нагревании растёт).' },
+        { t: p1_kpa + ' кПа', why: 'При изохорном нагреве давление не может остаться неизменным.' },
+        { t: +(p2_kpa * 2).toFixed(1) + ' кПа', why: 'Завышенное давление.' },
+        { t: +(p2_kpa / 2).toFixed(1) + ' кПа', why: 'Заниженное давление.' }
+      ],
+      hint: 'Закон Шарля (V = const): p₂ = p₁ · (T₂ / T₁).',
+      formulas: ['p₁ / T₁ = p₂ / T₂'],
+      sol: ['p₂ = ' + p1_kpa + ' · (' + T2_K + ' / ' + T1_K + ') = ' + p1_kpa + ' · 1,5 = ' + p2_kpa + ' кПа.']
+    };
+
+    // 30
+    var p5 = {
+      type: 'single',
+      stem: 'Для снижения давления до исходных ' + p1_kpa + ' кПа при температуре T₂ = ' + T2_K + ' К через предохранительный клапан стравили часть газа. Какая масса азота вышла из баллона?',
+      opts: [
+        { t: delta_m_g + ' г', correct: true },
+        { t: +(delta_m_g * 2).toFixed(1) + ' г', why: 'Завышенная масса вышедшего газа.' },
+        { t: +(delta_m_g / 2).toFixed(1) + ' г', why: 'Заниженная масса.' },
+        { t: +(delta_nu).toFixed(2) + ' г', why: 'Получено количество вещества в молях, а не масса в граммах.' },
+        { t: +(delta_m_g * 10).toFixed(1) + ' г', why: 'Ошибка в порядке величины.' }
+      ],
+      hint: 'Найдите оставшееся количество вещества: ν₂ = p₁V / (RT₂). Вышедшая масса: Δm = (ν₁ − ν₂) · M.',
+      formulas: ['Δm = (ν₁ − ν₂) · M'],
+      sol: ['Оставшееся вещество: ν₂ = (' + p1_pa + ' · ' + V_m3 + ') / (8,31 · ' + T2_K + ') ≈ ' + nu_rem + ' моль.', 'Убыль вещества: Δν = ' + nu + ' − ' + nu_rem + ' = ' + delta_nu + ' моль.', 'Δm = ' + delta_nu + ' · 28 ≈ ' + delta_m_g + ' г.']
+    };
+
+    return {
+      context: ctxText,
+      parts: [p1, p2, p3, p4, p5]
+    };
+  }
+
+  /* ================= РАЗДЕЛ 4: МНОЖЕСТВЕННЫЙ ВЫБОР (31–40) ================= */
+
+  var MULTI_BANK = [
+    {
+      title: 'Основные положения МКТ',
+      stem: 'Выберите ВСЕ верные утверждения, относящиеся к основным положениям молекулярно-кинетической теории (МКТ).',
+      options: [
+        { t: 'Все вещества состоят из мельчайших частиц: молекул и атомов', correct: true, why: 'Верно: первое базовое положение МКТ.' },
+        { t: 'Частицы вещества находятся в непрерывном хаотическом (тепловом) движении', correct: true, why: 'Верно: второе положение МКТ.' },
+        { t: 'Частицы взаимодействуют между собой силами притяжения и отталкивания', correct: true, why: 'Верно: третье положение МКТ.' },
+        { t: 'Броуновское движение — это движение самих молекул жидкости или газа', correct: false, why: 'Неверно: броуновское движение — это тепловое движение взвешенных микрочастиц под ударами невидимых молекул.' },
+        { t: 'Диффузия протекает в газах быстрее, чем в твёрдых телах', correct: true, why: 'Верно: из-за больших межмолекулярных расстояний и высоких скоростей молекул газа.' },
+        { t: 'Силы межмолекулярного взаимодействия имеют гравитационную природу', correct: false, why: 'Неверно: межмолекулярные силы имеют электромагнитную природу.' },
+        { t: 'При абсолютном нуле температуры тепловое движение молекул прекращается', correct: true, why: 'Верно: T = 0 К соответствует минимуму энергии теплового движения.' },
+        { t: 'Молекулы идеального газа обладают собственным объёмом, сопоставимым с объёмом сосуда', correct: false, why: 'Неверно: в модели идеального газа объёмом самих молекул пренебрегают.' }
+      ],
+      hint: 'Вспомните три постулата МКТ и физическую природу броуновского движения и диффузии.',
+      sol: ['Правильные ответы: A, B, C, E, G.']
+    },
+    {
+      title: 'Модель идеального газа',
+      stem: 'Выберите все верные утверждения о физической модели идеального газа.',
+      options: [
+        { t: 'Силы взаимодействия между молекулами на расстоянии отсутствуют', correct: true, why: 'Верно: молекулы взаимодействуют только при прямых соударениях.' },
+        { t: 'Соударения молекул друг с другом и со стенками сосуда считаются абсолютно упругими', correct: true, why: 'Верно: кинетическая энергия при соударениях сохраняется.' },
+        { t: 'Собственным объёмом молекул пренебрегают по сравнению с объёмом сосуда', correct: true, why: 'Верно: молекулы идеального газа рассматриваются как материальные точки.' },
+        { t: 'Давление газа возникает в результате ударов молекул о стенки сосуда', correct: true, why: 'Верно: механическое происхождение давления газа.' },
+        { t: 'В модели идеального газа учитываются дальнодействующие силы притяжения', correct: false, why: 'Неверно: силы притяжения не учитываются.' },
+        { t: 'Потенциальная энергия взаимодействия молекул идеального газа принимается равной нулю', correct: true, why: 'Верно: вся внутренняя энергия идеального газа является кинетической.' },
+        { t: 'Реальные газы ближе всего к идеальному при высоких давлениях и низких температурах', correct: false, why: 'Неверно: реальный газ близок к идеальному при низких давлениях и высоких температурах.' },
+        { t: 'Уравнение Менделеева — Клапейрона применимо к идеальному газу', correct: true, why: 'Верно: pV = νRT.' }
+      ],
+      hint: 'Вспомните основные допущения модели идеального газа.',
+      sol: ['Правильные ответы: A, B, C, D, F, H.']
+    },
+    {
+      title: 'Температура и средняя кинетическая энергия',
+      stem: 'Выберите ВСЕ верные утверждения о температуре и энергии теплового движения.',
+      options: [
+        { t: 'Абсолютная температура является мерой средней кинетической энергии теплового движения молекул', correct: true, why: 'Верно: ⟨E_k⟩ = (3/2)kT.' },
+        { t: '0 К соответствует температуре −273,15 °C', correct: true, why: 'Верно: абсолютный ноль температуры.' },
+        { t: 'При одинаковой температуре средняя кинетическая энергия молекул водорода и кислорода одинакова', correct: true, why: 'Верно: ⟨E_k⟩ зависит только от абсолютной температуры, но не от массы молекулы.' },
+        { t: 'Средняя квадратичная скорость молекул одинакова для всех газов при одной температуре', correct: false, why: 'Неверно: скорость зависит от молярной массы v_кв = √(3RT/M).' },
+        { t: 'Постоянная Больцмана равна 1,38 · 10⁻²³ Дж/К', correct: true, why: 'Верно: k = R / N_A.' },
+        { t: 'Температура по шкале Кельвина может принимать отрицательные значения в равновесных состояниях', correct: false, why: 'Неверно: абсолютная температура T ≥ 0 К.' },
+        { t: 'При увеличении абсолютной температуры в 4 раза средняя скорость молекул возрастает в 2 раза', correct: true, why: 'Верно: v_кв ∝ √T.' },
+        { t: 'Энергия теплового движения измеряется в Кельвинах', correct: false, why: 'Неверно: энергия измеряется в Джоулях.' }
+      ],
+      hint: 'Проверьте связь ⟨E_k⟩ = (3/2)kT и формулу скорости v_кв = √(3RT/M).',
+      sol: ['Правильные ответы: A, B, C, E, G.']
+    },
+    {
+      title: 'Изопроцессы идеального газа',
+      stem: 'Выберите все верные утверждения о газовых законах и изопроцессах.',
+      options: [
+        { t: 'Изотермический процесс протекает при постоянной температуре (T = const)', correct: true, why: 'Верно: определение изотермического процесса.' },
+        { t: 'Изобарный процесс подчиняется закону Гей-Люссака: V / T = const', correct: true, why: 'Верно: при p = const.' },
+        { t: 'Изохорный процесс подчиняется закону Шарля: p / T = const', correct: true, why: 'Верно: при V = const.' },
+        { t: 'При изотермическом расширении давление газа возрастает', correct: false, why: 'Неверно: при изотермическом расширении давление падает p ∝ 1/V.' },
+        { t: 'Изохора на графике в координатах p-T представляет собой прямую, проходящую через начало координат', correct: true, why: 'Верно: p ∝ T.' },
+        { t: 'Закон Бойля — Мариотта справедлив при постоянном объёме', correct: false, why: 'Неверно: закон Бойля — Мариотта описывает изотермический процесс (T = const).' },
+        { t: 'Уравнение Клапейрона объединяет три газовых закона для постоянной массы: pV / T = const', correct: true, why: 'Верно: объединённый газовый закон.' },
+        { t: 'В изобарном процессе график в осях p-V параллелен оси объёма', correct: true, why: 'Верно: p = const представляет собой горизонтальную прямую.' }
+      ],
+      hint: 'Сопоставьте названия изопроцессов с постоянными параметрами (p, V или T).',
+      sol: ['Правильные ответы: A, B, C, E, G, H.']
+    },
+    {
+      title: 'Уравнение Менделеева — Клапейрона',
+      stem: 'Выберите ВСЕ верные утверждения об уравнении состояния идеального газа pV = (m/M)RT.',
+      options: [
+        { t: 'Универсальная газовая постоянная R равна 8,31 Дж/(моль·К)', correct: true, why: 'Верно: R = N_A · k.' },
+        { t: 'Произведение pV пропорционально количеству вещества и абсолютной температуре', correct: true, why: 'Верно: pV = νRT.' },
+        { t: 'Плотность идеального газа можно выразить формулой ρ = pM / (RT)', correct: true, why: 'Верно: ρ = m/V = pM/(RT).' },
+        { t: 'При нормальных условиях 1 моль любого идеального газа занимает объём около 22,4 л', correct: true, why: 'Верно: закон Авогадро.' },
+        { t: 'Если массу и абсолютную температуру газа удвоить при постоянном объёме, давление увеличится в 4 раза', correct: true, why: 'Верно: p = (m/M)(RT/V) ∝ m·T, увеличится в 2·2 = 4 раза.' },
+        { t: 'Молярная масса кислорода O₂ равна 16 г/моль', correct: false, why: 'Неверно: молярная масса двухатомного кислорода O₂ равна 32 г/моль.' },
+        { t: 'Уравнение состояния связывает три макроскопических параметра: давление, объём и температуру', correct: true, why: 'Верно: p, V, T.' },
+        { t: 'Газовая постоянная R зависит от рода газа', correct: false, why: 'Неверно: R является универсальной константой для всех идеальных газов.' }
+      ],
+      hint: 'Проанализируйте формулу Менделеева — Клапейрона и свойства постоянной R.',
+      sol: ['Правильные ответы: A, B, C, D, E, G.']
+    },
+    {
+      title: 'Насыщенный и ненасыщенный пар',
+      stem: 'Выберите все верные утверждения о насыщенном паре и фазовых переходах жидкость-пар.',
+      options: [
+        { t: 'Насыщенным называется пар, находящийся в динамическом равновесии со своей жидкостью', correct: true, why: 'Верно: число испаряющихся молекул равно числу конденсирующихся.' },
+        { t: 'Давление насыщенного пара зависит от занимаемого им объёма при постоянной температуре', correct: false, why: 'Неверно: при T = const давление насыщенного пара не зависит от объёма.' },
+        { t: 'Давление насыщенного пара растёт с увеличением температуры быстрее, чем по закону Шарля', correct: true, why: 'Верно: возрастает не только скорость молекул, но и их концентрация за счёт испарения жидкости.' },
+        { t: 'Кипение начинается при температуре, когда давление насыщенного пара равно внешнему давлению', correct: true, why: 'Верно: физическое условие кипения жидкости.' },
+        { t: 'При изотермическом сжатии насыщенного пара его давление возрастает в 2 раза', correct: false, why: 'Неверно: давление остаётся постоянным, а часть пара конденсируется в жидкость.' },
+        { t: 'Критическая температура — это температура, выше которой газ невозможно превратить в жидкость сжатием', correct: true, why: 'Верно: определение критического состояния вещества.' },
+        { t: 'Испарение жидкости происходит только при температуре кипения', correct: false, why: 'Неверно: испарение происходит при любой температуре с открытой поверхности.' },
+        { t: 'Плотность насыщенного пара увеличивается с ростом температуры', correct: true, why: 'Верно: при нагревании концентрация молекул насыщенного пара резко возрастает.' }
+      ],
+      hint: 'Вспомните особенности насыщенного пара: независимость давления от объёма и зависимость от температуры.',
+      sol: ['Правильные ответы: A, C, D, F, H.']
+    },
+    {
+      title: 'Влажность воздуха и точка росы',
+      stem: 'Выберите ВСЕ верные утверждения об относительной влажности воздуха и методах её измерения.',
+      options: [
+        { t: 'Относительная влажность воздуха показывает отношение парциального давления пара к давлению насыщенного пара при той же температуре', correct: true, why: 'Верно: φ = (p / p_н.п.) · 100%.' },
+        { t: 'Точка росы — это температура, при которой содержащийся в воздухе пар становится насыщенным', correct: true, why: 'Верно: при охлаждении до точки росы φ достигает 100%.' },
+        { t: 'Психрометр состоит из сухого и влажного термометров', correct: true, why: 'Верно: прибор для измерения влажности.' },
+        { t: 'Чем быстрее испаряется вода с влажного термометра психрометра, тем выше влажность воздуха', correct: false, why: 'Неверно: быстрое испарение свидетельствует о сухом воздухе (низкой влажности).' },
+        { t: 'Если показания сухого и влажного термометров совпадают, относительная влажность равна 100%', correct: true, why: 'Верно: испарение прекратилось из-за насыщения воздуха водяным паром.' },
+        { t: 'При изобарном нагревании ненасыщенного воздуха его относительная влажность уменьшается', correct: true, why: 'Верно: давление насыщенного пара резко возрастает, а парциальное остаётся прежним.' },
+        { t: 'Волосной гигрометр основан на свойстве обезжиренного человеческого волоса менять длину при изменении влажности', correct: true, why: 'Верно: классический принцип действия гигрометра.' },
+        { t: 'Относительная влажность воздуха всегда измеряется в Паскалях', correct: false, why: 'Неверно: относительная влажность измеряется в процентах (или долях единицы).' }
+      ],
+      hint: 'Вспомните психрометрическую таблицу, формулу относительной влажности и понятие точки росы.',
+      sol: ['Правильные ответы: A, B, C, E, F, G.']
+    },
+    {
+      title: 'Закон Дальтона и смеси газов',
+      stem: 'Выберите все верные утверждения о смесях идеальных газов и законе Дальтона.',
+      options: [
+        { t: 'Парциальное давление — это давление, которое оказывал бы газ, если бы он один занимал весь объём смеси при той же температуре', correct: true, why: 'Верно: строгое физическое определение парциального давления.' },
+        { t: 'Общее давление смеси химически нереагирующих идеальных газов равно сумме их парциальных давлений', correct: true, why: 'Верно: формулировка закона Дальтона.' },
+        { t: 'Закон Дальтона является следствием аддитивности концентраций молекул компонентов смеси', correct: true, why: 'Верно: p = nkT = (n₁ + n₂ + ...)kT = p₁ + p₂ + ...' },
+        { t: 'Каждый газ в смеси ведёт себя независимо от присутствия других газов, если они не взаимодействуют химически', correct: true, why: 'Верно: основа молекулярно-кинетической модели смесей.' },
+        { t: 'В смеси газов молекулы разных сортов имеют одинаковую среднюю квадратичную скорость при равновесии', correct: false, why: 'Неверно: одинакова средняя кинетическая энергия, но более тяжёлые молекулы движутся медленнее.' },
+        { t: 'Молярная масса смеси газов равна сумме молярных масс её компонентов', correct: false, why: 'Неверно: молярная масса смеси вычисляется как средневзвешенная величина M_ср = Σ(ν_i·M_i) / Σν_i.' },
+        { t: 'Атмосферное давление представляет собой сумму парциальных давлений азота, кислорода, аргона и других газов', correct: true, why: 'Верно: атмосферный воздух является смесью газов.' },
+        { t: 'Закон Дальтона неприменим к реальным газам при очень высоких давлениях', correct: true, why: 'Верно: при высоких давлениях проявляются силы межмолекулярного взаимодействия.' }
+      ],
+      hint: 'Вспомните формулировку p = Σ p_i и независимость теплового движения молекул.',
+      sol: ['Правильные ответы: A, B, C, D, G, H.']
+    },
+    {
+      title: 'Графики изопроцессов',
+      stem: 'Выберите ВСЕ верные утверждения о графическом представлении процессов идеального газа постоянной массы.',
+      options: [
+        { t: 'В координатах (p, V) изохорный процесс изображается вертикальной прямой', correct: true, why: 'Верно: V = const.' },
+        { t: 'В координатах (p, T) изобарный процесс изображается горизонтальной прямой', correct: true, why: 'Верно: p = const.' },
+        { t: 'Изотерма в координатах (p, V) проходит тем выше от осей, чем выше температура газа', correct: true, why: 'Верно: при большей температуре произведение pV больше.' },
+        { t: 'В координатах (V, T) изохорный процесс представляет собой наклонную прямую', correct: false, why: 'Неверно: в координатах (V, T) изохора представляет собой горизонтальную прямую V = const.' },
+        { t: 'Продолжение изобары в координатах (V, T) проходит через начало координат', correct: true, why: 'Верно: V = (νR/p) · T.' },
+        { t: 'Площадь под графиком процесса в координатах (p, V) численно равна совершённой работе', correct: true, why: 'Верно: геометрический смысл работы газа.' },
+        { t: 'В координатах (p, T) изотермический процесс изображается гиперболой', correct: false, why: 'Неверно: в координатах (p, T) изотерма — это вертикальная прямая T = const.' },
+        { t: 'Продолжение изохоры в координатах (p, T) проходит через начало координат (T = 0 К)', correct: true, why: 'Верно: p = (νR/V) · T.' }
+      ],
+      hint: 'Представьте координатные плоскости (p,V), (V,T) и (p,T) для каждого изопроцесса.',
+      sol: ['Правильные ответы: A, B, C, E, F, H.']
+    },
+    {
+      title: 'Распределение Максвелла по скоростям',
+      stem: 'Выберите все верные утверждения о распределении скоростей молекул идеального газа (распределение Максвелла).',
+      options: [
+        { t: 'Скорости молекул в газе распределены непрерывно от нуля до очень больших значений', correct: true, why: 'Верно: фундаментальное свойство хаотического движения.' },
+        { t: 'Наиболее вероятная скорость молекул соответствует максимуму кривой распределения', correct: true, why: 'Верно: скорость, которой обладает наибольшее число молекул.' },
+        { t: 'При повышении температуры максимум кривой распределения смещается в сторону больших скоростей', correct: true, why: 'Верно: средняя скорость движения частиц возрастает.' },
+        { t: 'При повышении температуры кривая распределения становится более узкой и высокой', correct: false, why: 'Неверно: при нагревании кривая уширяется и становится более пологой (площадь под кривой сохраняется).' },
+        { t: 'Средняя квадратичная скорость молекул превышает наиболее вероятную скорость', correct: true, why: 'Верно: v_вер = √(2RT/M), а v_кв = √(3RT/M).' },
+        { t: 'Все молекулы газа движутся с одной и той же строго фиксированной скоростью', correct: false, why: 'Неверно: существует статистический разброс скоростей из-за соударений.' },
+        { t: 'Площадь под кривой распределения Максвелла равна полному числу молекул (или единице при нормировке)', correct: true, why: 'Верно: условие нормировки вероятности.' },
+        { t: 'Для более тяжёлого газа при той же температуре максимум распределения смещён влево (к меньшим скоростям)', correct: true, why: 'Верно: тяжёлые молекулы имеют меньшие тепловые скорости.' }
+      ],
+      hint: 'Вспомните график распределения Максвелла и формулы v_вер, v_ср и v_кв.',
+      sol: ['Правильные ответы: A, B, C, E, G, H.']
+    }
+  ];
+
+  /* ================= СБОРКА ТЕСТА (40 заданий / 50 баллов) ================= */
+
+  var ZONES = [
+    { n: 'I', name: 'Основы МКТ', sub: 'Задания 1–13' },
+    { n: 'II', name: 'Газовые законы', sub: 'Задания 14–25' },
+    { n: 'III', name: 'Контекст: Баллон модуля', sub: 'Задания 26–30' },
+    { n: 'IV', name: 'Множественный выбор', sub: 'Задания 31–40 (до 2 баллов)' }
+  ];
+
+  function buildTestInstance() {
+    var levels = [];
+    var singleGenerators = [
+      genQ1, genQ2, genQ3, genQ4, genQ5, genQ6, genQ7, genQ8, genQ9, genQ10, genQ11, genQ12, genQ13,
+      genQ14, genQ15, genQ16, genQ17, genQ18, genQ19, genQ20, genQ21, genQ22, genQ23, genQ24, genQ25
+    ];
+
+    // 1–25: Одиночные вопросы
+    singleGenerators.forEach(function (fn, idx) {
+      var d = fn();
+      var shOpts = shuffle(d.opts);
+      var ansIdx = -1;
+      var optionsList = [];
+      var fbMap = {};
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        if (o.correct) ansIdx = oi;
+        else if (o.why) fbMap[oi] = o.why;
+      });
+
+      levels.push({
+        id: 'q_' + (idx + 1),
+        qNum: idx + 1,
+        zone: idx < 13 ? 0 : 1,
+        title: 'Задание ' + (idx + 1),
+        parts: [{
+          type: 'single',
+          stem: d.stem,
+          options: optionsList,
+          ans: [ansIdx],
+          fb: fbMap,
+          hint: d.hint,
+          formulas: d.formulas,
+          sol: d.sol
+        }]
+      });
+    });
+
+    // 26–30: Контекст (вариант 1: баллон космического аппарата)
+    var ctxData = makeContextBlock();
+    var ctxParts = ctxData.parts.map(function (p) {
+      var shOpts = shuffle(p.opts);
+      var ansIdx = -1;
+      var optionsList = [];
+      var fbMap = {};
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        if (o.correct) ansIdx = oi;
+        else if (o.why) fbMap[oi] = o.why;
+      });
+      return {
+        type: 'single',
+        stem: p.stem,
+        options: optionsList,
+        ans: [ansIdx],
+        fb: fbMap,
+        hint: p.hint,
+        formulas: p.formulas,
+        sol: p.sol
+      };
+    });
+
+    levels.push({
+      id: 'q_ctx',
+      qNum: 26,
+      isContext: true,
+      zone: 2,
+      title: 'Контекст: Баллон космического аппарата',
+      context: ctxData.context,
+      parts: ctxParts
+    });
+
+    // 31–40: Множественный выбор (10 заданий)
+    var multiShuffled = shuffle(MULTI_BANK);
+    multiShuffled.forEach(function (m, idx) {
+      var qNo = 31 + idx;
+      var shOpts = shuffle(m.options);
+      var ansIndices = [];
+      var optionsList = [];
+      var whyList = [];
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        whyList.push(o.why);
+        if (o.correct) ansIndices.push(oi);
+      });
+
+      levels.push({
+        id: 'q_' + qNo,
+        qNum: qNo,
+        zone: 3,
+        title: 'Задание ' + qNo + ': ' + m.title,
+        parts: [{
+          type: 'multi',
+          max: 2,
+          stem: m.stem,
+          options: optionsList,
+          ans: ansIndices,
+          why: whyList,
+          hint: m.hint,
+          sol: m.sol
+        }]
+      });
+    });
+
+    return levels;
+  }
+
+  /* ================= УПРАВЛЕНИЕ И СОСТОЯНИЕ ================= */
+  var LEVELS = [];
+  var P = { started: false, view: 'intro', cur: 0, q: {} };
+  var SEL = [];
+  var T0 = Date.now();
+
+  function initTest(forceNew) {
+    if (!forceNew) {
+      try {
+        var raw = localStorage.getItem(KEY);
+        if (raw) {
+          var saved = JSON.parse(raw);
+          if (saved && saved.LEVELS && saved.LEVELS.length === 36) {
+            LEVELS = saved.LEVELS;
+            P = saved.P;
+            return;
+          }
+        }
+      } catch (e) {}
+    }
+    LEVELS = buildTestInstance();
+    P = { started: false, view: 'intro', cur: 0, q: {} };
+    save();
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ LEVELS: LEVELS, P: P }));
+    } catch (e) {}
+  }
+
+  function qkey(l, pi) { return l.id + '.' + pi; }
+  function Q(l, pi) {
+    var k = qkey(l, pi);
+    if (!P.q[k]) P.q[k] = { tries: 0, wrong: [], hint: false, done: false, rev: false, pts: 0, stars: 0, ms: 0, note: '' };
+    return P.q[k];
+  }
+  function pmax(p) { return p.type === 'multi' ? p.max : 1; }
+  function levelDone(i) {
+    var l = LEVELS[i];
+    return l.parts.every(function (p, pi) { return Q(l, pi).done; });
+  }
+  function firstOpen() {
+    for (var i = 0; i < LEVELS.length; i++) if (!levelDone(i)) return i;
+    return LEVELS.length;
+  }
+  function activePart(l) {
+    for (var pi = 0; pi < l.parts.length; pi++) if (!Q(l, pi).done) return pi;
+    return -1;
+  }
+
+  function totals() {
+    var pts = 0, stars = 0, doneQ = 0, maxp = 0, totalQ = 0;
+    LEVELS.forEach(function (l) {
+      l.parts.forEach(function (p, pi) {
+        var q = Q(l, pi);
+        pts += q.pts;
+        stars += q.stars;
+        maxp += pmax(p);
+        totalQ++;
+        if (q.done) doneQ++;
+      });
+    });
+    return { pts: pts, stars: stars, doneQ: doneQ, maxp: maxp, totalQ: totalQ };
+  }
+
+  /* ================= ОТРИСОВКА ИНТЕРФЕЙСА ================= */
+  function renderHeader() {
+    var t = totals();
+    $('s-pts').textContent = t.pts;
+    $('s-q').textContent = t.doneQ;
+    $('s-star').textContent = t.stars;
+  }
+
+  function renderTrail() {
+    var first = firstOpen(), html = '', viewIdx = P.view === 'level' ? P.cur : -1;
+    ZONES.forEach(function (z, zi) {
+      html += '<div class="zone"><div class="zone-h"><b>' + z.n + '</b>' + z.name + '</div><div class="nodes">';
+      LEVELS.forEach(function (l, i) {
+        if (l.zone !== zi) return;
+        var done = levelDone(i), st = done ? 'done' : (i === first ? 'now' : 'lock');
+        var labelNo = l.isContext ? '26-30' : l.qNum;
+        html += '<button type="button" class="node ' + st + (i === viewIdx ? ' view' : '') + '" data-i="' + i + '"' + (st === 'lock' ? ' disabled' : '') + '>' + labelNo + '</button>';
+      });
+      html += '</div></div>';
+    });
+    var tr = $('trail');
+    var keep = tr.scrollLeft;
+    tr.innerHTML = html;
+    tr.scrollLeft = keep;
+    var target = tr.querySelector('.node.view') || tr.querySelector('.node.now');
+    if (target) {
+      var want = target.offsetLeft - tr.clientWidth / 2 + target.offsetWidth / 2;
+      tr.scrollTo({ left: Math.max(0, want) });
+    }
+  }
+
+  function optionsHTML(l, pi, mode) {
+    var p = l.parts[pi], q = Q(l, pi), h = '';
+    var multi = p.type === 'multi';
+    p.options.forEach(function (o, i) {
+      var cls = 'opt', dis = '', pressed = 'false', extra = '';
+      var isAns = p.ans.indexOf(i) >= 0;
+      if (mode === 'active') {
+        if (!multi && q.wrong.indexOf(i) >= 0) { cls += ' bad'; dis = ' disabled'; }
+        else if (SEL.indexOf(i) >= 0) { cls += ' sel'; pressed = 'true'; }
+      } else {
+        dis = ' disabled';
+        if (multi) {
+          var chosen = (q.lastSel || []).indexOf(i) >= 0;
+          if (isAns) cls += chosen ? ' ok' : ' miss';
+          else if (chosen) cls += ' bad';
+          extra = '<span class="why">' + nb(p.why[i]) + '</span>';
+        } else {
+          if (isAns) cls += ' ok';
+          else if (q.wrong.indexOf(i) >= 0) cls += ' bad';
+        }
+      }
+      h += '<button type="button" class="' + cls + '" data-o="' + i + '" aria-pressed="' + pressed + '"' + dis + '><span class="lt">' + LET[i] + '</span><span class="tx">' + nb(o) + extra + '</span></button>';
+    });
+    return h;
+  }
+
+  function partHTML(l, pi, total) {
+    var p = l.parts[pi], q = Q(l, pi), act = activePart(l);
+    var multi = p.type === 'multi';
+    var qTitle = l.isContext ? 'Вопрос ' + (26 + pi) + ' из 30 (контекст)' : 'Вопрос';
+    var h = '<section class="part" data-pi="' + pi + '">';
+    if (q.done) {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span></div>';
+      h += '<p class="stem">' + nb(p.stem) + '</p>';
+      h += '<div class="opts">' + optionsHTML(l, pi, 'done') + '</div>';
+      h += '<div class="res-line">';
+      if (q.rev) h += '<span class="pill bad">Разобрано с решением</span>';
+      else if (q.tries === 1) h += '<span class="pill">Верно с 1-й попытки</span>';
+      else h += '<span class="pill warn">Верно со 2-й попытки</span>';
+      h += '<span class="pill ' + (q.pts > 0 ? '' : 'neutral') + '">+' + q.pts + ' из ' + pmax(p) + ' балл(ов)</span>';
+      h += '<span class="pill neutral">⏱ ' + fmtT(q.ms) + '</span></div>';
+      h += solHTML(p);
+    } else if (pi === act) {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span><span class="timer">⏱ <b id="tm">0:00</b></span></div>';
+      h += '<p class="stem">' + nb(p.stem) + '</p>';
+      if (multi) h += '<p class="howto">Выберите все верные утверждения (2 балла за все верные, 1 балл за одну неточность).</p>';
+      h += '<div class="opts">' + optionsHTML(l, pi, 'active') + '</div>';
+      h += '<div class="actions"><button type="button" class="btn pri" id="submit">Ответить</button>' +
+           '<button type="button" class="btn small" id="hint"' + (q.hint ? ' disabled' : '') + '>' + (q.hint ? 'Подсказка открыта' : 'Подсказка (−1 ★)') + '</button></div>';
+      if (q.hint) {
+        h += '<div class="hintbox"><span class="k">Подсказка</span>' + nb(p.hint);
+        if (p.formulas && p.formulas.length) h += '<div class="fx">' + p.formulas.map(function (f) { return '<span>' + f + '</span>'; }).join('') + '</div>';
+        h += '</div>';
+      }
+      if (q.note) h += '<div class="fb ' + (q.noteCls || 'bad') + '">' + q.note + '</div>';
+    } else {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span></div>';
+      h += '<div class="locked">🔒 Вопрос откроется после ответа на предыдущий.</div>';
+    }
+    return h + '</section>';
+  }
+
+  function solHTML(p) {
+    var h = '<div class="sol"><span class="k">Решение и пояснение</span>';
+    p.sol.forEach(function (s) { h += '<p>' + nb(s) + '</p>'; });
+    return h + '</div>';
+  }
+
+  function renderLevel() {
+    var i = P.cur, l = LEVELS[i], zone = ZONES[l.zone];
+    var h = '<article class="card">';
+    h += '<div class="meta"><span class="chip acc">' + zone.name + '</span><span class="chip sky">' + (l.isContext ? 'Контекстное задание (5 вопросов)' : (l.parts[0].type === 'multi' ? 'Множественный выбор (до 2 баллов)' : '1 балл')) + '</span></div>';
+    h += '<h2 class="lt">' + l.title + '</h2><div class="perf"></div>';
+    if (l.context) h += '<div class="ctx"><span class="tag">Контекст физической задачи</span><p>' + nb(l.context) + '</p></div>';
+    l.parts.forEach(function (p, pi) { h += partHTML(l, pi, l.parts.length); });
+    h += '<div class="navrow"><button type="button" class="btn" id="prev"' + (i === 0 ? ' disabled' : '') + '>← Назад</button>' +
+         '<button type="button" class="btn pri" id="next"' + (levelDone(i) ? '' : ' disabled') + '>' + (i === LEVELS.length - 1 ? 'Результаты →' : 'Вперёд →') + '</button></div>';
+    h += '</article>';
+    $('stage').innerHTML = h;
+  }
+
+  function renderIntro() {
+    var h = '<article class="card">';
+    h += '<p class="kicker">Экзаменационный тренажёр ЕНТ</p>';
+    h += '<h2 class="lt">Микромир: МКТ и газовые законы (40 заданий / 50 баллов)</h2>';
+    h += '<div class="perf"></div>';
+    h += '<p>Интерактивный симулятор ЕНТ по молекулярно-кинетической теории строения вещества и законам идеального газа:</p>';
+    h += '<ul style="margin: 12px 0 18px; padding-left: 20px; line-height: 1.8;">' +
+         '<li><b>Задания 1–13 (Основы МКТ):</b> Количество вещества, масса молекулы, концентрация, основное уравнение МКТ, энергия теплового движения (по 1 баллу).</li>' +
+         '<li><b>Задания 14–25 (Газовые законы):</b> Уравнение Менделеева — Клапейрона, изопроцессы, средняя квадратичная скорость, влажность воздуха (по 1 баллу).</li>' +
+         '<li><b>Задания 26–30 (Контекст):</b> Баллон системы ориентации космического аппарата (5 связанных вопросов по 1 баллу).</li>' +
+         '<li><b>Задания 31–40 (Множественный выбор):</b> 8 вариантов ответов, выбор нескольких верных (по 2 балла за безошибочный выбор, 1 балл при 1 ошибке).</li>' +
+         '<li><b>Все числовые значения</b> генерируются случайным образом при каждой попытке.</li>' +
+         '</ul>';
+    h += '<div class="actions"><button type="button" class="btn pri" id="go">Начать тестирование</button></div>';
+    h += '</article>';
+    $('stage').innerHTML = h;
+  }
+
+  function renderFinal() {
+    var t = totals(), pct = Math.round((t.pts / 50) * 100);
+    var h = '<article class="card">';
+    h += '<p class="kicker">Тестирование завершено</p><h2 class="lt">Итоговый протокол по молекулярной физике</h2>';
+    h += '<div class="grid3">' +
+         '<div class="big"><b>' + t.pts + ' / 50</b><span>набранных баллов</span></div>' +
+         '<div class="big"><b>' + pct + '%</b><span>процент выполнения</span></div>' +
+         '<div class="big"><b>' + t.stars + '</b><span>заработанных звёзд</span></div>' +
+         '</div>';
+    h += '<div class="rtable">';
+    LEVELS.forEach(function (l, i) {
+      var pts = 0, mx = 0;
+      l.parts.forEach(function (p, pi) { var q = Q(l, pi); pts += q.pts; mx += pmax(p); });
+      h += '<div class="rrow"><span class="no">' + (i + 1) + '</span><span class="nm">' + l.title + '</span>' +
+           '<span><span class="pill ' + (pts === mx ? '' : 'warn') + '">' + pts + ' / ' + mx + ' б.</span> <button type="button" data-open="' + i + '">Разбор</button></span></div>';
+    });
+    h += '</div><div class="navrow"><button type="button" class="btn pri" id="again">Сгенерировать новый вариант</button></div></article>';
+    $('stage').innerHTML = h;
+  }
+
+  function render() {
+    renderHeader();
+    renderTrail();
+    if (P.view === 'intro') renderIntro();
+    else if (P.view === 'final') renderFinal();
+    else renderLevel();
+  }
+
+  /* ================= ОБРАБОТКА ДЕЙСТВИЙ ================= */
+  function startQuestion() { SEL = []; T0 = Date.now(); }
+
+  function go(i) {
+    P.view = 'level'; P.cur = i; P.started = true; save(); startQuestion(); render();
+  }
+
+  function submit() {
+    var l = LEVELS[P.cur], pi = activePart(l);
+    if (pi < 0) return;
+    var p = l.parts[pi], q = Q(l, pi), multi = p.type === 'multi';
+    if (!SEL.length) {
+      q.note = '<b>Выберите вариант ответа!</b>';
+      q.noteCls = 'warn';
+      render();
+      return;
+    }
+    var sel = SEL.slice().sort(function (a, b) { return a - b; });
+    q.tries++;
+    var right = sel.filter(function (i) { return p.ans.indexOf(i) >= 0; }).length;
+    var wrongN = sel.length - right, miss = p.ans.length - right;
+    var exact = wrongN === 0 && miss === 0;
+
+    if (q.tries === 1) {
+      if (multi) {
+        if (exact) q.pts = 2;
+        else if ((wrongN === 1 && miss === 0) || (wrongN === 0 && miss === 1)) q.pts = 1;
+        else q.pts = 0;
+      } else {
+        q.pts = exact ? 1 : 0;
+      }
+    }
+    q.ms += Date.now() - T0;
+    T0 = Date.now();
+
+    if (exact) {
+      q.done = true; q.rev = false; q.lastSel = sel;
+      q.stars = Math.max(1, 3 - (q.tries - 1) - (q.hint ? 1 : 0));
+      q.note = '';
+    } else if (q.tries >= 2) {
+      q.done = true; q.rev = true; q.stars = 0; q.lastSel = sel; q.note = '';
+      if (!multi && q.wrong.indexOf(sel[0]) < 0) q.wrong.push(sel[0]);
+    } else {
+      if (multi) {
+        q.note = '<b>Есть неточности.</b> Найдено верных ответов: ' + right + ' из ' + p.ans.length + ', выбрано лишних: ' + wrongN + '. Осталась одна попытка.';
+      } else {
+        q.wrong.push(sel[0]);
+        q.note = '<b>Неверно (' + LET[sel[0]] + ').</b> ' + nb(p.fb[sel[0]] || 'Проверьте формулу и подстановку значений.') + '<br>Осталась одна попытка.';
+        SEL = [];
+      }
+      q.noteCls = 'bad';
+    }
+    save();
+    if (q.done) { SEL = []; T0 = Date.now(); }
+    render();
+  }
+
+  function toggle(i) {
+    var l = LEVELS[P.cur], pi = activePart(l);
+    if (pi < 0) return;
+    var p = l.parts[pi];
+    if (p.type === 'multi') {
+      var k = SEL.indexOf(i);
+      if (k >= 0) SEL.splice(k, 1);
+      else SEL.push(i);
+    } else {
+      SEL = [i];
+    }
+    var opts = $('stage').querySelectorAll('.opt');
+    Array.prototype.forEach.call(opts, function (b) {
+      var idx = +b.dataset.o;
+      if (b.disabled) return;
+      var on = SEL.indexOf(idx) >= 0;
+      b.classList.toggle('sel', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  /* ================= СОБЫТИЯ ================= */
+  $('stage').addEventListener('click', function (e) {
+    var t = e.target.closest('button');
+    if (!t) return;
+    if (t.classList.contains('opt')) { toggle(+t.dataset.o); return; }
+    if (t.id === 'submit') { submit(); return; }
+    if (t.id === 'hint') {
+      var l = LEVELS[P.cur], pi = activePart(l);
+      if (pi < 0) return;
+      Q(l, pi).hint = true; save(); render(); return;
+    }
+    if (t.id === 'go') { P.started = true; go(Math.min(firstOpen(), LEVELS.length - 1)); return; }
+    if (t.id === 'next') {
+      if (P.cur === LEVELS.length - 1) { P.view = 'final'; save(); render(); }
+      else go(P.cur + 1);
+      return;
+    }
+    if (t.id === 'prev') {
+      if (P.view === 'final') go(LEVELS.length - 1);
+      else if (P.cur > 0) go(P.cur - 1);
+      return;
+    }
+    if (t.id === 'again') { doReset(true); return; }
+    if (t.dataset.open !== undefined) { go(+t.dataset.open); return; }
+  });
+
+  $('trail').addEventListener('click', function (e) {
+    var b = e.target.closest('.node');
+    if (!b || b.disabled) return;
+    go(+b.dataset.i);
+  });
+
+  function doReset(skipConfirm) {
+    if (!skipConfirm && !window.confirm('Сбросить прогресс и сгенерировать новый вариант со случайными числами?')) return;
+    initTest(true);
+    startQuestion();
+    render();
+  }
+  $('reset').addEventListener('click', function () { doReset(false); });
+
+  setInterval(function () {
+    var tm = $('tm');
+    if (!tm || P.view !== 'level') return;
+    tm.textContent = fmtT((function () {
+      var l = LEVELS[P.cur], pi = activePart(l);
+      var q = pi >= 0 ? Q(l, pi) : null;
+      return (q ? q.ms : 0) + (Date.now() - T0);
+    })());
+  }, 1000);
+
+  initTest(false);
+  startQuestion();
+  render();
+})();
+</script>
+</body>
+</html>

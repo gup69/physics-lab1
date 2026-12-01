@@ -1,0 +1,1548 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Байқоңырға жол — ҰБТ Физика: кинематика және динамика</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f2ecdf;
+  --card: #fffdf7;
+  --ink: #18213b;
+  --ink2: #454d68;
+  --muted: #7b8196;
+  --line: #ddd3bf;
+  --acc: #ee5a0c;
+  --acc-soft: #ffe8da;
+  --sky: #0e7490;
+  --sky-soft: #e2f1f5;
+  --ok: #1f8a4c;
+  --ok-soft: #e0f3e7;
+  --bad: #c2312d;
+  --bad-soft: #fbe5e3;
+  --gold: #d99a00;
+  --hint: #fff4d0;
+  --glow1: rgba(238, 90, 12, .10);
+  --glow2: rgba(14, 116, 144, .10);
+  --disp: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --sans: "Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --math: "STIX Two Text", "Cambria Math", "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #0f1424; --card: #171d33; --ink: #eef0fa; --ink2: #c0c5dd; --muted: #8b92b0; --line: #2a3152;
+    --acc: #ff7a33; --acc-soft: #3a2418; --sky: #5ec8e0; --sky-soft: #14303a;
+    --ok: #4fd387; --ok-soft: #14301f; --bad: #ff7b72; --bad-soft: #3a1c1c; --gold: #ffcf4a; --hint: #3a3216;
+    --glow1: rgba(255, 122, 51, .10); --glow2: rgba(94, 200, 224, .08);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--sans); min-height: 100vh; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(1100px 480px at 90% -10%, var(--glow1), transparent 60%), radial-gradient(900px 420px at -10% 110%, var(--glow2), transparent 60%); }
+.app { max-width: 980px; margin: 0 auto; padding: 18px 16px 56px; }
+button { font-family: inherit; }
+:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+
+.top { display: grid; gap: 14px; grid-template-columns: 1fr; align-items: end; }
+@media (min-width: 760px) { .top { grid-template-columns: 1fr auto; } }
+.kicker { margin: 0 0 6px; font: 700 12px/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--acc); }
+h1 { margin: 0; font: 800 clamp(1.4rem, 4.5vw, 2.2rem)/1.08 var(--disp); text-wrap: balance; }
+.stats { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+.stat { background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; padding: 7px 12px; min-width: 86px; }
+.stat b { font: 800 19px/1.1 var(--disp); }
+.stat span { font-size: 13px; color: var(--muted); }
+.stat small { display: block; font-size: 11px; color: var(--muted); letter-spacing: .04em; }
+.linkbtn { background: none; border: 0; color: var(--muted); font-size: 12px; cursor: pointer; text-decoration: underline; align-self: end; padding: 6px 2px; }
+
+.trail { margin: 16px 0; background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 12px 14px 8px;
+  display: flex; gap: 26px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: thin; }
+.zone { flex: none; }
+.zone-h { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); margin-bottom: 4px; }
+.zone-h b { font-family: var(--disp); color: var(--acc); margin-right: 4px; }
+.nodes { display: flex; gap: 10px; position: relative; padding: 22px 2px 18px; }
+.nodes::before { content: ""; position: absolute; left: 16px; right: 16px; top: 40px; border-top: 3px dashed var(--line); }
+.node { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--ink2); background: var(--card);
+  color: var(--ink); font: 800 12px var(--disp); cursor: pointer; padding: 0; flex: none; }
+.node.done { background: var(--ok); border-color: var(--ok); color: #fff; }
+.node.now { background: var(--acc); border-color: var(--acc); color: #fff; animation: pulse 1.8s ease-out infinite; }
+.node.lock { border-style: dashed; border-color: var(--line); color: var(--muted); cursor: not-allowed; }
+.node.view { outline: 3px solid var(--sky); outline-offset: 3px; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(238, 90, 12, .5); } 100% { box-shadow: 0 0 0 10px rgba(238, 90, 12, 0); } }
+
+.card { background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 22px; position: relative;
+  box-shadow: 0 1px 0 rgba(24, 33, 59, .06), 0 14px 30px -18px rgba(24, 33, 59, .35); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 600 12px/1 var(--sans); padding: 6px 10px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--ink2); }
+.chip.acc { background: var(--acc-soft); border-color: transparent; color: var(--acc); }
+.chip.sky { background: var(--sky-soft); border-color: transparent; color: var(--sky); }
+h2.lt { margin: 12px 0 0; font: 800 clamp(1.2rem, 3.2vw, 1.55rem)/1.15 var(--disp); }
+.perf { position: relative; border-top: 2px dashed var(--line); margin: 16px -22px; }
+.perf::before, .perf::after { content: ""; position: absolute; top: -9px; width: 16px; height: 16px; border-radius: 50%; background: var(--paper); border: 1.5px solid var(--line); }
+.perf::before { left: -9px; clip-path: inset(0 0 0 50%); }
+.perf::after { right: -9px; clip-path: inset(0 50% 0 0); }
+
+.ctx { background: var(--sky-soft); border-left: 4px solid var(--sky); border-radius: 10px; padding: 14px 16px; margin: 0 0 16px; }
+.ctx .tag { display: block; font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--sky); margin-bottom: 6px; }
+.ctx p { margin: 0 0 6px; }
+.ctx p:last-child { margin-bottom: 0; }
+
+.part + .part { margin-top: 20px; padding-top: 18px; border-top: 1.5px solid var(--line); }
+.qhead { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 6px; }
+.qno { font: 700 12px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.timer { font: 600 12px/1 var(--sans); color: var(--muted); }
+.stem { font-size: 17px; margin: 8px 0 14px; font-weight: 500; }
+.stem sub, .stem sup, .tx sub, .tx sup, .sol sub, .sol sup, .opt sub, .opt sup { line-height: 0; }
+.howto { margin: -4px 0 10px; font-size: 13px; color: var(--muted); }
+.opts { display: grid; gap: 8px; }
+.opt { display: flex; gap: 12px; align-items: flex-start; text-align: left; width: 100%; padding: 10px 12px; border: 1.5px solid var(--line);
+  border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; transition: border-color .12s, background .12s; }
+.opt .lt { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font: 800 13px var(--disp); background: var(--paper); border: 1.5px solid var(--line); }
+.opt .tx { padding-top: 2px; }
+.opt .why { display: block; margin-top: 4px; font-size: 13px; color: var(--ink2); }
+.opt:hover:not(:disabled) { border-color: var(--acc); }
+.opt.sel { border-color: var(--acc); background: var(--acc-soft); }
+.opt.sel .lt { background: var(--acc); border-color: var(--acc); color: #fff; }
+.opt.bad { border-color: var(--bad); background: var(--bad-soft); }
+.opt.bad .lt { background: var(--bad); border-color: var(--bad); color: #fff; }
+.opt.ok { border-color: var(--ok); background: var(--ok-soft); }
+.opt.ok .lt { background: var(--ok); border-color: var(--ok); color: #fff; }
+.opt.miss { border-style: dashed; border-color: var(--ok); }
+.opt.miss .lt { border-color: var(--ok); color: var(--ok); }
+.opt:disabled { cursor: default; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.btn { font: 700 15px/1 var(--sans); padding: 12px 18px; border-radius: 12px; border: 2px solid var(--ink); background: var(--card); color: var(--ink);
+  cursor: pointer; box-shadow: 0 3px 0 var(--ink); transition: transform .08s, box-shadow .08s; min-height: 44px; }
+.btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); }
+.btn.pri { background: var(--acc); color: #fff; }
+.btn:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; transform: none; }
+.btn.small { padding: 9px 12px; font-size: 13px; min-height: 38px; }
+
+.hintbox { margin-top: 12px; background: var(--hint); border: 1.5px solid var(--gold); border-radius: 12px; padding: 10px 14px; }
+.hintbox .k { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); display: block; margin-bottom: 4px; }
+.fx { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 8px; }
+.fx span { font: italic 500 15px var(--math); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; }
+.fb { margin-top: 12px; border-radius: 12px; padding: 11px 14px; border: 1.5px solid; }
+.fb.bad { background: var(--bad-soft); border-color: var(--bad); }
+.fb.warn { background: var(--hint); border-color: var(--gold); }
+.fb.ok { background: var(--ok-soft); border-color: var(--ok); }
+.sol { margin-top: 14px; background: var(--paper); border-left: 4px solid var(--ok); border-radius: 10px; padding: 12px 14px; }
+.sol .k { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ok); display: block; margin-bottom: 6px; }
+.sol p { margin: 0 0 6px; } .sol p:last-child { margin-bottom: 0; }
+.res-line { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.pill { font: 700 12px/1 var(--sans); padding: 5px 9px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
+.pill.warn { background: var(--hint); color: var(--gold); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.neutral { background: var(--paper); color: var(--ink2); border: 1px solid var(--line); }
+.locked { color: var(--muted); font-size: 14px; border: 1.5px dashed var(--line); border-radius: 12px; padding: 12px 14px; }
+.navrow { display: flex; justify-content: space-between; gap: 10px; margin-top: 22px; padding-top: 16px; border-top: 2px dashed var(--line); }
+
+.grid3 { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0; }
+.big { background: var(--paper); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.big b { display: block; font: 800 clamp(1.3rem, 4vw, 1.8rem)/1.1 var(--disp); }
+.big span { font-size: 13px; color: var(--muted); }
+.rtable { display: grid; gap: 6px; margin-top: 8px; max-height: 380px; overflow-y: auto; padding-right: 4px; }
+.rrow { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--card); }
+.rrow .no { font: 800 12px var(--disp); color: var(--muted); }
+.rrow .nm small { display: block; color: var(--muted); font-size: 12px; }
+.rrow button { all: unset; cursor: pointer; font-size: 13px; color: var(--sky); text-decoration: underline; }
+
+/* SVG суреттері */
+.fig { margin: 0 0 16px; border: 1.5px dashed var(--line); border-radius: 12px; padding: 8px; background: var(--card); }
+.fig svg { display: block; width: 100%; max-width: 460px; height: auto; margin: 0 auto; }
+.fig .ax { stroke: var(--ink2); stroke-width: 1.6; fill: none; }
+.fig .axh { fill: var(--ink2); }
+.fig .gr { stroke: var(--line); stroke-width: 1; }
+.fig .ln { stroke: var(--acc); stroke-width: 3; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.fig .dot { fill: var(--acc); }
+.fig .tx { fill: var(--ink2); font: 12px var(--sans); }
+.fig .tx2 { fill: var(--ink); font: italic 600 14px var(--math); }
+.fig .sh { fill: var(--paper); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.fig .blk { fill: var(--acc-soft); stroke: var(--ink); stroke-width: 1.6; }
+.fig .dsh { stroke: var(--muted); stroke-dasharray: 4 4; fill: none; stroke-width: 1.4; }
+.fig .rope { stroke: var(--ink); stroke-width: 1.6; fill: none; }
+.fig .vec { stroke: var(--sky); stroke-width: 2.4; fill: none; }
+.fig .vech { fill: var(--sky); }
+
+@media (max-width: 560px) {
+  .card { padding: 16px; }
+  .grid3 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div>
+      <p class="kicker">ҰБТ · Физика · Кинематика және динамика</p>
+      <h1>Байқоңырға жол</h1>
+    </div>
+    <div class="stats" aria-label="Прогресс">
+      <div class="stat"><b id="s-pts">0</b><span> / 50</span><small>ҰБТ БАЛЫ</small></div>
+      <div class="stat"><b id="s-q">0</b><span> / 40</span><small>ТАПСЫРМАЛАР</small></div>
+      <div class="stat"><b id="s-star">0</b><span> ★</span><small>ЖҰЛДЫЗДАР</small></div>
+      <button class="linkbtn" id="reset" type="button">Қайта бастау</button>
+    </div>
+  </header>
+
+  <nav class="trail" id="trail" aria-label="Маршрут бағыты"></nav>
+  <main id="stage"></main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LET = 'ABCDEFGH';
+  var KEY = 'baikonur_ent_50pts_v2_kz';
+
+  function $(id) { return document.getElementById(id); }
+  function nb(s) { return String(s).replace(/(\d) (?=[A-Za-zА-Яа-яӘәІіҢңҒғҮүҰұҚқӨөҺһ°·%])/g, '$1\u00A0'); }
+  function fmtT(ms) { var s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function randChoice(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  /* ================= ГРАФИКАЛЫҚ СЫЗБАЛАР ================= */
+  var FIG = {
+    vt: function () {
+      return '<svg viewBox="0 0 400 230" role="img" aria-label="Жылдамдықтың уақытқа тәуелділік графигі">' +
+        '<line class="gr" x1="50" y1="18" x2="50" y2="188"/><text class="tx" x="50" y="204" text-anchor="middle">0</text>' +
+        '<line class="gr" x1="144" y1="18" x2="144" y2="188"/><text class="tx" x="144" y="204" text-anchor="middle">4</text>' +
+        '<line class="gr" x1="285" y1="18" x2="285" y2="188"/><text class="tx" x="285" y="204" text-anchor="middle">10</text>' +
+        '<line class="gr" x1="380" y1="18" x2="380" y2="188"/><text class="tx" x="380" y="204" text-anchor="middle">14</text>' +
+        '<line class="gr" x1="50" y1="52" x2="380" y2="52"/><text class="tx" x="42" y="56" text-anchor="end">8</text>' +
+        '<line class="ax" x1="50" y1="188" x2="394" y2="188"/><polygon class="axh" points="394,188 385,184 385,192"/>' +
+        '<line class="ax" x1="50" y1="188" x2="50" y2="6"/><polygon class="axh" points="50,6 46,15 54,15"/>' +
+        '<path class="ln" d="M50 188 L144 52 L285 52 L380 188"/>' +
+        '<circle class="dot" cx="50" cy="188" r="3.6"/><circle class="dot" cx="144" cy="52" r="3.6"/><circle class="dot" cx="285" cy="52" r="3.6"/><circle class="dot" cx="380" cy="188" r="3.6"/>' +
+        '<text class="tx2" x="390" y="224" text-anchor="end">t, с</text><text class="tx2" x="58" y="20">v, м/с</text></svg>';
+    },
+    incline: function () {
+      return '<svg viewBox="0 0 400 210" role="img" aria-label="Көлбеу жазықтықтағы жүк">' +
+        '<polygon class="sh" points="40,180 330,180 330,12"/>' +
+        '<g transform="translate(170 94.4) rotate(-30)"><rect class="blk" x="-26" y="-34" width="52" height="34" rx="3"/><text class="tx" x="0" y="-12" text-anchor="middle">m</text></g>' +
+        '<path class="dsh" d="M92 180 A52 52 0 0 0 85.1 154"/><text class="tx2" x="98" y="172">α = 30°</text>' +
+        '<text class="tx" x="30" y="200">μ = 0,2</text></svg>';
+    },
+    atwood: function () {
+      return '<svg viewBox="0 0 400 230" role="img" aria-label="Блок арқылы байланысқан екі жүк">' +
+        '<line class="ax" x1="130" y1="14" x2="270" y2="14"/><line class="ax" x1="200" y1="14" x2="200" y2="36"/>' +
+        '<circle class="sh" cx="200" cy="54" r="20"/><circle class="dot" cx="200" cy="54" r="3"/>' +
+        '<line class="rope" x1="180" y1="54" x2="180" y2="128"/><line class="rope" x1="220" y1="54" x2="220" y2="160"/>' +
+        '<rect class="blk" x="160" y="128" width="40" height="36" rx="3"/><text class="tx" x="180" y="151" text-anchor="middle">m₁</text>' +
+        '<rect class="blk" x="196" y="160" width="48" height="46" rx="3"/><text class="tx" x="220" y="187" text-anchor="middle">m₂</text></svg>';
+    }
+  };
+
+  /* ================= 1. БІР ДҰРЫС ЖАУАБЫ БАР ТАПСЫРМАЛАР (1–25) ================= */
+
+  // 1. Орташа жылдамдық
+  function genQ1() {
+    var v1 = randChoice([40, 60, 80]), v2 = randChoice([60, 90, 120]);
+    if (v1 === v2) v2 += 30;
+    var v_sr = +( (2 * v1 * v2) / (v1 + v2) ).toFixed(1);
+    var arith = (v1 + v2) / 2;
+    var opts = [
+      { t: v_sr + ' км/сағ', correct: true },
+      { t: arith + ' км/сағ', why: 'Арифметикалық орта тек қозғалыс уақыттары тең болғанда ғана қолданылады. Мұнда жолдар тең.' },
+      { t: v1 + ' км/сағ', why: 'Бұл тек бірінші жарты бөліктегі жылдамдық.' },
+      { t: v2 + ' км/сағ', why: 'Бұл тек екінші жарты бөліктегі жылдамдық.' },
+      { t: +(v_sr * 1.15).toFixed(1) + ' км/сағ', why: 'Гармоникалық орта дұрыс есептелмеген.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Автомобиль жолдың бірінші жартысын ' + v1 + ' км/сағ, ал екінші жартысын ' + v2 + ' км/сағ жылдамдықпен жүріп өтті. Барлық жолдағы автомобильдің орташа жылдамдығы қандай?',
+      opts: opts,
+      hint: 'Жол бөліктері тең болған кезде орташа жылдамдық гармоникалық орта формуласымен анықталады: v_орт = 2v₁v₂ / (v₁ + v₂).',
+      formulas: ['v_орт = S / (t₁ + t₂)', 'v_орт = 2v₁v₂ / (v₁ + v₂)'],
+      sol: ['Жолдың жартысы үшін уақыт: t₁ = S/(2v₁), t₂ = S/(2v₂).', 'v_орт = S / t = 2 · ' + v1 + ' · ' + v2 + ' / (' + v1 + ' + ' + v2 + ') = ' + v_sr + ' км/сағ.']
+    };
+  }
+
+  // 2. Салыстырмалы қозғалыс
+  function genQ2() {
+    var v1_km = randChoice([36, 54, 72]), v2_km = randChoice([54, 72, 90]);
+    var L = randChoice([150, 210, 300]);
+    var v_rel = (v1_km + v2_km) / 3.6;
+    var t = +(L / v_rel).toFixed(1);
+    var opts = [
+      { t: t + ' с', correct: true },
+      { t: +(L / (v2_km / 3.6)).toFixed(1) + ' с', why: 'Тек тауар пойызының жылдамдығы ескерілген.' },
+      { t: +(L / Math.abs(v1_km - v2_km + 0.1)).toFixed(1) + ' с', why: 'Қарама-қарсы қозғалыста жылдамдықтар қосылады.' },
+      { t: +(t * 2).toFixed(1) + ' с', why: 'Пойыздардың біреуінің жылдамдығы ескерілмеген.' },
+      { t: v_rel + ' с', why: 'Бұл м/с-пен алынған салыстырмалы жылдамдық, уақыт емес.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Жолаушылар пойызы ' + v1_km + ' км/сағ жылдамдықпен келе жатыр. Оған қарсы параллель жолмен ұзындығы ' + L + ' м болатын тауар пойызы ' + v2_km + ' км/сағ жылдамдықпен өтті. Тауар пойызы жолаушының терезесінің алдынан қанша уақытта өтіп шығады?',
+      opts: opts,
+      hint: 'Қозғалыс қарама-қарсы болғандықтан салыстырмалы жылдамдықтар қосылады: v_сал = v₁ + v₂. км/сағ-ты м/с-қа айналдыруды ұмытпаңыз.',
+      formulas: ['v_сал = v₁ + v₂', 't = L / v_сал'],
+      sol: ['v_сал = ' + v1_km + ' + ' + v2_km + ' = ' + (v1_km + v2_km) + ' км/сағ = ' + v_rel + ' м/с.', 't = ' + L + ' / ' + v_rel + ' = ' + t + ' с.']
+    };
+  }
+
+  // 3. Теңайнымалы қозғалыстағы жол
+  function genQ3() {
+    var a = randChoice([1.5, 2, 2.5, 3]);
+    var t = randChoice([4, 6, 8, 10]);
+    var S = 0.5 * a * t * t;
+    var opts = [
+      { t: S + ' м', correct: true },
+      { t: (a * t * t) + ' м', why: 'at²/2 формуласындағы 2-ге бөлу ұмытылған.' },
+      { t: (S / 2) + ' м', why: 'Қате бөлу орындалған.' },
+      { t: (a * t) + ' м', why: 'Бұл жүрілген жол емес, соңғы жылдамдық.' },
+      { t: (a * 10) + ' м', why: 'Формула дұрыс қолданылмаған.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Зымыран тыныштық күйден ' + a + ' м/с² тұрақты үдеумен тік жоғары қозғала бастады. Ол алғашқы ' + t + ' секундта қандай қашықтықты жүріп өтеді?',
+      opts: opts,
+      hint: 'Бастапқы жылдамдықсыз теңүдемелі қозғалыс кезінде жүрілген жол: s = at² / 2.',
+      formulas: ['s = v₀t + at²/2', 'v₀ = 0 ⇒ s = at²/2'],
+      sol: ['s = (' + a + ' · ' + (t * t) + ') / 2 = ' + S + ' м.']
+    };
+  }
+
+  // 4. Тежелу жолы
+  function genQ4() {
+    var v0 = randChoice([15, 20, 25, 30]);
+    var a = randChoice([2, 2.5, 5]);
+    var S = (v0 * v0) / (2 * a);
+    var opts = [
+      { t: S + ' м', correct: true },
+      { t: (v0 * v0 / a) + ' м', why: 'Бөлімдегі 2 еселенген көбейткіш ескерілмеген (s = v₀² / 2a).' },
+      { t: (v0 / a) + ' м', why: 'Бұл тежелу уақыты, жол емес.' },
+      { t: (v0 * 2) + ' м', why: 'Өлшем бірлігі мен формуласы қате.' },
+      { t: (S / 2) + ' м', why: 'Қате есептеу.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Автокөлік тексеру бекетінің алдында бастапқы ' + v0 + ' м/с жылдамдықтан ' + a + ' м/с² тұрақты үдеумен тежеле бастады. Толық тоқтағанға дейінгі тежелу жолын табыңыз.',
+      opts: opts,
+      hint: 'Уақытсыз орын ауыстыру формуласы: v² − v₀² = −2as, мұнда соңғы жылдамдық v = 0.',
+      formulas: ['v² − v₀² = −2as ⇒ s = v₀² / (2a)'],
+      sol: ['s = ' + v0 + '² / (2 · ' + a + ') = ' + (v0 * v0) + ' / ' + (2 * a) + ' = ' + S + ' м.']
+    };
+  }
+
+  // 5. График v(t) бойынша жол (FIG: vt)
+  function genQ5() {
+    var S_total = 80;
+    var opts = [
+      { t: '80 м', correct: true },
+      { t: '48 м', why: 'Бұл тек бірқалыпты қозғалыс бөлігі (6 с · 8 м/с). Үдеу мен тежелу ескерілмеген.' },
+      { t: '64 м', why: 'Тежелу бөлігі ескерусіз қалған.' },
+      { t: '112 м', why: 'Бұл барлық уақытта 8 м/с болғандағы тіктөртбұрыштың ауданы.' },
+      { t: '40 м', why: 'Ауданы екі есе кем алынған.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Суреттегі жылдамдықтың уақытқа тәуелділік графигін пайдаланып, арбашаның барлық қозғалыс уақытындағы (0-ден 14 с-қа дейін) жүрген толық жолын анықтаңыз.',
+      fig: 'vt',
+      opts: opts,
+      hint: 'Жылдамдық графигінің астындағы фигураның ауданы жүрілген жолға тең (трапецияның ауданы).',
+      formulas: ['S = (a + b) / 2 · h'],
+      sol: ['Трапецияның табандары: 14 с және (10 − 4) = 6 с, биіктігі: 8 м/с.', 'S = (14 + 6) / 2 · 8 = 10 · 8 = 80 м.']
+    };
+  }
+
+  // 6. Еркін түсу
+  function genQ6() {
+    var h = randChoice([20, 45, 80]);
+    var g = 10;
+    var v = Math.round(Math.sqrt(2 * g * h));
+    var opts = [
+      { t: v + ' м/с', correct: true },
+      { t: (g * h) + ' м/с', why: 'Өлшем бірлігі мен формуласы қате.' },
+      { t: Math.round(Math.sqrt(g * h)) + ' м/с', why: 'Түбір астындағы 2 көбейткіші ұмытылған: v = √(2gh).' },
+      { t: (v * 2) + ' м/с', why: 'Жылдамдық екі есе артық алынған.' },
+      { t: Math.round(Math.sqrt(2 * h / g)) + ' м/с', why: 'Бұл құлау уақыты, жылдамдық емес.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Мұнарадан биіктігі ' + h + ' м жерден кілт бастапқы жылдамдықсыз еркін түседі. Ауа кедергісін ескермей (g = 10 м/с²), кілттің жерге соғылар мезеттегі жылдамдығын анықтаңыз.',
+      opts: opts,
+      hint: 'Энергияның сақталу заңы бойынша: mgh = mv² / 2 ⇒ v = √(2gh).',
+      formulas: ['v = √(2gh)', 't = √(2h/g)'],
+      sol: ['v = √(2 · 10 · ' + h + ') = √' + (20 * h) + ' = ' + v + ' м/с.']
+    };
+  }
+
+  // 7. Тік жоғары лақтырылған дене
+  function genQ7() {
+    var v0 = randChoice([10, 20, 30, 40]);
+    var g = 10;
+    var h_max = (v0 * v0) / (2 * g);
+    var opts = [
+      { t: h_max + ' м', correct: true },
+      { t: (h_max * 2) + ' м', why: 'Бөлімдегі 2 көбейткіші ұмытылған: h = v₀² / (2g).' },
+      { t: (v0 / g) + ' м', why: 'Бұл көтерілу уақыты, биіктік емес.' },
+      { t: (h_max / 2) + ' м', why: 'Қате есептеу.' },
+      { t: (v0 * 2) + ' м', why: 'Өлшем бірлігі қате.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Сигналдық ракета тік жоғары ' + v0 + ' м/с бастапқы жылдамдықпен атылды. Ракета қандай максимал биіктікке көтеріледі? (g = 10 м/с²).',
+      opts: opts,
+      hint: 'Ең жоғарғы нүктеде лездік жылдамдық нөлге тең: h_max = v₀² / (2g).',
+      formulas: ['h_max = v₀² / (2g)'],
+      sol: ['h = ' + v0 + '² / (2 · 10) = ' + (v0 * v0) + ' / 20 = ' + h_max + ' м.']
+    };
+  }
+
+  // 8. Шеңбер бойымен қозғалыс: центрге тартқыш үдеу
+  function genQ8() {
+    var R = randChoice([2, 5, 10]);
+    var v = randChoice([6, 10, 20]);
+    var a_c = (v * v) / R;
+    var opts = [
+      { t: a_c + ' м/с²', correct: true },
+      { t: (v / R) + ' м/с²', why: 'Бұл бұрыштық жылдамдық ω, ал центрге тартқыш үдеу a = v²/R.' },
+      { t: (v * R) + ' м/с²', why: 'Формула қате.' },
+      { t: (a_c / 2) + ' м/с²', why: 'Қате есептеу.' },
+      { t: (v * v) + ' м/с²', why: 'Радиусқа бөлу ұмытылған.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Ғарышкерлерді жаттықтыруға арналған центрифуга кабинасы радиусы ' + R + ' м шеңбер бойымен ' + v + ' м/с тұрақты сызықтық жылдамдықпен қозғалады. Кабинаның центрге тартқыш үдеуі неге тең?',
+      opts: opts,
+      hint: 'Центрге тартқыш үдеу сызықтық жылдамдықтың квадратына тура, радиусқа кері пропорционал: a_ц = v² / R.',
+      formulas: ['a_ц = v² / R'],
+      sol: ['a_ц = ' + v + '² / ' + R + ' = ' + (v * v) + ' / ' + R + ' = ' + a_c + ' м/с².']
+    };
+  }
+
+  // 9. Бұрыштық жылдамдық пен айналу периоды
+  function genQ9() {
+    var T = randChoice([0.1, 0.2, 0.5, 2]);
+    var omega_pi = +(2 / T).toFixed(1);
+    var opts = [
+      { t: omega_pi + 'π рад/с', correct: true },
+      { t: (1 / T).toFixed(1) + 'π рад/с', why: 'Формуладағы 2 көбейткіші ұмытылған: ω = 2π / T.' },
+      { t: (omega_pi * 2) + 'π рад/с', why: 'Завышенная угловая скорость.' },
+      { t: (T * 2) + 'π рад/с', why: 'Периодқа бөлудің орнына көбейтілген.' },
+      { t: omega_pi + ' рад/с', why: 'π көбейткіші ескерусіз қалған.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Байланыс серігінің айналу периоды ' + T + ' с. Серіктің бұрыштық жылдамдығы қандай?',
+      opts: opts,
+      hint: 'Бұрыштық жылдамдық пен периодтың байланысы: ω = 2π / T.',
+      formulas: ['ω = 2π / T = 2πν'],
+      sol: ['ω = 2π / ' + T + ' = ' + omega_pi + 'π рад/с.']
+    };
+  }
+
+  // 10. Ньютонның екінші заңы
+  function genQ10() {
+    var m_t = randChoice([1.5, 2, 3]);
+    var m_kg = m_t * 1000;
+    var a = randChoice([2, 3, 4]);
+    var F = m_kg * a;
+    var opts = [
+      { t: F + ' Н', correct: true },
+      { t: (m_t * a) + ' Н', why: 'Тонна килограмға айналдырылмаған.' },
+      { t: (F / 2) + ' Н', why: 'Қате бөлу орындалған.' },
+      { t: (F * 2) + ' Н', why: 'Күш екі есе артық алынған.' },
+      { t: (m_kg / a).toFixed(0) + ' Н', why: 'Масса үдеуге көбейтілуі керек.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Массасы ' + m_t + ' т ғарыштық жүк тасығыш платформа орнынан қозғалып, ' + a + ' м/с² үдеумен түзусызықты үдейді. Платформаға әсер етуші теңәсерлі күш қандай?',
+      opts: opts,
+      hint: 'Ньютонның екінші заңы: F = ma. Тоннаны килограмға айналдырыңыз (1 т = 1000 кг).',
+      formulas: ['F = ma', '1 т = 1000 кг'],
+      sol: ['m = ' + m_t + ' · 1000 = ' + m_kg + ' кг.', 'F = ' + m_kg + ' · ' + a + ' = ' + F + ' Н.']
+    };
+  }
+
+  // 11. Лифттегі салмақ және асыра жүктеме
+  function genQ11() {
+    var m = randChoice([60, 70, 80]);
+    var a = randChoice([2, 3, 4]);
+    var g = 10;
+    var P = m * (g + a);
+    var P_down = m * (g - a);
+    var opts = [
+      { t: P + ' Н', correct: true },
+      { t: P_down + ' Н', why: 'Бұл төмен үдеумен қозғалған кездегі салмақ P = m(g − a).' },
+      { t: (m * g) + ' Н', why: 'Бұл тыныштық күйдегі салмақ (mg).' },
+      { t: (m * a) + ' Н', why: 'Бұл тек ma инерциялық қосымшасы.' },
+      { t: (P + 100) + ' Н', why: 'Арифметикалық қате.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Массасы ' + m + ' кг ғарышкер лифт кабинасында тік жоғары ' + a + ' м/с² үдеумен көтеріліп барады. Ғарышкердің салмағы қандай? (g = 10 м/с²).',
+      opts: opts,
+      hint: 'Жоғары үдеумен қозғалғанда тіректің реакция күші мен салмақ артады: P = m(g + a).',
+      formulas: ['P = m(g + a)'],
+      sol: ['P = ' + m + ' · (10 + ' + a + ') = ' + m + ' · ' + (10 + a) + ' = ' + P + ' Н.']
+    };
+  }
+
+  // 12. Сырғанау үйкеліс күші
+  function genQ12() {
+    var m = randChoice([4, 5, 10]);
+    var mu = randChoice([0.1, 0.2, 0.3]);
+    var g = 10;
+    var F_tr = +(mu * m * g).toFixed(1);
+    var opts = [
+      { t: F_tr + ' Н', correct: true },
+      { t: (m * g) + ' Н', why: 'Бұл ауырлық күші, үйкеліс емес.' },
+      { t: +(mu * m).toFixed(2) + ' Н', why: 'Еркін түсу үдеуі g көбейтілмеген.' },
+      { t: +(F_tr * 2).toFixed(1) + ' Н', why: 'Екі есе артық мән.' },
+      { t: (m / mu).toFixed(0) + ' Н', why: 'Формула қате.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Көлденең жазықтықта массасы ' + m + ' кг жәшік бірқалыпты тартылып келеді. Үйкеліс коэффициенті μ = ' + mu + '. Сырғанау үйкеліс күші неге тең? (g = 10 м/с²).',
+      opts: opts,
+      hint: 'Көлденең бет үшін тіректің реакция күші N = mg. Үйкеліс күші: F_үйк = μN = μmg.',
+      formulas: ['F_үйк = μmg'],
+      sol: ['F_үйк = ' + mu + ' · ' + m + ' · 10 = ' + F_tr + ' Н.']
+    };
+  }
+
+  // 13. Гук заңы
+  function genQ13() {
+    var k = randChoice([100, 200, 400]);
+    var dx_cm = randChoice([2, 5, 8]);
+    var dx_m = dx_cm / 100;
+    var F = k * dx_m;
+    var opts = [
+      { t: F + ' Н', correct: true },
+      { t: (k * dx_cm) + ' Н', why: 'Созылу сантиметр күйінде қалған, метрге айналдыру керек.' },
+      { t: (F / 2) + ' Н', why: 'Қате бөлу.' },
+      { t: (F * 10) + ' Н', why: 'Реттік қате.' },
+      { t: (k / dx_m).toFixed(0) + ' Н', why: 'Көбейтудің орнына бөлінген.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Қатаңдығы ' + k + ' Н/м амортизатор серіппесі ' + dx_cm + ' см-ге созылған. Серіппеде пайда болатын серпімділік күші қандай?',
+      opts: opts,
+      hint: 'Гук заңы: F = k · Δx. Сантиметрді метрге айналдырыңыз (1 см = 0,01 м).',
+      formulas: ['F = k · Δx', '1 см = 0,01 м'],
+      sol: ['Δx = ' + dx_cm + ' · 0,01 = ' + dx_m + ' м.', 'F = ' + k + ' · ' + dx_m + ' = ' + F + ' Н.']
+    };
+  }
+
+  // 14. Бүкіләлемдік тартылыс заңы: биіктіктегі g
+  function genQ14() {
+    var opts = [
+      { t: '2,5 м/с²', correct: true },
+      { t: '5 м/с²', why: 'Қашықтық 2 есе артқанда g шамасы 2 есе емес, 4 есе азаяды (r²).' },
+      { t: '1,25 м/с²', why: 'r³ дәрежесіне бөлінген.' },
+      { t: '10 м/с²', why: 'Бұл Жер бетіндегі мәні.' },
+      { t: '1,1 м/с²', why: 'Қате есептеу.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Жер бетінен оның радиусына тең h = R биіктіктегі еркін түсу үдеуі қандай болады? Жер бетінде g₀ = 10 м/с² деп алыңыз.',
+      opts: opts,
+      hint: 'Жер центріне дейінгі толық қашықтық r = R + h = 2R. Тартылыс күші қашықтықтың квадратына кері пропорционал: g = g₀ / 2² = g₀ / 4.',
+      formulas: ['g = GM / r²', 'g(r) / g₀ = (R / r)²'],
+      sol: ['r = 2R, демек g = g₀ / (2R/R)² = 10 / 4 = 2,5 м/с².']
+    };
+  }
+
+  // 15. Дөңес көпірдегі салмақ
+  function genQ15() {
+    var m = 1000;
+    var v = 10;
+    var R = 50;
+    var a_c = (v * v) / R; // 2
+    var P = m * (10 - a_c); // 8000
+    var opts = [
+      { t: P + ' Н', correct: true },
+      { t: (m * 10) + ' Н', why: 'Бұл түзу көлденең жолдағы салмақ mg.' },
+      { t: (m * (10 + a_c)) + ' Н', why: 'Бұл ойыс көпірдегі салмақ m(g + v²/R).' },
+      { t: (m * a_c) + ' Н', why: 'Бұл тек центрге тартқыш күш.' },
+      { t: (P * 2) + ' Н', why: 'Завышенный вес.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Массасы 1000 кг автокөлік радиусы 50 м дөңес көпірдің ең жоғарғы нүктесінен 10 м/с жылдамдықпен өтіп барады. Көліктің салмағы қандай? (g = 10 м/с²).',
+      opts: opts,
+      hint: 'Дөңес көпірдің төбесінде центрге тартқыш үдеу төмен бағытталған: mg − N = ma_ц ⇒ P = N = m(g − v²/R).',
+      formulas: ['P = m(g − v²/R)'],
+      sol: ['a_ц = 10² / 50 = 2 м/с².', 'P = 1000 · (10 − 2) = 8000 Н.']
+    };
+  }
+
+  // 16. Дене импульсі
+  function genQ16() {
+    var m = randChoice([500, 800, 1000]);
+    var v = randChoice([10, 15, 20]);
+    var p = m * v;
+    var opts = [
+      { t: p + ' кг·м/с', correct: true },
+      { t: (p / 2) + ' кг·м/с', why: 'Импульсті кинетикалық энергиямен mv²/2 шатастырмаңыз.' },
+      { t: (m * v * v / 2) + ' кг·м/с', why: 'Бұл кинетикалық энергия, өлшем бірлігі Дж.' },
+      { t: (m / v).toFixed(1) + ' кг·м/с', why: 'Масса жылдамдыққа бөлінген.' },
+      { t: (p * 2) + ' кг·м/с', why: 'Екі есе артық мән.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Жабдық тиелген массасы ' + m + ' кг арбаша ' + v + ' м/с жылдамдықпен түзусызықты қозғалады. Арбашаның импульсі қандай?',
+      opts: opts,
+      hint: 'Дене импульсі — масса мен жылдамдықтың көбейтіндісіне тең векторлық шама: p = mv.',
+      formulas: ['p = mv'],
+      sol: ['p = ' + m + ' · ' + v + ' = ' + p + ' кг·м/с.']
+    };
+  }
+
+  // 17. Кинетикалық энергия
+  function genQ17() {
+    var m = randChoice([2, 4, 6]);
+    var v = randChoice([4, 6, 8, 10]);
+    var Ek = (m * v * v) / 2;
+    var opts = [
+      { t: Ek + ' Дж', correct: true },
+      { t: (m * v * v) + ' Дж', why: 'Бөлімдегі 2 көбейткіші ескерілмеген (Ek = mv²/2).' },
+      { t: (m * v) + ' Дж', why: 'Бұл импульс, энергия емес.' },
+      { t: (Ek / 2) + ' Дж', why: 'Қате бөлу.' },
+      { t: (Ek * 10) + ' Дж', why: 'g мәні қате көбейтілген.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Массасы ' + m + ' кг сынақ зонды ' + v + ' м/с жылдамдықпен ұшып барады. Зондтың кинетикалық энергиясы неге тең?',
+      opts: opts,
+      hint: 'Кинетикалық энергия формуласы: E_k = mv² / 2.',
+      formulas: ['E_k = mv² / 2'],
+      sol: ['E_k = (' + m + ' · ' + (v * v) + ') / 2 = ' + Ek + ' Дж.']
+    };
+  }
+
+  // 18. Механикалық жұмыс
+  function genQ18() {
+    var F = randChoice([20, 50, 100]);
+    var S = randChoice([5, 10, 20]);
+    var A = F * S;
+    var opts = [
+      { t: A + ' Дж', correct: true },
+      { t: (F / S) + ' Дж', why: 'Күш орын ауыстыруға бөлінген.' },
+      { t: (A / 2) + ' Дж', why: 'Күш пен орын ауыстыру бағыттас болғанда 2-ге бөлінбейді.' },
+      { t: (A * 2) + ' Дж', why: 'Артық мән.' },
+      { t: (F + S) + ' Дж', why: 'Шамалар көбейтілуі керек.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Тарту күші ' + F + ' Н болатын құрылғы модульді өз бағытында ' + S + ' м қашықтыққа жылжытты. Күштің атқарған жұмысы қандай?',
+      opts: opts,
+      hint: 'Күш пен орын ауыстыру бағыттас болғанда: A = F · s · cos 0° = F · s.',
+      formulas: ['A = F · s'],
+      sol: ['A = ' + F + ' · ' + S + ' = ' + A + ' Дж.']
+    };
+  }
+
+  // 19. Механикалық қуат
+  function genQ19() {
+    var A = randChoice([600, 1200, 2400]);
+    var t = randChoice([10, 20, 30]);
+    var N = A / t;
+    var opts = [
+      { t: N + ' Вт', correct: true },
+      { t: (A * t) + ' Вт', why: 'Қуат — жұмыстың уақытқа қатынасы (бөлінуі керек).' },
+      { t: (N / 2) + ' Вт', why: 'Қате бөлу.' },
+      { t: (N * 2) + ' Вт', why: 'Артық мән.' },
+      { t: (N * 10) + ' Вт', why: 'Реттік қате.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Көтергіш кран ' + t + ' с ішінде ' + A + ' Дж жұмыс атқарды. Кранның пайдалы механикалық қуаты қандай?',
+      opts: opts,
+      hint: 'Қуат — жұмыстың сол жұмыс атқарылған уақытқа қатынасы: N = A / t.',
+      formulas: ['N = A / t'],
+      sol: ['N = ' + A + ' / ' + t + ' = ' + N + ' Вт.']
+    };
+  }
+
+  // 20. Абсолют серпімсіз соқтығысу
+  function genQ20() {
+    var m1 = 2, v1 = 6;
+    var m2 = 1;
+    var v_total = +( (m1 * v1) / (m1 + m2) ).toFixed(1); // 4 м/с
+    var opts = [
+      { t: v_total + ' м/с', correct: true },
+      { t: v1 + ' м/с', why: 'Масса артқандықтан ортақ жылдамдық азаюы керек.' },
+      { t: (m1 * v1 / m2) + ' м/с', why: 'Бөлімде жалпы масса (m₁ + m₂) болуы тиіс.' },
+      { t: (v_total / 2) + ' м/с', why: 'Кем мән.' },
+      { t: (v_total * 1.5) + ' м/с', why: 'Артық мән.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Массасы 2 кг арбаша 6 м/с жылдамдықпен қозғалып, тыныштықта тұрған массасы 1 кг арбашамен соқтығысып, бірге қозғалды (абсолют серпімсіз соққы). Арбашалардың соққыдан кейінгі жылдамдығы қандай?',
+      opts: opts,
+      hint: 'Импульстің сақталу заңы: m₁v₁ = (m₁ + m₂)v ⇒ v = m₁v₁ / (m₁ + m₂).',
+      formulas: ['m₁v₁ + m₂v₂ = (m₁ + m₂)v'],
+      sol: ['v = (2 · 6) / (2 + 1) = 12 / 3 = ' + v_total + ' м/с.']
+    };
+  }
+
+  // 21. Рычаг тепе-теңдігі (моменттер ережесі)
+  function genQ21() {
+    var l1 = 0.2, l2 = 0.8;
+    var F2 = 50;
+    var F1 = Math.round((F2 * l2) / l1); // 200
+    var opts = [
+      { t: F1 + ' Н', correct: true },
+      { t: F2 + ' Н', why: 'Иіндер әртүрлі болғандықтан күштер тең бола алмайды.' },
+      { t: Math.round(F1 / 2) + ' Н', why: 'Иіндер дұрыс есептелмеген.' },
+      { t: Math.round(F2 * l1 / l2) + ' Н', why: 'Иіндер кері орналастырылған.' },
+      { t: (F1 * 2) + ' Н', why: 'Артық күш.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Салмақсыз иіндік тепе-теңдікте тұр. Ұзын иіні 0,8 м-ге 50 Н күш әсер етеді. Қысқа иінінің ұзындығы 0,2 м болса, оған түсірілген күш қандай?',
+      opts: opts,
+      hint: 'Иіндіктің тепе-теңдік шарты: F₁ · l₁ = F₂ · l₂ ⇒ F₁ = F₂ · l₂ / l₁.',
+      formulas: ['F₁l₁ = F₂l₂'],
+      sol: ['F₁ = (50 · 0,8) / 0,2 = 40 / 0,2 = ' + F1 + ' Н.']
+    };
+  }
+
+  // 22. Көлбеу жазықтық бойымен сырғанау (FIG: incline)
+  function genQ22() {
+    // a = g(sin 30 - mu cos 30) = 10*(0.5 - 0.2*0.87) = 10*(0.5 - 0.174) ≈ 3.3 м/с2
+    var opts = [
+      { t: '3,3 м/с²', correct: true },
+      { t: '5,0 м/с²', why: 'Бұл үйкеліссіз жағдайдағы үдеу (g · sin 30°).' },
+      { t: '8,7 м/с²', why: 'Синус пен косинус шатастырылған.' },
+      { t: '1,7 м/с²', why: 'Қате есептеу.' },
+      { t: '10 м/с²', why: 'Бұл еркін түсу үдеуі.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Брусок көлбеулік бұрышы α = 30° көлбеу жазықтық бойымен төмен сырғанайды. Үйкеліс коэффициенті μ = 0,2. Брусоктың үдеуі қандай? (g = 10 м/с², sin 30° = 0,5, cos 30° ≈ 0,87).',
+      fig: 'incline',
+      opts: opts,
+      hint: 'Көлбеу жазықтық бойындағы қозғалыс үдеуі: a = g · (sin α − μ · cos α).',
+      formulas: ['a = g(sin α − μ cos α)'],
+      sol: ['a = 10 · (0,5 − 0,2 · 0,87) = 10 · (0,5 − 0,174) = 10 · 0,326 ≈ 3,3 м/с².']
+    };
+  }
+
+  // 23. Атвуд машинасы: жіптің керілу күші (FIG: atwood)
+  function genQ23() {
+    // m1=2, m2=3 => a = (3-2)/(3+2)*10 = 2 м/с2 => T = 2*(10+2) = 24 Н
+    var opts = [
+      { t: '24 Н', correct: true },
+      { t: '20 Н', why: 'Бұл тек жеңіл жүктің тыныштықтағы ауырлық күші (m₁g).' },
+      { t: '30 Н', why: 'Бұл тек ауыр жүктің тыныштықтағы ауырлық күші (m₂g).' },
+      { t: '25 Н', why: 'Бұл жүктер салмақтарының арифметикалық ортасы.' },
+      { t: '50 Н', why: 'Бұл екі жүктің ауырлық күштерінің қосындысы.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Қозғалмайтын жеңіл блоктан салмақсыз созылмайтын жіп арқылы массалары m₁ = 2 кг және m₂ = 3 кг екі жүк ілінген. Жүктер қозғалған кездегі жіптің керілу күші қандай? (g = 10 м/с²).',
+      fig: 'atwood',
+      opts: opts,
+      hint: 'Жүйенің үдеуі: a = (m₂ − m₁)g / (m₁ + m₂). Жіптің керілу күші: T = m₁(g + a).',
+      formulas: ['a = (m₂ − m₁)g / (m₁ + m₂)', 'T = 2m₁m₂g / (m₁ + m₂)'],
+      sol: ['a = (3 − 2) · 10 / (2 + 3) = 2 м/с².', 'T = 2 · (10 + 2) = 24 Н.']
+    };
+  }
+
+  // 24. Потенциалдық энергия
+  function genQ24() {
+    var m = randChoice([2, 5, 10]);
+    var h = randChoice([4, 6, 10]);
+    var Ep = m * 10 * h;
+    var opts = [
+      { t: Ep + ' Дж', correct: true },
+      { t: (m * h) + ' Дж', why: 'Еркін түсу үдеуі g = 10 м/с² көбейтілмеген.' },
+      { t: (Ep / 2) + ' Дж', why: 'Ауырлық күшінің потенциалдық энергиясында 2-ге бөлінбейді.' },
+      { t: (Ep * 2) + ' Дж', why: 'Артық мән.' },
+      { t: (m * 10) + ' Дж', why: 'Биіктік көбейтілмеген.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Массасы ' + m + ' кг қондырғы кран арқылы жер бетінен ' + h + ' м биіктікке көтерілген. Оның жер бетіне қатысты потенциалдық энергиясы қандай? (g = 10 м/с²).',
+      opts: opts,
+      hint: 'Ауырлық күшінің потенциалдық энергиясы: E_p = mgh.',
+      formulas: ['E_p = mgh'],
+      sol: ['E_p = ' + m + ' · 10 · ' + h + ' = ' + Ep + ' Дж.']
+    };
+  }
+
+  // 25. Механикалық энергияның сақталу заңы
+  function genQ25() {
+    var v0 = 20; // h = v0^2 / (2g) = 400 / 20 = 20 м
+    var h = (v0 * v0) / 20;
+    var opts = [
+      { t: h + ' м', correct: true },
+      { t: (h * 2) + ' м', why: 'Бөлімдегі 2 көбейткіші ұмытылған.' },
+      { t: (h / 2) + ' м', why: 'Қате бөлу.' },
+      { t: (v0 / 10) + ' м', why: 'Бұл уақыт, биіктік емес.' },
+      { t: '40 м', why: 'Формула қате.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Массасы 0,5 кг доп жер бетінен тік жоғары ' + v0 + ' м/с жылдамдықпен лақтырылды. Ауа кедергісін ескермей, доптың көтерілетін ең жоғарғы биіктігін табыңыз. (g = 10 м/с²).',
+      opts: opts,
+      hint: 'Толық механикалық энергияның сақталу заңы бойынша: mv₀² / 2 = mgh ⇒ h = v₀² / (2g).',
+      formulas: ['mv₀² / 2 = mgh ⇒ h = v₀² / (2g)'],
+      sol: ['h = ' + v0 + '² / (2 · 10) = 400 / 20 = ' + h + ' м.']
+    };
+  }
+
+  /* ================= 2. МӘНМӘТІНДІК ТАПСЫРМА (26–30) ================= */
+
+  function makeContextBlock() {
+    var m_tonn = randChoice([150, 200, 250]);
+    var m_kg = m_tonn * 1000;
+    var a_start = randChoice([4, 5, 6]);
+    var g = 10;
+    var F_net = m_kg * a_start;
+    var F_thrust = m_kg * (g + a_start);
+    var t_work = randChoice([10, 15, 20]);
+    var v_end = a_start * t_work;
+    var h_end = (a_start * t_work * t_work) / 2;
+    var m_cosm = 75;
+    var P_cosm = m_cosm * (g + a_start);
+
+    var ctxText = 'Байқоңыр ғарыш айлағынан ұшырылатын бастапқы жалпы массасы ' + m_tonn + ' т зымыран-тасығыш тік жоғары старт алады. Бірінші сатысының қозғалтқыштары жұмыс істеген ' + t_work + ' с бойы зымыран ' + a_start + ' м/с² тұрақты үдеумен қозғалады. Осы уақыт аралығындағы ауа кедергісі мен отын жағылуынан болатын массаның кемуін ескермеңіз. g = 10 м/с² деп қабылдаңыз.';
+
+    // 26
+    var p1 = {
+      type: 'single',
+      stem: 'Зымыранның тік жоғары үдемелі қозғалысын қамтамасыз ететін теңәсерлі (қорытқы) күшті табыңыз:',
+      opts: [
+        { t: (F_net / 1e6).toFixed(2) + ' МН', correct: true },
+        { t: (F_thrust / 1e6).toFixed(2) + ' МН', why: 'Бұл қозғалтқыштың толық тарту күші (тарту күші ауырлық күшінен көп).' },
+        { t: (m_kg * g / 1e6).toFixed(2) + ' МН', why: 'Бұл тек ауырлық күші mg.' },
+        { t: ((F_net / 2) / 1e6).toFixed(2) + ' МН', why: 'Кем алынған мән.' },
+        { t: (F_net / 1e5).toFixed(2) + ' МН', why: 'Реттік қате.' }
+      ],
+      hint: 'Ньютонның екінші заңы бойынша қорытқы күш: F_қор = m · a.',
+      formulas: ['F_қор = m · a'],
+      sol: ['m = ' + m_tonn + ' т = ' + m_kg + ' кг.', 'F_қор = ' + m_kg + ' · ' + a_start + ' = ' + F_net + ' Н = ' + (F_net / 1e6).toFixed(2) + ' МН.']
+    };
+
+    // 27
+    var p2 = {
+      type: 'single',
+      stem: 'Зымыран қозғалтқыштарының толық реактивті тарту күші неге тең?',
+      opts: [
+        { t: (F_thrust / 1e6).toFixed(2) + ' МН', correct: true },
+        { t: (F_net / 1e6).toFixed(2) + ' МН', why: 'Бұл тек теңәсерлі күш, ауырлық күшін жеңу ескерілмеген.' },
+        { t: (m_kg * g / 1e6).toFixed(2) + ' МН', why: 'Бұл тек ауырлық күші.' },
+        { t: ((F_thrust + F_net) / 1e6).toFixed(2) + ' МН', why: 'Артық күш.' },
+        { t: ((F_thrust / 2) / 1e6).toFixed(2) + ' МН', why: 'Кем күш.' }
+      ],
+      hint: 'Қозғалтқыш зымыранды үдетіп қана қоймай, ауырлық күшін де жеңуі керек: F_тарт − mg = ma ⇒ F_тарт = m(g + a).',
+      formulas: ['F_тарт = m(g + a)'],
+      sol: ['F_тарт = ' + m_kg + ' · (10 + ' + a_start + ') = ' + F_thrust + ' Н = ' + (F_thrust / 1e6).toFixed(2) + ' МН.']
+    };
+
+    // 28
+    var p3 = {
+      type: 'single',
+      stem: 'Бірінші сатының жұмысы аяқталған мезеттегі (' + t_work + ' с) зымыранның жылдамдығы қандай?',
+      opts: [
+        { t: v_end + ' м/с', correct: true },
+        { t: (v_end / 2) + ' м/с', why: 'Бұл орташа жылдамдық, соңғы жылдамдық емес.' },
+        { t: (v_end * 2) + ' м/с', why: 'Артық жылдамдық.' },
+        { t: (a_start * 10) + ' м/с', why: 'Қозғалыс уақыты дұрыс көбейтілмеген.' },
+        { t: (v_end + 50) + ' м/с', why: 'Арифметикалық қате.' }
+      ],
+      hint: 'Бастапқы жылдамдықсыз теңүдемелі қозғалыста: v = at.',
+      formulas: ['v = at'],
+      sol: ['v = ' + a_start + ' · ' + t_work + ' = ' + v_end + ' м/с.']
+    };
+
+    // 29
+    var p4 = {
+      type: 'single',
+      stem: 'Осы алғашқы ' + t_work + ' секундта зымыран қандай биіктікке көтеріледі?',
+      opts: [
+        { t: h_end + ' м', correct: true },
+        { t: (h_end * 2) + ' м', why: 'at²/2 формуласындағы 2-ге бөлу ұмытылған.' },
+        { t: (v_end * t_work) + ' м', why: 'Бірқалыпты қозғалыс формуласы қолданылған.' },
+        { t: (h_end / 2) + ' м', why: 'Қате бөлу.' },
+        { t: (h_end + 100) + ' м', why: 'Есептеу қатесі.' }
+      ],
+      hint: 'Көтерілу биіктігі: h = at² / 2.',
+      formulas: ['h = at² / 2'],
+      sol: ['h = (' + a_start + ' · ' + (t_work * t_work) + ') / 2 = ' + h_end + ' м.']
+    };
+
+    // 30
+    var p5 = {
+      type: 'single',
+      stem: 'Зымыран ішіндегі массасы ' + m_cosm + ' кг ғарышкердің старт кезіндегі салмағы қандай болады?',
+      opts: [
+        { t: P_cosm + ' Н', correct: true },
+        { t: (m_cosm * g) + ' Н', why: 'Бұл ғарышкердің тыныштықтағы салмағы.' },
+        { t: (m_cosm * a_start) + ' Н', why: 'Бұл тек ma инерциялық қосымшасы.' },
+        { t: (m_cosm * (g - a_start)) + ' Н', why: 'Үдеу жоғары бағытталғандықтан салмақ артады.' },
+        { t: (P_cosm + 150) + ' Н', why: 'Қате есептеу.' }
+      ],
+      hint: 'Жоғары үдеумен көтерілгенде салмақ артады (асыра жүктеме): P = m(g + a).',
+      formulas: ['P = m(g + a)'],
+      sol: ['P = ' + m_cosm + ' · (10 + ' + a_start + ') = ' + P_cosm + ' Н.']
+    };
+
+    return {
+      context: ctxText,
+      parts: [p1, p2, p3, p4, p5]
+    };
+  }
+
+  /* ================= 3. БІРНЕШЕ ДҰРЫС ЖАУАБЫ БАР ТАПСЫРМАЛАР (31–40) ================= */
+
+  var MULTI_BANK = [
+    {
+      title: 'Тік лақтырылған дененің қозғалысы',
+      stem: 'Дене тік жоғары белгілі бір бастапқы жылдамдықпен лақтырылды. Ауа кедергісін ескермеңіз. БАРЛЫҚ дұрыс тұжырымдарды таңдаңыз.',
+      options: [
+        { t: 'Траекторияның ең жоғарғы нүктесінде дененің лездік жылдамдығы нөлге тең', correct: true, why: 'Дұрыс: бағытын өзгерту сәтінде жылдамдық нөлге айналады.' },
+        { t: 'Траекторияның ең жоғарғы нүктесінде дененің үдеуі нөлге тең', correct: false, why: 'Қате: еркін түсу үдеуі g үздіксіз төмен бағытталып әсер етеді.' },
+        { t: 'Барлық ұшу бойы дене үдеуі төмен бағытталған және g-ге тең', correct: true, why: 'Дұрыс: денеге тек ауырлық күші әсер етеді.' },
+        { t: 'Көтерілу уақыты лақтырылған деңгейге қайта түсу уақытына тең', correct: true, why: 'Дұрыс: кедергісіз қозғалыс симметриялы.' },
+        { t: 'Лақтырылған деңгейге қайта түскен сәттегі жылдамдық модулі бастапқы жылдамдыққа тең', correct: true, why: 'Дұрыс: энергияның сақталу заңы бойынша |v| = |v₀|.' },
+        { t: 'Жоғары көтерілген кезде үдеу векторлық түрде жоғары бағытталады', correct: false, why: 'Қате: үдеу әрқашан төмен бағытталған, сондықтан дене кемімелі қозғалады.' },
+        { t: 'Дененің толық орын ауыстыруы жүрілген жолға тең', correct: false, why: 'Қате: бастапқы орнына қайтып келгенде орын ауыстыру 0-ге тең, ал жол 2h.' },
+        { t: 'Көтерілудің максимал биіктігі бастапқы жылдамдыққа тура пропорционал', correct: false, why: 'Қате: биіктік жылдамдықтың квадратына тура пропорционал (v₀²).' }
+      ],
+      hint: 'Жылдамдық векторы мен еркін түсу үдеуінің бағыттарын, сондай-ақ қозғалыс симметриясын талдаңыз.',
+      sol: ['Дұрыс жауаптар: A, C, D, E.']
+    },
+    {
+      title: 'Ньютонның классикалық динамика заңдары',
+      stem: 'Классикалық динамика заңдары туралы барлық дұрыс тұжырымдарды таңдаңыз.',
+      options: [
+        { t: 'Инерциялық санақ жүйесінде сыртқы күштер әсер етпесе, дене тыныштығын немесе түзусызықты бірқалыпты қозғалысын сақтайды', correct: true, why: 'Дұрыс: Ньютонның бірінші заңының тұжырымдамасы.' },
+        { t: 'Күш әрқашан дененің қозғалыс жылдамдығымен бағыттас болады', correct: false, why: 'Қате: күш жылдамдықпен емес, үдеумен бағыттас болады.' },
+        { t: 'Әсер етуші және қарсы әсер етуші күштер әртүрлі денелерге түсіріледі', correct: true, why: 'Дұрыс: Ньютонның үшінші заңы бойынша күштер әрқашан жұп болып туындайды.' },
+        { t: 'Ньютонның үшінші заңындағы күштер бірін-бірі теңгереді', correct: false, why: 'Қате: тек бір денеге түсірілген күштер ғана теңгеріледі, бұл күштер әртүрлі денелерге түседі.' },
+        { t: 'Дене үдеуі теңәсерлі күшке тура, ал массаға кері пропорционал', correct: true, why: 'Дұрыс: Ньютонның екінші заңы a = F/m.' },
+        { t: 'Дененің массасы оны өлшейтін географиялық ендікке байланысты', correct: false, why: 'Қате: масса инерттіліктің инвариантты өлшемі.' },
+        { t: 'Инерциялық санақ жүйесінде үдеу тек күштердің әсерінен туындайды', correct: true, why: 'Дұрыс: механиканың іргелі қағидасы.' },
+        { t: 'Тыныштық үйкеліс күші әрқашан тұрақты мәнге ие', correct: false, why: 'Қате: тыныштық үйкеліс күші 0-ден μN максимал мәніне дейін сыртқы күшке бейімделеді.' }
+      ],
+      hint: 'Ньютонның үш заңын және күштердің түсу нүктелерін еске түсіріңіз.',
+      sol: ['Дұрыс жауаптар: A, C, E, G.']
+    },
+    {
+      title: 'Шеңбер бойымен бірқалыпты қозғалыс',
+      stem: 'Материялық нүкте радиусы R шеңбер бойымен тұрақты v сызықтық жылдамдықпен бірқалыпты айналады. БАРЛЫҚ дұрыс тұжырымдарды анықтаңыз.',
+      options: [
+        { t: 'Жылдамдық векторы кез келген нүктеде траекторияға жанама бойымен бағытталады', correct: true, why: 'Дұрыс: лездік жылдамдық әрқашан жанама бойымен бағытталады.' },
+        { t: 'Үдеу векторы шеңбер центріне бағытталады', correct: true, why: 'Дұрыс: центрге тартқыш үдеу радиус бойымен центрге бағытталады.' },
+        { t: 'Жылдамдық модулі тұрақты болғандықтан нүктенің үдеуі нөлге тең', correct: false, why: 'Қате: жылдамдықтың бағыты үздіксіз өзгереді, сондықтан үдеу бар.' },
+        { t: 'Центрге тартқыш үдеу v² / R өрнегімен анықталады', correct: true, why: 'Дұрыс: a_ц = v² / R = ω²R.' },
+        { t: 'Айналу периоды сызықтық жылдамдыққа кері пропорционал', correct: true, why: 'Дұрыс: T = 2πR / v.' },
+        { t: 'Бұрыштық жылдамдық метр бөлінген секундпен өлшенеді', correct: false, why: 'Қате: бұрыштық жылдамдық рад/с немесе с⁻¹ өлшенеді.' },
+        { t: 'Бір толық айналымда нүктенің орын ауыстыруы 2πR-ге тең', correct: false, why: 'Қате: бір айналымда нүкте орнына қайта келеді, орын ауыстыру 0-ге тең (2πR — жол).' },
+        { t: 'Айналу жиілігі периодқа кері шама: ν = 1 / T', correct: true, why: 'Дұрыс: ν = 1/T.' }
+      ],
+      hint: 'Сызықтық жылдамдық, центрге тартқыш үдеу және кинематикалық байланыстарды талдаңыз.',
+      sol: ['Дұрыс жауаптар: A, B, D, E, H.']
+    },
+    {
+      title: 'Механикадағы сақталу заңдары',
+      stem: 'Импульс пен механикалық энергияның сақталу заңдары туралы барлық дұрыс тұжырымдарды таңдаңыз.',
+      options: [
+        { t: 'Тұйық жүйенің импульсі оның ішіндегі кез келген өзара әрекеттесулерде сақталады', correct: true, why: 'Дұрыс: импульстің сақталу заңы.' },
+        { t: 'Абсолют серпімсіз соқтығыста кинетикалық энергия толық сақталады', correct: false, why: 'Қате: кинетикалық энергияның бір бөлігі ішкі энергияға (жылуға, деформацияға) айналады.' },
+        { t: 'Материялық нүктенің кинетикалық энергиясы әрқашан оң немесе нөлге тең', correct: true, why: 'Дұрыс: E_k = mv²/2 ≥ 0.' },
+        { t: 'Ауырлық күшінің тұйық контур бойымен атқаратын жұмысы әрқашан нөлге тең', correct: true, why: 'Дұрыс: ауырлық күші консервативті күш болып табылады.' },
+        { t: 'Дене импульсі Джоульмен өлшенеді', correct: false, why: 'Қате: импульс кг·м/с өлшенеді, Джоуль — энергияның өлшем бірлігі.' },
+        { t: 'Үйкеліс және кедергі күштері жоқ консервативті жүйеде толық механикалық энергия сақталады', correct: true, why: 'Дұрыс: механикалық энергияның сақталу заңы.' },
+        { t: 'Серпімді деформацияланған серіппенің потенциалдық энергиясы kx / 2-ге тең', correct: false, why: 'Қате: формула kx² / 2 болуы керек.' },
+        { t: 'Дене жылдамдығы 2 есе артқанда оның импульсі де 2 есе артады', correct: true, why: 'Дұрыс: p = mv байланысы сызықты.' }
+      ],
+      hint: 'Консервативті күштердің қасиеттерін және серпімді/серпімсіз соқтығысуларды еске түсіріңіз.',
+      sol: ['Дұрыс жауаптар: A, C, D, F, H.']
+    },
+    {
+      title: 'Бүкіләлемдік тартылыс және салмақсыздық',
+      stem: 'Жерді айнала дөңгелек орбитамен қозғалатын орбиталық станция мен салмақсыздық құбылысы туралы дұрыс тұжырымдарды табыңыз.',
+      options: [
+        { t: 'Станцияға Жер тарапынан гравитациялық тартылыс күші әсер етеді', correct: true, why: 'Дұрыс: дәл осы ауырлық күші станцияға центрге тартқыш үдеу береді.' },
+        { t: 'Ғарышкерлер салмақсыздық күйінде болады, себебі оларға ауырлық күші әсер етпейді', correct: false, why: 'Қате: ауырлық күші бар, бірақ тірек болмағандықтан салмақ нөлге тең.' },
+        { t: 'Орбита биіктігіндегі еркін түсу үдеуі Жер бетіндегіден кем болады', correct: true, why: 'Дұрыс: g ∝ 1/(R+h)².' },
+        { t: 'Жер бетіне жақын бірінші ғарыштық жылдамдық шамамен 7,9 км/с құрайды', correct: true, why: 'Дұрыс: v₁ = √(gR) ≈ 7,9 км/с.' },
+        { t: 'Серіктің айналу периоды тек сол серіктің өз массасына байланысты', correct: false, why: 'Қате: период серік массасына байланысты емес, орбита радиусына және Жер массасына тәуелді.' },
+        { t: 'Дөңгелек орбитаның радиусын арттырғанда серіктің сызықтық жылдамдығы азаяды', correct: true, why: 'Дұрыс: v = √(GM/r).' },
+        { t: 'Тартылыс өрісіндегі дененің еркін қозғалыс траекториясы эллипс болуы мүмкін', correct: true, why: 'Дұрыс: Кеплердің бірінші заңы.' },
+        { t: 'Екінші ғарыштық жылдамдық бірінші ғарыштық жылдамдықтан кіші', correct: false, why: 'Қате: екінші ғарыштық жылдамдық √2 есе үлкен (~11,2 км/с).' }
+      ],
+      hint: 'Салмақсыздықтың физикалық табиғатын және ғарыштық жылдамдықтарды талдаңыз.',
+      sol: ['Дұрыс жауаптар: A, C, D, F, G.']
+    },
+    {
+      title: 'Табиғаттағы күштер: үйкеліс және серпімділік',
+      stem: 'Үйкеліс және серпімділік күштері туралы БАРЛЫҚ дұрыс тұжырымдарды анықтаңыз.',
+      options: [
+        { t: 'Серпімділік күші аз деформация кезінде созылу шамасына тура пропорционал', correct: true, why: 'Дұрыс: Гук заңы F_серп = k · Δx.' },
+        { t: 'Серіппенің қатаңдық коэффициенті Н/м өлшенеді', correct: true, why: 'Дұрыс: [k] = Н/м.' },
+        { t: 'Сырғанау үйкеліс коэффициенті жанасатын беттердің ауданына тура пропорционал', correct: false, why: 'Қате: классикалық жақындауда үйкеліс күші ауданға тәуелді емес.' },
+        { t: 'Тыныштық үйкеліс күші дененің ықтимал қозғалысына қарама-қарсы бағытталады', correct: true, why: 'Дұрыс: салыстырмалы қозғалыстың пайда болуына кедергі жасайды.' },
+        { t: 'Сырғанау үйкеліс күші салыстырмалы жылдамдық векторына қарама-қарсы бағытталады', correct: true, why: 'Дұрыс: сырғанауды тежейді.' },
+        { t: 'Үйкеліс коэффициенті Ньютонмен өлшенеді', correct: false, why: 'Қате: үйкеліс коэффициенті μ — өлшемсіз шама.' },
+        { t: 'Тіректің нормаль реакция күші әрқашан жанасу бетіне перпендикуляр бағытталады', correct: true, why: 'Дұрыс: анықтамасы бойынша нормаль күш.' },
+        { t: 'Бірдей екі серіппені тізбектей қосқанда жалпы қатаңдық 2 есе артады', correct: false, why: 'Қате: тізбектей қосқанда қатаңдық екі есе кемиді: k_жалпы = k / 2.' }
+      ],
+      hint: 'Гук заңын, қатаңдықты тізбектей қосуды және өлшем бірліктерін тексеріңіз.',
+      sol: ['Дұрыс жауаптар: A, B, D, E, G.']
+    },
+    {
+      title: 'Механикалық тербелістер',
+      stem: 'Математикалық маятниктің кіші тербелістері туралы барлық дұрыс тұжырымдарды таңдаңыз.',
+      options: [
+        { t: 'Математикалық маятниктің кіші тербелістер периоды оның массасына тәуелді емес', correct: true, why: 'Дұрыс: Гюйгенс формуласы T = 2π√(l/g).' },
+        { t: 'Тепе-теңдік күйінен өткен кезде маятниктің кинетикалық энергиясы максимал болады', correct: true, why: 'Дұрыс: бұл нүктеде жылдамдық ең жоғары мәнге жетеді.' },
+        { t: 'Ең шеткі ауытқу нүктелерінде потенциалдық энергия ең үлкен мәнге ие болады', correct: true, why: 'Дұрыс: көтерілу биіктігі ең үлкен, жылдамдық нөлге тең.' },
+        { t: 'Жіптің ұзындығын 4 есе арттырғанда тербеліс периоды 2 есе артады', correct: true, why: 'Дұрыс: период ұзындықтың түбіріне тура пропорционал.' },
+        { t: 'Тепе-теңдік күйінде денеге әсер етуші қорытқы күш нөлге тең', correct: false, why: 'Қате: бұл нүктеде траектория доғасы бойымен центрге тартқыш үдеу бар (күш нөл емес).' },
+        { t: 'Тербеліс периоды Герцпен өлшенеді', correct: false, why: 'Қате: период секундпен, жиілік Герцпен өлшенеді.' },
+        { t: 'Координата синус немесе косинус заңымен өзгерсе, тербеліс гармоникалық деп аталады', correct: true, why: 'Дұрыс: гармоникалық тербелістің анықтамасы.' },
+        { t: 'Маятниктің толық механикалық энергиясы амплитуданың квадратына тура пропорционал', correct: true, why: 'Дұрыс: E ∝ A².' }
+      ],
+      hint: 'Гюйгенс формуласы мен энергияның түрленуін еске түсіріңіз.',
+      sol: ['Дұрыс жауаптар: A, B, C, D, G, H.']
+    },
+    {
+      title: 'Статика және денелердің тепе-теңдігі',
+      stem: 'Қатты дененің статикалық тепе-теңдігі туралы БАРЛЫҚ дұрыс тұжырымдарды анықтаңыз.',
+      options: [
+        { t: 'Дененің ілгерілемелі тепе-теңдігі үшін оған әсер етуші барлық күштердің векторлық қосындысы нөлге тең болуы керек', correct: true, why: 'Дұрыс: тепе-теңдіктің бірінші шарты (ΣF = 0).' },
+        { t: 'Дененің айналмалы тепе-теңдігі үшін кез келген оське қатысты күш моменттерінің алгебралық қосындысы нөлге тең болуы керек', correct: true, why: 'Дұрыс: моменттер ережесі (ΣM = 0).' },
+        { t: 'Күш иіні — айналу осінен күш түскен нүктеге дейінгі қашықтық', correct: false, why: 'Қате: күш иіні — айналу осінен күштің әсер ету сызығына дейінгі ең қысқа перпендикуляр қашықтық.' },
+        { t: 'Күш моменті СИ жүйесінде Н·м-мен өлшенеді', correct: true, why: 'Дұрыс: [M] = Н·м.' },
+        { t: 'Үйкеліссіз жылжымалы блок күштен 2 есе ұтыс береді', correct: true, why: 'Дұрыс: жылжымалы блоктың негізгі қасиеті.' },
+        { t: 'Жылжымайтын блок жұмыстан 2 есе ұтыс береді', correct: false, why: 'Қате: механиканың «алтын ережесі» бойынша қарапайым механизмдер жұмыстан ұтыс бермейді.' },
+        { t: 'Біртекті симметриялы дененің ауырлық центрі оның геометриялық центрімен сәйкес келеді', correct: true, why: 'Дұрыс: біртекті денелер үшін орындалады.' },
+        { t: 'Орнықты тепе-теңдік күйінде дененің потенциалдық энергиясы минимал болады', correct: true, why: 'Дұрыс: ауытқыған кезде потенциалдық энергия артады.' }
+      ],
+      hint: 'Күш иінінің дұрыс анықтамасын және механиканың «алтын ережесін» тексеріңіз.',
+      sol: ['Дұрыс жауаптар: A, B, D, E, G, H.']
+    },
+    {
+      title: 'Кинематикалық графиктер',
+      stem: 'Дене түзу бойымен қозғалады. Оның v_x(t) жылдамдық проекциясының уақытқа тәуелділік графигі нөлден жоғары көлденең түзу сызық болып келеді. Дұрыс тұжырымдарды таңдаңыз.',
+      options: [
+        { t: 'Дененің осы бөліктегі қозғалысы түзусызықты бірқалыпты болады', correct: true, why: 'Дұрыс: жылдамдық модулі мен бағыты тұрақты (v = const).' },
+        { t: 'Осы уақыт аралығындағы дененің үдеуі нөлге тең', correct: true, why: 'Дұрыс: a = dv/dt = 0.' },
+        { t: 'Жүрілген жол v(t) графигінің астындағы фигураның ауданына тең', correct: true, why: 'Дұрыс: графиктің геометриялық мағынасы.' },
+        { t: 'Дененің координатасы сызықтық заң бойынша өзгереді: x(t) = x₀ + vt', correct: true, why: 'Дұрыс: бірқалыпты қозғалыс теңдеуі.' },
+        { t: 'Осы аралықтағы үдеу a(t) графигі уақыт осінен жоғары жатады', correct: false, why: 'Қате: үдеу нөлге тең болғандықтан уақыт осінің дәл үстінде жатады.' },
+        { t: 'Дене оң тұрақты үдеумен қозғалады', correct: false, why: 'Қате: жылдамдық өзгермейді, үдеу жоқ.' },
+        { t: 'Дененің импульсі осы аралықта тұрақты болып қалады', correct: true, why: 'Дұрыс: масса мен жылдамдық өзгермейді (p = const).' },
+        { t: 'Денеге әсер ететін барлық күштердің қорытқы күші нөлге тең', correct: true, why: 'Дұрыс: Ньютонның бірінші заңы бойынша ΣF = ma = 0.' }
+      ],
+      hint: 'Жылдамдықтың уақыт бойынша тұрақтылығы (v = const) нені білдіретінін талдаңыз.',
+      sol: ['Дұрыс жауаптар: A, B, C, D, G, H.']
+    },
+    {
+      title: 'Көлбеу жазықтық және күштерді жіктеу',
+      stem: 'Дене көлбеулік бұрышы α көлбеу жазықтықта тыныштықта тұр. БАРЛЫҚ дұрыс тұжырымдарды көрсетіңіз.',
+      options: [
+        { t: 'Ауырлық күшінің көлбеу жазықтық бойымен төмен тартатын құраушысы mg · sin α-ға тең', correct: true, why: 'Дұрыс: сырғанауға себепші құраушы күш.' },
+        { t: 'Жазықтыққа перпендикуляр қысатын ауырлық күшінің құраушысы mg · cos α-ға тең', correct: true, why: 'Дұрыс: нормаль қысым құраушысы.' },
+        { t: 'Тіректің нормаль реакция күші N = mg · cos α-ға тең', correct: true, why: 'Дұрыс: перпендикуляр осьте тепе-теңдік орындалады.' },
+        { t: 'Дене тыныштықта тұрғандықтан тыныштық үйкеліс күші mg · sin α-ға тең', correct: true, why: 'Дұрыс: төмен тартушы күшті тыныштық үйкеліс күші теңгеріп тұр.' },
+        { t: 'Көлбеулік бұрышын арттырғанда нормаль реакция күші артады', correct: false, why: 'Қате: бұрыш артқанда cos α кемиді, сондықтан N азаяды.' },
+        { t: 'Көлбеулік бұрышын арттырғанда төмен тартушы mg · sin α күші кемиді', correct: false, why: 'Қате: бұрыш артқанда sin α артады, күш те артады.' },
+        { t: 'Дене сырғанап кету үшін tg α > μ шарты орындалуы керек', correct: true, why: 'Дұрыс: сырғанаудың басталу шарты.' },
+        { t: 'Көлбеу жазықтықта дененің салмағы әрқашан mg-ге тең', correct: false, why: 'Қате: тірекке перпендикуляр қысым салмағы P = mg · cos α болады.' }
+      ],
+      hint: 'Ауырлық күшін жазықтық бойымен және оған перпендикуляр осьтерге жіктеуді талдаңыз.',
+      sol: ['Дұрыс жауаптар: A, B, C, D, G.']
+    }
+  ];
+
+  /* ================= 4. ТЕСТТІ ҚҰРАСТЫРУ ЖӘНЕ КЕЗДЕЙСОҚТЫҚ ================= */
+
+  var ZONES = [
+    { n: 'I', name: 'Кинематика', sub: '1–13 тапсырмалар' },
+    { n: 'II', name: 'Динамика', sub: '14–25 тапсырмалар' },
+    { n: 'III', name: 'Мәнмәтін: Байқоңыр', sub: '26–30 тапсырмалар' },
+    { n: 'IV', name: 'Бірнеше дұрыс жауап', sub: '31–40 тапсырмалар (2 баллдан)' }
+  ];
+
+  function buildTestInstance() {
+    var levels = [];
+    var singleGenerators = [
+      genQ1, genQ2, genQ3, genQ4, genQ5, genQ6, genQ7, genQ8, genQ9, genQ10,
+      genQ11, genQ12, genQ13, genQ14, genQ15, genQ16, genQ17, genQ18, genQ19, genQ20,
+      genQ21, genQ22, genQ23, genQ24, genQ25
+    ];
+
+    // 1–25: Бір дұрыс жауапты тапсырмалар
+    singleGenerators.forEach(function (fn, idx) {
+      var d = fn();
+      var shOpts = shuffle(d.opts);
+      var ansIdx = -1;
+      var optionsList = [];
+      var fbMap = {};
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        if (o.correct) ansIdx = oi;
+        else if (o.why) fbMap[oi] = o.why;
+      });
+
+      levels.push({
+        id: 'q_' + (idx + 1),
+        qNum: idx + 1,
+        zone: idx < 13 ? 0 : 1,
+        title: (idx + 1) + '-тапсырма',
+        fig: d.fig || null,
+        parts: [{
+          type: 'single',
+          stem: d.stem,
+          options: optionsList,
+          ans: [ansIdx],
+          fb: fbMap,
+          hint: d.hint,
+          formulas: d.formulas,
+          sol: d.sol
+        }]
+      });
+    });
+
+    // 26–30: Мәнмәтіндік тапсырма (Байқоңыр)
+    var ctxData = makeContextBlock();
+    var ctxParts = ctxData.parts.map(function (p) {
+      var shOpts = shuffle(p.opts);
+      var ansIdx = -1;
+      var optionsList = [];
+      var fbMap = {};
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        if (o.correct) ansIdx = oi;
+        else if (o.why) fbMap[oi] = o.why;
+      });
+      return {
+        type: 'single',
+        stem: p.stem,
+        options: optionsList,
+        ans: [ansIdx],
+        fb: fbMap,
+        hint: p.hint,
+        formulas: p.formulas,
+        sol: p.sol
+      };
+    });
+
+    levels.push({
+      id: 'q_ctx',
+      qNum: 26,
+      isContext: true,
+      zone: 2,
+      title: 'Мәнмәтін: Зымыран-тасығыштың ұшырылуы',
+      context: ctxData.context,
+      parts: ctxParts
+    });
+
+    // 31–40: Бірнеше дұрыс жауабы бар тапсырмалар
+    var multiShuffled = shuffle(MULTI_BANK);
+    multiShuffled.forEach(function (m, idx) {
+      var qNo = 31 + idx;
+      var shOpts = shuffle(m.options);
+      var ansIndices = [];
+      var optionsList = [];
+      var whyList = [];
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        whyList.push(o.why);
+        if (o.correct) ansIndices.push(oi);
+      });
+
+      levels.push({
+        id: 'q_' + qNo,
+        qNum: qNo,
+        zone: 3,
+        title: qNo + '-тапсырма: ' + m.title,
+        parts: [{
+          type: 'multi',
+          max: 2,
+          stem: m.stem,
+          options: optionsList,
+          ans: ansIndices,
+          why: whyList,
+          hint: m.hint,
+          sol: m.sol
+        }]
+      });
+    });
+
+    return levels;
+  }
+
+  /* ================= 5. ЖАДЫ ЖӘНЕ БАСҚАРУ КҮЙІ ================= */
+  var LEVELS = [];
+  var P = { started: false, view: 'intro', cur: 0, q: {} };
+  var SEL = [];
+  var T0 = Date.now();
+
+  function initTest(forceNew) {
+    if (!forceNew) {
+      try {
+        var raw = localStorage.getItem(KEY);
+        if (raw) {
+          var saved = JSON.parse(raw);
+          if (saved && saved.LEVELS && saved.LEVELS.length === 36) {
+            LEVELS = saved.LEVELS;
+            P = saved.P;
+            return;
+          }
+        }
+      } catch (e) {}
+    }
+    LEVELS = buildTestInstance();
+    P = { started: false, view: 'intro', cur: 0, q: {} };
+    save();
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ LEVELS: LEVELS, P: P }));
+    } catch (e) {}
+  }
+
+  function qkey(l, pi) { return l.id + '.' + pi; }
+  function Q(l, pi) {
+    var k = qkey(l, pi);
+    if (!P.q[k]) P.q[k] = { tries: 0, wrong: [], hint: false, done: false, rev: false, pts: 0, stars: 0, ms: 0, note: '' };
+    return P.q[k];
+  }
+  function pmax(p) { return p.type === 'multi' ? p.max : 1; }
+  function levelDone(i) {
+    var l = LEVELS[i];
+    return l.parts.every(function (p, pi) { return Q(l, pi).done; });
+  }
+  function firstOpen() {
+    for (var i = 0; i < LEVELS.length; i++) if (!levelDone(i)) return i;
+    return LEVELS.length;
+  }
+  function activePart(l) {
+    for (var pi = 0; pi < l.parts.length; pi++) if (!Q(l, pi).done) return pi;
+    return -1;
+  }
+
+  function totals() {
+    var pts = 0, stars = 0, doneQ = 0, maxp = 0, totalQ = 0;
+    LEVELS.forEach(function (l) {
+      l.parts.forEach(function (p, pi) {
+        var q = Q(l, pi);
+        pts += q.pts;
+        stars += q.stars;
+        maxp += pmax(p);
+        totalQ++;
+        if (q.done) doneQ++;
+      });
+    });
+    return { pts: pts, stars: stars, doneQ: doneQ, maxp: maxp, totalQ: totalQ };
+  }
+
+  /* ================= 6. ИНТЕРФЕЙСТІ ШЫҒАРУ ================= */
+  function renderHeader() {
+    var t = totals();
+    $('s-pts').textContent = t.pts;
+    $('s-q').textContent = t.doneQ;
+    $('s-star').textContent = t.stars;
+  }
+
+  function renderTrail() {
+    var first = firstOpen(), html = '', viewIdx = P.view === 'level' ? P.cur : -1;
+    ZONES.forEach(function (z, zi) {
+      html += '<div class="zone"><div class="zone-h"><b>' + z.n + '</b>' + z.name + '</div><div class="nodes">';
+      LEVELS.forEach(function (l, i) {
+        if (l.zone !== zi) return;
+        var done = levelDone(i), st = done ? 'done' : (i === first ? 'now' : 'lock');
+        var labelNo = l.isContext ? '26-30' : l.qNum;
+        html += '<button type="button" class="node ' + st + (i === viewIdx ? ' view' : '') + '" data-i="' + i + '"' + (st === 'lock' ? ' disabled' : '') + '>' + labelNo + '</button>';
+      });
+      html += '</div></div>';
+    });
+    var tr = $('trail');
+    var keep = tr.scrollLeft;
+    tr.innerHTML = html;
+    tr.scrollLeft = keep;
+    var target = tr.querySelector('.node.view') || tr.querySelector('.node.now');
+    if (target) {
+      var want = target.offsetLeft - tr.clientWidth / 2 + target.offsetWidth / 2;
+      tr.scrollTo({ left: Math.max(0, want) });
+    }
+  }
+
+  function optionsHTML(l, pi, mode) {
+    var p = l.parts[pi], q = Q(l, pi), h = '';
+    var multi = p.type === 'multi';
+    p.options.forEach(function (o, i) {
+      var cls = 'opt', dis = '', pressed = 'false', extra = '';
+      var isAns = p.ans.indexOf(i) >= 0;
+      if (mode === 'active') {
+        if (!multi && q.wrong.indexOf(i) >= 0) { cls += ' bad'; dis = ' disabled'; }
+        else if (SEL.indexOf(i) >= 0) { cls += ' sel'; pressed = 'true'; }
+      } else {
+        dis = ' disabled';
+        if (multi) {
+          var chosen = (q.lastSel || []).indexOf(i) >= 0;
+          if (isAns) cls += chosen ? ' ok' : ' miss';
+          else if (chosen) cls += ' bad';
+          extra = '<span class="why">' + nb(p.why[i]) + '</span>';
+        } else {
+          if (isAns) cls += ' ok';
+          else if (q.wrong.indexOf(i) >= 0) cls += ' bad';
+        }
+      }
+      h += '<button type="button" class="' + cls + '" data-o="' + i + '" aria-pressed="' + pressed + '"' + dis + '><span class="lt">' + LET[i] + '</span><span class="tx">' + nb(o) + extra + '</span></button>';
+    });
+    return h;
+  }
+
+  function partHTML(l, pi, total) {
+    var p = l.parts[pi], q = Q(l, pi), act = activePart(l);
+    var multi = p.type === 'multi';
+    var qTitle = l.isContext ? 'Сұрақ ' + (26 + pi) + ' (30-дан, мәнмәтін)' : 'Сұрақ';
+    var h = '<section class="part" data-pi="' + pi + '">';
+    if (q.done) {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span></div>';
+      h += '<p class="stem">' + nb(p.stem) + '</p>';
+      h += '<div class="opts">' + optionsHTML(l, pi, 'done') + '</div>';
+      h += '<div class="res-line">';
+      if (q.rev) h += '<span class="pill bad">Талдаумен ашылды</span>';
+      else if (q.tries === 1) h += '<span class="pill">1-талпыныстан дұрыс</span>';
+      else h += '<span class="pill warn">2-талпыныстан дұрыс</span>';
+      h += '<span class="pill ' + (q.pts > 0 ? '' : 'neutral') + '">+' + q.pts + ' / ' + pmax(p) + ' балл</span>';
+      h += '<span class="pill neutral">⏱ ' + fmtT(q.ms) + '</span></div>';
+      h += solHTML(p);
+    } else if (pi === act) {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span><span class="timer">⏱ <b id="tm">0:00</b></span></div>';
+      h += '<p class="stem">' + nb(p.stem) + '</p>';
+      if (multi) h += '<p class="howto">Барлық дұрыс тұжырымдарды таңдаңыз (толық дұрыс жауапқа 2 балл, бір қателікпен 1 балл беріледі).</p>';
+      h += '<div class="opts">' + optionsHTML(l, pi, 'active') + '</div>';
+      h += '<div class="actions"><button type="button" class="btn pri" id="submit">Жауап беру</button>' +
+           '<button type="button" class="btn small" id="hint"' + (q.hint ? ' disabled' : '') + '>' + (q.hint ? 'Көмек ашылды' : 'Көмек алу (−1 ★)') + '</button></div>';
+      if (q.hint) {
+        h += '<div class="hintbox"><span class="k">Нұсқаулық</span>' + nb(p.hint);
+        if (p.formulas && p.formulas.length) h += '<div class="fx">' + p.formulas.map(function (f) { return '<span>' + f + '</span>'; }).join('') + '</div>';
+        h += '</div>';
+      }
+      if (q.note) h += '<div class="fb ' + (q.noteCls || 'bad') + '">' + q.note + '</div>';
+    } else {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span></div>';
+      h += '<div class="locked">🔒 Бұл сұрақ алдыңғы сұраққа жауап берген соң ашылады.</div>';
+    }
+    return h + '</section>';
+  }
+
+  function solHTML(p) {
+    var h = '<div class="sol"><span class="k">Шешуі мен негіздемесі</span>';
+    p.sol.forEach(function (s) { h += '<p>' + nb(s) + '</p>'; });
+    return h + '</div>';
+  }
+
+  function renderLevel() {
+    var i = P.cur, l = LEVELS[i], zone = ZONES[l.zone];
+    var h = '<article class="card">';
+    h += '<div class="meta"><span class="chip acc">' + zone.name + '</span><span class="chip sky">' + (l.isContext ? 'Мәнмәтіндік тапсырма (5 сұрақ)' : (l.parts[0].type === 'multi' ? 'Бірнеше дұрыс жауап (2 баллға дейін)' : '1 балл')) + '</span></div>';
+    h += '<h2 class="lt">' + l.title + '</h2><div class="perf"></div>';
+    if (l.context) h += '<div class="ctx"><span class="tag">Мәнмәтін жағдаяты</span><p>' + nb(l.context) + '</p></div>';
+    if (l.fig) h += '<figure class="fig">' + FIG[l.fig]() + '</figure>';
+    l.parts.forEach(function (p, pi) { h += partHTML(l, pi, l.parts.length); });
+    h += '<div class="navrow"><button type="button" class="btn" id="prev"' + (i === 0 ? ' disabled' : '') + '>← Артқа</button>' +
+         '<button type="button" class="btn pri" id="next"' + (levelDone(i) ? '' : ' disabled') + '>' + (i === LEVELS.length - 1 ? 'Нәтижелер →' : 'Алға →') + '</button></div>';
+    h += '</article>';
+    $('stage').innerHTML = h;
+  }
+
+  function renderIntro() {
+    var h = '<article class="card">';
+    h += '<p class="kicker">ҰБТ толық тренажері</p>';
+    h += '<h2 class="lt">Байқоңырға жол: 40 тапсырма / 50 балл</h2>';
+    h += '<div class="perf"></div>';
+    h += '<p>Қазақстан Республикасының ҰБТ спецификациясына толық сәйкес келетін интерактивті емтихан симуляторы:</p>';
+    h += '<ul style="margin: 12px 0 18px; padding-left: 20px; line-height: 1.8;">' +
+         '<li><b>1–25 тапсырмалар:</b> Бір дұрыс жауапты таңдау (1 баллдан). Физикалық сандар әр тестілеуде кездейсоқ өзгереді.</li>' +
+         '<li><b>26–30 тапсырмалар:</b> Мәнмәтіндік блок (Байқоңырдан зымыранның старт алуына арналған 5 байланысты сұрақ).</li>' +
+         '<li><b>31–40 тапсырмалар:</b> Бірнеше дұрыс жауабы бар сұрақтар (толық жауапқа 2 балл, бір қатемен 1 балл).</li>' +
+         '<li><b>Максимал балл:</b> тура 50 балл.</li>' +
+         '</ul>';
+    h += '<div class="actions"><button type="button" class="btn pri" id="go">Тестілеуді бастау</button></div>';
+    h += '</article>';
+    $('stage').innerHTML = h;
+  }
+
+  function renderFinal() {
+    var t = totals(), pct = Math.round((t.pts / 50) * 100);
+    var h = '<article class="card">';
+    h += '<p class="kicker">Емтихан аяқталды</p><h2 class="lt">ҰБТ қорытынды хаттамасы</h2>';
+    h += '<div class="grid3">' +
+         '<div class="big"><b>' + t.pts + ' / 50</b><span>жиналған ҰБТ балы</span></div>' +
+         '<div class="big"><b>' + pct + '%</b><span>орындалу пайызы</span></div>' +
+         '<div class="big"><b>' + t.stars + '</b><span>жиналған жұлдыздар</span></div>' +
+         '</div>';
+    h += '<div class="rtable">';
+    LEVELS.forEach(function (l, i) {
+      var pts = 0, mx = 0;
+      l.parts.forEach(function (p, pi) { var q = Q(l, pi); pts += q.pts; mx += pmax(p); });
+      h += '<div class="rrow"><span class="no">' + (i + 1) + '</span><span class="nm">' + l.title + '</span>' +
+           '<span><span class="pill ' + (pts === mx ? '' : 'warn') + '">' + pts + ' / ' + mx + ' б.</span> <button type="button" data-open="' + i + '">Талдау</button></span></div>';
+    });
+    h += '</div><div class="navrow"><button type="button" class="btn pri" id="again">Жаңа нұсқа құрастыру</button></div></article>';
+    $('stage').innerHTML = h;
+  }
+
+  function render() {
+    renderHeader();
+    renderTrail();
+    if (P.view === 'intro') renderIntro();
+    else if (P.view === 'final') renderFinal();
+    else renderLevel();
+  }
+
+  /* ================= 7. ӘРЕКЕТТЕР МЕН ЖАУАПТАРДЫ ТЕКСЕРУ ================= */
+  function startQuestion() { SEL = []; T0 = Date.now(); }
+
+  function go(i) {
+    P.view = 'level'; P.cur = i; P.started = true; save(); startQuestion(); render();
+  }
+
+  function submit() {
+    var l = LEVELS[P.cur], pi = activePart(l);
+    if (pi < 0) return;
+    var p = l.parts[pi], q = Q(l, pi), multi = p.type === 'multi';
+    if (!SEL.length) {
+      q.note = '<b>Жауап нұсқасын таңдаңыз!</b>';
+      q.noteCls = 'warn';
+      render();
+      return;
+    }
+    var sel = SEL.slice().sort(function (a, b) { return a - b; });
+    q.tries++;
+    var right = sel.filter(function (i) { return p.ans.indexOf(i) >= 0; }).length;
+    var wrongN = sel.length - right, miss = p.ans.length - right;
+    var exact = wrongN === 0 && miss === 0;
+
+    // ҰБТ бағалау шкаласы
+    if (q.tries === 1) {
+      if (multi) {
+        if (exact) q.pts = 2;
+        else if ((wrongN === 1 && miss === 0) || (wrongN === 0 && miss === 1)) q.pts = 1;
+        else q.pts = 0;
+      } else {
+        q.pts = exact ? 1 : 0;
+      }
+    }
+    q.ms += Date.now() - T0;
+    T0 = Date.now();
+
+    if (exact) {
+      q.done = true; q.rev = false; q.lastSel = sel;
+      q.stars = Math.max(1, 3 - (q.tries - 1) - (q.hint ? 1 : 0));
+      q.note = '';
+    } else if (q.tries >= 2) {
+      q.done = true; q.rev = true; q.stars = 0; q.lastSel = sel; q.note = '';
+      if (!multi && q.wrong.indexOf(sel[0]) < 0) q.wrong.push(sel[0]);
+    } else {
+      if (multi) {
+        q.note = '<b>Қателіктер бар.</b> Дұрыс табылғаны: ' + right + ' (барлығы ' + p.ans.length + '), артық таңдалғаны: ' + wrongN + '. Бір талпыныс қалды.';
+      } else {
+        q.wrong.push(sel[0]);
+        q.note = '<b>Қате жауап (' + LET[sel[0]] + ').</b> ' + nb(p.fb[sel[0]] || 'Формула мен өлшем бірліктерді қайта тексеріңіз.') + '<br>Бір талпыныс қалды.';
+        SEL = [];
+      }
+      q.noteCls = 'bad';
+    }
+    save();
+    if (q.done) { SEL = []; T0 = Date.now(); }
+    render();
+  }
+
+  function toggle(i) {
+    var l = LEVELS[P.cur], pi = activePart(l);
+    if (pi < 0) return;
+    var p = l.parts[pi];
+    if (p.type === 'multi') {
+      var k = SEL.indexOf(i);
+      if (k >= 0) SEL.splice(k, 1);
+      else SEL.push(i);
+    } else {
+      SEL = [i];
+    }
+    var opts = $('stage').querySelectorAll('.opt');
+    Array.prototype.forEach.call(opts, function (b) {
+      var idx = +b.dataset.o;
+      if (b.disabled) return;
+      var on = SEL.indexOf(idx) >= 0;
+      b.classList.toggle('sel', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  /* ================= 8. ОҚИҒАЛАРДЫ БАСҚАРУ ================= */
+  $('stage').addEventListener('click', function (e) {
+    var t = e.target.closest('button');
+    if (!t) return;
+    if (t.classList.contains('opt')) { toggle(+t.dataset.o); return; }
+    if (t.id === 'submit') { submit(); return; }
+    if (t.id === 'hint') {
+      var l = LEVELS[P.cur], pi = activePart(l);
+      if (pi < 0) return;
+      Q(l, pi).hint = true; save(); render(); return;
+    }
+    if (t.id === 'go') { P.started = true; go(Math.min(firstOpen(), LEVELS.length - 1)); return; }
+    if (t.id === 'next') {
+      if (P.cur === LEVELS.length - 1) { P.view = 'final'; save(); render(); }
+      else go(P.cur + 1);
+      return;
+    }
+    if (t.id === 'prev') {
+      if (P.view === 'final') go(LEVELS.length - 1);
+      else if (P.cur > 0) go(P.cur - 1);
+      return;
+    }
+    if (t.id === 'again') { doReset(true); return; }
+    if (t.dataset.open !== undefined) { go(+t.dataset.open); return; }
+  });
+
+  $('trail').addEventListener('click', function (e) {
+    var b = e.target.closest('.node');
+    if (!b || b.disabled) return;
+    go(+b.dataset.i);
+  });
+
+  function doReset(skipConfirm) {
+    if (!skipConfirm && !window.confirm('Барлық прогресті нөлдеп, кездейсоқ сандармен жаңа нұсқа құрастыру керек пе?')) return;
+    initTest(true);
+    startQuestion();
+    render();
+  }
+  $('reset').addEventListener('click', function () { doReset(false); });
+
+  setInterval(function () {
+    var tm = $('tm');
+    if (!tm || P.view !== 'level') return;
+    tm.textContent = fmtT((function () {
+      var l = LEVELS[P.cur], pi = activePart(l);
+      var q = pi >= 0 ? Q(l, pi) : null;
+      return (q ? q.ms : 0) + (Date.now() - T0);
+    })());
+  }, 1000);
+
+  initTest(false);
+  startQuestion();
+  render();
+})();
+</script>
+</body>
+</html>

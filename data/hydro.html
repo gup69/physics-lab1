@@ -1,0 +1,1507 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Гидромеханика — ЕНТ Физика: Гидростатика и Гидродинамика</title>
+<script src="guard.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --paper: #eaf2f8;
+  --card: #f9fbfd;
+  --ink: #0d233a;
+  --ink2: #34495e;
+  --muted: #627d98;
+  --line: #c4d7e5;
+  --acc: #0284c7;
+  --acc-soft: #e0f2fe;
+  --sky: #0891b2;
+  --sky-soft: #cffafe;
+  --ok: #059669;
+  --ok-soft: #d1fae5;
+  --bad: #e11d48;
+  --bad-soft: #ffe4e6;
+  --gold: #d97706;
+  --hint: #fef3c7;
+  --glow1: rgba(2, 132, 199, .12);
+  --glow2: rgba(8, 145, 178, .10);
+  --disp: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --sans: "Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --math: "STIX Two Text", "Cambria Math", "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #08131e; --card: #0f2334; --ink: #f0f7fd; --ink2: #b5cde0; --muted: #799bb7; --line: #1c3d5a;
+    --acc: #38bdf8; --acc-soft: #082f49; --sky: #22d3ee; --sky-soft: #164e63;
+    --ok: #34d399; --ok-soft: #064e3b; --bad: #fb7185; --bad-soft: #4c0519; --gold: #fbbf24; --hint: #451a03;
+    --glow1: rgba(56, 189, 248, .12); --glow2: rgba(34, 211, 238, .10);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--sans); min-height: 100vh; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(1100px 480px at 90% -10%, var(--glow1), transparent 60%), radial-gradient(900px 420px at -10% 110%, var(--glow2), transparent 60%); }
+.app { max-width: 980px; margin: 0 auto; padding: 18px 16px 56px; }
+button { font-family: inherit; }
+:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+
+.top { display: grid; gap: 14px; grid-template-columns: 1fr; align-items: end; }
+@media (min-width: 760px) { .top { grid-template-columns: 1fr auto; } }
+.kicker { margin: 0 0 6px; font: 700 12px/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--acc); }
+h1 { margin: 0; font: 800 clamp(1.4rem, 4.5vw, 2.2rem)/1.08 var(--disp); text-wrap: balance; }
+.stats { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+.stat { background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; padding: 7px 12px; min-width: 86px; }
+.stat b { font: 800 19px/1.1 var(--disp); }
+.stat span { font-size: 13px; color: var(--muted); }
+.stat small { display: block; font-size: 11px; color: var(--muted); letter-spacing: .04em; }
+.linkbtn { background: none; border: 0; color: var(--muted); font-size: 12px; cursor: pointer; text-decoration: underline; align-self: end; padding: 6px 2px; }
+
+.trail { margin: 16px 0; background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 12px 14px 8px;
+  display: flex; gap: 26px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: thin; }
+.zone { flex: none; }
+.zone-h { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); margin-bottom: 4px; }
+.zone-h b { font-family: var(--disp); color: var(--acc); margin-right: 4px; }
+.nodes { display: flex; gap: 10px; position: relative; padding: 22px 2px 18px; }
+.nodes::before { content: ""; position: absolute; left: 16px; right: 16px; top: 40px; border-top: 3px dashed var(--line); }
+.node { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--ink2); background: var(--card);
+  color: var(--ink); font: 800 12px var(--disp); cursor: pointer; padding: 0; flex: none; }
+.node.done { background: var(--ok); border-color: var(--ok); color: #fff; }
+.node.now { background: var(--acc); border-color: var(--acc); color: #fff; animation: pulse 1.8s ease-out infinite; }
+.node.lock { border-style: dashed; border-color: var(--line); color: var(--muted); cursor: not-allowed; }
+.node.view { outline: 3px solid var(--sky); outline-offset: 3px; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(2, 132, 199, .5); } 100% { box-shadow: 0 0 0 10px rgba(2, 132, 199, 0); } }
+
+.card { background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 22px; position: relative;
+  box-shadow: 0 1px 0 rgba(13, 35, 58, .06), 0 14px 30px -18px rgba(13, 35, 58, .35); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 600 12px/1 var(--sans); padding: 6px 10px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--ink2); }
+.chip.acc { background: var(--acc-soft); border-color: transparent; color: var(--acc); }
+.chip.sky { background: var(--sky-soft); border-color: transparent; color: var(--sky); }
+h2.lt { margin: 12px 0 0; font: 800 clamp(1.2rem, 3.2vw, 1.55rem)/1.15 var(--disp); }
+.perf { position: relative; border-top: 2px dashed var(--line); margin: 16px -22px; }
+.perf::before, .perf::after { content: ""; position: absolute; top: -9px; width: 16px; height: 16px; border-radius: 50%; background: var(--paper); border: 1.5px solid var(--line); }
+.perf::before { left: -9px; clip-path: inset(0 0 0 50%); }
+.perf::after { right: -9px; clip-path: inset(0 50% 0 0); }
+
+.ctx { background: var(--sky-soft); border-left: 4px solid var(--sky); border-radius: 10px; padding: 14px 16px; margin: 0 0 16px; }
+.ctx .tag { display: block; font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--sky); margin-bottom: 6px; }
+.ctx p { margin: 0 0 6px; }
+.ctx p:last-child { margin-bottom: 0; }
+
+.part + .part { margin-top: 20px; padding-top: 18px; border-top: 1.5px solid var(--line); }
+.qhead { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 6px; }
+.qno { font: 700 12px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.timer { font: 600 12px/1 var(--sans); color: var(--muted); }
+.stem { font-size: 17px; margin: 8px 0 14px; font-weight: 500; }
+.stem sub, .stem sup, .tx sub, .tx sup, .sol sub, .sol sup, .opt sub, .opt sup { line-height: 0; }
+.howto { margin: -4px 0 10px; font-size: 13px; color: var(--muted); }
+.opts { display: grid; gap: 8px; }
+.opt { display: flex; gap: 12px; align-items: flex-start; text-align: left; width: 100%; padding: 10px 12px; border: 1.5px solid var(--line);
+  border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; transition: border-color .12s, background .12s; }
+.opt .lt { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font: 800 13px var(--disp); background: var(--paper); border: 1.5px solid var(--line); }
+.opt .tx { padding-top: 2px; }
+.opt .why { display: block; margin-top: 4px; font-size: 13px; color: var(--ink2); }
+.opt:hover:not(:disabled) { border-color: var(--acc); }
+.opt.sel { border-color: var(--acc); background: var(--acc-soft); }
+.opt.sel .lt { background: var(--acc); border-color: var(--acc); color: #fff; }
+.opt.bad { border-color: var(--bad); background: var(--bad-soft); }
+.opt.bad .lt { background: var(--bad); border-color: var(--bad); color: #fff; }
+.opt.ok { border-color: var(--ok); background: var(--ok-soft); }
+.opt.ok .lt { background: var(--ok); border-color: var(--ok); color: #fff; }
+.opt.miss { border-style: dashed; border-color: var(--ok); }
+.opt.miss .lt { border-color: var(--ok); color: var(--ok); }
+.opt:disabled { cursor: default; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.btn { font: 700 15px/1 var(--sans); padding: 12px 18px; border-radius: 12px; border: 2px solid var(--ink); background: var(--card); color: var(--ink);
+  cursor: pointer; box-shadow: 0 3px 0 var(--ink); transition: transform .08s, box-shadow .08s; min-height: 44px; }
+.btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); }
+.btn.pri { background: var(--acc); color: #fff; }
+.btn:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; transform: none; }
+.btn.small { padding: 9px 12px; font-size: 13px; min-height: 38px; }
+
+.hintbox { margin-top: 12px; background: var(--hint); border: 1.5px solid var(--gold); border-radius: 12px; padding: 10px 14px; }
+.hintbox .k { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); display: block; margin-bottom: 4px; }
+.fx { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 8px; }
+.fx span { font: italic 500 15px var(--math); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; }
+.fb { margin-top: 12px; border-radius: 12px; padding: 11px 14px; border: 1.5px solid; }
+.fb.bad { background: var(--bad-soft); border-color: var(--bad); }
+.fb.warn { background: var(--hint); border-color: var(--gold); }
+.fb.ok { background: var(--ok-soft); border-color: var(--ok); }
+.sol { margin-top: 14px; background: var(--paper); border-left: 4px solid var(--ok); border-radius: 10px; padding: 12px 14px; }
+.sol .k { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ok); display: block; margin-bottom: 6px; }
+.sol p { margin: 0 0 6px; } .sol p:last-child { margin-bottom: 0; }
+.res-line { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.pill { font: 700 12px/1 var(--sans); padding: 5px 9px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
+.pill.warn { background: var(--hint); color: var(--gold); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.neutral { background: var(--paper); color: var(--ink2); border: 1px solid var(--line); }
+.locked { color: var(--muted); font-size: 14px; border: 1.5px dashed var(--line); border-radius: 12px; padding: 12px 14px; }
+.navrow { display: flex; justify-content: space-between; gap: 10px; margin-top: 22px; padding-top: 16px; border-top: 2px dashed var(--line); }
+
+.grid3 { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0; }
+.big { background: var(--paper); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.big b { display: block; font: 800 clamp(1.3rem, 4vw, 1.8rem)/1.1 var(--disp); }
+.big span { font-size: 13px; color: var(--muted); }
+.rtable { display: grid; gap: 6px; margin-top: 8px; max-height: 380px; overflow-y: auto; padding-right: 4px; }
+.rrow { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--card); }
+.rrow .no { font: 800 12px var(--disp); color: var(--muted); }
+.rrow .nm small { display: block; color: var(--muted); font-size: 12px; }
+.rrow button { all: unset; cursor: pointer; font-size: 13px; color: var(--sky); text-decoration: underline; }
+@media (max-width: 560px) {
+  .card { padding: 16px; }
+  .grid3 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div>
+      <p class="kicker">ЕНТ · Физика · Гидромеханика</p>
+      <h1>Потоки и Глубины</h1>
+    </div>
+    <div class="stats" aria-label="Прогресс">
+      <div class="stat"><b id="s-pts">0</b><span> / 50</span><small>БАЛЛЫ ЕНТ</small></div>
+      <div class="stat"><b id="s-q">0</b><span> / 40</span><small>ВОПРОСОВ</small></div>
+      <div class="stat"><b id="s-star">0</b><span> ★</span><small>ЗВЁЗДЫ</small></div>
+      <button class="linkbtn" id="reset" type="button">Начать заново</button>
+    </div>
+  </header>
+
+  <nav class="trail" id="trail" aria-label="Маршрут по модулям"></nav>
+  <main id="stage"></main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LET = 'ABCDEFGH';
+  var KEY = 'hydro_ent_50pts_v1';
+
+  function $(id) { return document.getElementById(id); }
+  function nb(s) { return String(s).replace(/(\d) (?=[A-Za-zА-Яа-яЁё°·%])/g, '$1\u00A0'); }
+  function fmtT(ms) { var s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function randChoice(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  /* ================= РАЗДЕЛ 1: ГИДРОСТАТИКА (1–13) ================= */
+
+  // 1. Давление на глубине
+  function genQ1() {
+    var h = randChoice([2, 4, 5, 8, 10, 15]);
+    var rho = 1000, g = 10;
+    var p = (rho * g * h) / 1000; // в кПа
+    var opts = [
+      { t: p + ' кПа', correct: true },
+      { t: (p / 10) + ' кПа', why: 'Забыто умножение на ускорение свободного падения g = 10 м/с².' },
+      { t: (p * 10) + ' кПа', why: 'Лишний порядок при переводе Паскалей в килопаскали.' },
+      { t: (h * g) + ' кПа', why: 'Не учтена плотность воды (ρ = 1000 кг/м³).' },
+      { t: (p * 2) + ' кПа', why: 'Завышенное значение давления.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Определите гидростатическое давление воды в водонапорном резервуаре на глубине ' + h + ' м. Плотность воды принять равной 1000 кг/м³, g = 10 м/с².',
+      opts: opts,
+      hint: 'Гидростатическое давление столба жидкости вычисляется по формуле p = ρgh. 1 кПа = 1000 Па.',
+      formulas: ['p = ρgh', '1 кПа = 1000 Па'],
+      sol: ['p = ρgh = 1000 · 10 · ' + h + ' = ' + (rho * g * h) + ' Па = ' + p + ' кПа.']
+    };
+  }
+
+  // 2. Сила давления на дно/стенку
+  function genQ2() {
+    var S = randChoice([0.2, 0.5, 1.2, 2.0]);
+    var p_kpa = randChoice([20, 40, 50, 80]);
+    var F = Math.round(p_kpa * 1000 * S);
+    var opts = [
+      { t: F + ' Н', correct: true },
+      { t: (F / 1000) + ' Н', why: 'Давление не переведено из кПа в Па.' },
+      { t: Math.round(p_kpa * 1000 / S) + ' Н', why: 'Давление поделено на площадь вместо умножения.' },
+      { t: (F * 2) + ' Н', why: 'Неверный расчет силы.' },
+      { t: Math.round(F / 2) + ' Н', why: 'Лишнее деление на 2.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'На плоскую заслонку гидрозатвора площадью ' + S + ' м² жидкость оказывает давление ' + p_kpa + ' кПа. Чему равна сила давления на заслонку?',
+      opts: opts,
+      hint: 'Сила давления равна произведению давления на площадь: F = p · S.',
+      formulas: ['F = p · S'],
+      sol: ['F = ' + (p_kpa * 1000) + ' Па · ' + S + ' м² = ' + F + ' Н.']
+    };
+  }
+
+  // 3. Сила Архимеда
+  function genQ3() {
+    var V_dm3 = randChoice([2, 5, 10, 20, 50]);
+    var V_m3 = V_dm3 / 1000;
+    var rho = 1000, g = 10;
+    var Fa = Math.round(rho * g * V_m3);
+    var opts = [
+      { t: Fa + ' Н', correct: true },
+      { t: (Fa * 1000) + ' Н', why: 'Объём в дм³ не переведён в м³ (1 дм³ = 0,001 м³).' },
+      { t: (Fa / 10) + ' Н', why: 'Потеряно ускорение свободного падения g = 10 м/с².' },
+      { t: (Fa * 2) + ' Н', why: 'Завышенная архимедова сила.' },
+      { t: (V_dm3 * g) + ' Н', why: 'Не учтена плотность жидкости.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Металлическая деталь объёмом ' + V_dm3 + ' дм³ полностью погружена в воду. Найдите действующую на неё выталкивающую силу Архимеда. (ρ_воды = 1000 кг/м³, g = 10 м/с²).',
+      opts: opts,
+      hint: 'Закон Архимеда: F_A = ρ_ж · g · V_погр. 1 дм³ = 10⁻³ м³.',
+      formulas: ['F_A = ρ_ж · g · V', '1 дм³ = 0,001 м³'],
+      sol: ['V = ' + V_dm3 + ' · 10⁻³ м³.', 'F_A = 1000 · 10 · ' + V_m3 + ' = ' + Fa + ' Н.']
+    };
+  }
+
+  // 4. Гидравлический пресс: выигрыш в силе
+  function genQ4() {
+    var k = randChoice([10, 20, 25, 50]);
+    var F1 = randChoice([50, 100, 200]);
+    var F2 = F1 * k;
+    var opts = [
+      { t: F2 + ' Н', correct: true },
+      { t: (F1 / k).toFixed(1) + ' Н', why: 'Больший поршень развивает большую силу (происходит выигрыш в силе, а не проигрыш).' },
+      { t: (F2 * 2) + ' Н', why: 'Неверный расчет.' },
+      { t: (F1 * 10) + ' Н', why: 'Не учтено заданное отношение площадей.' },
+      { t: F1 + ' Н', why: 'Силы на поршнях равны только при одинаковых площадях.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Площадь большего поршня гидравлического пресса в ' + k + ' раз(а) больше площади малого поршня. Какую силу развивает большой поршень, если к малому приложена сила ' + F1 + ' Н?',
+      opts: opts,
+      hint: 'По закону Паскаля давление под обоими поршнями одинаково: F₂ / S₂ = F₁ / S₁, откуда F₂ = F₁ · (S₂ / S₁).',
+      formulas: ['F₂ / F₁ = S₂ / S₁'],
+      sol: ['F₂ = ' + F1 + ' · ' + k + ' = ' + F2 + ' Н.']
+    };
+  }
+
+  // 5. Сообщающиеся сосуды с разными жидкостями
+  function genQ5() {
+    var h_water = randChoice([10, 15, 20, 25]); // см
+    var rho_w = 1000, rho_oil = 800;
+    var h_oil = +( (rho_w * h_water) / rho_oil ).toFixed(1);
+    var opts = [
+      { t: h_oil + ' см', correct: true },
+      { t: +( (rho_oil * h_water) / rho_w ).toFixed(1) + ' см', why: 'Отношение плотностей перевернуто: менее плотная жидкость имеет большую высоту столба.' },
+      { t: h_water + ' см', why: 'Высоты одинаковы только для однородных жидкостей одинаковой плотности.' },
+      { t: +(h_oil * 2).toFixed(1) + ' см', why: 'Завышенная высота столба.' },
+      { t: +(h_oil / 2).toFixed(1) + ' см', why: 'Неверная пропорция.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'В U-образную трубку налиты вода (1000 кг/м³) и керосин (800 кг/м³). Высота столба воды над уровнем раздела составляет ' + h_water + ' см. Какова высота столба керосина?',
+      opts: opts,
+      hint: 'Давления на уровне раздела равны: ρ₁ · g · h₁ = ρ₂ · g · h₂ ⇒ h₂ = h₁ · (ρ₁ / ρ₂).',
+      formulas: ['ρ₁h₁ = ρ₂h₂'],
+      sol: ['h_кер = ' + h_water + ' · (1000 / 800) = ' + h_oil + ' см.']
+    };
+  }
+
+  // 6. Вес тела в воде (кажущаяся потеря веса)
+  function genQ6() {
+    var m = randChoice([4, 6, 8, 10]);
+    var rho_body = randChoice([2000, 2500, 4000]);
+    var rho_w = 1000, g = 10;
+    var V = m / rho_body;
+    var Fa = rho_w * g * V;
+    var P = Math.round(m * g - Fa);
+    var opts = [
+      { t: P + ' Н', correct: true },
+      { t: (m * g) + ' Н', why: 'Это вес тела в воздухе (в вакууме) без учёта выталкивающей силы.' },
+      { t: Math.round(Fa) + ' Н', why: 'Это архимедова сила, а не результирующий вес тела в воде.' },
+      { t: Math.round(m * g + Fa) + ' Н', why: 'Выталкивающая сила уменьшает вес, а не увеличивает его.' },
+      { t: Math.round(P / 2) + ' Н', why: 'Неверный расчет веса.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Бетонный блок массой ' + m + ' кг и плотностью ' + rho_body + ' кг/м³ полностью опущен в воду (1000 кг/м³). Чему равен вес блока в воде? (g = 10 м/с²).',
+      opts: opts,
+      hint: 'Вес тела в жидкости равен разности силы тяжести и силы Архимеда: P = mg - F_A, где F_A = ρ_ж · g · (m / ρ_тела).',
+      formulas: ['P = mg − F_A', 'V = m / ρ_тела'],
+      sol: ['F_тяж = ' + (m * g) + ' Н.', 'V = ' + m + ' / ' + rho_body + ' м³.', 'F_A = 1000 · 10 · V = ' + Fa + ' Н.', 'P = ' + (m * g) + ' − ' + Fa + ' = ' + P + ' Н.']
+    };
+  }
+
+  // 7. Доля погруженной части плавающего тела
+  function genQ7() {
+    var rho_body = randChoice([400, 500, 600, 750, 900]);
+    var rho_w = 1000;
+    var pct = Math.round((rho_body / rho_w) * 100);
+    var opts = [
+      { t: pct + ' %', correct: true },
+      { t: (100 - pct) + ' %', why: 'Это доля выступающей (надводной) части тела, а не погруженной.' },
+      { t: '100 %', why: 'Тело полностью утонуло бы только при плотности больше или равной 1000 кг/м³.' },
+      { t: (pct / 2) + ' %', why: 'Заниженное значение объёма погружения.' },
+      { t: Math.round(pct * 0.8) + ' %', why: 'Неверный расчет условия плавания.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Деревянный брусок плотностью ' + rho_body + ' кг/м³ свободно плавает на поверхности воды (1000 кг/м³). Какой процент объёма бруска находится под водой?',
+      opts: opts,
+      hint: 'При плавании сила тяжести равна силе Архимеда: ρ_тела · g · V = ρ_ж · g · V_погр ⇒ V_погр / V = ρ_тела / ρ_ж.',
+      formulas: ['V_погр / V = ρ_тела / ρ_ж'],
+      sol: ['V_погр / V = ' + rho_body + ' / 1000 = ' + (rho_body / 1000) + ' = ' + pct + ' %.']
+    };
+  }
+
+  // 8. Перемещение поршней пресса (работа)
+  function genQ8() {
+    var k = randChoice([5, 10, 20]);
+    var h1 = randChoice([10, 20, 30]); // см
+    var h2 = +(h1 / k).toFixed(1);
+    var opts = [
+      { t: h2 + ' см', correct: true },
+      { t: (h1 * k) + ' см', why: 'Больший поршень перемещается на меньшее расстояние (выигрывая в силе, проигрываем в расстоянии).' },
+      { t: h1 + ' см', why: 'Одинаковое перемещение возможно только при равных площадях поршней.' },
+      { t: +(h2 * 2).toFixed(1) + ' см', why: 'Неверная пропорция.' },
+      { t: +(h2 / 2).toFixed(1) + ' см', why: 'Лишнее деление.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'В гидравлическом подъёмнике площадь большого поршня в ' + k + ' раз(а) больше площади малого. Малый поршень опустился на ' + h1 + ' см. На какую высоту поднялся большой поршень?',
+      opts: opts,
+      hint: 'Из несжимаемости жидкости: объём вытесненной жидкости одинаков S₁ · h₁ = S₂ · h₂ ⇒ h₂ = h₁ · (S₁ / S₂).',
+      formulas: ['V₁ = V₂ ⇒ S₁h₁ = S₂h₂'],
+      sol: ['h₂ = ' + h1 + ' / ' + k + ' = ' + h2 + ' см.']
+    };
+  }
+
+  // 9. Давление в смеси/слоях жидкостей
+  function genQ9() {
+    var h1 = randChoice([0.2, 0.5]); // масло (800)
+    var h2 = randChoice([0.3, 0.4]); // вода (1000)
+    var p = Math.round(800 * 10 * h1 + 1000 * 10 * h2);
+    var opts = [
+      { t: p + ' Па', correct: true },
+      { t: Math.round(1000 * 10 * (h1 + h2)) + ' Па', why: 'Оба слоя посчитаны как чистая вода.' },
+      { t: Math.round(800 * 10 * (h1 + h2)) + ' Па', why: 'Оба слоя посчитаны как масло.' },
+      { t: Math.round(p / 10) + ' Па', why: 'Потеряно ускорение свободного падения g = 10 м/с².' },
+      { t: (p * 2) + ' Па', why: 'Завышенное гидростатическое давление.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'В цилиндрический сосуд налиты несмешивающиеся жидкости: слой воды толщиной ' + h2 + ' м (1000 кг/м³) и сверху слой масла толщиной ' + h1 + ' м (800 кг/м³). Чему равно суммарное гидростатическое давление на дно сосуда? (g = 10 м/с²).',
+      opts: opts,
+      hint: 'Суммарное давление на дно равно сумме давлений каждого слоя жидкости: p = ρ₁gh₁ + ρ₂gh₂.',
+      formulas: ['p = p₁ + p₂ = ρ₁gh₁ + ρ₂gh₂'],
+      sol: ['p_масла = 800 · 10 · ' + h1 + ' = ' + (800 * 10 * h1) + ' Па.', 'p_воды = 1000 · 10 · ' + h2 + ' = ' + (1000 * 10 * h2) + ' Па.', 'p = ' + p + ' Па.']
+    };
+  }
+
+  // 10. Плотность тела по условию плавания
+  function genQ10() {
+    var part = randChoice([0.6, 0.75, 0.8]);
+    var rho_w = 1000;
+    var rho_body = Math.round(part * rho_w);
+    var opts = [
+      { t: rho_body + ' кг/м³', correct: true },
+      { t: Math.round(rho_w / part) + ' кг/м³', why: 'Плотность плавающего тела не может быть больше плотности жидкости.' },
+      { t: Math.round((1 - part) * rho_w) + ' кг/м³', why: 'Взята надводная доля вместо погруженной части.' },
+      { t: (rho_body - 150) + ' кг/м³', why: 'Неверный расчет.' },
+      { t: '1000 кг/м³', why: 'При плотности 1000 кг/м³ тело погрузилось бы целиком.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Айсберг плавает в воде (1000 кг/м³) так, что ' + (part * 100) + ' % его объёма находится под водой. Чему равна средняя плотность айсберга?',
+      opts: opts,
+      hint: 'Из условия плавания тел: ρ_тела = (V_погр / V) · ρ_ж.',
+      formulas: ['ρ_тела = (V_погр / V) · ρ_ж'],
+      sol: ['ρ = ' + part + ' · 1000 = ' + rho_body + ' кг/м³.']
+    };
+  }
+
+  // 11. Закон Паскаля в закрытом объёме
+  function genQ11() {
+    var p0 = randChoice([100, 150, 200]);
+    var delta_p = randChoice([20, 50, 80]);
+    var p_res = p0 + delta_p;
+    var opts = [
+      { t: p_res + ' кПа', correct: true },
+      { t: delta_p + ' кПа', why: 'Учтено только добавочное давление без учета исходного.' },
+      { t: p0 + ' кПа', why: 'Добавочное давление передаётся во все точки жидкости без изменений.' },
+      { t: (p_res + delta_p) + ' кПа', why: 'Добавка прибавлена дважды.' },
+      { t: (p0 * 2) + ' кПа', why: 'Неверный расчет давления.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'В герметичном баке давление жидкости составляло ' + p0 + ' кПа. Поршнем давление увеличили на ' + delta_p + ' кПа. Каким стало давление у дна бака по закону Паскаля?',
+      opts: opts,
+      hint: 'Давление, производимое на жидкость или газ, передаётся в любую точку без изменений: p = p₀ + Δp.',
+      formulas: ['p = p₀ + Δp'],
+      sol: ['p = ' + p0 + ' + ' + delta_p + ' = ' + p_res + ' кПа.']
+    };
+  }
+
+  // 12. Атмосферное давление и столб ртути
+  function genQ12() {
+    var h_mm = randChoice([740, 750, 760]);
+    var rho_hg = 13600, g = 9.8;
+    var p_pa = Math.round(rho_hg * g * (h_mm / 1000));
+    var opts = [
+      { t: p_pa + ' Па', correct: true },
+      { t: Math.round(p_pa / 10) + ' Па', why: 'Ошибка на порядок при переводе мм в метры.' },
+      { t: Math.round(1000 * g * (h_mm / 1000)) + ' Па', why: 'Взята плотность воды вместо ртути (13600 кг/м³).' },
+      { t: (p_pa * 2) + ' Па', why: 'Завышенное давление.' },
+      { t: (h_mm * 100) + ' Па', why: 'Неверный эмпирический перевод.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Барометр показывает высоту столба ртути ' + h_mm + ' мм. Каково атмосферное давление в Паскалях? (ρ_ртути = 13600 кг/м³, g = 9,8 м/с²).',
+      opts: opts,
+      hint: 'Формула Торричелли для ртутного барометра: p = ρ_Hg · g · h. Не забудьте перевести мм в метры.',
+      formulas: ['p = ρgh', '1 мм = 0,001 м'],
+      sol: ['h = ' + (h_mm / 1000) + ' м.', 'p = 13600 · 9,8 · ' + (h_mm / 1000) + ' ≈ ' + p_pa + ' Па.']
+    };
+  }
+
+  // 13. Сила Архимеда в разных средах
+  function genQ13() {
+    var V = 0.01; // м³
+    var rho_liquid = randChoice([700, 800, 1000, 1260]);
+    var g = 10;
+    var Fa = Math.round(rho_liquid * g * V);
+    var opts = [
+      { t: Fa + ' Н', correct: true },
+      { t: (Fa / 10) + ' Н', why: 'Потерян множитель g.' },
+      { t: (Fa * 2) + ' Н', why: 'Завышенная сила.' },
+      { t: Math.round(Fa * 0.7) + ' Н', why: 'Неверный расчет.' },
+      { t: (rho_liquid / 10) + ' Н', why: 'Ошибочная размерность.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Тело объёмом 0,01 м³ полностью погружено в жидкость плотностью ' + rho_liquid + ' кг/м³. Какова архимедова сила? (g = 10 м/с²).',
+      opts: opts,
+      hint: 'F_A = ρ_ж · g · V.',
+      formulas: ['F_A = ρ_ж · g · V'],
+      sol: ['F_A = ' + rho_liquid + ' · 10 · 0,01 = ' + Fa + ' Н.']
+    };
+  }
+
+  /* ================= РАЗДЕЛ 2: ГИДРОДИНАМИКА (14–25) ================= */
+
+  // 14. Объемный расход жидкости
+  function genQ14() {
+    var S_cm2 = randChoice([10, 20, 25, 50]);
+    var v = randChoice([2, 3, 4, 5]);
+    var S_m2 = S_cm2 / 10000;
+    var Q_ls = +(S_m2 * v * 1000).toFixed(1); // в л/с
+    var opts = [
+      { t: Q_ls + ' л/с', correct: true },
+      { t: +(Q_ls * 10).toFixed(1) + ' л/с', why: 'Ошибка при переводе см² в м² (1 м² = 10 000 см²).' },
+      { t: +(Q_ls / 2).toFixed(1) + ' л/с', why: 'Заниженный расход.' },
+      { t: (S_cm2 * v) + ' л/с', why: 'Сантиметры квадратные не переведены в метры квадратные.' },
+      { t: +(v / S_m2).toFixed(1) + ' л/с', why: 'Скорость поделена на площадь.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'По трубопроводу площадью поперечного сечения ' + S_cm2 + ' см² течёт вода со скоростью ' + v + ' м/с. Чему равен объёмный расход воды в литрах в секунду (л/с)?',
+      opts: opts,
+      hint: 'Объёмный расход Q = S · v. В СИ: 1 см² = 10⁻⁴ м², а 1 м³ = 1000 литров.',
+      formulas: ['Q = S · v', '1 м³/с = 1000 л/с'],
+      sol: ['S = ' + S_cm2 + ' · 10⁻⁴ м².', 'Q = ' + S_m2 + ' · ' + v + ' = ' + (S_m2 * v) + ' м³/с = ' + Q_ls + ' л/с.']
+    };
+  }
+
+  // 15. Уравнение неразрывности: изменение скорости
+  function genQ15() {
+    var k = randChoice([2, 3, 4]);
+    var v1 = randChoice([1, 2, 3]);
+    var v2 = v1 * k;
+    var opts = [
+      { t: v2 + ' м/с', correct: true },
+      { t: +(v1 / k).toFixed(2) + ' м/с', why: 'При сужении трубы скорость потока возрастает, а не убывает.' },
+      { t: v1 + ' м/с', why: 'Скорость остаётся постоянной только в трубе постоянного сечения.' },
+      { t: (v2 * 2) + ' м/с', why: 'Завышенная скорость.' },
+      { t: (v1 * k * k) + ' м/с', why: 'Площадь уже задана отношением, не нужно возводить отношение площадей в квадрат.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Вода течёт по горизонтальной трубе. Площадь сечения трубы уменьшается в ' + k + ' раз(а). Скорость течения в широкой части равна ' + v1 + ' м/с. Какова скорость в узкой части?',
+      opts: opts,
+      hint: 'Уравнение неразрывности струи для несжимаемой жидкости: S₁ · v₁ = S₂ · v₂.',
+      formulas: ['S₁v₁ = S₂v₂ ⇒ v₂ = v₁ · (S₁ / S₂)'],
+      sol: ['v₂ = ' + v1 + ' · ' + k + ' = ' + v2 + ' м/с.']
+    };
+  }
+
+  // 16. Уравнение неразрывности: связь с диаметром
+  function genQ16() {
+    var n = randChoice([2, 3]);
+    var v1 = randChoice([1, 2]);
+    var v2 = v1 * n * n;
+    var opts = [
+      { t: v2 + ' м/с', correct: true },
+      { t: (v1 * n) + ' м/с', why: 'Площадь сечения пропорциональна квадрату диаметра (d²), поэтому скорость меняется в n² раз.' },
+      { t: +(v1 / (n * n)).toFixed(2) + ' м/с', why: 'При уменьшении диаметра скорость возрастает, а не падает.' },
+      { t: (v2 * 2) + ' м/с', why: 'Неверный расчет.' },
+      { t: v1 + ' м/с', why: 'Скорость обязана измениться.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Диаметр круглой трубы уменьшился в ' + n + ' раз(а). Во сколько раз увеличится скорость течения несжимаемой жидкости?',
+      opts: opts,
+      hint: 'Площадь круглого сечения S = πd² / 4. Из S₁v₁ = S₂v₂ следует v₂ / v₁ = (d₁ / d₂)²',
+      formulas: ['S ∝ d²', 'v₂ / v₁ = (d₁ / d₂)²'],
+      sol: ['Так как диаметр уменьшился в ' + n + ' раз, площадь уменьшилась в ' + (n * n) + ' раз. Значит, скорость выросла в ' + (n * n) + ' раз(а): v₂ = ' + v2 + ' м/с.']
+    };
+  }
+
+  // 17. Формула Торричелли (скорость истечения из отверстия)
+  function genQ17() {
+    var h = randChoice([0.8, 1.8, 3.2, 5.0]);
+    var g = 10;
+    var v = Math.round(Math.sqrt(2 * g * h));
+    var opts = [
+      { t: v + ' м/с', correct: true },
+      { t: Math.round(Math.sqrt(g * h)) + ' м/с', why: 'Потерян множитель 2 под корнем в формуле Торричелли: v = √(2gh).' },
+      { t: (2 * g * h) + ' м/с', why: 'Забыто извлечение квадратного корня.' },
+      { t: (v * 2) + ' м/с', why: 'Завышенная скорость.' },
+      { t: (g * h) + ' м/с', why: 'Неверная размерность.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'В дне открытого широкого бака с водой на глубине ' + h + ' м от поверхности образовалось малое отверстие. Пренебрегая вязкостью, определите скорость вытекания струи. (g = 10 м/с²).',
+      opts: opts,
+      hint: 'Формула Торричелли для скорости истечения идеальной несжимаемой жидкости: v = √(2gh).',
+      formulas: ['v = √(2gh)'],
+      sol: ['v = √(2 · 10 · ' + h + ') = √' + (20 * h) + ' = ' + v + ' м/с.']
+    };
+  }
+
+  // 18. Динамическое давление
+  function genQ18() {
+    var v = randChoice([4, 6, 8, 10]);
+    var rho = 1000;
+    var p_dyn = Math.round((rho * v * v) / 2);
+    var opts = [
+      { t: p_dyn + ' Па', correct: true },
+      { t: (p_dyn * 2) + ' Па', why: 'Потеряна двойка в знаменателе формулы динамического давления (ρv²/2).' },
+      { t: (rho * v) + ' Па', why: 'Скорость должна быть в квадрате: ρv²/2.' },
+      { t: Math.round(p_dyn / 2) + ' Па', why: 'Лишнее деление.' },
+      { t: (p_dyn / 1000) + ' Па', why: 'Не переведено в килопаскали.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Чему равно динамическое давление водного потока (ρ = 1000 кг/м³), движущегося со скоростью ' + v + ' м/с?',
+      opts: opts,
+      hint: 'Динамическое давление потока определяется выражением p_дин = ρ · v² / 2.',
+      formulas: ['p_дин = ρv² / 2'],
+      sol: ['p_дин = (1000 · ' + (v * v) + ') / 2 = ' + p_dyn + ' Па.']
+    };
+  }
+
+  // 19. Уравнение Бернулли: перепад давлений
+  function genQ19() {
+    var v1 = 2; // м/с
+    var v2 = randChoice([4, 6]);
+    var rho = 1000;
+    var delta_p = Math.round((rho * (v2 * v2 - v1 * v1)) / 2); // Па
+    var opts = [
+      { t: (delta_p / 1000) + ' кПа', correct: true },
+      { t: (delta_p * 2 / 1000) + ' кПа', why: 'Забыта двойка в знаменателе формулы Бернулли.' },
+      { t: (delta_p / 100) + ' кПа', why: 'Ошибка в переводе Па в кПа.' },
+      { t: ((v2 - v1) * 10) + ' кПа', why: 'Давление зависит от разности квадратов скоростей, а не от разности скоростей.' },
+      { t: '0 кПа', why: 'При изменении скорости потока статическое давление обязано измениться.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'В горизонтальной трубе с водой (1000 кг/м³) скорость течения возрастает с ' + v1 + ' м/с до ' + v2 + ' м/с. На сколько уменьшится статическое давление жидкости?',
+      opts: opts,
+      hint: 'По уравнению Бернулли для горизонтальной трубки: p₁ + ρv₁²/2 = p₂ + ρv₂²/2 ⇒ Δp = ρ(v₂² − v₁²) / 2.',
+      formulas: ['p₁ − p₂ = ρ(v₂² − v₁²) / 2'],
+      sol: ['Δp = 1000 · (' + (v2 * v2) + ' − ' + (v1 * v1) + ') / 2 = 1000 · ' + (v2 * v2 - v1 * v1) + ' / 2 = ' + delta_p + ' Па = ' + (delta_p / 1000) + ' кПа.']
+    };
+  }
+
+  // 20. Массовый расход жидкости
+  function genQ20() {
+    var Q_m3s = randChoice([0.02, 0.05, 0.1]);
+    var rho = 1000;
+    var Qm = Math.round(rho * Q_m3s);
+    var opts = [
+      { t: Qm + ' кг/с', correct: true },
+      { t: (Qm / 10) + ' кг/с', why: 'Ошибка порядка при умножении на плотность.' },
+      { t: (Qm * 2) + ' кг/с', why: 'Завышенный массовый расход.' },
+      { t: Q_m3s + ' кг/с', why: 'Это объёмный расход в м³/с, а не масса в кг/с.' },
+      { t: (Qm * 10) + ' кг/с', why: 'Лишнее умножение на g.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Объёмный расход воды в канале равен ' + Q_m3s + ' м³/с. Чему равен массовый расход воды? (ρ = 1000 кг/м³).',
+      opts: opts,
+      hint: 'Массовый расход связан с объёмным соотношением: Q_m = ρ · Q.',
+      formulas: ['Q_m = ρ · Q'],
+      sol: ['Q_m = 1000 · ' + Q_m3s + ' = ' + Qm + ' кг/с.']
+    };
+  }
+
+  // 21. Время опорожнения резервуара постоянным расходом
+  function genQ21() {
+    var V_tank = randChoice([60, 120, 180]); // м³
+    var Q = randChoice([20, 30, 60]); // л/с = 0.001 м³/с * Q
+    var Q_m3 = Q / 1000;
+    var t_sec = Math.round(V_tank / Q_m3);
+    var t_min = +(t_sec / 60).toFixed(1);
+    var opts = [
+      { t: t_min + ' мин', correct: true },
+      { t: (t_min * 60) + ' мин', why: 'Это время в секундах, а требуется в минутах.' },
+      { t: +(t_min / 2).toFixed(1) + ' мин', why: 'Заниженное время откачки.' },
+      { t: +(t_min * 1.5).toFixed(1) + ' мин', why: 'Неверный расчет.' },
+      { t: (V_tank / Q).toFixed(1) + ' мин', why: 'Литры не переведены в кубические метры.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Пожарный резервуар объёмом ' + V_tank + ' м³ опорожняется насосом с постоянной подачей ' + Q + ' л/с. Сколько минут займёт откачка всей воды?',
+      opts: opts,
+      hint: 'Время t = V / Q. Переведите подачу в м³/с (1 л/с = 0,001 м³/с), а итоговое время — в минуты.',
+      formulas: ['t = V / Q', '1 мин = 60 с'],
+      sol: ['Q = ' + Q + ' · 10⁻³ м³/с.', 't = ' + V_tank + ' / ' + Q_m3 + ' = ' + t_sec + ' с = ' + t_min + ' мин.']
+    };
+  }
+
+  // 22. Давление в трубке Пито
+  function genQ22() {
+    var p_stat = randChoice([120, 150, 180]); // кПа
+    var p_dyn = randChoice([10, 20, 30]); // кПа
+    var p_full = p_stat + p_dyn;
+    var opts = [
+      { t: p_full + ' кПа', correct: true },
+      { t: (p_stat - p_dyn) + ' кПа', why: 'Полное давление равно сумме статического и динамического, а не их разности.' },
+      { t: p_stat + ' кПа', why: 'Не учтён скоростной напор (динамическое давление).' },
+      { t: p_dyn + ' кПа', why: 'Это только динамическое давление.' },
+      { t: (p_full * 2) + ' кПа', why: 'Завышенное давление.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Трубка полного напора (трубка Пито) измеряет давление в напорном трубопроводе. Статическое давление равно ' + p_stat + ' кПа, а динамическое составляет ' + p_dyn + ' кПа. Чему равно полное давление торможения потока?',
+      opts: opts,
+      hint: 'Полное давление жидкости по уравнению Бернулли: p_полн = p_стат + p_дин.',
+      formulas: ['p_полн = p_стат + ρv²/2'],
+      sol: ['p_полн = ' + p_stat + ' + ' + p_dyn + ' = ' + p_full + ' кПа.']
+    };
+  }
+
+  // 23. Закон Пуазёйля / гидравлическое сопротивление (качественный)
+  function genQ23() {
+    var opts = [
+      { t: 'Увеличится в 16 раз(а)', correct: true },
+      { t: 'Увеличится в 4 раза', why: 'Гидравлическое сопротивление при ламинарном течении обратно пропорционально четвёртой степени радиуса (R⁴), а не квадрату.' },
+      { t: 'Увеличится в 2 раза', why: 'Неверная линейная зависимость.' },
+      { t: 'Уменьшится в 16 раз(а)', why: 'При сужении трубы гидравлическое сопротивление потоку возрастает.' },
+      { t: 'Не изменится', why: 'Сопротивление сильно зависит от геометрии просвета трубы.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Как изменится гидравлическое сопротивление тонкой цилиндрической трубки при ламинарном течении вязкой жидкости, если её радиус уменьшить в 2 раза (формула Пуазёйля)?',
+      opts: opts,
+      hint: 'По формуле Пуазёйля расход жидкости Q ∝ R⁴, а сопротивление R_гидр ∝ 1 / R⁴.',
+      formulas: ['R_гидр ∝ 1 / r⁴'],
+      sol: ['Так как радиус уменьшен в 2 раза, сопротивление возрастает в 2⁴ = 16 раз(а).']
+    };
+  }
+
+  // 24. Подъёмная сила крыла (эффект Бернулли)
+  function genQ24() {
+    var delta_p = randChoice([200, 400, 500, 800]); // Па
+    var S = randChoice([15, 20, 25]); // м²
+    var F_pod = Math.round(delta_p * S);
+    var opts = [
+      { t: F_pod + ' Н', correct: true },
+      { t: Math.round(F_pod / 2) + ' Н', why: 'Лишнее деление на 2.' },
+      { t: (F_pod * 2) + ' Н', why: 'Завышенная подъёмная сила.' },
+      { t: Math.round(delta_p / S) + ' Н', why: 'Разность давлений поделена на площадь.' },
+      { t: (delta_p + S) + ' Н', why: 'Физически бессмысленное сложение величин.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Вследствие асимметричного обтекания профиля крыла разность давлений под крылом и над крылом составляет ' + delta_p + ' Па. Какова подъёмная сила крыла площадью ' + S + ' м²?',
+      opts: opts,
+      hint: 'Подъёмная сила возникает из-за перепада давлений: F = Δp · S.',
+      formulas: ['F = Δp · S'],
+      sol: ['F = ' + delta_p + ' · ' + S + ' = ' + F_pod + ' Н.']
+    };
+  }
+
+  // 25. Скорость в сужении
+  function genQ25() {
+    var S1 = randChoice([20, 40, 60]);
+    var S2 = S1 / 2;
+    var v1 = randChoice([2, 3, 5]);
+    var v2 = v1 * 2;
+    var opts = [
+      { t: v2 + ' м/с', correct: true },
+      { t: (v1 / 2) + ' м/с', why: 'В более узком участке трубы скорость увеличивается.' },
+      { t: v1 + ' м/с', why: 'Скорость меняется обратно пропорционально площади сечения.' },
+      { t: (v2 * 2) + ' м/с', why: 'Неверный расчет.' },
+      { t: (v1 * 4) + ' м/с', why: 'Завышенная скорость.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Площадь сечения горизонтального водовода уменьшается с ' + S1 + ' см² до ' + S2 + ' см². Чему равна скорость воды в узкой части, если в широкой она составляет ' + v1 + ' м/с?',
+      opts: opts,
+      hint: 'Уравнение неразрывности: v₂ = v₁ · (S₁ / S₂).',
+      formulas: ['v₂ = v₁ · (S₁ / S₂)'],
+      sol: ['v₂ = ' + v1 + ' · (' + S1 + ' / ' + S2 + ') = ' + v1 + ' · 2 = ' + v2 + ' м/с.']
+    };
+  }
+
+  /* ================= РАЗДЕЛ 3: КОНТЕКСТ (Вариант В: Водоснабжение стартового комплекса, 26–30) ================= */
+
+  function makeContextBlock() {
+    var d1_cm = randChoice([20, 30]);
+    var d2_cm = d1_cm / 2; // сужение в 2 раза по диаметру
+    var v1 = randChoice([2, 3]);
+    var v2 = v1 * 4; // по площади сечения в 4 раза быстрее
+    var rho = 1000;
+    var p1_kpa = randChoice([300, 400]);
+    var delta_p_pa = (rho * (v2 * v2 - v1 * v1)) / 2;
+    var p2_kpa = +( (p1_kpa * 1000 - delta_p_pa) / 1000 ).toFixed(1);
+
+    var r1_m = (d1_cm / 2) / 100;
+    var S1_m2 = +(Math.PI * r1_m * r1_m).toFixed(4);
+    var Q_m3s = +(S1_m2 * v1).toFixed(3);
+    var V_tank = randChoice([60, 90, 120]);
+    var t_fill_min = +( (V_tank / Q_m3s) / 60 ).toFixed(1);
+
+    var ctxText = 'Для охлаждения газоотводного лотка стартового стола космодрома используется система напорного водоснабжения. Вода плотностью 1000 кг/м³ подаётся по горизонтальной магистрали диаметром d₁ = ' + d1_cm + ' см со скоростью v₁ = ' + v1 + ' м/с под начальным давлением p₁ = ' + p1_kpa + ' кПа. Перед выходом в коллектор труба плавно сужается до диаметра d₂ = ' + d2_cm + ' см. Вода считается идеальной несжимаемой жидкостью.';
+
+    // 26
+    var p1 = {
+      type: 'single',
+      stem: 'Чему равна скорость течения воды v₂ в зауженном участке магистрали диаметром d₂ = ' + d2_cm + ' см?',
+      opts: [
+        { t: v2 + ' м/с', correct: true },
+        { t: (v1 * 2) + ' м/с', why: 'Скорость меняется обратно пропорционально квадрату диаметра ((d₁/d₂)² = 4), а не первой степени диаметра.' },
+        { t: +(v1 / 4).toFixed(2) + ' м/с', why: 'При сужении трубы скорость возрастает, а не падает.' },
+        { t: v1 + ' м/с', why: 'Скорость не может остаться прежней при изменении сечения.' },
+        { t: (v2 * 2) + ' м/с', why: 'Завышенная скорость.' }
+      ],
+      hint: 'По уравнению неразрывности: S₁v₁ = S₂v₂ ⇒ v₂ = v₁ · (d₁ / d₂)²',
+      formulas: ['v₂ = v₁ · (d₁ / d₂)²'],
+      sol: ['Отношение диаметров: ' + d1_cm + ' / ' + d2_cm + ' = 2.', 'Площадь уменьшилась в 2² = 4 раза, значит скорость возросла в 4 раза: v₂ = ' + v1 + ' · 4 = ' + v2 + ' м/с.']
+    };
+
+    // 27
+    var p2 = {
+      type: 'single',
+      stem: 'Чему равно динамическое давление потока воды в узкой части трубы?',
+      opts: [
+        { t: ((rho * v2 * v2) / 2000).toFixed(1) + ' кПа', correct: true },
+        { t: ((rho * v2 * v2) / 1000).toFixed(1) + ' кПа', why: 'Забыта двойка в знаменателе формулы динамического давления (ρv²/2).' },
+        { t: ((rho * v1 * v1) / 2000).toFixed(1) + ' кПа', why: 'Взята начальная скорость v₁ вместо скорости в узком участке v₂.' },
+        { t: (v2 * 10) + ' кПа', why: 'Неверная формула.' },
+        { t: ((rho * v2 * v2) / 4000).toFixed(1) + ' кПа', why: 'Лишнее деление.' }
+      ],
+      hint: 'Динамическое давление вычисляется по формуле p_дин = ρ · v₂² / 2.',
+      formulas: ['p_дин = ρv² / 2'],
+      sol: ['p_дин = 1000 · ' + (v2 * v2) + ' / 2 = ' + ((rho * v2 * v2) / 2) + ' Па = ' + ((rho * v2 * v2) / 2000).toFixed(1) + ' кПа.']
+    };
+
+    // 28
+    var p3 = {
+      type: 'single',
+      stem: 'Каково статическое давление воды p₂ в узкой части горизонтальной трубы?',
+      opts: [
+        { t: p2_kpa + ' кПа', correct: true },
+        { t: (p1_kpa + (delta_p_pa / 1000)).toFixed(1) + ' кПа', why: 'По закону Бернулли при увеличении скорости статическое давление падает, а не растёт.' },
+        { t: p1_kpa + ' кПа', why: 'Давление изменилось из-за изменения кинетической энергии струи.' },
+        { t: (p2_kpa / 2).toFixed(1) + ' кПа', why: 'Заниженное статическое давление.' },
+        { t: (delta_p_pa / 1000).toFixed(1) + ' кПа', why: 'Это перепад давлений Δp, а не абсолютное давление p₂.' }
+      ],
+      hint: 'Уравнение Бернулли: p₁ + ρv₁²/2 = p₂ + ρv₂²/2 ⇒ p₂ = p₁ − ρ(v₂² − v₁²)/2.',
+      formulas: ['p₂ = p₁ − ρ(v₂² − v₁²)/2'],
+      sol: ['Δp = 1000 · (' + (v2 * v2) + ' − ' + (v1 * v1) + ') / 2 = ' + delta_p_pa + ' Па = ' + (delta_p_pa / 1000) + ' кПа.', 'p₂ = ' + p1_kpa + ' − ' + (delta_p_pa / 1000) + ' = ' + p2_kpa + ' кПа.']
+    };
+
+    // 29
+    var p4 = {
+      type: 'single',
+      stem: 'Чему равен секундный объёмный расход воды Q в магистрали?',
+      opts: [
+        { t: Q_m3s + ' м³/с', correct: true },
+        { t: +(Q_m3s * 4).toFixed(3) + ' м³/с', why: 'Расход в трубе постоянен во всех сечениях и не увеличивается в 4 раза.' },
+        { t: +(Q_m3s / 4).toFixed(3) + ' м³/с', why: 'Неверный расчет расхода.' },
+        { t: +(v1 * (d1_cm / 100)).toFixed(3) + ' м³/с', why: 'Умножен диаметр вместо площади круга.' },
+        { t: +(Q_m3s * 10).toFixed(3) + ' м³/с', why: 'Ошибка в порядке величины.' }
+      ],
+      hint: 'Расход Q = S₁ · v₁ = π(d₁/2)² · v₁. В силу неразрывности расход одинаков в любом сечении.',
+      formulas: ['Q = S₁v₁ = S₂v₂', 'S = πd²/4'],
+      sol: ['S₁ = π · (' + (d1_cm / 200) + ')² ≈ ' + S1_m2 + ' м².', 'Q = ' + S1_m2 + ' · ' + v1 + ' ≈ ' + Q_m3s + ' м³/с.']
+    };
+
+    // 30
+    var p5 = {
+      type: 'single',
+      stem: 'За сколько минут этот поток заполнит резервуар объёмом ' + V_tank + ' м³ системы аварийного тушения?',
+      opts: [
+        { t: t_fill_min + ' мин', correct: true },
+        { t: Math.round(t_fill_min * 60) + ' мин', why: 'Это время в секундах, а вопрос задан в минутах.' },
+        { t: +(t_fill_min / 2).toFixed(1) + ' мин', why: 'Заниженное время.' },
+        { t: +(t_fill_min * 2).toFixed(1) + ' мин', why: 'Завышенное время.' },
+        { t: +(V_tank / v1).toFixed(1) + ' мин', why: 'Объём поделён на скорость вместо расхода.' }
+      ],
+      hint: 'Время наполнения t = V / Q. Переведите секунды в минуты делением на 60.',
+      formulas: ['t = V / Q'],
+      sol: ['t = ' + V_tank + ' / ' + Q_m3s + ' с ≈ ' + (V_tank / Q_m3s).toFixed(0) + ' с ≈ ' + t_fill_min + ' мин.']
+    };
+
+    return {
+      context: ctxText,
+      parts: [p1, p2, p3, p4, p5]
+    };
+  }
+
+  /* ================= РАЗДЕЛ 4: МНОЖЕСТВЕННЫЙ ВЫБОР (31–40) ================= */
+
+  var MULTI_BANK = [
+    {
+      title: 'Условия плавания тел',
+      stem: 'Тело сплошное и полностью погружено в жидкость. Выберите ВСЕ верные утверждения об условиях равновесия и плавания тел.',
+      options: [
+        { t: 'Если плотность тела меньше плотности жидкости, тело всплывает на поверхность', correct: true, why: 'Верно: архимедова сила больше силы тяжести.' },
+        { t: 'Если плотность тела равна плотности жидкости, тело находится в безразличном равновесии внутри жидкости', correct: true, why: 'Верно: F_A = mg на любой глубине.' },
+        { t: 'Если плотность тела больше плотности жидкости, тело тонет', correct: true, why: 'Верно: сила тяжести преобладает над выталкивающей силой.' },
+        { t: 'Сила Архимеда зависит от глубины погружения полностью утонувшего тела', correct: false, why: 'Неверно: если тело полностью под водой, вытесненный объём постоянен, и F_A не зависит от глубины.' },
+        { t: 'Плавающее на поверхности тело вытесняет объём жидкости, вес которого равен весу тела', correct: true, why: 'Верно: формулировка закона плавания тел.' },
+        { t: 'При всплытии тела из глубины к поверхности сила Архимеда увеличивается', correct: false, why: 'Неверно: пока тело не вышло из воды, F_A остаётся неизменной.' },
+        { t: 'Ареометр — прибор для измерения плотности жидкости, основанный на законе гидростатики', correct: true, why: 'Верно: глубина погружения ареометра зависит от плотности среды.' },
+        { t: 'Вес вытесненной жидкости всегда строго равен объёму тела', correct: false, why: 'Неверно: вес измеряется в Ньютонах, а объём — в м³.' }
+      ],
+      hint: 'Сравните силы Архимеда и тяжести, а также плотность тела с плотностью жидкости.',
+      sol: ['Правильные ответы: A, B, C, E, G.']
+    },
+    {
+      title: 'Закон Паскаля и гидростатическое давление',
+      stem: 'Выберите ВСЕ верные утверждения о законах гидростатики и свойствах давления жидкости.',
+      options: [
+        { t: 'Давление на одной и той же глубине в покоящейся однородной жидкости одинаково по всем направлениям', correct: true, why: 'Верно: следствие изотропности давления в жидкости.' },
+        { t: 'Гидростатическое давление прямо пропорционально глубине погружения', correct: true, why: 'Верно: p = ρgh.' },
+        { t: 'Закон Паскаля справедлив только для газов и неприменим к жидкостям', correct: false, why: 'Неверно: закон Паскаля выполняется как для жидкостей, так и для газов.' },
+        { t: 'Гидростатический парадокс заключается в том, что сила давления на дно не зависит от формы сосуда', correct: true, why: 'Верно: давление зависит только от площади дна и высоты столба жидкости.' },
+        { t: 'Давление жидкости измеряется в Паскалях', correct: true, why: 'Верно: 1 Па = 1 Н/м².' },
+        { t: 'В сообщающихся сосудах с разнородными жидкостями высоты столбов прямо пропорциональны плотностям', correct: false, why: 'Неверно: высоты обратно пропорциональны плотностям (h₁/h₂ = ρ₂/ρ₁).' },
+        { t: 'Давление передаётся жидкостями только в направлении силы тяжести (вниз)', correct: false, why: 'Неверно: давление передаётся во всех направлениях одинаково.' },
+        { t: 'При подъёме на высоту атмосферное давление убывает', correct: true, why: 'Верно: плотность и высота столба воздуха над нами уменьшаются.' }
+      ],
+      hint: 'Вспомните формулу p = ρgh и определение закона Паскаля.',
+      sol: ['Правильные ответы: A, B, D, E, H.']
+    },
+    {
+      title: 'Уравнение Бернулли и гидродинамика',
+      stem: 'Идеальная несжимаемая жидкость течёт по горизонтальной трубе переменного сечения. Выберите все верные утверждения.',
+      options: [
+        { t: 'В местах сужения трубы скорость течения жидкости возрастает', correct: true, why: 'Верно: по уравнению неразрывности струи S₁v₁ = S₂v₂.' },
+        { t: 'В местах с большей скоростью статическое давление жидкости меньше', correct: true, why: 'Верно: закон Бернулли связывает повышение скорости с падением статического давления.' },
+        { t: 'Сумма статического и динамического давлений для горизонтальной струи постоянна', correct: true, why: 'Верно: p + ρv²/2 = const.' },
+        { t: 'Динамическое давление вычисляется по формуле ρv² / 2', correct: true, why: 'Верно: скоростной напор равен ρv²/2.' },
+        { t: 'Уравнение Бернулли является следствием закона сохранения механической энергии', correct: true, why: 'Верно: интеграл движения для идеальной несжимаемой жидкости.' },
+        { t: 'Линии тока могут пересекаться в стационарном потоке', correct: false, why: 'Неверно: линии тока никогда не пересекаются.' },
+        { t: 'Уравнение неразрывности выражает закон сохранения импульса', correct: false, why: 'Неверно: уравнение неразрывности выражает закон сохранения массы.' },
+        { t: 'Вязкость идеальной жидкости отлична от нуля', correct: false, why: 'Неверно: модель идеальной жидкости предполагает полное отсутствие вязкости.' }
+      ],
+      hint: 'Проанализируйте закон Бернулли и уравнение неразрывности струи.',
+      sol: ['Правильные ответы: A, B, C, D, E.']
+    },
+    {
+      title: 'Закон Архимеда',
+      stem: 'Выберите ВСЕ верные утверждения о выталкивающей архимедовой силе.',
+      options: [
+        { t: 'Архимедова сила равна весу жидкости в объёме погруженной части тела', correct: true, why: 'Верно: формулировка закона Архимеда F_A = ρ_ж · g · V_погр.' },
+        { t: 'Сила Архимеда направлена вертикально вверх', correct: true, why: 'Верно: против действия гравитации.' },
+        { t: 'Архимедова сила зависит от плотности материала, из которого сделано погруженное тело', correct: false, why: 'Неверно: F_A зависит только от плотности окружающей жидкости и объёма тела.' },
+        { t: 'В невесомости сила Архимеда отсутствует', correct: true, why: 'Верно: при g = 0 гидростатическое давление и выталкивающая сила равны нулю.' },
+        { t: 'Сила Архимеда действует не только в жидкостях, но и в газах', correct: true, why: 'Верно: аэростатическая подъёмная сила аэростатов и дирижаблей.' },
+        { t: 'Точка приложения силы Архимеда называется центром тяжести вытесненного объёма', correct: true, why: 'Верно: центр водоизмещения.' },
+        { t: 'При погружении деревянного бруска глубже в воду сила Архимеда возрастает', correct: false, why: 'Неверно: если брусок уже полностью под водой, F_A постоянна.' },
+        { t: 'Сила Архимеда измеряется в Паскалях', correct: false, why: 'Неверно: сила измеряется в Ньютонах.' }
+      ],
+      hint: 'Проверьте формулу F_A = ρ_ж · g · V_погр и условия её возникновения.',
+      sol: ['Правильные ответы: A, B, D, E, F.']
+    },
+    {
+      title: 'Течение вязкой жидкости и ламинарный режим',
+      stem: 'Выберите все верные утверждения о движении реальных (вязких) жидкостей.',
+      options: [
+        { t: 'При ламинарном течении жидкость перемещается слоями без перемешивания', correct: true, why: 'Верно: определение ламинарного режима.' },
+        { t: 'При увеличении скорости течения ламинарный режим может перейти в турбулентный', correct: true, why: 'Верно: при превышении критического числа Рейнольдса возникает турбулентность.' },
+        { t: 'Вязкость жидкости приводит к возникновению сил внутреннего трения между слоями', correct: true, why: 'Верно: закон Ньютона для вязкого трения.' },
+        { t: 'В центре трубы скорость течения вязкой жидкости минимальна', correct: false, why: 'Неверно: скорость максимальна на оси трубы и равна нулю у стенок из-за прилипания.' },
+        { t: 'Число Рейнольдса является безразмерной величиной', correct: true, why: 'Верно: критерий подобия течений Re.' },
+        { t: 'Формула Торричелли абсолютно точна для высоковязких жидкостей', correct: false, why: 'Неверно: формула Торричелли получена для идеальной жидкости без учёта вязкости.' },
+        { t: 'Единицей динамической вязкости в СИ является Па·с', correct: true, why: 'Верно: 1 Па·с = 1 Н·с/м².' },
+        { t: 'Турбулентное течение характеризуется интенсивным вихреобразованием', correct: true, why: 'Верно: свойство турбулентного режима.' }
+      ],
+      hint: 'Вспомните разницу между ламинарным и турбулентным течениями, а также профиль скоростей в трубе.',
+      sol: ['Правильные ответы: A, B, C, E, G, H.']
+    },
+    {
+      title: 'Гидравлические машины',
+      stem: 'Выберите ВСЕ верные утверждения о работе гидравлических прессов и подъёмников.',
+      options: [
+        { t: 'Гидравлический пресс позволяет получить выигрыш в силе во столько раз, во сколько площадь большого поршня больше малого', correct: true, why: 'Верно: F₂/F₁ = S₂/S₁.' },
+        { t: 'Гидравлический пресс даёт выигрыш в работе', correct: false, why: 'Неверно: золотое правило механики запрещает выигрыш в механической работе.' },
+        { t: 'Давление жидкости под обоими поршнями на одном уровне одинаково', correct: true, why: 'Верно: по закону Паскаля.' },
+        { t: 'Малый поршень перемещается на большее расстояние, чем большой', correct: true, why: 'Верно: выигрывая в силе, проигрываем в перемещении.' },
+        { t: 'Рабочим телом в гидравлических прессах обычно служит минеральное масло', correct: true, why: 'Верно: масло практически несжимаемо и обеспечивает смазку деталей.' },
+        { t: 'Если площади поршней одинаковы, пресс утрачивает выигрыш в силе', correct: true, why: 'Верно: сила передаётся в отношении 1:1.' },
+        { t: 'КПД реального гидравлического пресса всегда больше 100%', correct: false, why: 'Неверно: из-за сил трения в уплотнениях КПД < 100%.' },
+        { t: 'Объём жидкости, вытесняемый малым поршнем, равен объёму, поступающему под большой поршень', correct: true, why: 'Верно: следствие практической несжимаемости жидкости.' }
+      ],
+      hint: 'Примените закон Паскаля и золотое правило механики к гидравлическому прессу.',
+      sol: ['Правильные ответы: A, C, D, E, F, H.']
+    },
+    {
+      title: 'Расход и уравнение неразрывности',
+      stem: 'Выберите все верные утверждения об объёмном и массовом расходе несжимаемой жидкости.',
+      options: [
+        { t: 'Объёмный расход измеряется в м³/с', correct: true, why: 'Верно: единица СИ.' },
+        { t: 'Массовый расход равен произведению объёмного расхода на плотность жидкости', correct: true, why: 'Верно: Q_m = ρ · Q.' },
+        { t: 'В стационарном потоке несжимаемой жидкости объёмный расход одинаков в любом поперечном сечении струи', correct: true, why: 'Верно: уравнение неразрывности Q = S · v = const.' },
+        { t: 'При сужении русла реки скорость течения воды снижается', correct: false, why: 'Неверно: в узких местах русла скорость течения увеличивается.' },
+        { t: 'Линейная скорость потока прямо пропорциональна площади сечения трубы', correct: false, why: 'Неверно: скорость обратно пропорциональна площади (v ∝ 1/S).' },
+        { t: 'Если диаметр трубы уменьшить в 3 раза, площадь сечения уменьшится в 9 раз', correct: true, why: 'Верно: S ∝ d².' },
+        { t: '1 литр в секунду равен 0,001 м³/с', correct: true, why: 'Верно: 1 л = 1 дм³ = 10⁻³ м³.' },
+        { t: 'При постоянном расходе скорость течения не зависит от диаметра трубы', correct: false, why: 'Неверно: v = Q / S.' }
+      ],
+      hint: 'Используйте формулу Q = Sv и связь площади с диаметром круга.',
+      sol: ['Правильные ответы: A, B, C, F, G.']
+    },
+    {
+      title: 'Атмосферное давление и барометрия',
+      stem: 'Выберите ВСЕ верные утверждения об атмосферном давлении и опыте Торричелли.',
+      options: [
+        { t: 'Нормальное атмосферное давление принято равным 760 мм рт. ст.', correct: true, why: 'Верно: стандартная атмосфера (101 325 Па).' },
+        { t: '760 мм ртутного столба примерно соответствует 101,3 кПа', correct: true, why: 'Верно: 101,3 кПа.' },
+        { t: 'Опыт Торричелли доказал существование вакуума над столбом ртути в запаянной трубке', correct: true, why: 'Верно: так называемая «торричеллиева пустота».' },
+        { t: 'Если трубку Торричелли наклонить, вертикальная высота столба ртути изменится', correct: false, why: 'Неверно: вертикальная высота столба определяется атмосферным давлением и не зависит от наклона.' },
+        { t: 'Водяной барометр требовал бы высоту трубки свыше 10 метров', correct: true, why: 'Верно: h = p / (ρg) ≈ 101325 / (1000 · 9.8) ≈ 10,3 м.' },
+        { t: 'Атмосферное давление измеряют ареометром', correct: false, why: 'Неверно: давление измеряют барометром (анероидом), а ареометром измеряют плотность.' },
+        { t: 'Ртуть выбрана для барометра из-за своей высокой плотности', correct: true, why: 'Верно: ρ = 13600 кг/м³ позволяет сделать прибор компактным.' },
+        { t: 'С увеличением высоты над уровнем моря плотность воздуха возрастает', correct: false, why: 'Неверно: воздух становится всё более разреженным.' }
+      ],
+      hint: 'Вспомните устройство ртутного барометра Торричелли и свойства атмосферы.',
+      sol: ['Правильные ответы: A, B, C, E, G.']
+    },
+    {
+      title: 'Эффект Магнуса и подъемная сила',
+      stem: 'Выберите все верные утверждения о физических эффектах, объясняемых гидроаэромеханикой.',
+      options: [
+        { t: 'Подъёмная сила крыла самолёта возникает вследствие разности скоростей и давлений воздуха сверху и снизу крыла', correct: true, why: 'Верно: прямое следствие профиля крыла и закона Бернулли.' },
+        { t: 'Эффект Магнуса возникает при обтекании потоком вращающегося тела (мяча или цилиндра)', correct: true, why: 'Верно: вращение искривляет траекторию полёта мяча.' },
+        { t: 'Пульверизатор работает за счёт создания области пониженного статического давления быстрой струёй воздуха', correct: true, why: 'Верно: принцип эжекции и закон Бернулли.' },
+        { t: 'При сближении двух параллельно идущих на большой скорости кораблей возникает опасность их столкновения', correct: true, why: 'Верно: между бортами скорость воды выше, давление меньше, и корабли притягиваются.' },
+        { t: 'В трубке Вентури давление максимально в самом узком месте', correct: false, why: 'Неверно: в узком месте скорость максимальна, а давление минимально.' },
+        { t: 'Эффект Бернулли применим к покоящейся жидкости', correct: false, why: 'Неверно: закон Бернулли описывает движущиеся потоки.' },
+        { t: 'Давление скоростного напора встречного ветра пропорционально квадрату скорости ветра', correct: true, why: 'Верно: p_дин = ρv²/2.' },
+        { t: 'Трубка Пито служит для измерения температуры потока', correct: false, why: 'Неверно: трубка Пито измеряет полное и динамическое давление (скорость течения).' }
+      ],
+      hint: 'Вспомните технические применения уравнения Бернулли (пульверизатор, эжекторы, крыло, корабли).',
+      sol: ['Правильные ответы: A, B, C, D, G.']
+    },
+    {
+      title: 'Свойства жидкостей: сжимаемость и давление',
+      stem: 'Выберите ВСЕ верные утверждения о физических свойствах жидкостей.',
+      options: [
+        { t: 'Жидкости практически несжимаемы в условиях умеренных давлений', correct: true, why: 'Верно: базовое свойство капельных жидкостей.' },
+        { t: 'Жидкость принимает форму сосуда, в котором находится, но сохраняет свой объём', correct: true, why: 'Верно: фундаментальное свойство жидкого агрегатного состояния.' },
+        { t: 'Силы поверхностного натяжения стремятся минимизировать площадь свободной поверхности жидкости', correct: true, why: 'Верно: поэтому капли в невесомости сферические.' },
+        { t: 'Поверхностное натяжение измеряется в Джоулях на кубический метр', correct: false, why: 'Неверно: коэффициент поверхностного натяжения измеряется в Н/м или Дж/м².' },
+        { t: 'Капиллярный подъём смачивающей жидкости в узкой трубке обратно пропорционален радиусу капилляра', correct: true, why: 'Верно: формула Жюрена h = 2σ / (ρgr).' },
+        { t: 'При повышении температуры вязкость большинства жидкостей увеличивается', correct: false, why: 'Неверно: при нагревании вязкость капельных жидкостей уменьшается.' },
+        { t: 'Мениск несмачивающей жидкости в капилляре является выпуклым', correct: true, why: 'Верно: например, мениск ртути в стеклянной трубке.' },
+        { t: 'Свободная поверхность покоящейся жидкости в поле тяжести всегда перпендикулярна вектору g', correct: true, why: 'Верно: условие гидростатического равновесия свободной границы.' }
+      ],
+      hint: 'Проверьте свойства поверхностного натяжения, капиллярности и несжимаемости.',
+      sol: ['Правильные ответы: A, B, C, E, G, H.']
+    }
+  ];
+
+  /* ================= СБОРКА ТЕСТА (40 заданий / 50 баллов) ================= */
+
+  var ZONES = [
+    { n: 'I', name: 'Гидростатика', sub: 'Задания 1–13' },
+    { n: 'II', name: 'Гидродинамика', sub: 'Задания 14–25' },
+    { n: 'III', name: 'Контекст: Водоснабжение', sub: 'Задания 26–30' },
+    { n: 'IV', name: 'Множественный выбор', sub: 'Задания 31–40 (до 2 баллов)' }
+  ];
+
+  function buildTestInstance() {
+    var levels = [];
+    var singleGenerators = [
+      genQ1, genQ2, genQ3, genQ4, genQ5, genQ6, genQ7, genQ8, genQ9, genQ10, genQ11, genQ12, genQ13,
+      genQ14, genQ15, genQ16, genQ17, genQ18, genQ19, genQ20, genQ21, genQ22, genQ23, genQ24, genQ25
+    ];
+
+    // 1–25: Одиночные вопросы
+    singleGenerators.forEach(function (fn, idx) {
+      var d = fn();
+      var shOpts = shuffle(d.opts);
+      var ansIdx = -1;
+      var optionsList = [];
+      var fbMap = {};
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        if (o.correct) ansIdx = oi;
+        else if (o.why) fbMap[oi] = o.why;
+      });
+
+      levels.push({
+        id: 'q_' + (idx + 1),
+        qNum: idx + 1,
+        zone: idx < 13 ? 0 : 1,
+        title: 'Задание ' + (idx + 1),
+        parts: [{
+          type: 'single',
+          stem: d.stem,
+          options: optionsList,
+          ans: [ansIdx],
+          fb: fbMap,
+          hint: d.hint,
+          formulas: d.formulas,
+          sol: d.sol
+        }]
+      });
+    });
+
+    // 26–30: Контекст (вариант В: напорный водовод комплекса)
+    var ctxData = makeContextBlock();
+    var ctxParts = ctxData.parts.map(function (p) {
+      var shOpts = shuffle(p.opts);
+      var ansIdx = -1;
+      var optionsList = [];
+      var fbMap = {};
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        if (o.correct) ansIdx = oi;
+        else if (o.why) fbMap[oi] = o.why;
+      });
+      return {
+        type: 'single',
+        stem: p.stem,
+        options: optionsList,
+        ans: [ansIdx],
+        fb: fbMap,
+        hint: p.hint,
+        formulas: p.formulas,
+        sol: p.sol
+      };
+    });
+
+    levels.push({
+      id: 'q_ctx',
+      qNum: 26,
+      isContext: true,
+      zone: 2,
+      title: 'Контекст: Напорная магистраль стартового комплекса',
+      context: ctxData.context,
+      parts: ctxParts
+    });
+
+    // 31–40: Множественный выбор (10 заданий)
+    var multiShuffled = shuffle(MULTI_BANK);
+    multiShuffled.forEach(function (m, idx) {
+      var qNo = 31 + idx;
+      var shOpts = shuffle(m.options);
+      var ansIndices = [];
+      var optionsList = [];
+      var whyList = [];
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        whyList.push(o.why);
+        if (o.correct) ansIndices.push(oi);
+      });
+
+      levels.push({
+        id: 'q_' + qNo,
+        qNum: qNo,
+        zone: 3,
+        title: 'Задание ' + qNo + ': ' + m.title,
+        parts: [{
+          type: 'multi',
+          max: 2,
+          stem: m.stem,
+          options: optionsList,
+          ans: ansIndices,
+          why: whyList,
+          hint: m.hint,
+          sol: m.sol
+        }]
+      });
+    });
+
+    return levels;
+  }
+
+  /* ================= УПРАВЛЕНИЕ И СОСТОЯНИЕ ================= */
+  var LEVELS = [];
+  var P = { started: false, view: 'intro', cur: 0, q: {} };
+  var SEL = [];
+  var T0 = Date.now();
+
+  function initTest(forceNew) {
+    if (!forceNew) {
+      try {
+        var raw = localStorage.getItem(KEY);
+        if (raw) {
+          var saved = JSON.parse(raw);
+          if (saved && saved.LEVELS && saved.LEVELS.length === 36) {
+            LEVELS = saved.LEVELS;
+            P = saved.P;
+            return;
+          }
+        }
+      } catch (e) {}
+    }
+    LEVELS = buildTestInstance();
+    P = { started: false, view: 'intro', cur: 0, q: {} };
+    save();
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ LEVELS: LEVELS, P: P }));
+    } catch (e) {}
+  }
+
+  function qkey(l, pi) { return l.id + '.' + pi; }
+  function Q(l, pi) {
+    var k = qkey(l, pi);
+    if (!P.q[k]) P.q[k] = { tries: 0, wrong: [], hint: false, done: false, rev: false, pts: 0, stars: 0, ms: 0, note: '' };
+    return P.q[k];
+  }
+  function pmax(p) { return p.type === 'multi' ? p.max : 1; }
+  function levelDone(i) {
+    var l = LEVELS[i];
+    return l.parts.every(function (p, pi) { return Q(l, pi).done; });
+  }
+  function firstOpen() {
+    for (var i = 0; i < LEVELS.length; i++) if (!levelDone(i)) return i;
+    return LEVELS.length;
+  }
+  function activePart(l) {
+    for (var pi = 0; pi < l.parts.length; pi++) if (!Q(l, pi).done) return pi;
+    return -1;
+  }
+
+  function totals() {
+    var pts = 0, stars = 0, doneQ = 0, maxp = 0, totalQ = 0;
+    LEVELS.forEach(function (l) {
+      l.parts.forEach(function (p, pi) {
+        var q = Q(l, pi);
+        pts += q.pts;
+        stars += q.stars;
+        maxp += pmax(p);
+        totalQ++;
+        if (q.done) doneQ++;
+      });
+    });
+    return { pts: pts, stars: stars, doneQ: doneQ, maxp: maxp, totalQ: totalQ };
+  }
+
+  /* ================= ОТРИСОВКА ИНТЕРФЕЙСА ================= */
+  function renderHeader() {
+    var t = totals();
+    $('s-pts').textContent = t.pts;
+    $('s-q').textContent = t.doneQ;
+    $('s-star').textContent = t.stars;
+  }
+
+  function renderTrail() {
+    var first = firstOpen(), html = '', viewIdx = P.view === 'level' ? P.cur : -1;
+    ZONES.forEach(function (z, zi) {
+      html += '<div class="zone"><div class="zone-h"><b>' + z.n + '</b>' + z.name + '</div><div class="nodes">';
+      LEVELS.forEach(function (l, i) {
+        if (l.zone !== zi) return;
+        var done = levelDone(i), st = done ? 'done' : (i === first ? 'now' : 'lock');
+        var labelNo = l.isContext ? '26-30' : l.qNum;
+        html += '<button type="button" class="node ' + st + (i === viewIdx ? ' view' : '') + '" data-i="' + i + '"' + (st === 'lock' ? ' disabled' : '') + '>' + labelNo + '</button>';
+      });
+      html += '</div></div>';
+    });
+    var tr = $('trail');
+    var keep = tr.scrollLeft;
+    tr.innerHTML = html;
+    tr.scrollLeft = keep;
+    var target = tr.querySelector('.node.view') || tr.querySelector('.node.now');
+    if (target) {
+      var want = target.offsetLeft - tr.clientWidth / 2 + target.offsetWidth / 2;
+      tr.scrollTo({ left: Math.max(0, want) });
+    }
+  }
+
+  function optionsHTML(l, pi, mode) {
+    var p = l.parts[pi], q = Q(l, pi), h = '';
+    var multi = p.type === 'multi';
+    p.options.forEach(function (o, i) {
+      var cls = 'opt', dis = '', pressed = 'false', extra = '';
+      var isAns = p.ans.indexOf(i) >= 0;
+      if (mode === 'active') {
+        if (!multi && q.wrong.indexOf(i) >= 0) { cls += ' bad'; dis = ' disabled'; }
+        else if (SEL.indexOf(i) >= 0) { cls += ' sel'; pressed = 'true'; }
+      } else {
+        dis = ' disabled';
+        if (multi) {
+          var chosen = (q.lastSel || []).indexOf(i) >= 0;
+          if (isAns) cls += chosen ? ' ok' : ' miss';
+          else if (chosen) cls += ' bad';
+          extra = '<span class="why">' + nb(p.why[i]) + '</span>';
+        } else {
+          if (isAns) cls += ' ok';
+          else if (q.wrong.indexOf(i) >= 0) cls += ' bad';
+        }
+      }
+      h += '<button type="button" class="' + cls + '" data-o="' + i + '" aria-pressed="' + pressed + '"' + dis + '><span class="lt">' + LET[i] + '</span><span class="tx">' + nb(o) + extra + '</span></button>';
+    });
+    return h;
+  }
+
+  function partHTML(l, pi, total) {
+    var p = l.parts[pi], q = Q(l, pi), act = activePart(l);
+    var multi = p.type === 'multi';
+    var qTitle = l.isContext ? 'Вопрос ' + (26 + pi) + ' из 30 (контекст)' : 'Вопрос';
+    var h = '<section class="part" data-pi="' + pi + '">';
+    if (q.done) {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span></div>';
+      h += '<p class="stem">' + nb(p.stem) + '</p>';
+      h += '<div class="opts">' + optionsHTML(l, pi, 'done') + '</div>';
+      h += '<div class="res-line">';
+      if (q.rev) h += '<span class="pill bad">Разобрано с решением</span>';
+      else if (q.tries === 1) h += '<span class="pill">Верно с 1-й попытки</span>';
+      else h += '<span class="pill warn">Верно со 2-й попытки</span>';
+      h += '<span class="pill ' + (q.pts > 0 ? '' : 'neutral') + '">+' + q.pts + ' из ' + pmax(p) + ' балл(ов)</span>';
+      h += '<span class="pill neutral">⏱ ' + fmtT(q.ms) + '</span></div>';
+      h += solHTML(p);
+    } else if (pi === act) {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span><span class="timer">⏱ <b id="tm">0:00</b></span></div>';
+      h += '<p class="stem">' + nb(p.stem) + '</p>';
+      if (multi) h += '<p class="howto">Выберите все верные утверждения (2 балла за все верные, 1 балл за одну неточность).</p>';
+      h += '<div class="opts">' + optionsHTML(l, pi, 'active') + '</div>';
+      h += '<div class="actions"><button type="button" class="btn pri" id="submit">Ответить</button>' +
+           '<button type="button" class="btn small" id="hint"' + (q.hint ? ' disabled' : '') + '>' + (q.hint ? 'Подсказка открыта' : 'Подсказка (−1 ★)') + '</button></div>';
+      if (q.hint) {
+        h += '<div class="hintbox"><span class="k">Подсказка</span>' + nb(p.hint);
+        if (p.formulas && p.formulas.length) h += '<div class="fx">' + p.formulas.map(function (f) { return '<span>' + f + '</span>'; }).join('') + '</div>';
+        h += '</div>';
+      }
+      if (q.note) h += '<div class="fb ' + (q.noteCls || 'bad') + '">' + q.note + '</div>';
+    } else {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span></div>';
+      h += '<div class="locked">🔒 Вопрос откроется после ответа на предыдущий.</div>';
+    }
+    return h + '</section>';
+  }
+
+  function solHTML(p) {
+    var h = '<div class="sol"><span class="k">Решение и обоснование</span>';
+    p.sol.forEach(function (s) { h += '<p>' + nb(s) + '</p>'; });
+    return h + '</div>';
+  }
+
+  function renderLevel() {
+    var i = P.cur, l = LEVELS[i], zone = ZONES[l.zone];
+    var h = '<article class="card">';
+    h += '<div class="meta"><span class="chip acc">' + zone.name + '</span><span class="chip sky">' + (l.isContext ? 'Контекстное задание (5 вопросов)' : (l.parts[0].type === 'multi' ? 'Множественный выбор (до 2 баллов)' : '1 балл')) + '</span></div>';
+    h += '<h2 class="lt">' + l.title + '</h2><div class="perf"></div>';
+    if (l.context) h += '<div class="ctx"><span class="tag">Контекст практической ситуации</span><p>' + nb(l.context) + '</p></div>';
+    l.parts.forEach(function (p, pi) { h += partHTML(l, pi, l.parts.length); });
+    h += '<div class="navrow"><button type="button" class="btn" id="prev"' + (i === 0 ? ' disabled' : '') + '>← Назад</button>' +
+         '<button type="button" class="btn pri" id="next"' + (levelDone(i) ? '' : ' disabled') + '>' + (i === LEVELS.length - 1 ? 'Результаты →' : 'Вперёд →') + '</button></div>';
+    h += '</article>';
+    $('stage').innerHTML = h;
+  }
+
+  function renderIntro() {
+    var h = '<article class="card">';
+    h += '<p class="kicker">Экзаменационный тренажёр ЕНТ</p>';
+    h += '<h2 class="lt">Гидромеханика: 40 заданий / 50 баллов</h2>';
+    h += '<div class="perf"></div>';
+    h += '<p>Комплексный тематический тренажёр по гидростатике и гидродинамике в строгом соответствии с форматом ЕНТ Республики Казахстан:</p>';
+    h += '<ul style="margin: 12px 0 18px; padding-left: 20px; line-height: 1.8;">' +
+         '<li><b>Задания 1–13 (Гидростатика):</b> Давление жидкости, сообщающиеся сосуды, гидравлический пресс, закон Архимеда, плавание тел (по 1 баллу).</li>' +
+         '<li><b>Задания 14–25 (Гидродинамика):</b> Расход жидкости, уравнение неразрывности, закон Бернулли, формула Торричелли (по 1 баллу).</li>' +
+         '<li><b>Задания 26–30 (Контекст):</b> Напорная система водоснабжения стартового стола (5 связанных вопросов по 1 баллу).</li>' +
+         '<li><b>Задания 31–40 (Множественный выбор):</b> 8 вариантов ответов, выбор всех верных (по 2 балла за безошибочный ответ, 1 балл при 1 ошибке).</li>' +
+         '<li><b>Все числовые значения</b> генерируются случайным образом при каждом новом запуске теста.</li>' +
+         '</ul>';
+    h += '<div class="actions"><button type="button" class="btn pri" id="go">Начать тестирование</button></div>';
+    h += '</article>';
+    $('stage').innerHTML = h;
+  }
+
+  function renderFinal() {
+    var t = totals(), pct = Math.round((t.pts / 50) * 100);
+    var h = '<article class="card">';
+    h += '<p class="kicker">Тестирование пройдено</p><h2 class="lt">Результаты экзамена по гидромеханике</h2>';
+    h += '<div class="grid3">' +
+         '<div class="big"><b>' + t.pts + ' / 50</b><span>набранных баллов</span></div>' +
+         '<div class="big"><b>' + pct + '%</b><span>процент выполнения</span></div>' +
+         '<div class="big"><b>' + t.stars + '</b><span>заработанных звёзд</span></div>' +
+         '</div>';
+    h += '<div class="rtable">';
+    LEVELS.forEach(function (l, i) {
+      var pts = 0, mx = 0;
+      l.parts.forEach(function (p, pi) { var q = Q(l, pi); pts += q.pts; mx += pmax(p); });
+      h += '<div class="rrow"><span class="no">' + (i + 1) + '</span><span class="nm">' + l.title + '</span>' +
+           '<span><span class="pill ' + (pts === mx ? '' : 'warn') + '">' + pts + ' / ' + mx + ' б.</span> <button type="button" data-open="' + i + '">Разбор</button></span></div>';
+    });
+    h += '</div><div class="navrow"><button type="button" class="btn pri" id="again">Сгенерировать новый вариант</button></div></article>';
+    $('stage').innerHTML = h;
+  }
+
+  function render() {
+    renderHeader();
+    renderTrail();
+    if (P.view === 'intro') renderIntro();
+    else if (P.view === 'final') renderFinal();
+    else renderLevel();
+  }
+
+  /* ================= ОБРАБОТКА ДЕЙСТВИЙ ================= */
+  function startQuestion() { SEL = []; T0 = Date.now(); }
+
+  function go(i) {
+    P.view = 'level'; P.cur = i; P.started = true; save(); startQuestion(); render();
+  }
+
+  function submit() {
+    var l = LEVELS[P.cur], pi = activePart(l);
+    if (pi < 0) return;
+    var p = l.parts[pi], q = Q(l, pi), multi = p.type === 'multi';
+    if (!SEL.length) {
+      q.note = '<b>Выберите вариант ответа!</b>';
+      q.noteCls = 'warn';
+      render();
+      return;
+    }
+    var sel = SEL.slice().sort(function (a, b) { return a - b; });
+    q.tries++;
+    var right = sel.filter(function (i) { return p.ans.indexOf(i) >= 0; }).length;
+    var wrongN = sel.length - right, miss = p.ans.length - right;
+    var exact = wrongN === 0 && miss === 0;
+
+    if (q.tries === 1) {
+      if (multi) {
+        if (exact) q.pts = 2;
+        else if ((wrongN === 1 && miss === 0) || (wrongN === 0 && miss === 1)) q.pts = 1;
+        else q.pts = 0;
+      } else {
+        q.pts = exact ? 1 : 0;
+      }
+    }
+    q.ms += Date.now() - T0;
+    T0 = Date.now();
+
+    if (exact) {
+      q.done = true; q.rev = false; q.lastSel = sel;
+      q.stars = Math.max(1, 3 - (q.tries - 1) - (q.hint ? 1 : 0));
+      q.note = '';
+    } else if (q.tries >= 2) {
+      q.done = true; q.rev = true; q.stars = 0; q.lastSel = sel; q.note = '';
+      if (!multi && q.wrong.indexOf(sel[0]) < 0) q.wrong.push(sel[0]);
+    } else {
+      if (multi) {
+        q.note = '<b>Есть неточности.</b> Найдено верных ответов: ' + right + ' из ' + p.ans.length + ', выбрано лишних: ' + wrongN + '. Осталась одна попытка.';
+      } else {
+        q.wrong.push(sel[0]);
+        q.note = '<b>Неверно (' + LET[sel[0]] + ').</b> ' + nb(p.fb[sel[0]] || 'Проверьте формулу и перевод единиц измерения.') + '<br>Осталась одна попытка.';
+        SEL = [];
+      }
+      q.noteCls = 'bad';
+    }
+    save();
+    if (q.done) { SEL = []; T0 = Date.now(); }
+    render();
+  }
+
+  function toggle(i) {
+    var l = LEVELS[P.cur], pi = activePart(l);
+    if (pi < 0) return;
+    var p = l.parts[pi];
+    if (p.type === 'multi') {
+      var k = SEL.indexOf(i);
+      if (k >= 0) SEL.splice(k, 1);
+      else SEL.push(i);
+    } else {
+      SEL = [i];
+    }
+    var opts = $('stage').querySelectorAll('.opt');
+    Array.prototype.forEach.call(opts, function (b) {
+      var idx = +b.dataset.o;
+      if (b.disabled) return;
+      var on = SEL.indexOf(idx) >= 0;
+      b.classList.toggle('sel', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  /* ================= СОБЫТИЯ ================= */
+  $('stage').addEventListener('click', function (e) {
+    var t = e.target.closest('button');
+    if (!t) return;
+    if (t.classList.contains('opt')) { toggle(+t.dataset.o); return; }
+    if (t.id === 'submit') { submit(); return; }
+    if (t.id === 'hint') {
+      var l = LEVELS[P.cur], pi = activePart(l);
+      if (pi < 0) return;
+      Q(l, pi).hint = true; save(); render(); return;
+    }
+    if (t.id === 'go') { P.started = true; go(Math.min(firstOpen(), LEVELS.length - 1)); return; }
+    if (t.id === 'next') {
+      if (P.cur === LEVELS.length - 1) { P.view = 'final'; save(); render(); }
+      else go(P.cur + 1);
+      return;
+    }
+    if (t.id === 'prev') {
+      if (P.view === 'final') go(LEVELS.length - 1);
+      else if (P.cur > 0) go(P.cur - 1);
+      return;
+    }
+    if (t.id === 'again') { doReset(true); return; }
+    if (t.dataset.open !== undefined) { go(+t.dataset.open); return; }
+  });
+
+  $('trail').addEventListener('click', function (e) {
+    var b = e.target.closest('.node');
+    if (!b || b.disabled) return;
+    go(+b.dataset.i);
+  });
+
+  function doReset(skipConfirm) {
+    if (!skipConfirm && !window.confirm('Сбросить весь прогресс и сгенерировать новый вариант со случайными числами?')) return;
+    initTest(true);
+    startQuestion();
+    render();
+  }
+  $('reset').addEventListener('click', function () { doReset(false); });
+
+  setInterval(function () {
+    var tm = $('tm');
+    if (!tm || P.view !== 'level') return;
+    tm.textContent = fmtT((function () {
+      var l = LEVELS[P.cur], pi = activePart(l);
+      var q = pi >= 0 ? Q(l, pi) : null;
+      return (q ? q.ms : 0) + (Date.now() - T0);
+    })());
+  }, 1000);
+
+  initTest(false);
+  startQuestion();
+  render();
+})();
+</script>
+</body>
+</html>

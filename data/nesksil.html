@@ -1,0 +1,2179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Интерактивный стенд: Движение под действием нескольких сил и связанных тел</title>
+  <style>
+    /* =========================================================================
+       БАЗОВЫЕ ПЕРЕМЕННЫЕ И СТИЛИ (СВЕТЛАЯ АКАДЕМИЧЕСКАЯ ТЕМА)
+       ========================================================================= */
+    :root {
+      --bg-main: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-panel: #f8fafc;
+      --bg-input: #f1f5f9;
+      --border-color: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+      --accent-sky: #0284c7;
+      --accent-amber: #d97706;
+      --accent-emerald: #059669;
+      --accent-rose: #e11d48;
+      --accent-indigo: #4f46e5;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      background: rgba(2, 132, 199, 0.2);
+      color: #0369a1;
+    }
+
+    /* =========================================================================
+       ШАПКА И НАВИГАЦИЯ (АДАПТИВНАЯ ПОД СМАРТФОНЫ)
+       ========================================================================= */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+    }
+
+    .container {
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 14px;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0284c7, #059669);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.24);
+      flex-shrink: 0;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 1.06rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .brand-badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(5, 150, 105, 0.12);
+      color: #047857;
+      border: 1px solid rgba(5, 150, 105, 0.28);
+    }
+
+    .brand-subtitle {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .nav-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    @media (min-width: 980px) {
+      .nav-controls { width: auto; }
+    }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      gap: 4px;
+      flex: 1 1 auto;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+      flex: 1 1 auto;
+    }
+
+    .tab-btn:hover {
+      color: #0f172a;
+      background: rgba(15, 23, 42, 0.05);
+    }
+
+    .tab-btn.active {
+      background: var(--accent-sky);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.28);
+    }
+
+    .lang-group {
+      display: flex;
+      align-items: center;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      gap: 4px;
+    }
+
+    .lang-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .lang-btn.active {
+      background: #ffffff;
+      color: #0284c7;
+      border-color: #bae6fd;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    /* =========================================================================
+       МАКЕТ, СЕТКА И КАРТОЧКИ
+       ========================================================================= */
+    .main-content {
+      flex: 1;
+      padding: 16px 0 64px 0;
+    }
+
+    .tab-section {
+      display: none;
+      animation: fadeIn 0.2s ease-out;
+    }
+    .tab-section.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .col-span-8 { grid-column: span 8; }
+    .col-span-6 { grid-column: span 6; }
+    .col-span-4 { grid-column: span 4; }
+    .col-span-12 { grid-column: span 12; }
+
+    @media (max-width: 1024px) {
+      .col-span-8, .col-span-6, .col-span-4 {
+        grid-column: span 12;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .header { position: static; }
+      .tab-bar { flex-direction: column; width: 100%; }
+      .tab-btn { width: 100%; justify-content: flex-start; white-space: normal; text-align: left; }
+      .lang-group { width: 100%; }
+      .lang-btn { flex: 1; text-align: center; }
+      .telemetry-grid { grid-template-columns: 1fr; }
+      .math-block { flex-direction: column; align-items: flex-start; font-size: 1.02rem; }
+      .card-body { padding: 12px; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 11px 16px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px rgba(5, 150, 105, 0.45);
+    }
+
+    .card-body { padding: 16px; }
+    .mt-4 { margin-top: 16px; }
+
+    /* =========================================================================
+       КНОПКИ И ЭЛЕМЕНТЫ УПРАВЛЕНИЯ
+       ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: #1e293b;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--accent-sky);
+      color: #ffffff;
+      border-color: var(--accent-sky);
+      box-shadow: 0 2px 10px rgba(2, 132, 199, 0.25);
+    }
+    .btn-primary:hover { background: #0369a1; border-color: #0369a1; }
+
+    .btn-emerald {
+      background: rgba(5, 150, 105, 0.1);
+      color: #047857;
+      border-color: rgba(5, 150, 105, 0.35);
+    }
+
+    .btn-amber {
+      background: rgba(217, 119, 6, 0.1);
+      color: #b45309;
+      border-color: rgba(217, 119, 6, 0.35);
+    }
+
+    .btn-rose {
+      background: rgba(225, 29, 72, 0.1);
+      color: #be123c;
+      border-color: rgba(225, 29, 72, 0.35);
+    }
+
+    .btn-indigo {
+      background: rgba(79, 70, 229, 0.1);
+      color: #4338ca;
+      border-color: rgba(79, 70, 229, 0.35);
+    }
+
+    .btn-group-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .mode-bar {
+      padding: 10px 14px;
+      background: #f0f9ff;
+      border-bottom: 1px solid #bae6fd;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      border: 1px solid #94a3b8;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 17px;
+      width: 17px;
+      border-radius: 50%;
+      background: var(--accent-sky);
+      border: 2px solid #ffffff;
+      margin-top: -6px;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45);
+    }
+
+    /* =========================================================================
+       ВИЗУАЛИЗАЦИЯ (SVG СЦЕНЫ) И ТЕЛЕМЕТРИЯ
+       ========================================================================= */
+    .stage-wrapper {
+      width: 100%;
+      height: 325px;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 88%, #e2e8f0 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (max-width: 640px) {
+      .stage-wrapper { height: 280px; }
+    }
+
+    .hud-footer-bar {
+      background: #f8fafc;
+      border-top: 1px solid var(--border-color);
+      padding: 9px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.74rem;
+    }
+
+    .hud-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+    }
+
+    .dot-indicator {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .telemetry-grid {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .telemetry-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .telemetry-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .telemetry-val {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .live-eq-box {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-left: 4px solid var(--accent-sky);
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      color: #0369a1;
+      font-weight: 600;
+      line-height: 1.55;
+    }
+
+    .note-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-left: 4px solid #d97706;
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 0.77rem;
+      color: #78350f;
+      line-height: 1.45;
+    }
+
+    .status-pill {
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .pill-sky { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+    .pill-emerald { background: #d1fae5; color: #047857; border-color: #a7f3d0; }
+    .pill-amber { background: #fef3c7; color: #b45309; border-color: #fde68a; }
+    .pill-rose { background: #ffe4e6; color: #be123c; border-color: #fecdd3; }
+
+    /* Математическая типографика */
+    .math-inline {
+      font-family: "Times New Roman", Georgia, serif;
+      font-style: italic;
+      font-size: 1.08em;
+      color: #0369a1;
+      font-weight: 600;
+      padding: 0 2px;
+    }
+
+    .vec {
+      position: relative;
+      display: inline-block;
+      font-style: italic;
+      padding-top: 2px;
+    }
+
+    .vec::before {
+      content: "→";
+      position: absolute;
+      top: -0.58em;
+      left: 50%;
+      transform: translateX(-50%);
+      font-style: normal;
+      font-size: 0.72em;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .math-block {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid var(--accent-sky);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-family: "Times New Roman", Georgia, serif;
+      font-size: 1.12rem;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .math-block.amber { border-left-color: var(--accent-amber); background: #fffbeb; }
+    .math-block.emerald { border-left-color: var(--accent-emerald); background: #ecfdf5; }
+    .math-block.rose { border-left-color: var(--accent-rose); background: #fff1f2; }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 4px;
+      font-size: 0.92em;
+    }
+
+    .frac > span:first-child {
+      border-bottom: 1.5px solid #334155;
+      padding: 0 5px 1px 5px;
+      line-height: 1.15;
+    }
+
+    .frac > span:last-child {
+      padding: 1px 5px 0 5px;
+      line-height: 1.15;
+    }
+
+    .theory-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .theory-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .theory-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .theory-grid-2, .theory-grid-3, .theory-grid-4 { grid-template-columns: 1fr; }
+    }
+
+    .sub-card {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 15px;
+    }
+
+    .sub-card h3, .sub-card h4 { margin-bottom: 8px; color: #0f172a; }
+    .sub-card p, .sub-card li { font-size: 0.86rem; color: #334155; line-height: 1.58; }
+    .sub-card ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+
+    .footer {
+      border-top: 1px solid var(--border-color);
+      background: #ffffff;
+      padding: 16px;
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-dim);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ВЕРХНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
+  <header class="header">
+    <div class="container">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">ΣF=ma</div>
+          <div>
+            <div class="brand-title-row">
+              <h1 id="header-title" class="brand-title">Несколько сил и связанные тела</h1>
+              <span id="header-badge" class="brand-badge">Динамика</span>
+            </div>
+            <p id="header-subtitle" class="brand-subtitle">Движение тела по горизонтали, под углом (тяга и наклонная плоскость) и движение связанных тел (нить и блок)</p>
+          </div>
+        </div>
+
+        <div class="nav-controls">
+          <nav class="tab-bar" role="tablist">
+            <button id="tab-btn-angle" class="tab-btn active" onclick="switchTab('angle')">
+              <span>↗</span>
+              <span id="nav-angle-text">1. Сила под углом</span>
+            </button>
+            <button id="tab-btn-incline" class="tab-btn" onclick="switchTab('incline')">
+              <span>📐</span>
+              <span id="nav-incline-text">2. Наклонная плоскость</span>
+            </button>
+            <button id="tab-btn-coupled" class="tab-btn" onclick="switchTab('coupled')">
+              <span>🔗</span>
+              <span id="nav-coupled-text">3. Связанные тела</span>
+            </button>
+            <button id="tab-btn-theory" class="tab-btn" onclick="switchTab('theory')">
+              <span>📘</span>
+              <span id="nav-theory-text">4. Теория и формулы</span>
+            </button>
+          </nav>
+
+          <div class="lang-group" role="group" aria-label="Language selector">
+            <button id="lang-btn-ru" class="lang-btn active" onclick="setLanguage('ru')">РУС</button>
+            <button id="lang-btn-kk" class="lang-btn" onclick="setLanguage('kk')">ҚАЗ</button>
+            <button id="lang-btn-en" class="lang-btn" onclick="setLanguage('en')">ENG</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 1: ДВИЖЕНИЕ ПО ГОРИЗОНТАЛИ И ПОД УГЛОМ К ГОРИЗОНТУ          -->
+      <!-- =================================================================== -->
+      <section id="tab-angle" class="tab-section active">
+        <div class="grid-12">
+
+          <!-- Сцена (8/12) -->
+          <div class="col-span-8 card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="pulse-dot"></span>
+                <span id="t1-arena-title">Движение по горизонтали под действием силы F под углом α</span>
+              </div>
+              <div class="btn-group-wrap">
+                <button id="t1-btn-play" class="btn btn-primary" onclick="togglePlay('t1')">
+                  <span id="t1-play-icon">▶</span>
+                  <span id="t1-play-text">Пуск</span>
+                </button>
+                <button class="btn" onclick="resetSim('t1')" id="t1-btn-reset">↺ Сброс</button>
+              </div>
+            </div>
+
+            <div class="mode-bar">
+              <button class="btn btn-sky" onclick="setAnglePreset(0)" id="t1-p-horiz">1. Горизонтально (α = 0°)</button>
+              <button class="btn btn-emerald" onclick="setAnglePreset(30)" id="t1-p-pull">2. Тяга вверх (α = +30° ⇒ N &lt; mg)</button>
+              <button class="btn btn-amber" onclick="setAnglePreset(-25)" id="t1-p-push">3. Толкание вниз (α = −25° ⇒ N &gt; mg)</button>
+            </div>
+
+            <div class="stage-wrapper">
+              <svg id="angleSvg" viewBox="0 0 680 315" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: 100%; display: block;"></svg>
+            </div>
+
+            <div class="hud-footer-bar">
+              <div class="hud-legend">
+                <span class="legend-item" style="color: #0284c7;"><span class="dot-indicator" style="background: #0284c7;"></span><span id="t1-leg-f">Сила F (Fₓ, Fᵧ)</span></span>
+                <span class="legend-item" style="color: #059669;"><span class="dot-indicator" style="background: #059669;"></span><span id="t1-leg-n">Реакция N и mg</span></span>
+                <span class="legend-item" style="color: #d97706;"><span class="dot-indicator" style="background: #d97706;"></span><span id="t1-leg-fr">Трение F_тр = μN</span></span>
+                <span class="legend-item" style="color: #e11d48;"><span class="dot-indicator" style="background: #e11d48;"></span><span id="t1-leg-a">Ускорение aₓ</span></span>
+              </div>
+              <div style="font-family: var(--font-mono); color: #334155;">
+                <span>x = </span><span id="t1-x-val" style="color: #0284c7; font-weight: 700;">0.0 м</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Телеметрия (4/12) -->
+          <div class="col-span-4 card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="card-header">
+              <div id="t1-tele-title" class="card-title" style="text-transform: none; font-size: 0.9rem;">Проекции сил и ускорение</div>
+              <span id="t1-status-badge" class="status-pill pill-emerald">Движение с ускорением</span>
+            </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+              <div id="t1-eq-box" class="live-eq-box">
+                N = mg − F·sin α = 34.0 Н<br />
+                aₓ = (F·cos α − μN) / m = 3.55 м/с²
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="t1-lbl-fx" class="telemetry-label">Проекция Fₓ = F·cos α</span>
+                  <span id="t1-val-fx" class="telemetry-val" style="color: #0284c7;">25.98 Н</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-fy" class="telemetry-label">Проекция Fᵧ = F·sin α</span>
+                  <span id="t1-val-fy" class="telemetry-val" style="color: #4f46e5;">+15.00 Н</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-n" class="telemetry-label">Реакция опоры N</span>
+                  <span id="t1-val-n" class="telemetry-val" style="color: #059669;">34.05 Н</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-ffr" class="telemetry-label">Сила трения F_тр</span>
+                  <span id="t1-val-ffr" class="telemetry-val" style="color: #b45309;">8.51 Н</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-acc" class="telemetry-label">Ускорение тела aₓ</span>
+                  <span id="t1-val-acc" class="telemetry-val" style="color: #e11d48;">3.49 м/с²</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-vel" class="telemetry-label">Скорость v(t) / Время t</span>
+                  <span id="t1-val-vel" class="telemetry-val" style="color: #0f172a;">0.0 м/с (0.0 с)</span>
+                </div>
+              </div>
+
+              <div class="note-box" id="t1-note">
+                При тяге вверх под углом α &gt; 0 вертикальная составляющая F·sin α разгружает опору (N = mg − F·sin α), уменьшая силу трения скольжения!
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Ползунки управления для Вкладки 1 -->
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-header">
+              <div id="t1-ctrl-title" class="card-title">Параметры: сила F, угол α, масса m и коэффициент трения μ</div>
+            </div>
+            <div class="card-body">
+              <div class="theory-grid-4">
+                <div class="sub-card" style="background: #f0f9ff; border-color: #bae6fd;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t1-s-f" id="t1-lbl-f" style="font-size: 0.8rem; font-weight: 700; color: #0369a1;">Сила <span class="math-inline">F</span>:</label>
+                    <span id="t1-val-f" style="font-family: var(--font-mono); font-weight: 700; color: #0284c7;">30 Н</span>
+                  </div>
+                  <input id="t1-s-f" type="range" min="0" max="80" step="1" value="30" />
+                </div>
+
+                <div class="sub-card" style="background: #eef2ff; border-color: #c7d2fe;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t1-s-ang" id="t1-lbl-ang" style="font-size: 0.8rem; font-weight: 700; color: #4338ca;">Угол <span class="math-inline">α</span>:</label>
+                    <span id="t1-val-ang" style="font-family: var(--font-mono); font-weight: 700; color: #4f46e5;">+30°</span>
+                  </div>
+                  <input id="t1-s-ang" type="range" min="-45" max="60" step="1" value="30" />
+                </div>
+
+                <div class="sub-card" style="background: #fffbeb; border-color: #fde68a;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t1-s-m" id="t1-lbl-m" style="font-size: 0.8rem; font-weight: 700; color: #b45309;">Масса <span class="math-inline">m</span>:</label>
+                    <span id="t1-val-m" style="font-family: var(--font-mono); font-weight: 700; color: #d97706;">5.0 кг</span>
+                  </div>
+                  <input id="t1-s-m" type="range" min="1" max="15" step="0.5" value="5" />
+                </div>
+
+                <div class="sub-card" style="background: #fff1f2; border-color: #fecdd3;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t1-s-mu" id="t1-lbl-mu" style="font-size: 0.8rem; font-weight: 700; color: #be123c;">Трение <span class="math-inline">μ</span>:</label>
+                    <span id="t1-val-mu" style="font-family: var(--font-mono); font-weight: 700; color: #e11d48;">0.25</span>
+                  </div>
+                  <input id="t1-s-mu" type="range" min="0" max="0.60" step="0.02" value="0.25" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 2: ДВИЖЕНИЕ ПО НАКЛОННОЙ ПЛОСКОСТИ                          -->
+      <!-- =================================================================== -->
+      <section id="tab-incline" class="tab-section">
+        <div class="grid-12">
+
+          <!-- Сцена наклонной плоскости (8/12) -->
+          <div class="col-span-8 card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="pulse-dot"></span>
+                <span id="t2-arena-title">Наклонная плоскость с углом α: разложение силы тяжести mg</span>
+              </div>
+              <div class="btn-group-wrap">
+                <button id="t2-btn-play" class="btn btn-primary" onclick="togglePlay('t2')">
+                  <span id="t2-play-icon">▶</span>
+                  <span id="t2-play-text">Пуск</span>
+                </button>
+                <button class="btn" onclick="resetSim('t2')" id="t2-btn-reset">↺ Сброс</button>
+              </div>
+            </div>
+
+            <div class="mode-bar">
+              <button class="btn btn-sky" onclick="setInclinePreset('slide_down')" id="t2-p-down">1. Соскальзывание вниз (F_тяги = 0)</button>
+              <button class="btn btn-emerald" onclick="setInclinePreset('pull_up')" id="t2-p-up">2. Подъём вверх под действием силы F_тяги</button>
+              <button class="btn btn-amber" onclick="setInclinePreset('rest')" id="t2-p-rest">3. Покой на склоне (tg α ≤ μ)</button>
+            </div>
+
+            <div class="stage-wrapper">
+              <svg id="inclineSvg" viewBox="0 0 680 315" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: 100%; display: block;"></svg>
+            </div>
+
+            <div class="hud-footer-bar">
+              <div class="hud-legend">
+                <span class="legend-item" style="color: #4f46e5;"><span class="dot-indicator" style="background: #4f46e5;"></span><span id="t2-leg-mg">Сила тяжести mg (mg·sin α, mg·cos α)</span></span>
+                <span class="legend-item" style="color: #059669;"><span class="dot-indicator" style="background: #059669;"></span><span id="t2-leg-n">Реакция опоры N</span></span>
+                <span class="legend-item" style="color: #d97706;"><span class="dot-indicator" style="background: #d97706;"></span><span id="t2-leg-fr">Трение F_тр</span></span>
+                <span class="legend-item" style="color: #e11d48;"><span class="dot-indicator" style="background: #e11d48;"></span><span id="t2-leg-a">Ускорение aₓ</span></span>
+              </div>
+              <div style="font-family: var(--font-mono); color: #334155;">
+                <span>s = </span><span id="t2-s-val" style="color: #0284c7; font-weight: 700;">0.0 м</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Телеметрия наклонной плоскости (4/12) -->
+          <div class="col-span-4 card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="card-header">
+              <div id="t2-tele-title" class="card-title" style="text-transform: none; font-size: 0.9rem;">Силы вдоль и поперёк склона</div>
+              <span id="t2-status-badge" class="status-pill pill-rose">Скатывается вниз</span>
+            </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+              <div id="t2-eq-box" class="live-eq-box">
+                N = mg·cos α = 42.48 Н<br />
+                aₓ = (F_тяги − mg·sin α ± F_тр) / m
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="t2-lbl-mgsin" class="telemetry-label">Скатывающая mg·sin α</span>
+                  <span id="t2-val-mgsin" class="telemetry-val" style="color: #4f46e5;">24.53 Н</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t2-lbl-n" class="telemetry-label">Реакция N = mg·cos α</span>
+                  <span id="t2-val-n" class="telemetry-val" style="color: #059669;">42.48 Н</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t2-lbl-ffr" class="telemetry-label">Сила трения F_тр</span>
+                  <span id="t2-val-ffr" class="telemetry-val" style="color: #b45309;">6.37 Н</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t2-lbl-acc" class="telemetry-label">Ускорение вдоль склона aₓ</span>
+                  <span id="t2-val-acc" class="telemetry-val" style="color: #e11d48;">−3.63 м/с²</span>
+                </div>
+              </div>
+
+              <div class="note-box" id="t2-note">
+                Ось OX направлена вверх вдоль наклонной плоскости, ось OY — перпендикулярно плоскости. Если F_тяги = 0 и tg α &gt; μ, тело соскальзывает вниз с ускорением a = g(sin α − μ·cos α).
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Ползунки для наклонной плоскости -->
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-header">
+              <div id="t2-ctrl-title" class="card-title">Параметры: угол наклона α, сила тяги F_тяги, масса m и трение μ</div>
+            </div>
+            <div class="card-body">
+              <div class="theory-grid-4">
+                <div class="sub-card" style="background: #eef2ff; border-color: #c7d2fe;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t2-s-ang" id="t2-lbl-ang" style="font-size: 0.8rem; font-weight: 700; color: #4338ca;">Угол склона <span class="math-inline">α</span>:</label>
+                    <span id="t2-val-ang" style="font-family: var(--font-mono); font-weight: 700; color: #4f46e5;">30°</span>
+                  </div>
+                  <input id="t2-s-ang" type="range" min="10" max="50" step="1" value="30" />
+                </div>
+
+                <div class="sub-card" style="background: #f0f9ff; border-color: #bae6fd;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t2-s-f" id="t2-lbl-f" style="font-size: 0.8rem; font-weight: 700; color: #0369a1;">Сила тяги <span class="math-inline">F<sub>тяги</sub></span>:</label>
+                    <span id="t2-val-f" style="font-family: var(--font-mono); font-weight: 700; color: #0284c7;">0 Н</span>
+                  </div>
+                  <input id="t2-s-f" type="range" min="0" max="80" step="1" value="0" />
+                </div>
+
+                <div class="sub-card" style="background: #fffbeb; border-color: #fde68a;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t2-s-m" id="t2-lbl-m" style="font-size: 0.8rem; font-weight: 700; color: #b45309;">Масса <span class="math-inline">m</span>:</label>
+                    <span id="t2-val-m" style="font-family: var(--font-mono); font-weight: 700; color: #d97706;">5.0 кг</span>
+                  </div>
+                  <input id="t2-s-m" type="range" min="1" max="15" step="0.5" value="5" />
+                </div>
+
+                <div class="sub-card" style="background: #fff1f2; border-color: #fecdd3;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t2-s-mu" id="t2-lbl-mu" style="font-size: 0.8rem; font-weight: 700; color: #be123c;">Трение <span class="math-inline">μ</span>:</label>
+                    <span id="t2-val-mu" style="font-family: var(--font-mono); font-weight: 700; color: #e11d48;">0.15</span>
+                  </div>
+                  <input id="t2-s-mu" type="range" min="0" max="0.60" step="0.02" value="0.15" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 3: ДВИЖЕНИЕ СВЯЗАННЫХ ТЕЛ (СЦЕПКА И БЛОК)                   -->
+      <!-- =================================================================== -->
+      <section id="tab-coupled" class="tab-section">
+        <div class="grid-12">
+
+          <!-- Сцена связанных тел (8/12) -->
+          <div class="col-span-8 card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="pulse-dot"></span>
+                <span id="t3-arena-title">Система связанных тел: общее ускорение a и натяжение нити T</span>
+              </div>
+              <div class="btn-group-wrap">
+                <button id="t3-btn-play" class="btn btn-primary" onclick="togglePlay('t3')">
+                  <span id="t3-play-icon">▶</span>
+                  <span id="t3-play-text">Пуск</span>
+                </button>
+                <button class="btn" onclick="resetSim('t3')" id="t3-btn-reset">↺ Сброс</button>
+              </div>
+            </div>
+
+            <!-- Выбор схемы связанных тел -->
+            <div class="mode-bar">
+              <button class="btn btn-sky" onclick="setCoupledScheme('horizontal')" id="t3-sch-horiz">1. Горизонтальная сцепка двух грузов (нить)</button>
+              <button class="btn btn-amber" onclick="setCoupledScheme('pulley_table')" id="t3-sch-pulley">2. Блок на краю стола (груз m₁ на столе + груз m₂ висит)</button>
+            </div>
+
+            <div class="stage-wrapper">
+              <svg id="coupledSvg" viewBox="0 0 680 315" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: 100%; display: block;"></svg>
+            </div>
+
+            <div class="hud-footer-bar">
+              <div class="hud-legend">
+                <span class="legend-item" style="color: #0284c7;"><span class="dot-indicator" style="background: #0284c7;"></span><span id="t3-leg-m1">Тело m₁</span></span>
+                <span class="legend-item" style="color: #d97706;"><span class="dot-indicator" style="background: #d97706;"></span><span id="t3-leg-m2">Тело m₂</span></span>
+                <span class="legend-item" style="color: #059669;"><span class="dot-indicator" style="background: #059669;"></span><span id="t3-leg-t">Силы натяжения нити T</span></span>
+                <span class="legend-item" style="color: #e11d48;"><span class="dot-indicator" style="background: #e11d48;"></span><span id="t3-leg-a">Общее ускорение a</span></span>
+              </div>
+              <div style="font-family: var(--font-mono); color: #334155;">
+                <span>s = </span><span id="t3-s-val" style="color: #0284c7; font-weight: 700;">0.0 м</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Телеметрия связанных тел (4/12) -->
+          <div class="col-span-4 card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="card-header">
+              <div id="t3-tele-title" class="card-title" style="text-transform: none; font-size: 0.9rem;">Расчёт системы (m₁ + m₂)</div>
+              <span class="status-pill pill-emerald">a₁ = a₂ = a, &nbsp; T₁ = T₂ = T</span>
+            </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+              <div id="t3-eq-box" class="live-eq-box">
+                a = (F − μ(m₁+m₂)g) / (m₁ + m₂)<br />
+                T = m₁ · (a + μg)
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="t3-lbl-acc" class="telemetry-label">Общее ускорение системы a</span>
+                  <span id="t3-val-acc" class="telemetry-val" style="color: #e11d48;">3.02 м/с²</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t3-lbl-tension" class="telemetry-label">Сила натяжения нити T</span>
+                  <span id="t3-val-tension" class="telemetry-val" style="color: #059669;">13.48 Н</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t3-lbl-mtot" class="telemetry-label">Общая масса m₁ + m₂</span>
+                  <span id="t3-val-mtot" class="telemetry-val" style="color: #0284c7;">8.0 кг</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t3-lbl-vel" class="telemetry-label">Скорость v(t) / Время t</span>
+                  <span id="t3-val-vel" class="telemetry-val" style="color: #0f172a;">0.0 м/с (0.0 с)</span>
+                </div>
+              </div>
+
+              <div class="note-box" id="t3-note">
+                Нить считается <strong>нерастяжимой</strong> (модули ускорений тел равны: a₁ = a₂ = a) и <strong>невесомой</strong> (сила натяжения T одинакова во всех сечениях нити).
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Ползунки для связанных тел -->
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-header">
+              <div id="t3-ctrl-title" class="card-title">Параметры: массы m₁, m₂, внешняя сила F и трение μ</div>
+            </div>
+            <div class="card-body">
+              <div class="theory-grid-4">
+                <div class="sub-card" style="background: #f0f9ff; border-color: #bae6fd;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t3-s-m1" id="t3-lbl-m1" style="font-size: 0.8rem; font-weight: 700; color: #0369a1;">Масса <span class="math-inline">m₁</span>:</label>
+                    <span id="t3-val-m1" style="font-family: var(--font-mono); font-weight: 700; color: #0284c7;">3.0 кг</span>
+                  </div>
+                  <input id="t3-s-m1" type="range" min="1" max="12" step="0.5" value="3" />
+                </div>
+
+                <div class="sub-card" style="background: #fffbeb; border-color: #fde68a;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t3-s-m2" id="t3-lbl-m2" style="font-size: 0.8rem; font-weight: 700; color: #b45309;">Масса <span class="math-inline">m₂</span>:</label>
+                    <span id="t3-val-m2" style="font-family: var(--font-mono); font-weight: 700; color: #d97706;">5.0 кг</span>
+                  </div>
+                  <input id="t3-s-m2" type="range" min="1" max="12" step="0.5" value="5" />
+                </div>
+
+                <div class="sub-card" style="background: #eef2ff; border-color: #c7d2fe;" id="t3-card-force">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t3-s-f" id="t3-lbl-f" style="font-size: 0.8rem; font-weight: 700; color: #4338ca;">Тянущая сила <span class="math-inline">F</span>:</label>
+                    <span id="t3-val-f" style="font-family: var(--font-mono); font-weight: 700; color: #4f46e5;">36 Н</span>
+                  </div>
+                  <input id="t3-s-f" type="range" min="0" max="90" step="2" value="36" />
+                </div>
+
+                <div class="sub-card" style="background: #fff1f2; border-color: #fecdd3;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t3-s-mu" id="t3-lbl-mu" style="font-size: 0.8rem; font-weight: 700; color: #be123c;">Трение <span class="math-inline">μ</span>:</label>
+                    <span id="t3-val-mu" style="font-family: var(--font-mono); font-weight: 700; color: #e11d48;">0.15</span>
+                  </div>
+                  <input id="t3-s-mu" type="range" min="0" max="0.50" step="0.02" value="0.15" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 4: ТЕОРИЯ И АЛГОРИТМ РЕШЕНИЯ ЗАДАЧ ДИНАМИКИ                 -->
+      <!-- =================================================================== -->
+      <section id="tab-theory" class="tab-section">
+        <div id="theory-container" class="card">
+          <div class="card-body" style="padding: 20px; display: flex; flex-direction: column; gap: 20px;"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer id="footer-bar" class="footer">
+    Интерактивный физический стенд • Динамика: движение под действием нескольких сил и связанные тела
+  </footer>
+
+  <!-- =================================================================== -->
+  <!-- ЛОКАЛИЗАЦИЯ, ФИЗИЧЕСКИЕ МОДЕЛИ И SVG-РЕНДЕРИНГ                      -->
+  <!-- =================================================================== -->
+  <script>
+    const G_ACC = 9.81;
+
+    const I18N = {
+      ru: {
+        pageTitle: 'Интерактивный стенд: Движение под действием нескольких сил и связанных тел',
+        headerTitle: 'Несколько сил и связанные тела',
+        headerBadge: 'Динамика',
+        headerSubtitle: 'Движение тела по горизонтали, под углом (тяга и наклонная плоскость) и движение связанных тел (нить и блок)',
+        navAngle: '1. Сила под углом',
+        navIncline: '2. Наклонная плоскость',
+        navCoupled: '3. Связанные тела',
+        navTheory: '4. Теория и формулы',
+        units: { n: 'Н', kg: 'кг', m: 'м', s: 'с', ms: 'м/с', ms2: 'м/с²' },
+        play: 'Пуск',
+        pause: 'Пауза',
+        reset: '↺ Сброс',
+
+        // Вкладка 1
+        t1ArenaTitle: 'Движение по горизонтали под действием силы F под углом α',
+        t1PHoriz: '1. Горизонтально (α = 0°)',
+        t1PPull: '2. Тяга вверх (α = +30° ⇒ N < mg)',
+        t1PPush: '3. Толкание вниз (α = −25° ⇒ N > mg)',
+        t1LegF: 'Сила F (Fₓ, Fᵧ)',
+        t1LegN: 'Реакция N и mg',
+        t1LegFr: 'Трение F_тр = μN',
+        t1LegA: 'Ускорение aₓ',
+        t1TeleTitle: 'Проекции сил и ускорение',
+        t1StatusAccel: 'Движение с ускорением',
+        t1StatusRest: 'Покой (Fₓ ≤ F_тр.пок)',
+        t1StatusLift: 'Отрыв от опоры (N = 0)',
+        t1LblFx: 'Проекция Fₓ = F·cos α',
+        t1LblFy: 'Проекция Fᵧ = F·sin α',
+        t1LblN: 'Реакция опоры N',
+        t1LblFfr: 'Сила трения F_тр',
+        t1LblAcc: 'Ускорение тела aₓ',
+        t1LblVel: 'Скорость v(t) / Время t',
+        t1NotePull: 'При тяге вверх под углом α > 0 вертикальная составляющая F·sin α уменьшает силу давления на опору (N = mg − F·sin α), благодаря чему снижается сила трения!',
+        t1NotePush: 'При толкании вниз под углом α < 0 сила F прижимает тело к опоре (N = mg + F·|sin α|), что увеличивает силу трения скольжения!',
+        t1CtrlTitle: 'Параметры: сила F, угол α, масса m и коэффициент трения μ',
+        t1LblF: 'Сила <span class="math-inline">F</span>:',
+        t1LblAng: 'Угол <span class="math-inline">α</span>:',
+        t1LblM: 'Масса <span class="math-inline">m</span>:',
+        t1LblMu: 'Трение <span class="math-inline">μ</span>:',
+
+        // Вкладка 2
+        t2ArenaTitle: 'Наклонная плоскость с углом α: разложение силы тяжести mg',
+        t2PDown: '1. Соскальзывание вниз (F_тяги = 0)',
+        t2PUp: '2. Подъём вверх под действием силы F_тяги',
+        t2PRest: '3. Покой на склоне (tg α ≤ μ)',
+        t2LegMg: 'Сила тяжести mg (mg·sin α, mg·cos α)',
+        t2LegN: 'Реакция опоры N',
+        t2LegFr: 'Трение F_тр',
+        t2LegA: 'Ускорение aₓ',
+        t2TeleTitle: 'Силы вдоль и поперёк склона',
+        t2StatusDown: 'Скатывается вниз (aₓ < 0)',
+        t2StatusUp: 'Поднимается вверх (aₓ > 0)',
+        t2StatusRest: 'Покой на плоскости (aₓ = 0)',
+        t2LblMgsin: 'Скатывающая mg·sin α',
+        t2LblN: 'Реакция N = mg·cos α',
+        t2LblFfr: 'Сила трения F_тр',
+        t2LblAcc: 'Ускорение вдоль склона aₓ',
+        t2Note: 'Ось OX направлена вверх вдоль наклонной плоскости, ось OY — перпендикулярно плоскости. Сила трения всегда направлена против возможного или реального движения.',
+        t2CtrlTitle: 'Параметры: угол наклона α, сила тяги F_тяги, масса m и трение μ',
+        t2LblAng: 'Угол склона <span class="math-inline">α</span>:',
+        t2LblF: 'Сила тяги <span class="math-inline">F<sub>тяги</sub></span>:',
+        t2LblM: 'Масса <span class="math-inline">m</span>:',
+        t2LblMu: 'Трение <span class="math-inline">μ</span>:',
+
+        // Вкладка 3
+        t3ArenaTitle: 'Система связанных тел: общее ускорение a и натяжение нити T',
+        t3SchHoriz: '1. Горизонтальная сцепка двух грузов (нить)',
+        t3SchPulley: '2. Блок на краю стола (груз m₁ на столе + груз m₂ висит)',
+        t3LegM1: 'Тело m₁',
+        t3LegM2: 'Тело m₂',
+        t3LegT: 'Силы натяжения нити T',
+        t3LegA: 'Общее ускорение a',
+        t3TeleTitle: 'Расчёт системы (m₁ + m₂)',
+        t3LblAcc: 'Общее ускорение системы a',
+        t3LblTension: 'Сила натяжения нити T',
+        t3LblMtot: 'Общая масса m₁ + m₂',
+        t3LblVel: 'Скорость v(t) / Время t',
+        t3NoteHoriz: 'Два груза связаны невесомой нерастяжимой нитью. Внешняя сила F тянет всю систему массой (m₁ + m₂), а нить передаёт грузу m₁ силу натяжения T = m₁·(a + μg).',
+        t3NotePulley: 'Груз m₂ опускается вертикально вниз, увлекая за собой груз m₁ по горизонтальному столу: a = (m₂g − μm₁g) / (m₁ + m₂), T = m₁·(a + μg) = m₂·(g − a).',
+        t3CtrlTitle: 'Параметры: массы m₁, m₂, внешняя сила F и трение μ',
+        t3LblM1: 'Масса <span class="math-inline">m₁</span>:',
+        t3LblM2: 'Масса <span class="math-inline">m₂</span>:',
+        t3LblF: 'Тянущая сила <span class="math-inline">F</span>:',
+        t3LblMu: 'Трение <span class="math-inline">μ</span>:',
+
+        // Теория
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Алгоритм динамики (II закон Ньютона в проекциях)</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Движение под действием нескольких сил и движение связанных тел</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              Векторное уравнение второго закона Ньютона <span class="math-inline">m<span class="vec">a</span> = ∑<span class="vec">F</span><sub>i</sub></span> при решении задач записывают в проекциях на взаимно перпендикулярные координатные оси <span class="math-inline">OX</span> и <span class="math-inline">OY</span>.
+            </p>
+          </div>
+
+          <div class="theory-grid-3">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.02rem;">1. Сила под углом α к горизонту</h3>
+              <p>При тяге тела массой <span class="math-inline">m</span> силой <span class="math-inline">F</span> под углом <span class="math-inline">α</span> вверх к горизонту:</p>
+              <div class="math-block">
+                <span><span class="math-inline">N = mg − F sin α</span></span>
+              </div>
+              <div class="math-block emerald">
+                <span><span class="math-inline">aₓ = </span><span class="frac"><span>F cos α − μ(mg − F sin α)</span><span>m</span></span></span>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #4f46e5; font-size: 1.02rem;">2. Наклонная плоскость (угол α)</h3>
+              <p>Ось <span class="math-inline">OX</span> направляют вдоль склона, ось <span class="math-inline">OY</span> — по нормали к поверхности:</p>
+              <div class="math-block">
+                <span><span class="math-inline">N = mg cos α</span> &nbsp;|&nbsp; <span class="math-inline">F<sub>тр</sub> = μmg cos α</span></span>
+              </div>
+              <div class="math-block rose">
+                <span><span class="math-inline">a<sub>вниз</sub> = g(sin α − μ cos α)</span></span>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #059669; font-size: 1.02rem;">3. Движение связанных тел</h3>
+              <p>Для невесомой и нерастяжимой нити ускорения тел одинаковы (<span class="math-inline">a₁ = a₂ = a</span>), а силы натяжения равны (<span class="math-inline">T₁ = T₂ = T</span>):</p>
+              <div class="math-block amber">
+                <span><span class="math-inline">a<sub>блок</sub> = </span><span class="frac"><span>(m₂ − μm₁) g</span><span>m₁ + m₂</span></span> &nbsp;|&nbsp; <span class="math-inline">T = m₂(g − a)</span></span>
+              </div>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Интерактивный физический стенд • Динамика: движение под действием нескольких сил и связанные тела'
+      },
+
+      kk: {
+        pageTitle: 'Интерактивті стенд: Бірнеше күш әсерінен қозғалыс және байланысқан денелер',
+        headerTitle: 'Бірнеше күш және байланысқан денелер',
+        headerBadge: 'Динамика',
+        headerSubtitle: 'Горизонталь, бұрышпен (тарту және көлбеу жазықтық) қозғалыс және байланысқан денелер қозғалысы (жіп пен блок)',
+        navAngle: '1. Бұрышпен әсер ететін күш',
+        navIncline: '2. Көлбеу жазықтық',
+        navCoupled: '3. Байланысқан денелер',
+        navTheory: '4. Теория және формулалар',
+        units: { n: 'Н', kg: 'кг', m: 'м', s: 'с', ms: 'м/с', ms2: 'м/с²' },
+        play: 'Іске қосу',
+        pause: 'Кідірту',
+        reset: '↺ Бастапқы күй',
+
+        t1ArenaTitle: 'Көкжиекке α бұрышпен түсірілген F күшінің әсерінен қозғалыс',
+        t1PHoriz: '1. Горизонталь (α = 0°)',
+        t1PPull: '2. Жоғары тарту (α = +30° ⇒ N < mg)',
+        t1PPush: '3. Төмен итеру (α = −25° ⇒ N > mg)',
+        t1LegF: 'Күш F (Fₓ, Fᵧ)',
+        t1LegN: 'Тірек реакциясы N және mg',
+        t1LegFr: 'Үйкеліс F_үйк = μN',
+        t1LegA: 'Үдеу aₓ',
+        t1TeleTitle: 'Күштер проекциялары және үдеу',
+        t1StatusAccel: 'Үдемелі қозғалыс',
+        t1StatusRest: 'Тыныштық (Fₓ ≤ F_үйк)',
+        t1StatusLift: 'Тіректен көтерілу (N = 0)',
+        t1LblFx: 'Проекция Fₓ = F·cos α',
+        t1LblFy: 'Проекция Fᵧ = F·sin α',
+        t1LblN: 'Тірек реакциясы N',
+        t1LblFfr: 'Үйкеліс күші F_үйк',
+        t1LblAcc: 'Дене үдеуі aₓ',
+        t1LblVel: 'Жылдамдық v(t) / Уақыт t',
+        t1NotePull: 'α > 0 бұрышпен жоғары тартқанда F·sin α вертикаль құраушысы тірекке түсетін қысымды азайтады (N = mg − F·sin α), сондықтан сырғанау үйкеліс күші кемиді!',
+        t1NotePush: 'α < 0 бұрышпен төмен итергенде F күші денені тірекке қысады (N = mg + F·|sin α|), бұл үйкеліс күшін арттырады!',
+        t1CtrlTitle: 'Параметрлер: F күші, α бұрышы, m массасы және μ үйкеліс коэффициенті',
+        t1LblF: 'Күш <span class="math-inline">F</span>:',
+        t1LblAng: 'Бұрыш <span class="math-inline">α</span>:',
+        t1LblM: 'Масса <span class="math-inline">m</span>:',
+        t1LblMu: 'Үйкеліс <span class="math-inline">μ</span>:',
+
+        t2ArenaTitle: 'Көлбеу бұрышы α жазықтық: mg ауырлық күшін жіктеу',
+        t2PDown: '1. Төмен сырғанау (F_тарту = 0)',
+        t2PUp: '2. F_тарту күшінің әсерінен жоғары көтерілу',
+        t2PRest: '3. Көлбеудегі тыныштық (tg α ≤ μ)',
+        t2LegMg: 'Ауырлық күші mg (mg·sin α, mg·cos α)',
+        t2LegN: 'Тірек реакциясы N',
+        t2LegFr: 'Үйкеліс F_үйк',
+        t2LegA: 'Үдеу aₓ',
+        t2TeleTitle: 'Жазықтық бойымен және көлденең күштер',
+        t2StatusDown: 'Төмен сырғиды (aₓ < 0)',
+        t2StatusUp: 'Жоғары көтеріледі (aₓ > 0)',
+        t2StatusRest: 'Тыныштықта тұр (aₓ = 0)',
+        t2LblMgsin: 'Сырғанатушы mg·sin α',
+        t2LblN: 'Реакция N = mg·cos α',
+        t2LblFfr: 'Үйкеліс күші F_үйк',
+        t2LblAcc: 'Жазықтық бойымен үдеу aₓ',
+        t2Note: 'OX осі көлбеу жазықтық бойымен жоғары, OY осі жазықтыққа перпендикуляр бағытталған. Үйкеліс күші әрқашан қозғалысқа қарсы бағытталады.',
+        t2CtrlTitle: 'Параметрлер: көлбеу бұрышы α, тарту күші F_тарту, масса m және үйкеліс μ',
+        t2LblAng: 'Көлбеу бұрышы <span class="math-inline">α</span>:',
+        t2LblF: 'Тарту күші <span class="math-inline">F<sub>тарту</sub></span>:',
+        t2LblM: 'Масса <span class="math-inline">m</span>:',
+        t2LblMu: 'Үйкеліс <span class="math-inline">μ</span>:',
+
+        t3ArenaTitle: 'Байланысқан денелер жүйесі: жалпы үдеу a және жіптің керілу күші T',
+        t3SchHoriz: '1. Екі жүктің горизонталь тіркесі (жіп)',
+        t3SchPulley: '2. Үстел шетіндегі блок (үстелдегі m₁ + ілінген m₂)',
+        t3LegM1: 'Дене m₁',
+        t3LegM2: 'Дене m₂',
+        t3LegT: 'Жіптің керілу күштері T',
+        t3LegA: 'Жалпы үдеу a',
+        t3TeleTitle: 'Жүйені есептеу (m₁ + m₂)',
+        t3LblAcc: 'Жүйенің жалпы үдеуі a',
+        t3LblTension: 'Жіптің керілу күші T',
+        t3LblMtot: 'Жалпы масса m₁ + m₂',
+        t3LblVel: 'Жылдамдық v(t) / Уақыт t',
+        t3NoteHoriz: 'Екі жүк салмақсыз созылмайтын жіппен байланысқан. Сыртқы F күші (m₁ + m₂) жүйесін тартады, ал жіп m₁ жүгіне T = m₁·(a + μg) керілу күшін береді.',
+        t3NotePulley: 'm₂ жүгі вертикаль төмен түсіп, m₁ жүгін горизонталь үстел бойымен сүйрейді: a = (m₂g − μm₁g) / (m₁ + m₂), T = m₂·(g − a).',
+        t3CtrlTitle: 'Параметрлер: массалар m₁, m₂, сыртқы күш F және үйкеліс μ',
+        t3LblM1: 'Масса <span class="math-inline">m₁</span>:',
+        t3LblM2: 'Масса <span class="math-inline">m₂</span>:',
+        t3LblF: 'Тарту күші <span class="math-inline">F</span>:',
+        t3LblMu: 'Үйкеліс <span class="math-inline">μ</span>:',
+
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Динамика алгоритмі (Ньютонның II заңы проекцияларда)</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Бірнеше күш әсерінен қозғалыс және байланысқан денелер</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              Ньютонның екінші заңының векторлық теңдеуі <span class="math-inline">m<span class="vec">a</span> = ∑<span class="vec">F</span><sub>i</sub></span> есептер шығарғанда өзара перпендикуляр <span class="math-inline">OX</span> және <span class="math-inline">OY</span> осьтеріне проекцияланады.
+            </p>
+          </div>
+
+          <div class="theory-grid-3">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.02rem;">1. Көкжиекке α бұрышпен әсер ететін күш</h3>
+              <p>Массасы <span class="math-inline">m</span> денені көкжиекке <span class="math-inline">α</span> бұрышпен жоғары <span class="math-inline">F</span> күшімен тартқанда:</p>
+              <div class="math-block">
+                <span><span class="math-inline">N = mg − F sin α</span></span>
+              </div>
+              <div class="math-block emerald">
+                <span><span class="math-inline">aₓ = </span><span class="frac"><span>F cos α − μ(mg − F sin α)</span><span>m</span></span></span>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #4f46e5; font-size: 1.02rem;">2. Көлбеу жазықтық (бұрыш α)</h3>
+              <p><span class="math-inline">OX</span> осі жазықтық бойымен, <span class="math-inline">OY</span> осі бетке нормаль бойымен бағытталады:</p>
+              <div class="math-block">
+                <span><span class="math-inline">N = mg cos α</span> &nbsp;|&nbsp; <span class="math-inline">F<sub>үйк</sub> = μmg cos α</span></span>
+              </div>
+              <div class="math-block rose">
+                <span><span class="math-inline">a<sub>төмен</sub> = g(sin α − μ cos α)</span></span>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #059669; font-size: 1.02rem;">3. Байланысқан денелер қозғалысы</h3>
+              <p>Салмақсыз және созылмайтын жіп үшін денелердің үдеулері бірдей (<span class="math-inline">a₁ = a₂ = a</span>), ал керілу күштері тең (<span class="math-inline">T₁ = T₂ = T</span>):</p>
+              <div class="math-block amber">
+                <span><span class="math-inline">a<sub>блок</sub> = </span><span class="frac"><span>(m₂ − μm₁) g</span><span>m₁ + m₂</span></span> &nbsp;|&nbsp; <span class="math-inline">T = m₂(g − a)</span></span>
+              </div>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Интерактивті физикалық стенд • Динамика: бірнеше күш әсерінен қозғалыс және байланысқан денелер'
+      },
+
+      en: {
+        pageTitle: 'Interactive Stand: Motion Under Multiple Forces & Coupled Bodies',
+        headerTitle: 'Multiple Forces & Coupled Bodies',
+        headerBadge: 'Dynamics',
+        headerSubtitle: 'Horizontal motion, angled pulling/pushing, inclined plane, and coupled bodies (strings & pulleys)',
+        navAngle: '1. Angled Force',
+        navIncline: '2. Inclined Plane',
+        navCoupled: '3. Coupled Bodies',
+        navTheory: '4. Theory & Formulas',
+        units: { n: 'N', kg: 'kg', m: 'm', s: 's', ms: 'm/s', ms2: 'm/s²' },
+        play: 'Start',
+        pause: 'Pause',
+        reset: '↺ Reset',
+
+        t1ArenaTitle: 'Horizontal Motion Under Force F Applied at Angle α',
+        t1PHoriz: '1. Horizontal (α = 0°)',
+        t1PPull: '2. Pulling Upward (α = +30° ⇒ N < mg)',
+        t1PPush: '3. Pushing Downward (α = −25° ⇒ N > mg)',
+        t1LegF: 'Force F (Fₓ, Fᵧ)',
+        t1LegN: 'Normal N & Gravity mg',
+        t1LegFr: 'Friction F_fr = μN',
+        t1LegA: 'Acceleration aₓ',
+        t1TeleTitle: 'Force Components & Acceleration',
+        t1StatusAccel: 'Accelerated Motion',
+        t1StatusRest: 'At Rest (Fₓ ≤ F_static)',
+        t1StatusLift: 'Lifted Off Surface (N = 0)',
+        t1LblFx: 'Horizontal Fₓ = F·cos α',
+        t1LblFy: 'Vertical Fᵧ = F·sin α',
+        t1LblN: 'Normal force N',
+        t1LblFfr: 'Friction force F_fr',
+        t1LblAcc: 'Acceleration aₓ',
+        t1LblVel: 'Velocity v(t) / Time t',
+        t1NotePull: 'Pulling upward at angle α > 0 reduces the normal force (N = mg − F·sin α), which in turn decreases kinetic friction!',
+        t1NotePush: 'Pushing downward at angle α < 0 presses the block into the floor (N = mg + F·|sin α|), increasing kinetic friction!',
+        t1CtrlTitle: 'Parameters: Force F, Angle α, Mass m & Friction μ',
+        t1LblF: 'Force <span class="math-inline">F</span>:',
+        t1LblAng: 'Angle <span class="math-inline">α</span>:',
+        t1LblM: 'Mass <span class="math-inline">m</span>:',
+        t1LblMu: 'Friction <span class="math-inline">μ</span>:',
+
+        t2ArenaTitle: 'Inclined Plane at Angle α: Gravity Decomposition mg',
+        t2PDown: '1. Sliding Downward (F_pull = 0)',
+        t2PUp: '2. Pulling Upward with Force F_pull',
+        t2PRest: '3. Static Equilibrium on Slope (tan α ≤ μ)',
+        t2LegMg: 'Gravity mg (mg·sin α, mg·cos α)',
+        t2LegN: 'Normal force N',
+        t2LegFr: 'Friction F_fr',
+        t2LegA: 'Acceleration aₓ',
+        t2TeleTitle: 'Forces Parallel & Normal to Slope',
+        t2StatusDown: 'Sliding Downward (aₓ < 0)',
+        t2StatusUp: 'Moving Upward (aₓ > 0)',
+        t2StatusRest: 'At Rest on Slope (aₓ = 0)',
+        t2LblMgsin: 'Downslope mg·sin α',
+        t2LblN: 'Normal N = mg·cos α',
+        t2LblFfr: 'Friction force F_fr',
+        t2LblAcc: 'Acceleration along slope aₓ',
+        t2Note: 'The OX axis points up the incline and OY points perpendicular to the surface. Friction always opposes relative motion.',
+        t2CtrlTitle: 'Parameters: Slope Angle α, Pulling Force F_pull, Mass m & Friction μ',
+        t2LblAng: 'Slope angle <span class="math-inline">α</span>:',
+        t2LblF: 'Pulling force <span class="math-inline">F<sub>pull</sub></span>:',
+        t2LblM: 'Mass <span class="math-inline">m</span>:',
+        t2LblMu: 'Friction <span class="math-inline">μ</span>:',
+
+        t3ArenaTitle: 'Coupled Bodies System: Common Acceleration a & String Tension T',
+        t3SchHoriz: '1. Horizontal Two-Block Train (String)',
+        t3SchPulley: '2. Table-Edge Pulley (Block m₁ on table + Hanging mass m₂)',
+        t3LegM1: 'Mass m₁',
+        t3LegM2: 'Mass m₂',
+        t3LegT: 'String tension forces T',
+        t3LegA: 'Common acceleration a',
+        t3TeleTitle: 'System Calculation (m₁ + m₂)',
+        t3LblAcc: 'System acceleration a',
+        t3LblTension: 'String tension T',
+        t3LblMtot: 'Total mass m₁ + m₂',
+        t3LblVel: 'Velocity v(t) / Time t',
+        t3NoteHoriz: 'Two blocks are connected by a massless inextensible string. External force F pulls the total mass (m₁ + m₂), while string tension T = m₁·(a + μg) accelerates m₁.',
+        t3NotePulley: 'Hanging mass m₂ descends vertically, pulling block m₁ across the horizontal table: a = (m₂g − μm₁g) / (m₁ + m₂), T = m₂·(g − a).',
+        t3CtrlTitle: 'Parameters: Masses m₁, m₂, External Force F & Friction μ',
+        t3LblM1: 'Mass <span class="math-inline">m₁</span>:',
+        t3LblM2: 'Mass <span class="math-inline">m₂</span>:',
+        t3LblF: 'Pulling force <span class="math-inline">F</span>:',
+        t3LblMu: 'Friction <span class="math-inline">μ</span>:',
+
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Dynamics Problem-Solving Method (Newton’s 2nd Law in Components)</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Motion Under Multiple Forces & Coupled Bodies</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              Newton’s second law <span class="math-inline">m<span class="vec">a</span> = ∑<span class="vec">F</span><sub>i</sub></span> is resolved along orthogonal coordinate axes <span class="math-inline">OX</span> (direction of motion) and <span class="math-inline">OY</span> (normal to the surface).
+            </p>
+          </div>
+
+          <div class="theory-grid-3">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.02rem;">1. Force at Angle α Above Horizontal</h3>
+              <p>When pulling a block of mass <span class="math-inline">m</span> with force <span class="math-inline">F</span> at angle <span class="math-inline">α</span> above horizontal:</p>
+              <div class="math-block">
+                <span><span class="math-inline">N = mg − F sin α</span></span>
+              </div>
+              <div class="math-block emerald">
+                <span><span class="math-inline">aₓ = </span><span class="frac"><span>F cos α − μ(mg − F sin α)</span><span>m</span></span></span>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #4f46e5; font-size: 1.02rem;">2. Inclined Plane (Angle α)</h3>
+              <p>Choose <span class="math-inline">OX</span> parallel to the incline and <span class="math-inline">OY</span> perpendicular to the surface:</p>
+              <div class="math-block">
+                <span><span class="math-inline">N = mg cos α</span> &nbsp;|&nbsp; <span class="math-inline">F<sub>fr</sub> = μmg cos α</span></span>
+              </div>
+              <div class="math-block rose">
+                <span><span class="math-inline">a<sub>down</sub> = g(sin α − μ cos α)</span></span>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #059669; font-size: 1.02rem;">3. Coupled Bodies</h3>
+              <p>For a massless, inextensible string, both bodies share the same magnitude of acceleration (<span class="math-inline">a₁ = a₂ = a</span>) and tension (<span class="math-inline">T₁ = T₂ = T</span>):</p>
+              <div class="math-block amber">
+                <span><span class="math-inline">a<sub>pulley</sub> = </span><span class="frac"><span>(m₂ − μm₁) g</span><span>m₁ + m₂</span></span> &nbsp;|&nbsp; <span class="math-inline">T = m₂(g − a)</span></span>
+              </div>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Interactive Physics Stand • Dynamics: Multiple Forces & Coupled Bodies'
+      }
+    };
+
+    // =========================================================================
+    // СОСТОЯНИЕ ДЛЯ ВСЕХ 3 РАЗДЕЛОВ СТЕНДА
+    // =========================================================================
+    const state = {
+      lang: 'ru',
+      activeTab: 'angle',
+      lastTimestamp: 0,
+
+      // Вкладка 1: Сила под углом к горизонту
+      t1: { F: 30, alpha: 30, m: 5.0, mu: 0.25, isPlaying: false, t: 0, x: 0, v: 0 },
+
+      // Вкладка 2: Наклонная плоскость
+      t2: { alpha: 30, Fpull: 0, m: 5.0, mu: 0.15, isPlaying: false, t: 0, s: 12, v: 0 },
+
+      // Вкладка 3: Связанные тела
+      t3: { scheme: 'horizontal', m1: 3.0, m2: 5.0, F: 36, mu: 0.15, isPlaying: false, t: 0, s: 0, v: 0 }
+    };
+
+    function buildArrowSvg(x1, y1, x2, y2, color, width = 2.6, dashed = false) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 4) return '';
+      const ang = Math.atan2(dy, dx);
+      const hl = Math.min(10, len * 0.35);
+      const p1x = x2 - hl * Math.cos(ang - Math.PI / 6);
+      const p1y = y2 - hl * Math.sin(ang - Math.PI / 6);
+      const p2x = x2 - hl * Math.cos(ang + Math.PI / 6);
+      const p2y = y2 - hl * Math.sin(ang + Math.PI / 6);
+      const dashAttr = dashed ? 'stroke-dasharray="4,3"' : '';
+      return `
+        <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" ${dashAttr}/>
+        <polygon points="${x2.toFixed(1)},${y2.toFixed(1)} ${p1x.toFixed(1)},${p1y.toFixed(1)} ${p2x.toFixed(1)},${p2y.toFixed(1)}" fill="${color}"/>
+      `;
+    }
+
+    // =========================================================================
+    // ВКЛАДКА 1: СИЛА ПОД УГЛОМ К ГОРИЗОНТУ
+    // =========================================================================
+    function getT1Metrics() {
+      const s = state.t1;
+      const rad = (s.alpha * Math.PI) / 180;
+      const Fx = s.F * Math.cos(rad);
+      const Fy = s.F * Math.sin(rad);
+      const mg = s.m * G_ACC;
+      const N = Math.max(0, mg - Fy);
+      const fMax = s.mu * N;
+      const lifted = Fy > mg;
+
+      let Ffr = 0;
+      let ax = 0;
+      if (lifted) {
+        Ffr = 0;
+        ax = Fx / s.m;
+      } else if (Fx > fMax) {
+        Ffr = fMax;
+        ax = (Fx - Ffr) / s.m;
+      } else {
+        Ffr = Fx;
+        ax = 0;
+      }
+      return { Fx, Fy, mg, N, Ffr, ax, lifted };
+    }
+
+    function setAnglePreset(deg) {
+      state.t1.alpha = deg;
+      state.t1.F = deg === -25 ? 40 : 30;
+      state.t1.m = 5.0;
+      state.t1.mu = 0.25;
+      resetSim('t1');
+    }
+
+    ['t1-s-f', 't1-s-ang', 't1-s-m', 't1-s-mu'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', () => {
+        state.t1.F = parseFloat(document.getElementById('t1-s-f').value);
+        state.t1.alpha = parseFloat(document.getElementById('t1-s-ang').value);
+        state.t1.m = parseFloat(document.getElementById('t1-s-m').value);
+        state.t1.mu = parseFloat(document.getElementById('t1-s-mu').value);
+        updateT1UI();
+      });
+    });
+
+    function updateT1UI() {
+      const t = I18N[state.lang];
+      const s = state.t1;
+      const met = getT1Metrics();
+
+      document.getElementById('t1-s-f').value = s.F;
+      document.getElementById('t1-s-ang').value = s.alpha;
+      document.getElementById('t1-s-m').value = s.m;
+      document.getElementById('t1-s-mu').value = s.mu;
+
+      document.getElementById('t1-val-f').textContent = `${s.F} ${t.units.n}`;
+      document.getElementById('t1-val-ang').textContent = `${s.alpha > 0 ? '+' : ''}${s.alpha}°`;
+      document.getElementById('t1-val-m').textContent = `${s.m.toFixed(1)} ${t.units.kg}`;
+      document.getElementById('t1-val-mu').textContent = s.mu.toFixed(2);
+
+      document.getElementById('t1-val-fx').textContent = `${met.Fx.toFixed(2)} ${t.units.n}`;
+      document.getElementById('t1-val-fy').textContent = `${met.Fy >= 0 ? '+' : ''}${met.Fy.toFixed(2)} ${t.units.n}`;
+      document.getElementById('t1-val-n').textContent = `${met.N.toFixed(2)} ${t.units.n}`;
+      document.getElementById('t1-val-ffr').textContent = `${met.Ffr.toFixed(2)} ${t.units.n}`;
+      document.getElementById('t1-val-acc').textContent = `${met.ax.toFixed(2)} ${t.units.ms2}`;
+      document.getElementById('t1-val-vel').textContent = `${s.v.toFixed(1)} ${t.units.ms} (${s.t.toFixed(1)} ${t.units.s})`;
+      document.getElementById('t1-x-val').textContent = `${s.x.toFixed(1)} ${t.units.m}`;
+
+      const badge = document.getElementById('t1-status-badge');
+      if (met.lifted) {
+        badge.textContent = t.t1StatusLift;
+        badge.className = 'status-pill pill-rose';
+      } else if (met.ax > 0.01) {
+        badge.textContent = t.t1StatusAccel;
+        badge.className = 'status-pill pill-emerald';
+      } else {
+        badge.textContent = t.t1StatusRest;
+        badge.className = 'status-pill pill-amber';
+      }
+
+      document.getElementById('t1-note').textContent = s.alpha < 0 ? t.t1NotePush : t.t1NotePull;
+      document.getElementById('t1-eq-box').innerHTML =
+        `N = mg − F·sin α = ${met.N.toFixed(1)} ${t.units.n}<br/>` +
+        `aₓ = (F·cos α − F_тр) / m = ${met.ax.toFixed(2)} ${t.units.ms2}`;
+
+      renderAngleSvg(met);
+    }
+
+    function renderAngleSvg(met) {
+      const s = state.t1;
+      const groundY = 235;
+      const boxW = 68;
+      const boxH = 48;
+      const cx = 140 + (s.x % 42) * 10;
+      const cy = groundY - boxH / 2 - (met.lifted ? 14 : 0);
+
+      let svg = '';
+      svg += `<rect x="0" y="${groundY}" width="680" height="80" fill="#e2e8f0"/>`;
+      svg += `<line x1="0" y1="${groundY}" x2="680" y2="${groundY}" stroke="#475569" stroke-width="2.5"/>`;
+
+      // Тело
+      svg += `<rect x="${(cx - boxW / 2).toFixed(1)}" y="${(cy - boxH / 2).toFixed(1)}" width="${boxW}" height="${boxH}" rx="8" fill="#0284c7" stroke="#0369a1" stroke-width="2"/>`;
+      svg += `<text x="${cx.toFixed(1)}" y="${(cy + 4).toFixed(1)}" fill="#ffffff" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">${s.m.toFixed(1)} кг</text>`;
+
+      // Сила тяжести mg и реакция опоры N
+      const mgLen = Math.min(62, 24 + met.mg * 0.45);
+      svg += buildArrowSvg(cx, cy, cx, cy + mgLen, '#4f46e5', 2.4);
+      svg += `<text x="${(cx - 12).toFixed(1)}" y="${(cy + mgLen - 4).toFixed(1)}" fill="#4338ca" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="end">mg</text>`;
+
+      if (met.N > 0.2) {
+        const nLen = Math.min(62, 24 + met.N * 0.45);
+        svg += buildArrowSvg(cx, cy, cx, cy - nLen, '#059669', 2.4);
+        svg += `<text x="${(cx - 12).toFixed(1)}" y="${(cy - nLen + 8).toFixed(1)}" fill="#047857" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="end">N</text>`;
+      }
+
+      // Приложенная сила F под углом α и её проекции Fx, Fy
+      if (s.F > 0) {
+        const fLen = 30 + s.F * 0.85;
+        const rad = (s.alpha * Math.PI) / 180;
+        const fxEnd = cx + fLen * Math.cos(rad);
+        const fyEnd = cy - fLen * Math.sin(rad);
+
+        // Пунктирные проекции Fx и Fy
+        svg += buildArrowSvg(cx, cy, fxEnd, cy, '#38bdf8', 2.0, true);
+        svg += buildArrowSvg(cx, cy, cx, fyEnd, '#818cf8', 2.0, true);
+        svg += `<line x1="${fxEnd.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${fxEnd.toFixed(1)}" y2="${fyEnd.toFixed(1)}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,3"/>`;
+        svg += `<line x1="${cx.toFixed(1)}" y1="${fyEnd.toFixed(1)}" x2="${fxEnd.toFixed(1)}" y2="${fyEnd.toFixed(1)}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,3"/>`;
+
+        // Сам вектор F
+        svg += buildArrowSvg(cx, cy, fxEnd, fyEnd, '#0284c7', 3.2);
+        svg += `<text x="${(fxEnd + 8).toFixed(1)}" y="${(fyEnd - 4).toFixed(1)}" fill="#0369a1" font-family="sans-serif" font-size="11" font-weight="bold">F (${s.alpha}°)</text>`;
+      }
+
+      // Сила трения F_тр
+      if (met.Ffr > 0.2) {
+        const frLen = 20 + met.Ffr * 0.85;
+        svg += buildArrowSvg(cx - boxW / 2, groundY - 6, cx - boxW / 2 - frLen, groundY - 6, '#d97706', 2.6);
+        svg += `<text x="${(cx - boxW / 2 - frLen / 2).toFixed(1)}" y="${groundY - 14}" fill="#b45309" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="middle">F_тр</text>`;
+      }
+
+      // Вектор ускорения ax
+      if (met.ax > 0.05) {
+        const aLen = Math.min(95, 24 + met.ax * 7);
+        svg += buildArrowSvg(cx, cy - boxH / 2 - 28, cx + aLen, cy - boxH / 2 - 28, '#e11d48', 2.8);
+        svg += `<text x="${(cx + aLen / 2).toFixed(1)}" y="${cy - boxH / 2 - 35}" fill="#be123c" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">aₓ = ${met.ax.toFixed(2)} м/с²</text>`;
+      }
+
+      document.getElementById('angleSvg').innerHTML = svg;
+    }
+
+    // =========================================================================
+    // ВКЛАДКА 2: НАКЛОННАЯ ПЛОСКОСТЬ
+    // =========================================================================
+    function getT2Metrics() {
+      const s = state.t2;
+      const rad = (s.alpha * Math.PI) / 180;
+      const mg = s.m * G_ACC;
+      const mgSin = mg * Math.sin(rad);
+      const mgCos = mg * Math.cos(rad);
+      const N = mgCos;
+      const fMax = s.mu * N;
+
+      // Ось OX направлена ВВЕРХ вдоль склона
+      const netDrive = s.Fpull - mgSin;
+      let Ffr = 0;
+      let ax = 0;
+
+      if (Math.abs(s.v) > 0.05) {
+        // Движение уже идёт: трение против скорости v
+        Ffr = fMax;
+        ax = (netDrive - Math.sign(s.v) * Ffr) / s.m;
+      } else {
+        // Тело в покое: проверяем преодоление трения покоя
+        if (Math.abs(netDrive) > fMax) {
+          Ffr = fMax;
+          ax = (netDrive - Math.sign(netDrive) * Ffr) / s.m;
+        } else {
+          Ffr = Math.abs(netDrive);
+          ax = 0;
+        }
+      }
+      return { mg, mgSin, mgCos, N, Ffr, ax, netDrive };
+    }
+
+    function setInclinePreset(mode) {
+      if (mode === 'slide_down') {
+        state.t2.alpha = 30; state.t2.Fpull = 0; state.t2.mu = 0.15; state.t2.s = 14;
+      } else if (mode === 'pull_up') {
+        state.t2.alpha = 25; state.t2.Fpull = 45; state.t2.mu = 0.15; state.t2.s = 3;
+      } else if (mode === 'rest') {
+        state.t2.alpha = 20; state.t2.Fpull = 0; state.t2.mu = 0.45; state.t2.s = 9;
+      }
+      state.t2.v = 0;
+      state.t2.isPlaying = false;
+      document.getElementById('t2-play-icon').textContent = '▶';
+      document.getElementById('t2-play-text').textContent = I18N[state.lang].play;
+      updateT2UI();
+    }
+
+    ['t2-s-ang', 't2-s-f', 't2-s-m', 't2-s-mu'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', () => {
+        state.t2.alpha = parseFloat(document.getElementById('t2-s-ang').value);
+        state.t2.Fpull = parseFloat(document.getElementById('t2-s-f').value);
+        state.t2.m = parseFloat(document.getElementById('t2-s-m').value);
+        state.t2.mu = parseFloat(document.getElementById('t2-s-mu').value);
+        updateT2UI();
+      });
+    });
+
+    function updateT2UI() {
+      const t = I18N[state.lang];
+      const s = state.t2;
+      const met = getT2Metrics();
+
+      document.getElementById('t2-s-ang').value = s.alpha;
+      document.getElementById('t2-s-f').value = s.Fpull;
+      document.getElementById('t2-s-m').value = s.m;
+      document.getElementById('t2-s-mu').value = s.mu;
+
+      document.getElementById('t2-val-ang').textContent = `${s.alpha}°`;
+      document.getElementById('t2-val-f').textContent = `${s.Fpull} ${t.units.n}`;
+      document.getElementById('t2-val-m').textContent = `${s.m.toFixed(1)} ${t.units.kg}`;
+      document.getElementById('t2-val-mu').textContent = s.mu.toFixed(2);
+
+      document.getElementById('t2-val-mgsin').textContent = `${met.mgSin.toFixed(2)} ${t.units.n}`;
+      document.getElementById('t2-val-n').textContent = `${met.N.toFixed(2)} ${t.units.n}`;
+      document.getElementById('t2-val-ffr').textContent = `${met.Ffr.toFixed(2)} ${t.units.n}`;
+      document.getElementById('t2-val-acc').textContent = `${met.ax >= 0 ? '+' : ''}${met.ax.toFixed(2)} ${t.units.ms2}`;
+      document.getElementById('t2-s-val').textContent = `${s.s.toFixed(1)} ${t.units.m}`;
+
+      const badge = document.getElementById('t2-status-badge');
+      if (met.ax > 0.02 || s.v > 0.05) {
+        badge.textContent = t.t2StatusUp;
+        badge.className = 'status-pill pill-emerald';
+      } else if (met.ax < -0.02 || s.v < -0.05) {
+        badge.textContent = t.t2StatusDown;
+        badge.className = 'status-pill pill-rose';
+      } else {
+        badge.textContent = t.t2StatusRest;
+        badge.className = 'status-pill pill-amber';
+      }
+
+      document.getElementById('t2-eq-box').innerHTML =
+        `N = mg·cos ${s.alpha}° = ${met.N.toFixed(1)} ${t.units.n}<br/>` +
+        `aₓ = ${met.ax >= 0 ? '+' : ''}${met.ax.toFixed(2)} ${t.units.ms2}`;
+
+      renderInclineSvg(met);
+    }
+
+    function renderInclineSvg(met) {
+      const s = state.t2;
+      const rad = (s.alpha * Math.PI) / 180;
+      const baseLeftX = 110;
+      const baseY = 275;
+      const slopeLenPx = 430;
+
+      const topX = baseLeftX + slopeLenPx * Math.cos(rad);
+      const topY = baseY - slopeLenPx * Math.sin(rad);
+
+      // Позиция бруска вдоль склона (s от 0 до 18 м)
+      const distPx = 50 + (Math.max(0, Math.min(18, s.s)) / 18) * (slopeLenPx - 100);
+      const ux = Math.cos(rad);
+      const uy = -Math.sin(rad);
+      const nx = -Math.sin(rad);
+      const ny = -Math.cos(rad);
+
+      const boxH = 38;
+      const boxW = 54;
+      const surfX = baseLeftX + distPx * ux;
+      const surfY = baseY + distPx * uy;
+      const cx = surfX + (boxH / 2) * nx;
+      const cy = surfY + (boxH / 2) * ny;
+
+      let svg = '';
+      // Треугольник наклонной плоскости
+      svg += `<polygon points="${baseLeftX},${baseY} ${topX.toFixed(1)},${baseY} ${topX.toFixed(1)},${topY.toFixed(1)}" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>`;
+      svg += `<line x1="40" y1="${baseY}" x2="640" y2="${baseY}" stroke="#475569" stroke-width="2"/>`;
+      svg += `<text x="${baseLeftX + 46}" y="${baseY - 8}" fill="#0f172a" font-family="sans-serif" font-size="11" font-weight="bold">α = ${s.alpha}°</text>`;
+
+      // Повёрнутый брусок на склоне
+      svg += `<g transform="translate(${cx.toFixed(1)}, ${cy.toFixed(1)}) rotate(${-s.alpha})">`;
+      svg += `<rect x="${-boxW / 2}" y="${-boxH / 2}" width="${boxW}" height="${boxH}" rx="6" fill="#0284c7" stroke="#0369a1" stroke-width="2"/>`;
+      svg += `<text x="0" y="4" fill="#ffffff" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">${s.m.toFixed(1)}кг</text>`;
+      svg += `</g>`;
+
+      // Вертикальный вектор силы тяжести mg и его проекции mg·sin α, mg·cos α
+      const mgLen = 58;
+      const sinLen = mgLen * Math.sin(rad);
+      const cosLen = mgLen * Math.cos(rad);
+      const pSinX = cx - sinLen * ux;
+      const pSinY = cy - sinLen * uy;
+      const pCosX = cx - cosLen * nx;
+      const pCosY = cy - cosLen * ny;
+
+      svg += buildArrowSvg(cx, cy, pSinX, pSinY, '#818cf8', 2.0, true);
+      svg += buildArrowSvg(cx, cy, pCosX, pCosY, '#818cf8', 2.0, true);
+      svg += buildArrowSvg(cx, cy, cx, cy + mgLen, '#4f46e5', 2.8);
+      svg += `<text x="${(cx + 8).toFixed(1)}" y="${(cy + mgLen).toFixed(1)}" fill="#4338ca" font-family="sans-serif" font-size="11" font-weight="bold">mg</text>`;
+
+      // Реакция опоры N
+      svg += buildArrowSvg(cx, cy, cx + cosLen * nx, cy + cosLen * ny, '#059669', 2.6);
+      svg += `<text x="${(cx + cosLen * nx - 12).toFixed(1)}" y="${(cy + cosLen * ny).toFixed(1)}" fill="#047857" font-family="sans-serif" font-size="11" font-weight="bold">N</text>`;
+
+      // Сила тяги вверх вдоль склона
+      if (s.Fpull > 0) {
+        const fLen = 24 + s.Fpull * 0.75;
+        svg += buildArrowSvg(cx, cy, cx + fLen * ux, cy + fLen * uy, '#0284c7', 3.0);
+        svg += `<text x="${(cx + fLen * ux).toFixed(1)}" y="${(cy + fLen * uy - 10).toFixed(1)}" fill="#0369a1" font-family="sans-serif" font-size="11" font-weight="bold">F_тяги</text>`;
+      }
+
+      // Сила трения (направлена против netDrive / скорости)
+      if (met.Ffr > 0.2) {
+        const frDir = (Math.abs(s.v) > 0.05 ? -Math.sign(s.v) : -Math.sign(met.netDrive || -1));
+        const frLen = 20 + met.Ffr * 0.7;
+        svg += buildArrowSvg(surfX, surfY, surfX + frDir * frLen * ux, surfY + frDir * frLen * uy, '#d97706', 2.5);
+      }
+
+      document.getElementById('inclineSvg').innerHTML = svg;
+    }
+
+    // =========================================================================
+    // ВКЛАДКА 3: ДВИЖЕНИЕ СВЯЗАННЫХ ТЕЛ (СЦЕПКА И БЛОК)
+    // =========================================================================
+    function getT3Metrics() {
+      const s = state.t3;
+      const mTot = s.m1 + s.m2;
+      let a = 0;
+      let T = 0;
+
+      if (s.scheme === 'horizontal') {
+        const fFrTot = s.mu * mTot * G_ACC;
+        a = s.F > fFrTot ? (s.F - fFrTot) / mTot : 0;
+        T = s.m1 * (a + (s.F > fFrTot ? s.mu * G_ACC : Math.min(s.mu * G_ACC, s.F / mTot)));
+      } else {
+        // Блок на краю стола: груз m2 висит, груз m1 на столе
+        const drive = s.m2 * G_ACC;
+        const fFr1 = s.mu * s.m1 * G_ACC;
+        a = drive > fFr1 ? (drive - fFr1) / mTot : 0;
+        T = s.m2 * (G_ACC - a);
+      }
+      return { mTot, a, T };
+    }
+
+    function setCoupledScheme(scheme) {
+      state.t3.scheme = scheme;
+      document.getElementById('t3-card-force').style.opacity = scheme === 'horizontal' ? '1' : '0.4';
+      document.getElementById('t3-card-force').style.pointerEvents = scheme === 'horizontal' ? 'auto' : 'none';
+      resetSim('t3');
+    }
+
+    ['t3-s-m1', 't3-s-m2', 't3-s-f', 't3-s-mu'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', () => {
+        state.t3.m1 = parseFloat(document.getElementById('t3-s-m1').value);
+        state.t3.m2 = parseFloat(document.getElementById('t3-s-m2').value);
+        state.t3.F = parseFloat(document.getElementById('t3-s-f').value);
+        state.t3.mu = parseFloat(document.getElementById('t3-s-mu').value);
+        updateT3UI();
+      });
+    });
+
+    function updateT3UI() {
+      const t = I18N[state.lang];
+      const s = state.t3;
+      const met = getT3Metrics();
+
+      document.getElementById('t3-val-m1').textContent = `${s.m1.toFixed(1)} ${t.units.kg}`;
+      document.getElementById('t3-val-m2').textContent = `${s.m2.toFixed(1)} ${t.units.kg}`;
+      document.getElementById('t3-val-f').textContent = `${s.F} ${t.units.n}`;
+      document.getElementById('t3-val-mu').textContent = s.mu.toFixed(2);
+
+      document.getElementById('t3-val-acc').textContent = `${met.a.toFixed(2)} ${t.units.ms2}`;
+      document.getElementById('t3-val-tension').textContent = `${met.T.toFixed(2)} ${t.units.n}`;
+      document.getElementById('t3-val-mtot').textContent = `${met.mTot.toFixed(1)} ${t.units.kg}`;
+      document.getElementById('t3-val-vel').textContent = `${s.v.toFixed(1)} ${t.units.ms} (${s.t.toFixed(1)} ${t.units.s})`;
+      document.getElementById('t3-s-val').textContent = `${s.s.toFixed(1)} ${t.units.m}`;
+
+      document.getElementById('t3-note').textContent = s.scheme === 'horizontal' ? t.t3NoteHoriz : t.t3NotePulley;
+      document.getElementById('t3-eq-box').innerHTML =
+        `a = ${met.a.toFixed(2)} ${t.units.ms2}<br/>T = ${met.T.toFixed(2)} ${t.units.n}`;
+
+      renderCoupledSvg(met);
+    }
+
+    function renderCoupledSvg(met) {
+      const s = state.t3;
+      let svg = '';
+
+      if (s.scheme === 'horizontal') {
+        const groundY = 235;
+        const shift = (s.s % 28) * 10;
+        const w1 = 50 + s.m1 * 3;
+        const h1 = 42;
+        const w2 = 50 + s.m2 * 3;
+        const h2 = 42;
+
+        const c1X = 110 + shift;
+        const c2X = c1X + w1 / 2 + 85 + w2 / 2;
+        const cy = groundY - h1 / 2;
+
+        svg += `<rect x="0" y="${groundY}" width="680" height="80" fill="#e2e8f0"/>`;
+        svg += `<line x1="0" y1="${groundY}" x2="680" y2="${groundY}" stroke="#475569" stroke-width="2.5"/>`;
+
+        // Нить между грузами
+        svg += `<line x1="${(c1X + w1 / 2).toFixed(1)}" y1="${cy}" x2="${(c2X - w2 / 2).toFixed(1)}" y2="${cy}" stroke="#059669" stroke-width="2.5"/>`;
+
+        // Векторы сил натяжения нити T (равны по модулю!)
+        const tLen = Math.min(36, 14 + met.T * 0.5);
+        svg += buildArrowSvg(c1X + w1 / 2, cy, c1X + w1 / 2 + tLen, cy, '#059669', 2.6);
+        svg += `<text x="${(c1X + w1 / 2 + tLen / 2).toFixed(1)}" y="${cy - 10}" fill="#047857" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">T</text>`;
+
+        svg += buildArrowSvg(c2X - w2 / 2, cy, c2X - w2 / 2 - tLen, cy, '#059669', 2.6);
+        svg += `<text x="${(c2X - w2 / 2 - tLen / 2).toFixed(1)}" y="${cy - 10}" fill="#047857" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">T</text>`;
+
+        // Внешняя тянущая сила F на второй груз
+        if (s.F > 0) {
+          const fLen = 22 + s.F * 0.65;
+          svg += buildArrowSvg(c2X + w2 / 2, cy, c2X + w2 / 2 + fLen, cy, '#4f46e5', 3.0);
+          svg += `<text x="${(c2X + w2 / 2 + fLen / 2).toFixed(1)}" y="${cy - 10}" fill="#4338ca" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">F=${s.F}Н</text>`;
+        }
+
+        // Грузы m1 и m2
+        svg += `<rect x="${(c1X - w1 / 2).toFixed(1)}" y="${cy - h1 / 2}" width="${w1}" height="${h1}" rx="7" fill="#0284c7" stroke="#0369a1" stroke-width="2"/>`;
+        svg += `<text x="${c1X.toFixed(1)}" y="${cy + 4}" fill="#ffffff" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">m₁=${s.m1}кг</text>`;
+
+        svg += `<rect x="${(c2X - w2 / 2).toFixed(1)}" y="${cy - h2 / 2}" width="${w2}" height="${h2}" rx="7" fill="#d97706" stroke="#b45309" stroke-width="2"/>`;
+        svg += `<text x="${c2X.toFixed(1)}" y="${cy + 4}" fill="#ffffff" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">m₂=${s.m2}кг</text>`;
+
+        // Вектор ускорения a сверху
+        if (met.a > 0.05) {
+          const midX = (c1X + c2X) / 2;
+          svg += buildArrowSvg(midX - 30, cy - 50, midX + 45, cy - 50, '#e11d48', 2.8);
+          svg += `<text x="${midX}" y="${cy - 58}" fill="#be123c" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">a = ${met.a.toFixed(2)} м/с²</text>`;
+        }
+      } else {
+        // Схема 2: Блок на краю стола
+        const tableY = 125;
+        const tableRightX = 430;
+        const pulleyR = 16;
+        const pulleyX = tableRightX + 12;
+        const pulleyY = tableY - 12;
+
+        const shift = Math.min(130, s.s * 16);
+        const c1X = 180 + shift;
+        const c1Y = tableY - 22;
+        const c2X = pulleyX + pulleyR;
+        const c2Y = pulleyY + 45 + shift;
+
+        // Стол и блок
+        svg += `<rect x="40" y="${tableY}" width="${tableRightX - 40}" height="185" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>`;
+        svg += `<line x1="${tableRightX}" y1="${tableY}" x2="${pulleyX}" y2="${pulleyY}" stroke="#475569" stroke-width="4"/>`;
+        svg += `<circle cx="${pulleyX}" cy="${pulleyY}" r="${pulleyR}" fill="#e2e8f0" stroke="#334155" stroke-width="2.5"/>`;
+        svg += `<circle cx="${pulleyX}" cy="${pulleyY}" r="3.5" fill="#0f172a"/>`;
+
+        // Нить через блок
+        svg += `<line x1="${c1X + 28}" y1="${pulleyY - pulleyR}" x2="${pulleyX}" y2="${pulleyY - pulleyR}" stroke="#059669" stroke-width="2.5"/>`;
+        svg += `<line x1="${c2X}" y1="${pulleyY}" x2="${c2X}" y2="${c2Y - 20}" stroke="#059669" stroke-width="2.5"/>`;
+
+        // Груз m1 на столе
+        svg += `<rect x="${c1X - 28}" y="${c1Y - 22}" width="56" height="44" rx="7" fill="#0284c7" stroke="#0369a1" stroke-width="2"/>`;
+        svg += `<text x="${c1X}" y="${c1Y + 4}" fill="#ffffff" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">m₁=${s.m1}кг</text>`;
+        svg += buildArrowSvg(c1X + 28, pulleyY - pulleyR, c1X + 58, pulleyY - pulleyR, '#059669', 2.4);
+        svg += `<text x="${c1X + 44}" y="${pulleyY - pulleyR - 8}" fill="#047857" font-family="sans-serif" font-size="11" font-weight="bold">T</text>`;
+
+        // Висящий груз m2
+        svg += `<rect x="${c2X - 24}" y="${c2Y - 20}" width="48" height="40" rx="7" fill="#d97706" stroke="#b45309" stroke-width="2"/>`;
+        svg += `<text x="${c2X}" y="${c2Y + 4}" fill="#ffffff" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">m₂=${s.m2}кг</text>`;
+        svg += buildArrowSvg(c2X, c2Y - 20, c2X, c2Y - 48, '#059669', 2.4);
+        svg += `<text x="${c2X + 10}" y="${c2Y - 34}" fill="#047857" font-family="sans-serif" font-size="11" font-weight="bold">T</text>`;
+        svg += buildArrowSvg(c2X, c2Y + 20, c2X, c2Y + 52, '#4f46e5', 2.5);
+        svg += `<text x="${c2X + 10}" y="${c2Y + 44}" fill="#4338ca" font-family="sans-serif" font-size="11" font-weight="bold">m₂g</text>`;
+      }
+
+      document.getElementById('coupledSvg').innerHTML = svg;
+    }
+
+    // =========================================================================
+    // ОБЩЕЕ УПРАВЛЕНИЕ АНИМАЦИЕЙ, ВКЛАДКАМИ И ЯЗЫКАМИ
+    // =========================================================================
+    function togglePlay(tabKey) {
+      const t = I18N[state.lang];
+      const sub = state[tabKey];
+      sub.isPlaying = !sub.isPlaying;
+      state.lastTimestamp = performance.now();
+      document.getElementById(`${tabKey}-play-icon`).textContent = sub.isPlaying ? '⏸' : '▶';
+      document.getElementById(`${tabKey}-play-text`).textContent = sub.isPlaying ? t.pause : t.play;
+    }
+
+    function resetSim(tabKey) {
+      const sub = state[tabKey];
+      sub.isPlaying = false;
+      sub.t = 0;
+      sub.v = 0;
+      if (tabKey === 't1') { sub.x = 0; updateT1UI(); }
+      if (tabKey === 't2') { sub.s = 12; updateT2UI(); }
+      if (tabKey === 't3') { sub.s = 0; updateT3UI(); }
+      document.getElementById(`${tabKey}-play-icon`).textContent = '▶';
+      document.getElementById(`${tabKey}-play-text`).textContent = I18N[state.lang].play;
+    }
+
+    function setLanguage(lang) {
+      if (!I18N[lang]) return;
+      state.lang = lang;
+      document.documentElement.lang = lang;
+      ['ru', 'kk', 'en'].forEach((code) => {
+        const btn = document.getElementById(`lang-btn-${code}`);
+        if (btn) btn.classList.toggle('active', code === lang);
+      });
+      applyTranslations();
+      updateT1UI();
+      updateT2UI();
+      updateT3UI();
+    }
+
+    function applyTranslations() {
+      const t = I18N[state.lang];
+      document.title = t.pageTitle;
+      document.getElementById('header-title').textContent = t.headerTitle;
+      document.getElementById('header-badge').textContent = t.headerBadge;
+      document.getElementById('header-subtitle').textContent = t.headerSubtitle;
+
+      document.getElementById('nav-angle-text').textContent = t.navAngle;
+      document.getElementById('nav-incline-text').textContent = t.navIncline;
+      document.getElementById('nav-coupled-text').textContent = t.navCoupled;
+      document.getElementById('nav-theory-text').textContent = t.navTheory;
+
+      // Вкладка 1
+      document.getElementById('t1-arena-title').textContent = t.t1ArenaTitle;
+      document.getElementById('t1-play-text').textContent = state.t1.isPlaying ? t.pause : t.play;
+      document.getElementById('t1-btn-reset').textContent = t.reset;
+      document.getElementById('t1-p-horiz').textContent = t.t1PHoriz;
+      document.getElementById('t1-p-pull').textContent = t.t1PPull;
+      document.getElementById('t1-p-push').textContent = t.t1PPush;
+      document.getElementById('t1-leg-f').textContent = t.t1LegF;
+      document.getElementById('t1-leg-n').textContent = t.t1LegN;
+      document.getElementById('t1-leg-fr').textContent = t.t1LegFr;
+      document.getElementById('t1-leg-a').textContent = t.t1LegA;
+      document.getElementById('t1-tele-title').textContent = t.t1TeleTitle;
+      document.getElementById('t1-lbl-fx').textContent = t.t1LblFx;
+      document.getElementById('t1-lbl-fy').textContent = t.t1LblFy;
+      document.getElementById('t1-lbl-n').textContent = t.t1LblN;
+      document.getElementById('t1-lbl-ffr').textContent = t.t1LblFfr;
+      document.getElementById('t1-lbl-acc').textContent = t.t1LblAcc;
+      document.getElementById('t1-lbl-vel').textContent = t.t1LblVel;
+      document.getElementById('t1-ctrl-title').textContent = t.t1CtrlTitle;
+      document.getElementById('t1-lbl-f').innerHTML = t.t1LblF;
+      document.getElementById('t1-lbl-ang').innerHTML = t.t1LblAng;
+      document.getElementById('t1-lbl-m').innerHTML = t.t1LblM;
+      document.getElementById('t1-lbl-mu').innerHTML = t.t1LblMu;
+
+      // Вкладка 2
+      document.getElementById('t2-arena-title').textContent = t.t2ArenaTitle;
+      document.getElementById('t2-play-text').textContent = state.t2.isPlaying ? t.pause : t.play;
+      document.getElementById('t2-btn-reset').textContent = t.reset;
+      document.getElementById('t2-p-down').textContent = t.t2PDown;
+      document.getElementById('t2-p-up').textContent = t.t2PUp;
+      document.getElementById('t2-p-rest').textContent = t.t2PRest;
+      document.getElementById('t2-leg-mg').textContent = t.t2LegMg;
+      document.getElementById('t2-leg-n').textContent = t.t2LegN;
+      document.getElementById('t2-leg-fr').textContent = t.t2LegFr;
+      document.getElementById('t2-leg-a').textContent = t.t2LegA;
+      document.getElementById('t2-tele-title').textContent = t.t2TeleTitle;
+      document.getElementById('t2-lbl-mgsin').textContent = t.t2LblMgsin;
+      document.getElementById('t2-lbl-n').textContent = t.t2LblN;
+      document.getElementById('t2-lbl-ffr').textContent = t.t2LblFfr;
+      document.getElementById('t2-lbl-acc').textContent = t.t2LblAcc;
+      document.getElementById('t2-note').textContent = t.t2Note;
+      document.getElementById('t2-ctrl-title').textContent = t.t2CtrlTitle;
+      document.getElementById('t2-lbl-ang').innerHTML = t.t2LblAng;
+      document.getElementById('t2-lbl-f').innerHTML = t.t2LblF;
+      document.getElementById('t2-lbl-m').innerHTML = t.t2LblM;
+      document.getElementById('t2-lbl-mu').innerHTML = t.t2LblMu;
+
+      // Вкладка 3
+      document.getElementById('t3-arena-title').textContent = t.t3ArenaTitle;
+      document.getElementById('t3-play-text').textContent = state.t3.isPlaying ? t.pause : t.play;
+      document.getElementById('t3-btn-reset').textContent = t.reset;
+      document.getElementById('t3-sch-horiz').textContent = t.t3SchHoriz;
+      document.getElementById('t3-sch-pulley').textContent = t.t3SchPulley;
+      document.getElementById('t3-leg-m1').textContent = t.t3LegM1;
+      document.getElementById('t3-leg-m2').textContent = t.t3LegM2;
+      document.getElementById('t3-leg-t').textContent = t.t3LegT;
+      document.getElementById('t3-leg-a').textContent = t.t3LegA;
+      document.getElementById('t3-tele-title').textContent = t.t3TeleTitle;
+      document.getElementById('t3-lbl-acc').textContent = t.t3LblAcc;
+      document.getElementById('t3-lbl-tension').textContent = t.t3LblTension;
+      document.getElementById('t3-lbl-mtot').textContent = t.t3LblMtot;
+      document.getElementById('t3-lbl-vel').textContent = t.t3LblVel;
+      document.getElementById('t3-ctrl-title').textContent = t.t3CtrlTitle;
+      document.getElementById('t3-lbl-m1').innerHTML = t.t3LblM1;
+      document.getElementById('t3-lbl-m2').innerHTML = t.t3LblM2;
+      document.getElementById('t3-lbl-f').innerHTML = t.t3LblF;
+      document.getElementById('t3-lbl-mu').innerHTML = t.t3LblMu;
+
+      document.querySelector('#theory-container .card-body').innerHTML = t.theoryHtml;
+      document.getElementById('footer-bar').innerHTML = t.footerHtml;
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['angle', 'incline', 'coupled', 'theory'].forEach((name) => {
+        document.getElementById(`tab-${name}`).classList.toggle('active', name === tabName);
+        document.getElementById(`tab-btn-${name}`).classList.toggle('active', name === tabName);
+      });
+    }
+
+    function animate(timestamp) {
+      const now = timestamp || performance.now();
+      if (!state.lastTimestamp) state.lastTimestamp = now;
+      const dt = Math.min(0.05, Math.max(0.001, (now - state.lastTimestamp) / 1000));
+      state.lastTimestamp = now;
+
+      if (state.activeTab === 'angle' && state.t1.isPlaying) {
+        const met = getT1Metrics();
+        state.t1.t += dt;
+        state.t1.v += met.ax * dt;
+        state.t1.x += state.t1.v * dt;
+        updateT1UI();
+      }
+
+      if (state.activeTab === 'incline' && state.t2.isPlaying) {
+        const met = getT2Metrics();
+        state.t2.t += dt;
+        state.t2.v += met.ax * dt;
+        state.t2.s += state.t2.v * dt;
+        if (state.t2.s <= 0 || state.t2.s >= 18) {
+          state.t2.s = Math.max(0, Math.min(18, state.t2.s));
+          state.t2.v = 0;
+          state.t2.isPlaying = false;
+          document.getElementById('t2-play-icon').textContent = '▶';
+          document.getElementById('t2-play-text').textContent = I18N[state.lang].play;
+        }
+        updateT2UI();
+      }
+
+      if (state.activeTab === 'coupled' && state.t3.isPlaying) {
+        const met = getT3Metrics();
+        state.t3.t += dt;
+        state.t3.v += met.a * dt;
+        state.t3.s += state.t3.v * dt;
+        if (state.t3.scheme === 'pulley_table' && state.t3.s * 16 >= 130) {
+          state.t3.isPlaying = false;
+          document.getElementById('t3-play-icon').textContent = '▶';
+          document.getElementById('t3-play-text').textContent = I18N[state.lang].play;
+        }
+        updateT3UI();
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    let initialized = false;
+    function initApp() {
+      if (initialized) return;
+      initialized = true;
+      state.lastTimestamp = performance.now();
+      applyTranslations();
+      updateT1UI();
+      updateT2UI();
+      updateT3UI();
+      requestAnimationFrame(animate);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+    window.addEventListener('load', initApp);
+  </script>
+</body>
+</html>

@@ -1,0 +1,1861 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Интерактивный стенд: Влажность воздуха</title>
+  <style>
+    /* =========================================================================
+       БАЗОВЫЕ ПЕРЕМЕННЫЕ И СТИЛИ (СВЕТЛАЯ АКАДЕМИЧЕСКАЯ ТЕМА)
+       ========================================================================= */
+    :root {
+      --bg-main: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-panel: #f8fafc;
+      --bg-input: #f1f5f9;
+      --border-color: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+      --accent-sky: #0284c7;
+      --accent-amber: #d97706;
+      --accent-emerald: #059669;
+      --accent-rose: #e11d48;
+      --accent-indigo: #4f46e5;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      background: rgba(2, 132, 199, 0.2);
+      color: #0369a1;
+    }
+
+    /* =========================================================================
+       ШАПКА И НАВИГАЦИЯ (АДАПТИВНАЯ ПОД СМАРТФОНЫ)
+       ========================================================================= */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+    }
+
+    .container {
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 14px;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0284c7, #06b6d4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.24);
+      flex-shrink: 0;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 1.06rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .brand-badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(2, 132, 199, 0.12);
+      color: #0369a1;
+      border: 1px solid rgba(2, 132, 199, 0.28);
+    }
+
+    .brand-subtitle {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .nav-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    @media (min-width: 960px) {
+      .nav-controls { width: auto; }
+    }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      gap: 4px;
+      flex: 1 1 auto;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+      flex: 1 1 auto;
+    }
+
+    .tab-btn:hover {
+      color: #0f172a;
+      background: rgba(15, 23, 42, 0.05);
+    }
+
+    .tab-btn.active {
+      background: var(--accent-sky);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.28);
+    }
+
+    .lang-group {
+      display: flex;
+      align-items: center;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      gap: 4px;
+    }
+
+    .lang-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .lang-btn.active {
+      background: #ffffff;
+      color: #0284c7;
+      border-color: #bae6fd;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    /* =========================================================================
+       МАКЕТ, СЕТКА И КАРТОЧКИ
+       ========================================================================= */
+    .main-content {
+      flex: 1;
+      padding: 16px 0 64px 0;
+    }
+
+    .tab-section {
+      display: none;
+      animation: fadeIn 0.2s ease-out;
+    }
+    .tab-section.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .col-span-8 { grid-column: span 8; }
+    .col-span-7 { grid-column: span 7; }
+    .col-span-6 { grid-column: span 6; }
+    .col-span-5 { grid-column: span 5; }
+    .col-span-4 { grid-column: span 4; }
+    .col-span-12 { grid-column: span 12; }
+
+    @media (max-width: 1024px) {
+      .col-span-8, .col-span-7, .col-span-6, .col-span-5, .col-span-4 {
+        grid-column: span 12;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .header { position: static; }
+      .tab-bar { flex-direction: column; width: 100%; }
+      .tab-btn { width: 100%; justify-content: flex-start; white-space: normal; text-align: left; }
+      .lang-group { width: 100%; }
+      .lang-btn { flex: 1; text-align: center; }
+      .telemetry-grid { grid-template-columns: 1fr; }
+      .math-block { flex-direction: column; align-items: flex-start; font-size: 1.02rem; }
+      .card-body { padding: 12px; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 11px 16px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px rgba(5, 150, 105, 0.45);
+    }
+
+    .card-body { padding: 16px; }
+    .mt-4 { margin-top: 16px; }
+
+    /* =========================================================================
+       КНОПКИ И ЭЛЕМЕНТЫ УПРАВЛЕНИЯ
+       ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: #1e293b;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--accent-sky);
+      color: #ffffff;
+      border-color: var(--accent-sky);
+      box-shadow: 0 2px 10px rgba(2, 132, 199, 0.25);
+    }
+    .btn-primary:hover { background: #0369a1; border-color: #0369a1; }
+
+    .btn-emerald {
+      background: rgba(5, 150, 105, 0.1);
+      color: #047857;
+      border-color: rgba(5, 150, 105, 0.35);
+    }
+
+    .btn-amber {
+      background: rgba(217, 119, 6, 0.1);
+      color: #b45309;
+      border-color: rgba(217, 119, 6, 0.35);
+    }
+
+    .btn-rose {
+      background: rgba(225, 29, 72, 0.1);
+      color: #be123c;
+      border-color: rgba(225, 29, 72, 0.35);
+    }
+
+    .btn-group-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .mode-bar {
+      padding: 10px 14px;
+      background: #f0f9ff;
+      border-bottom: 1px solid #bae6fd;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    select.styled-select {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      color: #0f172a;
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      border: 1px solid #94a3b8;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 17px;
+      width: 17px;
+      border-radius: 50%;
+      background: var(--accent-sky);
+      border: 2px solid #ffffff;
+      margin-top: -6px;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45);
+    }
+
+    /* =========================================================================
+       ВИЗУАЛИЗАЦИЯ (SVG СЦЕНЫ И ГРАФИК) И ТЕЛЕМЕТРИЯ
+       ========================================================================= */
+    .stage-wrapper {
+      width: 100%;
+      height: 350px;
+      background: linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (max-width: 640px) {
+      .stage-wrapper { height: 305px; }
+    }
+
+    .graph-svg-wrapper {
+      width: 100%;
+      height: 235px;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .hud-footer-bar {
+      background: #f8fafc;
+      border-top: 1px solid var(--border-color);
+      padding: 9px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.74rem;
+    }
+
+    .hud-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+    }
+
+    .dot-indicator {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .telemetry-grid {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .telemetry-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .telemetry-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .telemetry-val {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .live-eq-box {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-left: 4px solid var(--accent-sky);
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      color: #0369a1;
+      font-weight: 600;
+      line-height: 1.55;
+    }
+
+    .note-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-left: 4px solid #d97706;
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 0.77rem;
+      color: #78350f;
+      line-height: 1.45;
+    }
+
+    .status-pill {
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .pill-sky { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+    .pill-emerald { background: #d1fae5; color: #047857; border-color: #a7f3d0; }
+    .pill-amber { background: #fef3c7; color: #b45309; border-color: #fde68a; }
+    .pill-rose { background: #ffe4e6; color: #be123c; border-color: #fecdd3; }
+
+    /* Математическая типографика */
+    .math-inline {
+      font-family: "Times New Roman", Georgia, serif;
+      font-style: italic;
+      font-size: 1.08em;
+      color: #0369a1;
+      font-weight: 600;
+      padding: 0 2px;
+    }
+
+    .math-block {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid var(--accent-sky);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-family: "Times New Roman", Georgia, serif;
+      font-size: 1.15rem;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .math-block.amber { border-left-color: var(--accent-amber); background: #fffbeb; }
+    .math-block.emerald { border-left-color: var(--accent-emerald); background: #ecfdf5; }
+    .math-block.rose { border-left-color: var(--accent-rose); background: #fff1f2; }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 4px;
+      font-size: 0.92em;
+    }
+
+    .frac > span:first-child {
+      border-bottom: 1.5px solid #334155;
+      padding: 0 5px 1px 5px;
+      line-height: 1.15;
+    }
+
+    .frac > span:last-child {
+      padding: 1px 5px 0 5px;
+      line-height: 1.15;
+    }
+
+    .theory-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .theory-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .theory-grid-2, .theory-grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .sub-card {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 15px;
+    }
+
+    .sub-card h3, .sub-card h4 { margin-bottom: 8px; color: #0f172a; }
+    .sub-card p, .sub-card li { font-size: 0.86rem; color: #334155; line-height: 1.58; }
+    .sub-card ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+
+    /* Таблица насыщенного пара */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      text-align: center;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-color);
+      border-right: 1px solid #e2e8f0;
+    }
+
+    th {
+      background: #f1f5f9;
+      font-family: var(--font-sans);
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .footer {
+      border-top: 1px solid var(--border-color);
+      background: #ffffff;
+      padding: 16px;
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-dim);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ВЕРХНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
+  <header class="header">
+    <div class="container">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">φ %</div>
+          <div>
+            <div class="brand-title-row">
+              <h1 id="header-title" class="brand-title">Влажность воздуха</h1>
+              <span id="header-badge" class="brand-badge">Молекулярная физика</span>
+            </div>
+            <p id="header-subtitle" class="brand-subtitle">Абсолютная и относительная влажность φ, насыщенный пар, точка росы и психрометр</p>
+          </div>
+        </div>
+
+        <div class="nav-controls">
+          <nav class="tab-bar" role="tablist">
+            <button id="tab-btn-stand" class="tab-btn active" onclick="switchTab('stand')">
+              <span>💧</span>
+              <span id="nav-stand-text">1. Интерактивный стенд</span>
+            </button>
+            <button id="tab-btn-calc" class="tab-btn" onclick="switchTab('calc')">
+              <span>🧮</span>
+              <span id="nav-calc-text">2. Конструктор расчётов</span>
+            </button>
+            <button id="tab-btn-theory" class="tab-btn" onclick="switchTab('theory')">
+              <span>📘</span>
+              <span id="nav-theory-text">3. Теория и таблица пара</span>
+            </button>
+          </nav>
+
+          <div class="lang-group" role="group" aria-label="Language selector">
+            <button id="lang-btn-ru" class="lang-btn active" onclick="setLanguage('ru')">РУС</button>
+            <button id="lang-btn-kk" class="lang-btn" onclick="setLanguage('kk')">ҚАЗ</button>
+            <button id="lang-btn-en" class="lang-btn" onclick="setLanguage('en')">ENG</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 1: ИНТЕРАКТИВНЫЙ СТЕНД ВЛАЖНОСТИ ВОЗДУХА                    -->
+      <!-- =================================================================== -->
+      <section id="tab-stand" class="tab-section active">
+        <div class="grid-12">
+
+          <!-- Левая колонка (8/12): Визуализация камеры / психрометра / точки росы -->
+          <div class="col-span-8 card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="pulse-dot"></span>
+                <span id="t1-arena-title">Модель влажного воздуха, точки росы и психрометра</span>
+              </div>
+              <div class="btn-group-wrap">
+                <button class="btn btn-sky" onclick="coolToDewPoint()" id="t1-btn-dew">❄️ Охладить до точки росы</button>
+                <button class="btn" onclick="resetStand()" id="t1-btn-reset">↺ Сброс</button>
+              </div>
+            </div>
+
+            <!-- Переключатель 3 наглядных режимов стенда -->
+            <div class="mode-bar">
+              <button class="btn btn-sky" onclick="setVisualMode('chamber')" id="t1-m-chamber">1. Испарение и конденсация (точка росы)</button>
+              <button class="btn btn-emerald" onclick="setVisualMode('psychro')" id="t1-m-psychro">2. Психрометр Августа (сухой и влажный термометры)</button>
+              <button class="btn btn-amber" onclick="setVisualMode('comfort')" id="t1-m-comfort">3. Микроклимат помещения (комфорт 40–60%)</button>
+            </div>
+
+            <div class="stage-wrapper">
+              <svg id="humidityStageSvg" viewBox="0 0 680 340" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: 100%; display: block;"></svg>
+            </div>
+
+            <div class="hud-footer-bar">
+              <div class="hud-legend">
+                <span class="legend-item" style="color: #0284c7;"><span class="dot-indicator" style="background: #0284c7;"></span><span id="t1-leg-vap">Молекулы водяного пара H₂O</span></span>
+                <span class="legend-item" style="color: #06b6d4;"><span class="dot-indicator" style="background: #06b6d4;"></span><span id="t1-leg-dew">Конденсат / капли росы (φ = 100%)</span></span>
+                <span class="legend-item" style="color: #e11d48;"><span class="dot-indicator" style="background: #e11d48;"></span><span id="t1-leg-temp">Температура воздуха t</span></span>
+              </div>
+              <div style="font-family: var(--font-mono); color: #334155;">
+                <span>φ = </span><span id="t1-phi-hud" style="color: #0284c7; font-weight: 700;">50.0%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Правая колонка (4/12): Гигрометр, точка росы и плотность пара -->
+          <div class="col-span-4 card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="card-header">
+              <div id="t1-tele-title" class="card-title" style="text-transform: none; font-size: 0.9rem;">Показания гигрометра</div>
+              <span id="t1-state-badge" class="status-pill pill-emerald">Комфортная (50%)</span>
+            </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+
+              <div id="t1-eq-box" class="live-eq-box">
+                φ = (ρ / ρ_н) · 100% = (8.65 / 17.30) · 100%<br/>
+                φ = 50.0% &nbsp;|&nbsp; Точка росы t_p = 9.3 °C
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="t1-lbl-phi" class="telemetry-label">Относительная влажность φ</span>
+                  <span id="t1-val-phi" class="telemetry-val" style="color: #0284c7;">50.0 %</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-dew" class="telemetry-label">Точка росы t_p</span>
+                  <span id="t1-val-dew" class="telemetry-val" style="color: #059669;">+9.3 °C</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-rho" class="telemetry-label">Абс. влажность ρ (в воздухе)</span>
+                  <span id="t1-val-rho" class="telemetry-val" style="color: #4f46e5;">8.65 г/м³</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-rhosat" class="telemetry-label">Плотность нас. пара ρ_н(t)</span>
+                  <span id="t1-val-rhosat" class="telemetry-val" style="color: #d97706;">17.30 г/м³</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-p" class="telemetry-label">Парциальное давление p / p_н</span>
+                  <span id="t1-val-p" class="telemetry-val" style="color: #e11d48;">1.17 / 2.34 кПа</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-twet" class="telemetry-label">Показания психрометра</span>
+                  <span id="t1-val-twet" class="telemetry-val" style="color: #0f172a;">t_сух 20° / t_вл 14.0°</span>
+                </div>
+              </div>
+
+              <div class="note-box" id="t1-note">
+                <strong>Точка росы t_p</strong> — температура, до которой должен охладиться воздух при неизменном содержании водяного пара, чтобы пар стал насыщенным (φ = 100%) и началась конденсация.
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Средний ряд: Ползунки управления температурой t и абсолютной влажностью ρ -->
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-header">
+              <div id="t1-ctrl-title" class="card-title">Управление температурой воздуха t и содержанием водяного пара ρ</div>
+              <div class="btn-group-wrap">
+                <button class="btn" onclick="applyAirPreset(22, 5.0)" id="t1-pr-dry">Зимой в комнате (t=22°C, сухо)</button>
+                <button class="btn" onclick="applyAirPreset(20, 9.5)" id="t1-pr-norm">Норма (t=20°C, φ≈55%)</button>
+                <button class="btn" onclick="applyAirPreset(28, 24.0)" id="t1-pr-trop">Тропики / Баня (t=28°C, φ≈88%)</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="theory-grid-2">
+                <div class="sub-card" style="background: #fff1f2; border-color: #fecdd3;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t1-s-temp" id="t1-lbl-st" style="font-size: 0.82rem; font-weight: 700; color: #be123c;">Температура воздуха <span class="math-inline">t</span>:</label>
+                    <span id="t1-val-st" style="font-family: var(--font-mono); font-weight: 700; color: #e11d48;">20.0 °C</span>
+                  </div>
+                  <input id="t1-s-temp" type="range" min="0" max="40" step="0.5" value="20" />
+                  <div style="display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--text-dim); margin-top: 3px;">
+                    <span>0 °C</span>
+                    <span>20 °C</span>
+                    <span>40 °C</span>
+                  </div>
+                </div>
+
+                <div class="sub-card" style="background: #f0f9ff; border-color: #bae6fd;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t1-s-rho" id="t1-lbl-srho" style="font-size: 0.82rem; font-weight: 700; color: #0369a1;">Содержание пара в воздухе <span class="math-inline">ρ<sub>общ</sub></span>:</label>
+                    <span id="t1-val-srho" style="font-family: var(--font-mono); font-weight: 700; color: #0284c7;">8.65 г/м³</span>
+                  </div>
+                  <input id="t1-s-rho" type="range" min="1.0" max="35.0" step="0.2" value="8.65" />
+                  <div style="display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--text-dim); margin-top: 3px;">
+                    <span>1 г/м³ (очень сухо)</span>
+                    <span>17.3 г/м³</span>
+                    <span>35 г/м³ (влажно)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Нижний ряд: Кривая насыщенного водяного пара ρ_н(t) и точка росы -->
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-header">
+              <div>
+                <div id="t1-graph-title" class="card-title">Кривая насыщенного водяного пара ρ_н(t) и графическое нахождение точки росы</div>
+                <div id="t1-graph-sub" style="font-size: 0.72rem; color: var(--text-muted);">Горизонтальная пунктирная линия от текущей точки (t, ρ) до пересечения с кривой насыщения даёт точку росы t_p</div>
+              </div>
+              <span id="t1-cond-badge" class="status-pill pill-sky">Конденсат: 0.00 г/м³</span>
+            </div>
+            <div class="card-body">
+              <div class="graph-svg-wrapper">
+                <svg id="saturationGraphSvg" viewBox="0 0 800 225" preserveAspectRatio="none" style="width: 100%; height: 100%; display: block;"></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 2: КОНСТРУКТОР РАСЧЁТОВ ВЛАЖНОСТИ ВОЗДУХА                   -->
+      <!-- =================================================================== -->
+      <section id="tab-calc" class="tab-section">
+        <div class="card">
+          <div class="card-body" style="padding: 20px; display: flex; flex-direction: column; gap: 20px;">
+
+            <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+              <span class="status-pill pill-emerald" id="calc-pill">Практикум по расчёту влажности воздуха</span>
+              <h2 id="calc-main-title" style="font-size: 1.45rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Калькулятор: относительная влажность φ, масса пара в комнате и психрометр</h2>
+              <p id="calc-main-desc" style="color: var(--text-muted); font-size: 0.88rem; margin-top: 4px;">
+                Выберите тип задачи, введите исходные данные и получите пошаговое решение с табличными значениями насыщенного пара.
+              </p>
+            </div>
+
+            <div class="grid-12">
+              <div class="col-span-7 sub-card" style="display: flex; flex-direction: column; gap: 14px;">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+                  <label for="select-target" id="lbl-select-target" style="font-weight: 700; font-size: 0.9rem; color: #0369a1;">
+                    Тип задачи:
+                  </label>
+                  <select id="select-target" class="styled-select" onchange="updateCalculatorFields()">
+                    <option value="phi_from_rho" id="opt-phi">1. Найти относительную влажность φ по плотности пара ρ и температуре t</option>
+                    <option value="mass_room" id="opt-mass">2. Найти массу водяного пара m в комнате объёмом V (по t и φ)</option>
+                    <option value="cool_condense" id="opt-cond">3. Сколько росы сконденсируется в 1 м³ при охлаждении от t₁ до t₂?</option>
+                    <option value="psychrometer" id="opt-psy">4. Определить влажность φ по показаниям психрометра (t_сух и t_вл)</option>
+                  </select>
+                </div>
+
+                <div id="calc-inputs-grid" class="theory-grid-2" style="gap: 12px;"></div>
+
+                <div id="calc-solution-box" class="live-eq-box" style="font-family: var(--font-sans); font-size: 0.86rem; line-height: 1.7;"></div>
+              </div>
+
+              <div class="col-span-5 sub-card" style="display: flex; flex-direction: column; gap: 10px; justify-content: center;">
+                <div style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #b45309;" id="map-title">
+                  Ключевые формулы влажности воздуха
+                </div>
+
+                <div class="math-block" style="margin-top: 2px; padding: 10px 14px; font-size: 1.05rem;">
+                  <span><span class="math-inline">φ = </span><span class="frac"><span>ρ</span><span>ρ<sub>н</sub></span></span><span class="math-inline"> · 100% = </span><span class="frac"><span>p</span><span>p<sub>н</sub></span></span><span class="math-inline"> · 100%</span></span>
+                  <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #0284c7;" id="tag-phi">Отн. влажность</span>
+                </div>
+
+                <div class="math-block emerald" style="margin-top: 2px; padding: 10px 14px; font-size: 1.05rem;">
+                  <span><span class="math-inline">ρ = </span><span class="frac"><span>m<sub>пара</sub></span><span>V</span></span> &nbsp;⇒&nbsp; <span class="math-inline">m<sub>пара</sub> = ρ · V</span></span>
+                  <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #059669;" id="tag-abs">Абс. влажность</span>
+                </div>
+
+                <div class="math-block amber" style="margin-top: 2px; padding: 10px 14px; font-size: 1.05rem;">
+                  <span><span class="math-inline">t = t<sub>p</sub> &nbsp;⇔&nbsp; ρ = ρ<sub>н</sub>(t<sub>p</sub>), &nbsp; φ = 100%</span></span>
+                  <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #d97706;" id="tag-dew">Точка росы</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 3: ТЕОРИЯ И СПРАВОЧНАЯ ТАБЛИЦА НАСЫЩЕННОГО ПАРА             -->
+      <!-- =================================================================== -->
+      <section id="tab-theory" class="tab-section">
+        <div id="theory-container" class="card">
+          <div class="card-body" style="padding: 20px; display: flex; flex-direction: column; gap: 20px;"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer id="footer-bar" class="footer">
+    Интерактивный физический стенд • Влажность воздуха и свойства паров • <span style="font-family: var(--font-mono); color: #475569;">φ = (ρ / ρ_н) · 100%</span>
+  </footer>
+
+  <!-- =================================================================== -->
+  <!-- ЛОКАЛИЗАЦИЯ, ФИЗИКА НАСЫЩЕННОГО ПАРА И SVG-РЕНДЕРИНГ                -->
+  <!-- =================================================================== -->
+  <script>
+    // Физически точная формула Магнуса-Тетенса для давления (кПа) и плотности (г/м^3) насыщенного водяного пара при температуре t (°C)
+    function getSatPressureKpa(tempC) {
+      return 0.61078 * Math.exp((17.27 * tempC) / (tempC + 237.3));
+    }
+
+    function getSatDensityGm3(tempC) {
+      const pPa = getSatPressureKpa(tempC) * 1000;
+      const tempK = tempC + 273.15;
+      const M_H2O = 0.018015; // кг/моль
+      const R = 8.3145;
+      // rho = (p * M) / (R * T) в кг/м^3 -> умножаем на 1000 для г/м^3
+      return ((pPa * M_H2O) / (R * tempK)) * 1000;
+    }
+
+    // Обратный расчёт точки росы t_p (°C) по фактической плотности пара rho (г/м^3) методом бисекции
+    function getDewPointC(rhoGm3) {
+      let lo = -40;
+      let hi = 50;
+      for (let i = 0; i < 40; i++) {
+        const mid = 0.5 * (lo + hi);
+        if (getSatDensityGm3(mid) < rhoGm3) lo = mid;
+        else hi = mid;
+      }
+      return 0.5 * (lo + hi);
+    }
+
+    // Расчёт температуры влажного термометра t_wet (°C) по температуре сухого t_dry и относительной влажности phi (0..1)
+    function getWetBulbTempC(tDry, phi) {
+      let lo = -30;
+      let hi = tDry;
+      const eActual = phi * getSatPressureKpa(tDry);
+      const A_PSY = 0.000662 * 101.325; // психрометрический коэффициент при нормальном давлении
+      for (let i = 0; i < 40; i++) {
+        const mid = 0.5 * (lo + hi);
+        const eCalc = getSatPressureKpa(mid) - A_PSY * (tDry - mid);
+        if (eCalc < eActual) lo = mid;
+        else hi = mid;
+      }
+      return 0.5 * (lo + hi);
+    }
+
+    const I18N = {
+      ru: {
+        pageTitle: 'Интерактивный стенд: Влажность воздуха',
+        headerTitle: 'Влажность воздуха',
+        headerBadge: 'Молекулярная физика',
+        headerSubtitle: 'Абсолютная и относительная влажность φ, насыщенный пар, точка росы и психрометр',
+        navStand: '1. Интерактивный стенд',
+        navCalc: '2. Конструктор расчётов',
+        navTheory: '3. Теория и таблица пара',
+        units: { c: '°C', gm3: 'г/м³', kpa: 'кПа', g: 'г', m3: 'м³' },
+        t1ArenaTitle: 'Модель влажного воздуха, точки росы и психрометра',
+        t1BtnDew: '❄️ Охладить до точки росы',
+        t1BtnReset: '↺ Сброс',
+        t1MChamber: '1. Испарение и конденсация (точка росы)',
+        t1MPsychro: '2. Психрометр Августа (сухой и влажный термометры)',
+        t1MComfort: '3. Микроклимат помещения (комфорт 40–60%)',
+        t1LegVap: 'Молекулы водяного пара H₂O',
+        t1LegDew: 'Конденсат / капли росы (φ = 100%)',
+        t1LegTemp: 'Температура воздуха t',
+        t1TeleTitle: 'Показания гигрометра',
+        states: {
+          dry: 'Сухой воздух (< 40%)',
+          comfort: 'Комфортная (40–60%)',
+          humid: 'Высокая влажность (> 60%)',
+          saturated: 'Насыщенный пар / Роса (100%)'
+        },
+        svg: {
+          dryTherm: 'СУХОЙ',
+          wetTherm: 'ВЛАЖНЫЙ',
+          wetCloth: 'Влажная ткань',
+          evap: 'Испарение',
+          cond: 'Конденсация',
+          dewMirror: 'Зеркало с росой (t ≤ t_p)',
+          cleanMirror: 'Сухое зеркало (t > t_p)',
+          comfortZone: 'ЗОНА КОМФОРТА (40–60%)',
+          tooDry: 'СУХО',
+          tooWet: 'СЫРО'
+        },
+        t1LblPhi: 'Относительная влажность φ',
+        t1LblDew: 'Точка росы t_p',
+        t1LblRho: 'Абс. влажность ρ (в воздухе)',
+        t1LblRhosat: 'Плотность нас. пара ρ_н(t)',
+        t1LblP: 'Парциальное давление p / p_н',
+        t1LblTwet: 'Психрометр (t_сух / t_вл)',
+        t1Note: '<strong>Точка росы t_p</strong> — температура, до которой должен охладиться воздух при неизменном содержании водяного пара, чтобы пар стал насыщенным (φ = 100%) и началась конденсация.',
+        t1CtrlTitle: 'Управление температурой воздуха t и содержанием водяного пара ρ',
+        t1PrDry: 'Зимой в комнате (t=22°C, сухо)',
+        t1PrNorm: 'Норма (t=20°C, φ≈50%)',
+        t1PrTrop: 'Тропики / Баня (t=28°C, φ≈88%)',
+        t1LblSt: 'Температура воздуха <span class="math-inline">t</span>:',
+        t1LblSrho: 'Содержание пара в воздухе <span class="math-inline">ρ<sub>общ</sub></span>:',
+        t1GraphTitle: 'Кривая насыщенного водяного пара ρ_н(t) и графическое нахождение точки росы',
+        t1GraphSub: 'Горизонтальная пунктирная линия от текущей точки (t, ρ) до пересечения с кривой насыщения даёт точку росы t_p',
+        calc: {
+          pill: 'Практикум по расчёту влажности воздуха',
+          title: 'Калькулятор: относительная влажность φ, масса пара в комнате и психрометр',
+          desc: 'Выберите тип задачи, введите исходные данные и получите пошаговое решение с табличными значениями насыщенного пара.',
+          selectLabel: 'Тип задачи:',
+          opts: {
+            phi_from_rho: '1. Найти относительную влажность φ по плотности пара ρ и температуре t',
+            mass_room: '2. Найти массу водяного пара m в комнате объёмом V (по t и φ)',
+            cool_condense: '3. Сколько росы сконденсируется в 1 м³ при охлаждении от t₁ до t₂?',
+            psychrometer: '4. Определить влажность φ по показаниям психрометра (t_сух и t_вл)'
+          },
+          fields: {
+            rho_gm3: 'Плотность водяного пара ρ (г/м³)',
+            t_c: 'Температура воздуха t (°C)',
+            phi_pct: 'Относительная влажность φ (%)',
+            vol_m3: 'Объём комнаты V (м³)',
+            t1_c: 'Начальная температура t₁ (°C)',
+            t2_c: 'Конечная температура t₂ (°C)',
+            tdry_c: 'Показание сухого термометра t_сух (°C)',
+            twet_c: 'Показание влажного термометра t_вл (°C)'
+          },
+          mapTitle: 'Ключевые формулы влажности воздуха',
+          tagPhi: 'Отн. влажность',
+          tagAbs: 'Абс. влажность',
+          tagDew: 'Точка росы'
+        },
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Влажность воздуха и фазовые переходы</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Абсолютная и относительная влажность, насыщенный пар и точка росы</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              В атмосферном воздухе всегда содержится водяной пар, который обычно является <strong>ненасыщенным</strong>.
+            </p>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.05rem;">1. Основные определения и формулы</h3>
+              <ul>
+                <li><strong>Насыщенный пар</strong> — пар, находящийся в динамическом равновесии со своей жидкостью (число вылетающих из жидкости молекул равно числу возвращающихся). Его плотность <span class="math-inline">ρ<sub>н</sub></span> и давление <span class="math-inline">p<sub>н</sub></span> зависят только от температуры и не зависят от объёма!</li>
+                <li><strong>Абсолютная влажность (<span class="math-inline">ρ</span>)</strong> — плотность водяного пара в воздухе (масса пара в <span class="math-inline">1 м³</span> воздуха, измеряется в <span class="math-inline">г/м³</span>).</li>
+                <li><strong>Относительная влажность (<span class="math-inline">φ</span>)</strong> — отношение плотности водяного пара <span class="math-inline">ρ</span> к плотности насыщенного пара <span class="math-inline">ρ<sub>н</sub></span> при той же температуре: <span class="math-inline">φ = (ρ / ρ<sub>н</sub>)·100%</span>.</li>
+              </ul>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #059669; font-size: 1.05rem;">2. Точка росы и принцип действия психрометра</h3>
+              <ul>
+                <li><strong>Точка росы (<span class="math-inline">t<sub>p</sub></span>)</strong> — температура, при которой имеющийся в воздухе водяной пар становится насыщенным (<span class="math-inline">φ = 100%</span>). При дальнейшем охлаждении ниже <span class="math-inline">t<sub>p</sub></span> избыток пара конденсируется в виде росы, тумана или инея.</li>
+                <li><strong>Психрометр Августа</strong> состоит из двух термометров: сухого и влажного (обёрнутого смоченной тканью). Чем суше воздух, тем интенсивнее испаряется вода с влажного термометра и тем сильнее он охлаждается (больше разность <span class="math-inline">Δt = t<sub>сух</sub> − t<sub>вл</sub></span>). При <span class="math-inline">φ = 100%</span> испарение прекращается и <span class="math-inline">t<sub>вл</sub> = t<sub>сух</sub></span>.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="sub-card">
+            <h3 style="color: #b45309; font-size: 1.02rem;">3. Справочная таблица давления и плотности насыщенного водяного пара</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>t, °C</th>
+                    <th>0</th><th>5</th><th>10</th><th>15</th><th>20</th><th>25</th><th>30</th><th>35</th><th>40</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th>p<sub>н</sub>, кПа</th>
+                    <td>0.61</td><td>0.87</td><td>1.23</td><td>1.71</td><td>2.34</td><td>3.17</td><td>4.25</td><td>5.63</td><td>7.38</td>
+                  </tr>
+                  <tr>
+                    <th>ρ<sub>н</sub>, г/м³</th>
+                    <td>4.85</td><td>6.80</td><td>9.40</td><td>12.8</td><td>17.3</td><td>23.0</td><td>30.4</td><td>39.6</td><td>51.1</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Интерактивный физический стенд • Влажность воздуха и свойства паров • <span style="font-family: var(--font-mono); color: #475569;">φ = (ρ / ρ_н) · 100%</span>'
+      },
+
+      kk: {
+        pageTitle: 'Интерактивті стенд: Ауа ылғалдылығы',
+        headerTitle: 'Ауа ылғалдылығы',
+        headerBadge: 'Молекулалық физика',
+        headerSubtitle: 'Абсолют және салыстырмалы ылғалдылық φ, қаныққан бу, шық нүктесі және психрометр',
+        navStand: '1. Интерактивті стенд',
+        navCalc: '2. Есептеулер конструкторы',
+        navTheory: '3. Теория және бу кестесі',
+        units: { c: '°C', gm3: 'г/м³', kpa: 'кПа', g: 'г', m3: 'м³' },
+        t1ArenaTitle: 'Ылғалды ауа, шық нүктесі және психрометр моделі',
+        t1BtnDew: '❄️ Шық нүктесіне дейін салқындату',
+        t1BtnReset: '↺ Бастапқы күй',
+        t1MChamber: '1. Булану және конденсация (шық нүктесі)',
+        t1MPsychro: '2. Август психрометрі (құрғақ және ылғал термометрлер)',
+        t1MComfort: '3. Бөлме микроклиматы (жайлылық 40–60%)',
+        t1LegVap: 'Су буының молекулалары H₂O',
+        t1LegDew: 'Конденсат / шық тамшылары (φ = 100%)',
+        t1LegTemp: 'Ауа температурасы t',
+        t1TeleTitle: 'Гигрометр көрсеткіштері',
+        states: {
+          dry: 'Құрғақ ауа (< 40%)',
+          comfort: 'Жайлы (40–60%)',
+          humid: 'Жоғары ылғалдылық (> 60%)',
+          saturated: 'Қаныққан бу / Шық (100%)'
+        },
+        svg: {
+          dryTherm: 'ҚҰРҒАҚ',
+          wetTherm: 'ЫЛҒАЛ',
+          wetCloth: 'Ылғал мата',
+          evap: 'Булану',
+          cond: 'Конденсация',
+          dewMirror: 'Шық басқан айна (t ≤ t_p)',
+          cleanMirror: 'Құрғақ айна (t > t_p)',
+          comfortZone: 'ЖАЙЛЫЛЫҚ АЙМАҒЫ (40–60%)',
+          tooDry: 'ҚҰРҒАҚ',
+          tooWet: 'ДЫМҚЫЛ'
+        },
+        t1LblPhi: 'Салыстырмалы ылғалдылық φ',
+        t1LblDew: 'Шық нүктесі t_p',
+        t1LblRho: 'Абс. ылғалдылық ρ (ауада)',
+        t1LblRhosat: 'Қаныққан бу тығыздығы ρ_қ(t)',
+        t1LblP: 'Парциалды қысым p / p_қ',
+        t1LblTwet: 'Психрометр (t_құрғ / t_ылғ)',
+        t1Note: '<strong>Шық нүктесі t_p</strong> — су буының мөлшері өзгермегенде ауадағы бу қаныққан күйге жетіп (φ = 100%), конденсация басталатын температура.',
+        t1CtrlTitle: 'Ауа температурасы t мен су буының мөлшері ρ-ны басқару',
+        t1PrDry: 'Қыста бөлмеде (t=22°C, құрғақ)',
+        t1PrNorm: 'Қалыпты (t=20°C, φ≈50%)',
+        t1PrTrop: 'Тропик / Монша (t=28°C, φ≈88%)',
+        t1LblSt: 'Ауа температурасы <span class="math-inline">t</span>:',
+        t1LblSrho: 'Ауадағы бу мөлшері <span class="math-inline">ρ<sub>жалпы</sub></span>:',
+        t1GraphTitle: 'Қаныққан су буының қисығы ρ_қ(t) және шық нүктесін графикалық табу',
+        t1GraphSub: 'Ағымдағы (t, ρ) нүктесінен қанығу қисығымен қиылысқанға дейінгі горизонталь сызық шық нүктесін t_p береді',
+        calc: {
+          pill: 'Ауа ылғалдылығын есептеу практикумы',
+          title: 'Калькулятор: салыстырмалы ылғалдылық φ, бөлмедегі бу массасы және психрометр',
+          desc: 'Есеп түрін таңдап, бастапқы деректерді енгізіңіз және қадамдық шешімді алыңыз.',
+          selectLabel: 'Есеп түрі:',
+          opts: {
+            phi_from_rho: '1. Бу тығыздығы ρ мен t температурасы бойынша салыстырмалы ылғалдылықты φ табу',
+            mass_room: '2. Көлемі V бөлмедегі су буының m массасын табу (t және φ бойынша)',
+            cool_condense: '3. t₁-ден t₂-ге дейін салқындатқанда 1 м³ ауада қанша шық конденсацияланады?',
+            psychrometer: '4. Психрометр көрсеткіштері бойынша (t_құрғ және t_ылғ) φ ылғалдылықты анықтау'
+          },
+          fields: {
+            rho_gm3: 'Су буының тығыздығы ρ (г/м³)',
+            t_c: 'Ауа температурасы t (°C)',
+            phi_pct: 'Салыстырмалы ылғалдылық φ (%)',
+            vol_m3: 'Бөлме көлемі V (м³)',
+            t1_c: 'Бастапқы температура t₁ (°C)',
+            t2_c: 'Соңғы температура t₂ (°C)',
+            tdry_c: 'Құрғақ термометр көрсеткіші t_құрғ (°C)',
+            twet_c: 'Ылғал термометр көрсеткіші t_ылғ (°C)'
+          },
+          mapTitle: 'Ауа ылғалдылығының негізгі формулалары',
+          tagPhi: 'Сал. ылғалдылық',
+          tagAbs: 'Абс. ылғалдылық',
+          tagDew: 'Шық нүктесі'
+        },
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Ауа ылғалдылығы және фазалық ауысулар</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Абсолют және салыстырмалы ылғалдылық, қаныққан бу және шық нүктесі</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              Атмосфералық ауада әрқашан әдетте <strong>қанықпаған</strong> күйде болатын су буы бар.
+            </p>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.05rem;">1. Негізгі анықтамалар мен формулалар</h3>
+              <ul>
+                <li><strong>Қаныққан бу</strong> — өз сұйықтығымен динамикалық тепе-теңдікте болатын бу. Оның тығыздығы <span class="math-inline">ρ<sub>қ</sub></span> мен қысымы <span class="math-inline">p<sub>қ</sub></span> тек температураға ғана тәуелді!</li>
+                <li><strong>Абсолют ылғалдылық (<span class="math-inline">ρ</span>)</strong> — ауадағы су буының тығыздығы (<span class="math-inline">1 м³</span> ауадағы бу массасы, өлшем бірлігі <span class="math-inline">г/м³</span>).</li>
+                <li><strong>Салыстырмалы ылғалдылық (<span class="math-inline">φ</span>)</strong> — су буы тығыздығының <span class="math-inline">ρ</span> сол температурадағы қаныққан бу тығыздығына <span class="math-inline">ρ<sub>қ</sub></span> қатынасы: <span class="math-inline">φ = (ρ / ρ<sub>қ</sub>)·100%</span>.</li>
+              </ul>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #059669; font-size: 1.05rem;">2. Шық нүктесі және психрометрдің жұмыс принципі</h3>
+              <ul>
+                <li><strong>Шық нүктесі (<span class="math-inline">t<sub>p</sub></span>)</strong> — ауадағы су буы қаныққан күйге жететін (<span class="math-inline">φ = 100%</span>) температура. <span class="math-inline">t<sub>p</sub></span>-дан төмен салқындағанда артық бу шық немесе тұман түрінде конденсацияланады.</li>
+                <li><strong>Август психрометрі</strong> құрғақ және дымқыл матамен оралған ылғал термометрлерден тұрады. Ауа неғұрлым құрғақ болса, су соғұрлым қарқынды буланып, ылғал термометр қаттырақ салқындайды (<span class="math-inline">Δt = t<sub>құрғ</sub> − t<sub>ылғ</sub></span> үлкен болады).</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="sub-card">
+            <h3 style="color: #b45309; font-size: 1.02rem;">3. Қаныққан су буының қысымы мен тығыздығының анықтамалық кестесі</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>t, °C</th>
+                    <th>0</th><th>5</th><th>10</th><th>15</th><th>20</th><th>25</th><th>30</th><th>35</th><th>40</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th>p<sub>қ</sub>, кПа</th>
+                    <td>0.61</td><td>0.87</td><td>1.23</td><td>1.71</td><td>2.34</td><td>3.17</td><td>4.25</td><td>5.63</td><td>7.38</td>
+                  </tr>
+                  <tr>
+                    <th>ρ<sub>қ</sub>, г/м³</th>
+                    <td>4.85</td><td>6.80</td><td>9.40</td><td>12.8</td><td>17.3</td><td>23.0</td><td>30.4</td><td>39.6</td><td>51.1</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Интерактивті физикалық стенд • Ауа ылғалдылығы және бу қасиеттері • <span style="font-family: var(--font-mono); color: #475569;">φ = (ρ / ρ_қ) · 100%</span>'
+      },
+
+      en: {
+        pageTitle: 'Interactive Stand: Air Humidity & Water Vapor',
+        headerTitle: 'Air Humidity',
+        headerBadge: 'Molecular Physics',
+        headerSubtitle: 'Absolute & relative humidity φ, saturated vapor, dew point, and psychrometer',
+        navStand: '1. Interactive Stand',
+        navCalc: '2. Calculation Builder',
+        navTheory: '3. Theory & Vapor Table',
+        units: { c: '°C', gm3: 'g/m³', kpa: 'kPa', g: 'g', m3: 'm³' },
+        t1ArenaTitle: 'Moist Air Model, Dew Point & Psychrometer',
+        t1BtnDew: '❄️ Cool to Dew Point',
+        t1BtnReset: '↺ Reset',
+        t1MChamber: '1. Evaporation & Condensation (Dew Point)',
+        t1MPsychro: '2. August Psychrometer (Dry & Wet Bulbs)',
+        t1MComfort: '3. Indoor Microclimate (Comfort 40–60%)',
+        t1LegVap: 'Water vapor molecules H₂O',
+        t1LegDew: 'Condensate / dew droplets (φ = 100%)',
+        t1LegTemp: 'Air temperature t',
+        t1TeleTitle: 'Hygrometer Readouts',
+        states: {
+          dry: 'Dry Air (< 40%)',
+          comfort: 'Comfortable (40–60%)',
+          humid: 'High Humidity (> 60%)',
+          saturated: 'Saturated / Dew (100%)'
+        },
+        svg: {
+          dryTherm: 'DRY',
+          wetTherm: 'WET',
+          wetCloth: 'Wet wick',
+          evap: 'Evaporation',
+          cond: 'Condensation',
+          dewMirror: 'Dew on mirror (t ≤ t_p)',
+          cleanMirror: 'Clear mirror (t > t_p)',
+          comfortZone: 'COMFORT ZONE (40–60%)',
+          tooDry: 'DRY',
+          tooWet: 'HUMID'
+        },
+        t1LblPhi: 'Relative humidity φ',
+        t1LblDew: 'Dew point t_p',
+        t1LblRho: 'Absolute humidity ρ (in air)',
+        t1LblRhosat: 'Saturation density ρ_sat(t)',
+        t1LblP: 'Partial pressure p / p_sat',
+        t1LblTwet: 'Psychrometer (t_dry / t_wet)',
+        t1Note: '<strong>Dew point t_p</strong> is the temperature to which air must be cooled at constant water vapor content for the vapor to become saturated (φ = 100%) and begin condensing.',
+        t1CtrlTitle: 'Control Air Temperature t & Water Vapor Content ρ',
+        t1PrDry: 'Winter Indoors (t=22°C, dry)',
+        t1PrNorm: 'Normal Room (t=20°C, φ≈50%)',
+        t1PrTrop: 'Tropical / Sauna (t=28°C, φ≈88%)',
+        t1LblSt: 'Air temperature <span class="math-inline">t</span>:',
+        t1LblSrho: 'Total water vapor content <span class="math-inline">ρ<sub>tot</sub></span>:',
+        t1GraphTitle: 'Saturation Vapor Density Curve ρ_sat(t) & Graphical Dew Point',
+        t1GraphSub: 'Projecting horizontally from (t, ρ) to the saturation curve locates the dew point t_p',
+        calc: {
+          pill: 'Air Humidity Problem Solver',
+          title: 'Calculator: Relative Humidity φ, Room Vapor Mass & Psychrometer',
+          desc: 'Choose a calculation type, enter known values, and obtain a step-by-step solution using saturated vapor properties.',
+          selectLabel: 'Problem type:',
+          opts: {
+            phi_from_rho: '1. Find relative humidity φ from vapor density ρ and temperature t',
+            mass_room: '2. Find mass of water vapor m in a room of volume V (from t and φ)',
+            cool_condense: '3. How much dew condenses per 1 m³ when cooling from t₁ to t₂?',
+            psychrometer: '4. Determine humidity φ from psychrometer readings (t_dry and t_wet)'
+          },
+          fields: {
+            rho_gm3: 'Water vapor density ρ (g/m³)',
+            t_c: 'Air temperature t (°C)',
+            phi_pct: 'Relative humidity φ (%)',
+            vol_m3: 'Room volume V (m³)',
+            t1_c: 'Initial temperature t₁ (°C)',
+            t2_c: 'Final temperature t₂ (°C)',
+            tdry_c: 'Dry-bulb thermometer t_dry (°C)',
+            twet_c: 'Wet-bulb thermometer t_wet (°C)'
+          },
+          mapTitle: 'Key Air Humidity Formulas',
+          tagPhi: 'Rel. Humidity',
+          tagAbs: 'Abs. Humidity',
+          tagDew: 'Dew Point'
+        },
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Air Humidity & Phase Transitions</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Absolute & Relative Humidity, Saturated Vapor & Dew Point</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              Atmospheric air always contains water vapor, which is normally <strong>unsaturated</strong>.
+            </p>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.05rem;">1. Core Definitions & Formulas</h3>
+              <ul>
+                <li><strong>Saturated vapor:</strong> vapor in dynamic equilibrium with its liquid (evaporation rate equals condensation rate). Its density <span class="math-inline">ρ<sub>sat</sub></span> and pressure <span class="math-inline">p<sub>sat</sub></span> depend solely on temperature, not volume.</li>
+                <li><strong>Absolute humidity (<span class="math-inline">ρ</span>):</strong> density of water vapor present in air (mass of vapor per <span class="math-inline">1 m³</span>, in <span class="math-inline">g/m³</span>).</li>
+                <li><strong>Relative humidity (<span class="math-inline">φ</span>):</strong> ratio of actual vapor density <span class="math-inline">ρ</span> to saturation density <span class="math-inline">ρ<sub>sat</sub></span> at the same temperature: <span class="math-inline">φ = (ρ / ρ<sub>sat</sub>)·100%</span>.</li>
+              </ul>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #059669; font-size: 1.05rem;">2. Dew Point & Psychrometer Principle</h3>
+              <ul>
+                <li><strong>Dew point (<span class="math-inline">t<sub>p</sub></span>):</strong> the temperature at which the existing water vapor reaches saturation (<span class="math-inline">φ = 100%</span>). Cooling below <span class="math-inline">t<sub>p</sub></span> forces excess vapor to condense as dew or fog.</li>
+                <li><strong>August Psychrometer:</strong> consists of a dry-bulb and a wet-bulb thermometer. Drier air causes faster evaporation from the wet wick, cooling it more strongly (larger depression <span class="math-inline">Δt = t<sub>dry</sub> − t<sub>wet</sub></span>). At <span class="math-inline">φ = 100%</span>, evaporation stops and <span class="math-inline">t<sub>wet</sub> = t<sub>dry</sub></span>.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="sub-card">
+            <h3 style="color: #b45309; font-size: 1.02rem;">3. Reference Table of Saturated Water Vapor Pressure & Density</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>t, °C</th>
+                    <th>0</th><th>5</th><th>10</th><th>15</th><th>20</th><th>25</th><th>30</th><th>35</th><th>40</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th>p<sub>sat</sub>, kPa</th>
+                    <td>0.61</td><td>0.87</td><td>1.23</td><td>1.71</td><td>2.34</td><td>3.17</td><td>4.25</td><td>5.63</td><td>7.38</td>
+                  </tr>
+                  <tr>
+                    <th>ρ<sub>sat</sub>, g/m³</th>
+                    <td>4.85</td><td>6.80</td><td>9.40</td><td>12.8</td><td>17.3</td><td>23.0</td><td>30.4</td><td>39.6</td><td>51.1</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Interactive Physics Stand • Air Humidity & Vapor Properties • <span style="font-family: var(--font-mono); color: #475569;">φ = (ρ / ρ_sat) · 100%</span>'
+      }
+    };
+
+    // =========================================================================
+    // СОСТОЯНИЕ СТЕНДА И РАСЧЁТЫ ВЛАЖНОСТИ
+    // =========================================================================
+    const state = {
+      lang: 'ru',
+      activeTab: 'stand',
+      visualMode: 'chamber', // 'chamber' | 'psychro' | 'comfort'
+      lastTimestamp: 0,
+      tempC: 20.0,
+      totalVaporGm3: 8.65,
+      molecules: [],
+      calcTarget: 'phi_from_rho',
+      calcValues: { rho_gm3: 8.65, t_c: 20, phi_pct: 50, vol_m3: 60, t1_c: 25, t2_c: 10, tdry_c: 22, twet_c: 15 }
+    };
+
+    function getHumidityMetrics() {
+      const rhoSat = getSatDensityGm3(state.tempC);
+      const pSatKpa = getSatPressureKpa(state.tempC);
+
+      // Фактическая плотность пара в воздухе не может превышать rhoSat; избыток выпадает в виде росы!
+      const rhoAir = Math.min(state.totalVaporGm3, rhoSat);
+      const condensedGm3 = Math.max(0, state.totalVaporGm3 - rhoSat);
+      const phiPct = Math.min(100, (rhoAir / rhoSat) * 100);
+      const pActualKpa = (phiPct / 100) * pSatKpa;
+      const dewPointC = getDewPointC(rhoAir);
+      const tWetC = getWetBulbTempC(state.tempC, phiPct / 100);
+
+      return { rhoSat, pSatKpa, rhoAir, condensedGm3, phiPct, pActualKpa, dewPointC, tWetC };
+    }
+
+    function initVaporMolecules() {
+      const arr = [];
+      for (let i = 0; i < 48; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 45 + Math.random() * 55;
+        arr.push({
+          x: 90 + Math.random() * 340,
+          y: 55 + Math.random() * 195,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd
+        });
+      }
+      state.molecules = arr;
+    }
+
+    function setVisualMode(mode) {
+      state.visualMode = mode;
+      updateStandUI();
+    }
+
+    function coolToDewPoint() {
+      const met = getHumidityMetrics();
+      state.tempC = Math.max(0, +(met.dewPointC - 0.5).toFixed(1));
+      updateStandUI();
+    }
+
+    function applyAirPreset(tempC, rhoTot) {
+      state.tempC = tempC;
+      state.totalVaporGm3 = rhoTot;
+      updateStandUI();
+    }
+
+    function resetStand() {
+      state.tempC = 20.0;
+      state.totalVaporGm3 = 8.65;
+      updateStandUI();
+    }
+
+    document.getElementById('t1-s-temp').addEventListener('input', (e) => {
+      state.tempC = parseFloat(e.target.value);
+      updateStandUI();
+    });
+
+    document.getElementById('t1-s-rho').addEventListener('input', (e) => {
+      state.totalVaporGm3 = parseFloat(e.target.value);
+      updateStandUI();
+    });
+
+    function updateStandUI() {
+      const t = I18N[state.lang];
+      const met = getHumidityMetrics();
+
+      document.getElementById('t1-s-temp').value = state.tempC;
+      document.getElementById('t1-s-rho').value = state.totalVaporGm3;
+
+      document.getElementById('t1-val-st').textContent = `${state.tempC.toFixed(1)} ${t.units.c}`;
+      document.getElementById('t1-val-srho').textContent = `${state.totalVaporGm3.toFixed(2)} ${t.units.gm3}`;
+
+      document.getElementById('t1-phi-hud').textContent = `${met.phiPct.toFixed(1)}%`;
+      document.getElementById('t1-val-phi').textContent = `${met.phiPct.toFixed(1)} %`;
+      document.getElementById('t1-val-dew').textContent = `${met.dewPointC >= 0 ? '+' : ''}${met.dewPointC.toFixed(1)} ${t.units.c}`;
+      document.getElementById('t1-val-rho').textContent = `${met.rhoAir.toFixed(2)} ${t.units.gm3}`;
+      document.getElementById('t1-val-rhosat').textContent = `${met.rhoSat.toFixed(2)} ${t.units.gm3}`;
+      document.getElementById('t1-val-p').textContent = `${met.pActualKpa.toFixed(2)} / ${met.pSatKpa.toFixed(2)} ${t.units.kpa}`;
+      document.getElementById('t1-val-twet').textContent = `${state.tempC.toFixed(1)}° / ${met.tWetC.toFixed(1)}°`;
+
+      const badge = document.getElementById('t1-state-badge');
+      if (met.phiPct >= 99.5) {
+        badge.textContent = t.states.saturated;
+        badge.className = 'status-pill pill-sky';
+      } else if (met.phiPct < 40) {
+        badge.textContent = t.states.dry;
+        badge.className = 'status-pill pill-amber';
+      } else if (met.phiPct <= 60) {
+        badge.textContent = t.states.comfort;
+        badge.className = 'status-pill pill-emerald';
+      } else {
+        badge.textContent = t.states.humid;
+        badge.className = 'status-pill pill-rose';
+      }
+
+      document.getElementById('t1-eq-box').innerHTML =
+        `φ = (ρ / ρ_н) · 100% = (${met.rhoAir.toFixed(2)} / ${met.rhoSat.toFixed(2)}) · 100%<br/>` +
+        `φ = ${met.phiPct.toFixed(1)}% &nbsp;|&nbsp; t_p = ${met.dewPointC.toFixed(1)} ${t.units.c}`;
+
+      document.getElementById('t1-cond-badge').textContent = `Роса / конденсат: ${met.condensedGm3.toFixed(2)} ${t.units.gm3}`;
+
+      renderSaturationGraph(met);
+      if (state.visualMode === 'psychro') renderPsychrometerSvg(met);
+      else if (state.visualMode === 'comfort') renderComfortGaugeSvg(met);
+    }
+
+    function stepAndRenderChamber(dt, met) {
+      const lbl = I18N[state.lang].svg;
+      const boxL = 65, boxR = 445, boxT = 32, boxB = 265;
+      const waterTop = 265;
+      const speedFactor = Math.sqrt((state.tempC + 273.15) / 293.15);
+      const visCount = Math.min(state.molecules.length, Math.max(5, Math.round(met.rhoAir * 1.4)));
+
+      for (let i = 0; i < visCount; i++) {
+        const m = state.molecules[i];
+        m.x += m.vx * speedFactor * dt;
+        m.y += m.vy * speedFactor * dt;
+        if (m.x < boxL + 8) { m.x = boxL + 8; m.vx = Math.abs(m.vx); }
+        if (m.x > boxR - 8) { m.x = boxR - 8; m.vx = -Math.abs(m.vx); }
+        if (m.y < boxT + 8) { m.y = boxT + 8; m.vy = Math.abs(m.vy); }
+        if (m.y > waterTop - 8) { m.y = waterTop - 8; m.vy = -Math.abs(m.vy); }
+      }
+
+      let svg = '';
+      // Стеклянная камера 1 м³ с воздухом
+      svg += `<rect x="${boxL}" y="${boxT}" width="${boxR - boxL}" height="${boxB - boxT + 35}" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="2.5"/>`;
+      // Слой воды на дне
+      const waterExtra = Math.min(18, met.condensedGm3 * 1.4);
+      svg += `<rect x="${boxL + 2}" y="${waterTop - waterExtra}" width="${boxR - boxL - 4}" height="${33 + waterExtra}" rx="6" fill="rgba(2, 132, 199, 0.22)"/>`;
+      svg += `<line x1="${boxL + 2}" y1="${waterTop - waterExtra}" x2="${boxR - 2}" y2="${waterTop - waterExtra}" stroke="#0284c7" stroke-width="2"/>`;
+
+      // Стрелки испарения и конденсации на границе воды
+      svg += `<line x1="160" y1="${waterTop - 4}" x2="160" y2="${waterTop - 32}" stroke="#059669" stroke-width="2.2"/>`;
+      svg += `<polygon points="160,${waterTop - 35} 156,${waterTop - 27} 164,${waterTop - 27}" fill="#059669"/>`;
+      svg += `<text x="168" y="${waterTop - 16}" fill="#047857" font-family="sans-serif" font-size="10" font-weight="bold">${lbl.evap}</text>`;
+
+      if (met.phiPct > 25) {
+        svg += `<line x1="310" y1="${waterTop - 32}" x2="310" y2="${waterTop - 4}" stroke="#0284c7" stroke-width="2.2"/>`;
+        svg += `<polygon points="310,${waterTop - 1} 306,${waterTop - 9} 314,${waterTop - 9}" fill="#0284c7"/>`;
+        svg += `<text x="318" y="${waterTop - 16}" fill="#0369a1" font-family="sans-serif" font-size="10" font-weight="bold">${lbl.cond}</text>`;
+      }
+
+      // Молекулы водяного пара (трехатомные: кислород + 2 водорода)
+      for (let i = 0; i < visCount; i++) {
+        const m = state.molecules[i];
+        svg += `<circle cx="${m.x.toFixed(1)}" cy="${m.y.toFixed(1)}" r="5" fill="#0284c7"/>`;
+        svg += `<circle cx="${(m.x - 4.5).toFixed(1)}" cy="${(m.y - 3.5).toFixed(1)}" r="2.6" fill="#38bdf8"/>`;
+        svg += `<circle cx="${(m.x + 4.5).toFixed(1)}" cy="${(m.y - 3.5).toFixed(1)}" r="2.6" fill="#38bdf8"/>`;
+      }
+
+      // Справа: Охлаждаемое зеркальце гигрометра точки росы (запотевает при φ >= 99.5%)
+      const mirX = 480, mirY = 42, mirW = 165, mirH = 150;
+      const isDew = met.phiPct >= 99.5;
+      svg += `<rect x="${mirX}" y="${mirY}" width="${mirW}" height="${mirH}" rx="14" fill="${isDew ? '#bae6fd' : '#e0f2fe'}" stroke="${isDew ? '#0284c7' : '#64748b'}" stroke-width="2.5"/>`;
+      if (isDew) {
+        // Капли росы на зеркале
+        for (let d = 0; d < 18; d++) {
+          const dx = mirX + 22 + (d % 6) * 24;
+          const dy = mirY + 26 + Math.floor(d / 6) * 34;
+          svg += `<circle cx="${dx}" cy="${dy}" r="5.5" fill="#0284c7" opacity="0.72"/>`;
+          svg += `<circle cx="${dx - 1.5}" cy="${dy - 1.5}" r="1.8" fill="#ffffff"/>`;
+        }
+      } else {
+        svg += `<line x1="${mirX + 25}" y1="${mirY + 120}" x2="${mirX + 120}" y2="${mirY + 25}" stroke="#ffffff" stroke-width="4" opacity="0.75"/>`;
+      }
+      svg += `<text x="${mirX + mirW / 2}" y="${mirY + mirH + 18}" fill="${isDew ? '#0369a1' : '#475569'}" font-family="sans-serif" font-size="10.5" font-weight="bold" text-anchor="middle">${isDew ? lbl.dewMirror : lbl.cleanMirror}</text>`;
+      svg += `<text x="${mirX + mirW / 2}" y="${mirY + mirH + 35}" fill="#0f172a" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">t = ${state.tempC.toFixed(1)}°C | t_p = ${met.dewPointC.toFixed(1)}°C</text>`;
+
+      document.getElementById('humidityStageSvg').innerHTML = svg;
+    }
+
+    function renderPsychrometerSvg(met) {
+      const lbl = I18N[state.lang].svg;
+      let svg = '';
+      // Корпус психрометра Августа
+      svg += `<rect x="150" y="22" width="380" height="295" rx="14" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>`;
+
+      const drawThermometer = (xCenter, tempVal, title, isWet) => {
+        const topY = 55, botY = 245;
+        const norm = Math.max(0, Math.min(1, (tempVal + 5) / 45));
+        const mercTop = botY - 14 - norm * (botY - topY - 22);
+        const col = isWet ? '#0284c7' : '#e11d48';
+
+        svg += `<text x="${xCenter}" y="42" fill="#0f172a" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">${title}</text>`;
+        // Шкала делений
+        for (let deg = 0; deg <= 40; deg += 10) {
+          const dn = (deg + 5) / 45;
+          const dy = botY - 14 - dn * (botY - topY - 22);
+          svg += `<line x1="${xCenter + 9}" y1="${dy.toFixed(1)}" x2="${xCenter + 18}" y2="${dy.toFixed(1)}" stroke="#64748b" stroke-width="1.2"/>`;
+          svg += `<text x="${xCenter + 22}" y="${(dy + 3).toFixed(1)}" fill="#475569" font-family="monospace" font-size="9.5">${deg}°</text>`;
+        }
+        // Стеклянная трубка и столбик
+        svg += `<rect x="${xCenter - 7}" y="${topY}" width="14" height="${botY - topY}" rx="7" fill="#f1f5f9" stroke="#475569" stroke-width="1.8"/>`;
+        svg += `<rect x="${xCenter - 3.5}" y="${mercTop.toFixed(1)}" width="7" height="${(botY - 10 - mercTop).toFixed(1)}" rx="3.5" fill="${col}"/>`;
+        svg += `<circle cx="${xCenter}" cy="${botY - 6}" r="11" fill="${col}" stroke="#475569" stroke-width="1.5"/>`;
+
+        if (isWet) {
+          // Влажная ткань и стаканчик с водой снизу
+          svg += `<rect x="${xCenter - 13}" y="${botY - 19}" width="26" height="24" rx="5" fill="rgba(2, 132, 199, 0.25)" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="3,2"/>`;
+          svg += `<rect x="${xCenter - 22}" y="${botY + 12}" width="44" height="32" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>`;
+          svg += `<text x="${xCenter}" y="${botY + 57}" fill="#0369a1" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="middle">${lbl.wetCloth}</text>`;
+        }
+        svg += `<text x="${xCenter - 16}" y="${mercTop.toFixed(1)}" fill="${col}" font-family="monospace" font-size="12" font-weight="bold" text-anchor="end">${tempVal.toFixed(1)}°C</text>`;
+      };
+
+      drawThermometer(245, state.tempC, lbl.dryTherm, false);
+      drawThermometer(425, met.tWetC, lbl.wetTherm, true);
+
+      // Разность показаний Δt по центру
+      const diff = Math.max(0, state.tempC - met.tWetC);
+      svg += `<rect x="295" y="125" width="90" height="54" rx="10" fill="#f0f9ff" stroke="#bae6fd" stroke-width="1.5"/>`;
+      svg += `<text x="340" y="147" fill="#0369a1" font-family="monospace" font-size="12" font-weight="bold" text-anchor="middle">Δt = ${diff.toFixed(1)}°C</text>`;
+      svg += `<text x="340" y="166" fill="#059669" font-family="monospace" font-size="12" font-weight="bold" text-anchor="middle">φ = ${met.phiPct.toFixed(0)}%</text>`;
+
+      document.getElementById('humidityStageSvg').innerHTML = svg;
+    }
+
+    function renderComfortGaugeSvg(met) {
+      const lbl = I18N[state.lang].svg;
+      const cx = 340, cy = 225, R = 145;
+      let svg = '';
+
+      // Дуга шкалы гигрометра от 0% (-180°) до 100% (0°)
+      const arcPoint = (pct, rad) => {
+        const ang = Math.PI + (pct / 100) * Math.PI;
+        return { x: cx + rad * Math.cos(ang), y: cy + rad * Math.sin(ang) };
+      };
+
+      // Зона сухости 0..40% (янтарный)
+      const p0 = arcPoint(0, R), p40 = arcPoint(40, R), p60 = arcPoint(60, R), p100 = arcPoint(100, R);
+      svg += `<path d="M ${p0.x} ${p0.y} A ${R} ${R} 0 0 1 ${p40.x} ${p40.y}" fill="none" stroke="#f59e0b" stroke-width="24"/>`;
+      // Зона комфорта 40..60% (изумрудный)
+      svg += `<path d="M ${p40.x} ${p40.y} A ${R} ${R} 0 0 1 ${p60.x} ${p60.y}" fill="none" stroke="#10b981" stroke-width="24"/>`;
+      // Зона повышенной влажности 60..100% (синий)
+      svg += `<path d="M ${p60.x} ${p60.y} A ${R} ${R} 0 0 1 ${p100.x} ${p100.y}" fill="none" stroke="#0284c7" stroke-width="24"/>`;
+
+      for (let pct = 0; pct <= 100; pct += 10) {
+        const ptOut = arcPoint(pct, R + 16);
+        svg += `<text x="${ptOut.x.toFixed(1)}" y="${ptOut.y.toFixed(1)}" fill="#334155" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">${pct}%</text>`;
+      }
+
+      // Стрелка гигрометра
+      const tip = arcPoint(met.phiPct, R - 18);
+      svg += `<line x1="${cx}" y1="${cy}" x2="${tip.x.toFixed(1)}" y2="${tip.y.toFixed(1)}" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>`;
+      svg += `<circle cx="${cx}" cy="${cy}" r="9" fill="#0284c7" stroke="#ffffff" stroke-width="2"/>`;
+
+      svg += `<text x="${cx}" y="42" fill="#047857" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">${lbl.comfortZone}</text>`;
+      svg += `<text x="${cx}" y="${cy + 36}" fill="#0f172a" font-family="monospace" font-size="18" font-weight="bold" text-anchor="middle">φ = ${met.phiPct.toFixed(1)}%</text>`;
+
+      document.getElementById('humidityStageSvg').innerHTML = svg;
+    }
+
+    function renderSaturationGraph(met) {
+      const W = 800, H = 225, padL = 56, padR = 24, padT = 18, padB = 30;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const axisBot = padT + plotH;
+      const tMin = 0, tMax = 40;
+      const rhoMax = 55;
+
+      const toX = (tc) => padL + ((tc - tMin) / (tMax - tMin)) * plotW;
+      const toY = (rv) => axisBot - (rv / rhoMax) * plotH;
+
+      let svg = '';
+      for (let r = 0; r <= 50; r += 10) {
+        const py = toY(r);
+        svg += `<line x1="${padL}" y1="${py.toFixed(1)}" x2="${padL + plotW}" y2="${py.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+        svg += `<text x="${padL - 8}" y="${(py + 3.5).toFixed(1)}" fill="#475569" font-family="monospace" font-size="10" text-anchor="end">${r}</text>`;
+      }
+      for (let tc = 0; tc <= 40; tc += 5) {
+        const px = toX(tc);
+        svg += `<line x1="${px.toFixed(1)}" y1="${padT}" x2="${px.toFixed(1)}" y2="${axisBot}" stroke="#e2e8f0" stroke-width="1"/>`;
+        svg += `<text x="${px.toFixed(1)}" y="${axisBot + 16}" fill="#475569" font-family="monospace" font-size="10" text-anchor="middle">${tc}°C</text>`;
+      }
+
+      // Кривая насыщенного пара rho_н(t)
+      let pts = '';
+      for (let i = 0; i <= 80; i++) {
+        const tc = tMin + (i / 80) * (tMax - tMin);
+        pts += `${toX(tc).toFixed(1)},${toY(getSatDensityGm3(tc)).toFixed(1)} `;
+      }
+      svg += `<polyline points="${pts.trim()}" fill="none" stroke="#d97706" stroke-width="2.6"/>`;
+
+      // Текущая точка (t, rhoAir) и горизонтальная проекция на кривую (точка росы t_p)
+      const curX = toX(state.tempC);
+      const curY = toY(met.rhoAir);
+      const dewX = toX(Math.max(0, met.dewPointC));
+
+      if (met.dewPointC >= 0) {
+        svg += `<line x1="${dewX.toFixed(1)}" y1="${curY.toFixed(1)}" x2="${curX.toFixed(1)}" y2="${curY.toFixed(1)}" stroke="#059669" stroke-width="1.5" stroke-dasharray="4,3"/>`;
+        svg += `<line x1="${dewX.toFixed(1)}" y1="${curY.toFixed(1)}" x2="${dewX.toFixed(1)}" y2="${axisBot}" stroke="#059669" stroke-width="1.5" stroke-dasharray="4,3"/>`;
+        svg += `<circle cx="${dewX.toFixed(1)}" cy="${curY.toFixed(1)}" r="4.5" fill="#059669"/>`;
+        svg += `<text x="${dewX.toFixed(1)}" y="${curY - 8}" fill="#047857" font-family="monospace" font-size="10" font-weight="bold" text-anchor="middle">t_p=${met.dewPointC.toFixed(1)}°</text>`;
+      }
+
+      svg += `<circle cx="${curX.toFixed(1)}" cy="${curY.toFixed(1)}" r="5.5" fill="#0284c7" stroke="#ffffff" stroke-width="1.5"/>`;
+      svg += `<text x="${padL - 8}" y="${padT - 6}" fill="#0f172a" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="end">ρ, г/м³</text>`;
+
+      document.getElementById('saturationGraphSvg').innerHTML = svg;
+    }
+
+    // =========================================================================
+    // КАЛЬКУЛЯТОР ВЛАЖНОСТИ ВОЗДУХА
+    // =========================================================================
+    function updateCalculatorFields() {
+      const t = I18N[state.lang];
+      const target = document.getElementById('select-target').value;
+      state.calcTarget = target;
+      const grid = document.getElementById('calc-inputs-grid');
+
+      const neededMap = {
+        phi_from_rho: ['rho_gm3', 't_c'],
+        mass_room: ['t_c', 'phi_pct', 'vol_m3'],
+        cool_condense: ['t1_c', 'phi_pct', 't2_c'],
+        psychrometer: ['tdry_c', 'twet_c']
+      };
+
+      const keys = neededMap[target];
+      grid.innerHTML = keys.map((k) => `
+        <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+          <label for="cfield-${k}" style="font-size: 0.79rem; font-weight: 600; color: #334155;">${t.calc.fields[k]}</label>
+          <input id="cfield-${k}" type="number" step="0.1" value="${state.calcValues[k]}"
+            oninput="state.calcValues['${k}'] = parseFloat(this.value) || 0; solveOnly();"
+            style="width: 86px; background: #f8fafc; border: 1px solid var(--border-color); color: #0f172a; padding: 5px 8px; border-radius: 7px; font-family: var(--font-mono); font-weight: 700; text-align: right;" />
+        </div>
+      `).join('');
+
+      solveOnly();
+    }
+
+    function solveOnly() {
+      const t = I18N[state.lang];
+      const target = state.calcTarget;
+      const v = state.calcValues;
+      const box = document.getElementById('calc-solution-box');
+
+      let html = '';
+      if (target === 'phi_from_rho') {
+        const rhoSat = getSatDensityGm3(v.t_c);
+        const phi = Math.min(100, (Math.max(0, v.rho_gm3) / rhoSat) * 100);
+        const dp = getDewPointC(Math.min(v.rho_gm3, rhoSat));
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">ρ<sub>н</sub>(${v.t_c}°C) = ${rhoSat.toFixed(2)} ${t.units.gm3}</span></div>
+          <div><strong>2.</strong> <span class="math-inline">φ = (ρ / ρ<sub>н</sub>)·100% = <strong style="color:#0284c7; font-size:1.05rem;">${phi.toFixed(1)}%</strong></span> &nbsp;|&nbsp; <span class="math-inline">t<sub>p</sub> = ${dp.toFixed(1)} °C</span></div>
+        `;
+      } else if (target === 'mass_room') {
+        const rhoSat = getSatDensityGm3(v.t_c);
+        const rho = (Math.max(0, Math.min(100, v.phi_pct)) / 100) * rhoSat;
+        const massG = rho * Math.max(0, v.vol_m3);
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">ρ = (φ / 100%) · ρ<sub>н</sub>(${v.t_c}°C) = ${rho.toFixed(2)} ${t.units.gm3}</span></div>
+          <div><strong>2.</strong> <span class="math-inline">m<sub>пара</sub> = ρ · V = <strong style="color:#059669; font-size:1.05rem;">${massG.toFixed(1)} ${t.units.g}</strong> (${(massG / 1000).toFixed(3)} кг)</span></div>
+        `;
+      } else if (target === 'cool_condense') {
+        const rho1 = (Math.max(0, Math.min(100, v.phi_pct)) / 100) * getSatDensityGm3(v.t1_c);
+        const rhoSat2 = getSatDensityGm3(v.t2_c);
+        const cond = Math.max(0, rho1 - rhoSat2);
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">ρ₁ = ${rho1.toFixed(2)} ${t.units.gm3}</span>, &nbsp; <span class="math-inline">ρ<sub>н</sub>(${v.t2_c}°C) = ${rhoSat2.toFixed(2)} ${t.units.gm3}</span></div>
+          <div><strong>2.</strong> <span class="math-inline">Δm = ρ₁ − ρ<sub>н</sub>(t₂) = <strong style="color:#0284c7; font-size:1.05rem;">${cond.toFixed(2)} ${t.units.g}</strong></span></div>
+        `;
+      } else if (target === 'psychrometer') {
+        const td = v.tdry_c;
+        const tw = Math.min(td, v.twet_c);
+        const A_PSY = 0.000662 * 101.325;
+        const eAct = Math.max(0, getSatPressureKpa(tw) - A_PSY * (td - tw));
+        const eSat = getSatPressureKpa(td);
+        const phi = Math.min(100, (eAct / eSat) * 100);
+        html = `
+          <div><strong>1.</strong> <span class="math-inline">Δt = t<sub>сух</sub> − t<sub>вл</sub> = ${(td - tw).toFixed(1)} °C</span></div>
+          <div><strong>2.</strong> <span class="math-inline">φ = <strong style="color:#0284c7; font-size:1.05rem;">${phi.toFixed(1)}%</strong></span></div>
+        `;
+      }
+
+      box.innerHTML = html;
+    }
+
+    // =========================================================================
+    // ЯЗЫКИ, ВКЛАДКИ И АНИМАЦИЯ
+    // =========================================================================
+    function setLanguage(lang) {
+      if (!I18N[lang]) return;
+      state.lang = lang;
+      document.documentElement.lang = lang;
+      ['ru', 'kk', 'en'].forEach((code) => {
+        const btn = document.getElementById(`lang-btn-${code}`);
+        if (btn) btn.classList.toggle('active', code === lang);
+      });
+      applyTranslations();
+      updateStandUI();
+      updateCalculatorFields();
+    }
+
+    function applyTranslations() {
+      const t = I18N[state.lang];
+      document.title = t.pageTitle;
+      document.getElementById('header-title').textContent = t.headerTitle;
+      document.getElementById('header-badge').textContent = t.headerBadge;
+      document.getElementById('header-subtitle').textContent = t.headerSubtitle;
+
+      document.getElementById('nav-stand-text').textContent = t.navStand;
+      document.getElementById('nav-calc-text').textContent = t.navCalc;
+      document.getElementById('nav-theory-text').textContent = t.navTheory;
+
+      document.getElementById('t1-arena-title').textContent = t.t1ArenaTitle;
+      document.getElementById('t1-btn-dew').textContent = t.t1BtnDew;
+      document.getElementById('t1-btn-reset').textContent = t.t1BtnReset;
+      document.getElementById('t1-m-chamber').textContent = t.t1MChamber;
+      document.getElementById('t1-m-psychro').textContent = t.t1MPsychro;
+      document.getElementById('t1-m-comfort').textContent = t.t1MComfort;
+      document.getElementById('t1-leg-vap').textContent = t.t1LegVap;
+      document.getElementById('t1-leg-dew').textContent = t.t1LegDew;
+      document.getElementById('t1-leg-temp').textContent = t.t1LegTemp;
+      document.getElementById('t1-tele-title').textContent = t.t1TeleTitle;
+      document.getElementById('t1-lbl-phi').textContent = t.t1LblPhi;
+      document.getElementById('t1-lbl-dew').textContent = t.t1LblDew;
+      document.getElementById('t1-lbl-rho').textContent = t.t1LblRho;
+      document.getElementById('t1-lbl-rhosat').textContent = t.t1LblRhosat;
+      document.getElementById('t1-lbl-p').textContent = t.t1LblP;
+      document.getElementById('t1-lbl-twet').textContent = t.t1LblTwet;
+      document.getElementById('t1-note').innerHTML = t.t1Note;
+      document.getElementById('t1-ctrl-title').textContent = t.t1CtrlTitle;
+      document.getElementById('t1-pr-dry').textContent = t.t1PrDry;
+      document.getElementById('t1-pr-norm').textContent = t.t1PrNorm;
+      document.getElementById('t1-pr-trop').textContent = t.t1PrTrop;
+      document.getElementById('t1-lbl-st').innerHTML = t.t1LblSt;
+      document.getElementById('t1-lbl-srho').innerHTML = t.t1LblSrho;
+      document.getElementById('t1-graph-title').textContent = t.t1GraphTitle;
+      document.getElementById('t1-graph-sub').textContent = t.t1GraphSub;
+
+      document.getElementById('calc-pill').textContent = t.calc.pill;
+      document.getElementById('calc-main-title').textContent = t.calc.title;
+      document.getElementById('calc-main-desc').textContent = t.calc.desc;
+      document.getElementById('lbl-select-target').textContent = t.calc.selectLabel;
+      document.getElementById('opt-phi').textContent = t.calc.opts.phi_from_rho;
+      document.getElementById('opt-mass').textContent = t.calc.opts.mass_room;
+      document.getElementById('opt-cond').textContent = t.calc.opts.cool_condense;
+      document.getElementById('opt-psy').textContent = t.calc.opts.psychrometer;
+      document.getElementById('map-title').textContent = t.calc.mapTitle;
+      document.getElementById('tag-phi').textContent = t.calc.tagPhi;
+      document.getElementById('tag-abs').textContent = t.calc.tagAbs;
+      document.getElementById('tag-dew').textContent = t.calc.tagDew;
+
+      document.querySelector('#theory-container .card-body').innerHTML = t.theoryHtml;
+      document.getElementById('footer-bar').innerHTML = t.footerHtml;
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['stand', 'calc', 'theory'].forEach((name) => {
+        document.getElementById(`tab-${name}`).classList.toggle('active', name === tabName);
+        document.getElementById(`tab-btn-${name}`).classList.toggle('active', name === tabName);
+      });
+    }
+
+    function animate(timestamp) {
+      const now = timestamp || performance.now();
+      if (!state.lastTimestamp) state.lastTimestamp = now;
+      const dt = Math.min(0.05, Math.max(0.001, (now - state.lastTimestamp) / 1000));
+      state.lastTimestamp = now;
+
+      if (state.activeTab === 'stand' && state.visualMode === 'chamber') {
+        stepAndRenderChamber(dt, getHumidityMetrics());
+      }
+      requestAnimationFrame(animate);
+    }
+
+    let initialized = false;
+    function initApp() {
+      if (initialized) return;
+      initialized = true;
+      state.lastTimestamp = performance.now();
+      initVaporMolecules();
+      applyTranslations();
+      updateStandUI();
+      updateCalculatorFields();
+      requestAnimationFrame(animate);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+    window.addEventListener('load', initApp);
+  </script>
+</body>
+</html>

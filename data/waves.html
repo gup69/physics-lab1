@@ -1,0 +1,1484 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Колебания и волны — ЕНТ Физика (40 вопросов / 50 баллов)</title>
+<script src="guard.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f1f3f9;
+  --card: #ffffff;
+  --ink: #0f172a;
+  --ink2: #1e293b;
+  --muted: #64748b;
+  --line: #cbd5e1;
+  --acc: #6366f1;
+  --acc-soft: #e0e7ff;
+  --sky: #06b6d4;
+  --sky-soft: #cffafe;
+  --ok: #15803d;
+  --ok-soft: #dcfce7;
+  --bad: #b91c1c;
+  --bad-soft: #fee2e2;
+  --gold: #d97706;
+  --hint: #fffbeb;
+  --glow1: rgba(99, 102, 241, .14);
+  --glow2: rgba(6, 182, 212, .10);
+  --disp: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --sans: "Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --math: "STIX Two Text", "Cambria Math", "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #090d16; --card: #111827; --ink: #f8fafc; --ink2: #cbd5e1; --muted: #94a3b8; --line: #1e293b;
+    --acc: #818cf8; --acc-soft: #1e1b4b; --sky: #22d3ee; --sky-soft: #083344;
+    --ok: #4ade80; --ok-soft: #052e16; --bad: #f87171; --bad-soft: #450a0a; --gold: #fde047; --hint: #3a220f;
+    --glow1: rgba(129, 140, 248, .14); --glow2: rgba(34, 211, 238, .10);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--sans); min-height: 100vh; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(1100px 480px at 90% -10%, var(--glow1), transparent 60%), radial-gradient(900px 420px at -10% 110%, var(--glow2), transparent 60%); }
+.app { max-width: 980px; margin: 0 auto; padding: 18px 16px 56px; }
+button { font-family: inherit; }
+:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+
+.top { display: grid; gap: 14px; grid-template-columns: 1fr; align-items: end; }
+@media (min-width: 760px) { .top { grid-template-columns: 1fr auto; } }
+.kicker { margin: 0 0 6px; font: 700 12px/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--acc); }
+h1 { margin: 0; font: 800 clamp(1.4rem, 4.5vw, 2.2rem)/1.08 var(--disp); text-wrap: balance; }
+.stats { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+.stat { background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; padding: 7px 12px; min-width: 86px; }
+.stat b { font: 800 19px/1.1 var(--disp); }
+.stat span { font-size: 13px; color: var(--muted); }
+.stat small { display: block; font-size: 11px; color: var(--muted); letter-spacing: .04em; }
+.linkbtn { background: none; border: 0; color: var(--muted); font-size: 12px; cursor: pointer; text-decoration: underline; align-self: end; padding: 6px 2px; }
+
+.trail { margin: 16px 0; background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 12px 14px 8px;
+  display: flex; gap: 26px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: thin; }
+.zone { flex: none; }
+.zone-h { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); margin-bottom: 4px; }
+.zone-h b { font-family: var(--disp); color: var(--acc); margin-right: 4px; }
+.nodes { display: flex; gap: 10px; position: relative; padding: 22px 2px 18px; }
+.nodes::before { content: ""; position: absolute; left: 16px; right: 16px; top: 40px; border-top: 3px dashed var(--line); }
+.node { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--ink2); background: var(--card);
+  color: var(--ink); font: 800 12px var(--disp); cursor: pointer; padding: 0; flex: none; }
+.node.done { background: var(--ok); border-color: var(--ok); color: #fff; }
+.node.now { background: var(--acc); border-color: var(--acc); color: #fff; animation: pulse 1.8s ease-out infinite; }
+.node.lock { border-style: dashed; border-color: var(--line); color: var(--muted); cursor: not-allowed; }
+.node.view { outline: 3px solid var(--acc); outline-offset: 3px; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(99, 102, 241, .5); } 100% { box-shadow: 0 0 0 10px rgba(99, 102, 241, 0); } }
+
+.card { background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 22px; position: relative;
+  box-shadow: 0 1px 0 rgba(15, 23, 42, .05), 0 14px 30px -18px rgba(15, 23, 42, .25); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 600 12px/1 var(--sans); padding: 6px 10px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--ink2); }
+.chip.acc { background: var(--acc-soft); border-color: transparent; color: var(--acc); }
+.chip.sky { background: var(--sky-soft); border-color: transparent; color: var(--sky); }
+h2.lt { margin: 12px 0 0; font: 800 clamp(1.2rem, 3.2vw, 1.55rem)/1.15 var(--disp); }
+.perf { position: relative; border-top: 2px dashed var(--line); margin: 16px -22px; }
+.perf::before, .perf::after { content: ""; position: absolute; top: -9px; width: 16px; height: 16px; border-radius: 50%; background: var(--paper); border: 1.5px solid var(--line); }
+.perf::before { left: -9px; clip-path: inset(0 0 0 50%); }
+.perf::after { right: -9px; clip-path: inset(0 50% 0 0); }
+
+.ctx { background: var(--acc-soft); border-left: 4px solid var(--acc); border-radius: 10px; padding: 14px 16px; margin: 0 0 16px; }
+.ctx .tag { display: block; font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--acc); margin-bottom: 6px; }
+.ctx p { margin: 0 0 6px; }
+.ctx p:last-child { margin-bottom: 0; }
+
+.part + .part { margin-top: 20px; padding-top: 18px; border-top: 1.5px solid var(--line); }
+.qhead { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 6px; }
+.qno { font: 700 12px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.timer { font: 600 12px/1 var(--sans); color: var(--muted); }
+.stem { font-size: 17px; margin: 8px 0 14px; font-weight: 500; }
+.stem sub, .stem sup, .tx sub, .tx sup, .sol sub, .sol sup, .opt sub, .opt sup { line-height: 0; }
+.howto { margin: -4px 0 10px; font-size: 13px; color: var(--muted); }
+.opts { display: grid; gap: 8px; }
+.opt { display: flex; gap: 12px; align-items: flex-start; text-align: left; width: 100%; padding: 10px 12px; border: 1.5px solid var(--line);
+  border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; transition: border-color .12s, background .12s; }
+.opt .lt { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font: 800 13px var(--disp); background: var(--paper); border: 1.5px solid var(--line); }
+.opt .tx { padding-top: 2px; }
+.opt .why { display: block; margin-top: 4px; font-size: 13px; color: var(--ink2); }
+.opt:hover:not(:disabled) { border-color: var(--acc); }
+.opt.sel { border-color: var(--acc); background: var(--acc-soft); }
+.opt.sel .lt { background: var(--acc); border-color: var(--acc); color: #fff; }
+.opt.bad { border-color: var(--bad); background: var(--bad-soft); }
+.opt.bad .lt { background: var(--bad); border-color: var(--bad); color: #fff; }
+.opt.ok { border-color: var(--ok); background: var(--ok-soft); }
+.opt.ok .lt { background: var(--ok); border-color: var(--ok); color: #fff; }
+.opt.miss { border-style: dashed; border-color: var(--ok); }
+.opt.miss .lt { border-color: var(--ok); color: var(--ok); }
+.opt:disabled { cursor: default; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.btn { font: 700 15px/1 var(--sans); padding: 12px 18px; border-radius: 12px; border: 2px solid var(--ink); background: var(--card); color: var(--ink);
+  cursor: pointer; box-shadow: 0 3px 0 var(--ink); transition: transform .08s, box-shadow .08s; min-height: 44px; }
+.btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); }
+.btn.pri { background: var(--acc); color: #fff; border-color: var(--acc); }
+.btn:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; transform: none; }
+.btn.small { padding: 9px 12px; font-size: 13px; min-height: 38px; }
+
+.hintbox { margin-top: 12px; background: var(--hint); border: 1.5px solid var(--gold); border-radius: 12px; padding: 10px 14px; }
+.hintbox .k { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); display: block; margin-bottom: 4px; }
+.fx { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 8px; }
+.fx span { font: italic 500 15px var(--math); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; }
+.fb { margin-top: 12px; border-radius: 12px; padding: 11px 14px; border: 1.5px solid; }
+.fb.bad { background: var(--bad-soft); border-color: var(--bad); }
+.fb.warn { background: var(--hint); border-color: var(--gold); }
+.fb.ok { background: var(--ok-soft); border-color: var(--ok); }
+.sol { margin-top: 14px; background: var(--paper); border-left: 4px solid var(--ok); border-radius: 10px; padding: 12px 14px; }
+.sol .k { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ok); display: block; margin-bottom: 6px; }
+.sol p { margin: 0 0 6px; } .sol p:last-child { margin-bottom: 0; }
+.res-line { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.pill { font: 700 12px/1 var(--sans); padding: 5px 9px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
+.pill.warn { background: var(--hint); color: var(--gold); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.neutral { background: var(--paper); color: var(--ink2); border: 1px solid var(--line); }
+.locked { color: var(--muted); font-size: 14px; border: 1.5px dashed var(--line); border-radius: 12px; padding: 12px 14px; }
+.navrow { display: flex; justify-content: space-between; gap: 10px; margin-top: 22px; padding-top: 16px; border-top: 2px dashed var(--line); }
+
+.grid3 { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0; }
+.big { background: var(--paper); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.big b { display: block; font: 800 clamp(1.3rem, 4vw, 1.8rem)/1.1 var(--disp); }
+.big span { font-size: 13px; color: var(--muted); }
+.rtable { display: grid; gap: 6px; margin-top: 8px; max-height: 380px; overflow-y: auto; padding-right: 4px; }
+.rrow { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--card); }
+.rrow .no { font: 800 12px var(--disp); color: var(--muted); }
+.rrow .nm small { display: block; color: var(--muted); font-size: 12px; }
+.rrow button { all: unset; cursor: pointer; font-size: 13px; color: var(--acc); text-decoration: underline; }
+@media (max-width: 560px) {
+  .card { padding: 16px; }
+  .grid3 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div>
+      <p class="kicker">ЕНТ · Физика · Колебательные процессы</p>
+      <h1>Колебания и волны</h1>
+    </div>
+    <div class="stats" aria-label="Прогресс">
+      <div class="stat"><b id="s-pts">0</b><span> / 50</span><small>БАЛЛЫ ЕНТ</small></div>
+      <div class="stat"><b id="s-q">0</b><span> / 40</span><small>ВОПРОСОВ</small></div>
+      <div class="stat"><b id="s-star">0</b><span> ★</span><small>ЗВЁЗДЫ</small></div>
+      <button class="linkbtn" id="reset" type="button">Начать заново</button>
+    </div>
+  </header>
+
+  <nav class="trail" id="trail" aria-label="Маршрут по темам"></nav>
+  <main id="stage"></main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LET = 'ABCDEFGH';
+  var KEY = 'oscillations_waves_ent_50pts_v1';
+
+  function $(id) { return document.getElementById(id); }
+  function nb(s) { return String(s).replace(/(\d) (?=[A-Za-zА-Яа-яЁё°·%])/g, '$1\u00A0'); }
+  function fmtT(ms) { var s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function randChoice(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  /* ================= РАЗДЕЛ 1: МЕХАНИЧЕСКИЕ КОЛЕБАНИЯ И ВОЛНЫ (1–13) ================= */
+
+  // 1. Связь периода и частоты (T = 1 / nu)
+  function genQ1() {
+    var nu = randChoice([2, 4, 5, 10, 20]); // Гц
+    var T = +(1 / nu).toFixed(2);
+    var opts = [
+      { t: T + ' с', correct: true },
+      { t: nu + ' с', why: 'Частота и период обратно пропорциональны: T = 1 / ν.' },
+      { t: +(T * 2).toFixed(2) + ' с', why: 'Завышенный период колебаний.' },
+      { t: +(T / 2).toFixed(2) + ' с', why: 'Заниженное значение.' },
+      { t: +(nu * 2).toFixed(1) + ' с', why: 'Неверная формула.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Тело совершает гармонические колебания с частотой ν = ' + nu + ' Гц. Чему равен период колебаний тела?',
+      opts: opts,
+      hint: 'Период и частота колебаний связаны соотношением T = 1 / ν.',
+      formulas: ['T = 1 / ν'],
+      sol: ['T = 1 / ' + nu + ' = ' + T + ' с.']
+    };
+  }
+
+  // 2. Циклическая частота (omega = 2 * pi * nu)
+  function genQ2() {
+    var nu = randChoice([5, 10, 25, 50]); // Гц
+    var omega_pi = 2 * nu;
+    var opts = [
+      { t: omega_pi + 'π рад/с', correct: true },
+      { t: nu + 'π рад/с', why: 'Потерян множитель 2 в формуле циклической частоты ω = 2πν.' },
+      { t: (omega_pi * 2) + 'π рад/с', why: 'Завышенная циклическая частота.' },
+      { t: Math.round(omega_pi / 2) + ' рад/с', why: 'Забыто число π.' },
+      { t: nu + ' рад/с', why: 'Это обычная частота ν, а не циклическая ω.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Чему равна циклическая частота гармонических колебаний ω, если их линейная частота равна ' + nu + ' Гц?',
+      opts: opts,
+      hint: 'Связь циклической частоты с обычной: ω = 2π · ν.',
+      formulas: ['ω = 2πν'],
+      sol: ['ω = 2 · π · ' + nu + ' = ' + omega_pi + 'π рад/с.']
+    };
+  }
+
+  // 3. Период математического маятника (T = 2*pi*sqrt(l/g))
+  function genQ3() {
+    var l = randChoice([0.4, 0.9, 1.6, 2.5]); // м
+    var g = 10;
+    // при g=10, pi^2 ≈ 10 => T = 2 * sqrt(l)
+    var T = +(2 * Math.sqrt(l)).toFixed(1);
+    var opts = [
+      { t: T + ' с', correct: true },
+      { t: +(T * 2).toFixed(1) + ' с', why: 'Завышенный период колебаний.' },
+      { t: +(T / 2).toFixed(1) + ' с', why: 'Потерян множитель 2 перед квадратным корнем.' },
+      { t: +(Math.sqrt(l)).toFixed(2) + ' с', why: 'Забыт множитель 2π/sqrt(g).' },
+      { t: (l * 2).toFixed(1) + ' с', why: 'Не извлечён квадратный корень из длины нити.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Математический маятник имеет длину нити ' + l + ' м. Чему равен период его малых колебаний? Принять π² ≈ 10, g = 10 м/с².',
+      opts: opts,
+      hint: 'Формула Гюйгенса для математического маятника: T = 2π · √(l / g). При π² ≈ g получаем T ≈ 2√l.',
+      formulas: ['T = 2π√(l / g)'],
+      sol: ['T = 2π · √(' + l + ' / 10) ≈ 2 · √' + l + ' = ' + T + ' с.']
+    };
+  }
+
+  // 4. Период пружинного маятника (T = 2*pi*sqrt(m/k))
+  function genQ4() {
+    var n = randChoice([4, 9, 16]);
+    var factor = Math.sqrt(n);
+    var opts = [
+      { t: 'Увеличится в ' + factor + ' раз(а)', correct: true },
+      { t: 'Увеличится в ' + n + ' раз(а)', why: 'Период пропорционален корню из массы (√m), а не самой массе.' },
+      { t: 'Уменьшится в ' + factor + ' раз(а)', why: 'С ростом массы инертность системы растёт, маятник колеблется медленнее (период растёт).' },
+      { t: 'Не изменится', why: 'Период пружинного маятника напрямую зависит от массы груза.' },
+      { t: 'Увеличится в 2 раза', why: 'Неверный расчет корня.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Как изменится период свободных колебаний пружинного маятника, если массу груза увеличить в ' + n + ' раз(а)?',
+      opts: opts,
+      hint: 'Период колебаний груза на пружине: T = 2π · √(m / k) ∝ √m.',
+      formulas: ['T = 2π√(m / k) ∝ √m'],
+      sol: ['Масса возросла в ' + n + ' раз. Так как масса стоит под квадратным корнем, период увеличится в √' + n + ' = ' + factor + ' раз(а).']
+    };
+  }
+
+  // 5. Длина волны (lambda = v / nu = v * T)
+  function genQ5() {
+    var v = randChoice([300, 340, 500]); // м/с
+    var nu = randChoice([50, 100, 170, 200]); // Гц
+    var lambda = +(v / nu).toFixed(2);
+    var opts = [
+      { t: lambda + ' м', correct: true },
+      { t: +(lambda * 2).toFixed(2) + ' м', why: 'Завышенная длина волны.' },
+      { t: +(lambda / 2).toFixed(2) + ' м', why: 'Заниженное значение.' },
+      { t: (v * nu) + ' м', why: 'Скорость умножена на частоту вместо деления (λ = v / ν).' },
+      { t: +(nu / v).toFixed(3) + ' м', why: 'Отношение перевёрнуто (ν / v).' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Звуковая волна распространяется в воздухе со скоростью ' + v + ' м/с. Какова длина волны при частоте колебаний ' + nu + ' Гц?',
+      opts: opts,
+      hint: 'Связь длины волны со скоростью и частотой: λ = v / ν.',
+      formulas: ['λ = v · T = v / ν'],
+      sol: ['λ = ' + v + ' / ' + nu + ' = ' + lambda + ' м.']
+    };
+  }
+
+  // 6. Максимальная скорость при гармонических колебаниях (v_max = omega * A)
+  function genQ6() {
+    var A_cm = randChoice([2, 5, 10]); // см
+    var omega = randChoice([4, 10, 20]); // рад/с
+    var A_m = A_cm / 100;
+    var v_max = +(omega * A_m).toFixed(2);
+    var opts = [
+      { t: v_max + ' м/с', correct: true },
+      { t: (omega * A_cm) + ' м/с', why: 'Сантиметры амплитуды не переведены в метры.' },
+      { t: +(v_max * 2).toFixed(2) + ' м/с', why: 'Завышенная скорость.' },
+      { t: +(v_max / 2).toFixed(2) + ' м/с', why: 'Заниженное значение.' },
+      { t: +(omega / A_m).toFixed(1) + ' м/с', why: 'Частота поделена на амплитуду.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Материальная точка совершает колебания с циклической частотой ' + omega + ' рад/с и амплитудой ' + A_cm + ' см. Какова максимальная скорость точки?',
+      opts: opts,
+      hint: 'Амплитуда скорости связана с амплитудой смещения формулой: v_max = ω · A. Переведите амплитуду в метры.',
+      formulas: ['v_max = ω · A'],
+      sol: ['A = ' + A_m + ' м.', 'v_max = ' + omega + ' · ' + A_m + ' = ' + v_max + ' м/с.']
+    };
+  }
+
+  // 7. Максимальное ускорение (a_max = omega^2 * A)
+  function genQ7() {
+    var A_cm = 5; // см = 0.05 м
+    var omega = randChoice([2, 4, 10]); // рад/с
+    var A_m = 0.05;
+    var a_max = +(omega * omega * A_m).toFixed(2);
+    var opts = [
+      { t: a_max + ' м/с²', correct: true },
+      { t: +(omega * A_m).toFixed(2) + ' м/с²', why: 'Это максимальная скорость v_max = ωA, а ускорение a_max = ω²A.' },
+      { t: +(a_max * 2).toFixed(2) + ' м/с²', why: 'Завышенное ускорение.' },
+      { t: +(a_max / 2).toFixed(2) + ' м/с²', why: 'Заниженное значение.' },
+      { t: (omega * omega * A_cm) + ' м/с²', why: 'Сантиметры не переведены в метры.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Амплитуда колебаний тела равна 5 см, а циклическая частота составляет ' + omega + ' рад/с. Чему равен модуль максимального ускорения тела?',
+      opts: opts,
+      hint: 'Амплитуда ускорения при гармонических колебаниях: a_max = ω² · A.',
+      formulas: ['a_max = ω² · A'],
+      sol: ['A = 0,05 м.', 'a_max = ' + (omega * omega) + ' · 0,05 = ' + a_max + ' м/с².']
+    };
+  }
+
+  // 8. Полная механическая энергия колебаний (E = k * A^2 / 2)
+  function genQ8() {
+    var k = randChoice([100, 200, 400]); // Н/м
+    var A_cm = randChoice([2, 4, 10]); // см
+    var A_m = A_cm / 100;
+    var E_j = +(0.5 * k * A_m * A_m).toFixed(3);
+    var opts = [
+      { t: E_j + ' Дж', correct: true },
+      { t: +(E_j * 2).toFixed(3) + ' Дж', why: 'Потеряна двойка в знаменателе (E = kA² / 2).' },
+      { t: +(E_j / 2).toFixed(3) + ' Дж', why: 'Лишнее деление на 2.' },
+      { t: (k * A_cm * A_cm).toFixed(1) + ' Дж', why: 'Сантиметры не переведены в метры.' },
+      { t: (k * A_m).toFixed(2) + ' Дж', why: 'Амплитуда не возведена в квадрат.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Пружинный маятник с жесткостью пружины ' + k + ' Н/м колеблется с амплитудой ' + A_cm + ' см. Чему равна полная механическая энергия маятника?',
+      opts: opts,
+      hint: 'Полная энергия гармонических колебаний пружинного маятника: E = (k · A²) / 2. Выразите амплитуду в метрах.',
+      formulas: ['E = (k · A²) / 2 = (m · v_max²) / 2'],
+      sol: ['A = ' + A_m + ' м.', 'E = (' + k + ' · ' + (A_m * A_m) + ') / 2 = ' + E_j + ' Дж.']
+    };
+  }
+
+  // 9. Резонанс в механических колебаниях
+  function genQ9() {
+    var opts = [
+      { t: 'Частота внешней вынуждающей силы совпадает с собственной частотой колебательной системы', correct: true },
+      { t: 'Амплитуда вынуждающей силы падает до нуля', why: 'При нулевой внешней силе колебания затухают.' },
+      { t: 'Период колебаний стремится к бесконечности', why: 'Период остаётся конечной величиной.' },
+      { t: 'Трение в системе полностью исчезает', why: 'Резонанс происходит и при наличии трения, хотя трение ограничивает рост амплитуды.' },
+      { t: 'Частота внешнего воздействия превышает собственную в 10 раз', why: 'При сильном различии частот амплитуда мала.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'При каком условии наблюдается явление механического резонанса (резкого возрастания амплитуды установившихся колебаний)?',
+      opts: opts,
+      hint: 'Резонанс возникает тогда, когда частота внешнего периодического воздействия приближается к собственной частоте колебательной системы (ν_внеш ≈ ν₀).',
+      formulas: ['Условие резонанса: ν_вынужд = ν₀ (или ω = ω₀)'],
+      sol: ['Резонанс возникает при совпадении частоты вынуждающей силы с собственной частотой колебаний системы, что приводит к резкому росту амплитуды.']
+    };
+  }
+
+  // 10. Поперечные и продольные волны
+  function genQ10() {
+    var opts = [
+      { t: 'Колебания частиц среды происходят перпендикулярно направлению распространения волны', correct: true },
+      { t: 'Колебания частиц происходят вдоль направления распространения волны', why: 'Это определение продольной волны.' },
+      { t: 'Волна распространяется только в газах и жидкостях', why: 'Поперечные механические волны распространяются только в твёрдых телах (деформация сдвига).' },
+      { t: 'Скорость волны строго равна скорости света', why: 'Механические волны распространяются со скоростью звука в среде.' },
+      { t: 'В волне переносится само вещество среды', why: 'Волна переносит энергию и импульс, но не само вещество.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Какая механическая волна называется поперечной?',
+      opts: opts,
+      hint: 'В поперечной волне смещения частиц среды ортогональны (перпендикулярны) лучу распространения волны.',
+      formulas: ['Поперечная волна: смещение ⊥ скорости волны'],
+      sol: ['Поперечной называется волна, в которой частицы среды колеблются в плоскости, перпендикулярной направлению распространения волнового фронта.']
+    };
+  }
+
+  // 11. Эхолокация звука (s = v * t / 2)
+  function genQ11() {
+    var v = 1500; // скорость звука в воде (м/с)
+    var t = randChoice([0.2, 0.4, 0.6, 1.0]); // с
+    var h = Math.round((v * t) / 2);
+    var opts = [
+      { t: h + ' м', correct: true },
+      { t: (h * 2) + ' м', why: 'Забыто деление на 2: сигнал проходит расстояние туда и обратно.' },
+      { t: Math.round(h / 2) + ' м', why: 'Лишнее деление.' },
+      { t: (v * t * 2) + ' м', why: 'Неверный расчет.' },
+      { t: (h / 10) + ' м', why: 'Ошибка в порядке величины.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Эхолот гидрографического катера послал ультразвуковой сигнал вглубь воды и принял отражённый от дна эхо-сигнал через ' + t + ' с. Какова глубина водоёма? Скорость звука в воде принять равной 1500 м/с.',
+      opts: opts,
+      hint: 'Звук проходит путь до дна и обратно: 2h = v · t ⇒ h = (v · t) / 2.',
+      formulas: ['h = (v · t) / 2'],
+      sol: ['h = (1500 · ' + t + ') / 2 = ' + (1500 * t) + ' / 2 = ' + h + ' м.']
+    };
+  }
+
+  // 12. Громкость звука и высота тона
+  function genQ12() {
+    var opts = [
+      { t: 'Громкость определяется амплитудой, а высота тона — частотой колебаний', correct: true },
+      { t: 'Громкость определяется частотой, а высота тона — амплитудой', why: 'Характеристики перепутаны местами.' },
+      { t: 'Обе характеристики определяются только скоростью звука', why: 'Скорость звука зависит только от свойств среды.' },
+      { t: 'Высота тона зависит от длины волны, а громкость не зависит ни от чего', why: 'Громкость напрямую связана с амплитудой звукового давления.' },
+      { t: 'Громкость измеряется в Герцах', why: 'В Герцах измеряется частота, а уровень громкости — в децибелах (дБ).' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Какими физическими характеристиками звуковой волны определяются громкость звука и высота его тона?',
+      opts: opts,
+      hint: 'Амплитуда колебаний отвечает за субъективную громкость, а частота — за тон (высокий или низкий звук).',
+      formulas: ['Громкость ↔ Амплитуда A', 'Высота тона ↔ Частота ν'],
+      sol: ['Громкость звука определяется амплитудой звукового давления, а высота тона — частотой звуковых колебаний.']
+    };
+  }
+
+  // 13. Уравнение колебаний: определение параметров
+  function genQ13() {
+    var A = randChoice([2, 4, 5]);
+    var omega = randChoice([3, 6, 8]);
+    var opts = [
+      { t: 'Амплитуда ' + A + ' см, циклическая частота ' + omega + ' с⁻¹', correct: true },
+      { t: 'Амплитуда ' + (A * 2) + ' см, частота ' + omega + ' с⁻¹', why: 'Множитель перед косинусом равен амплитуде A.' },
+      { t: 'Амплитуда ' + omega + ' см, частота ' + A + ' с⁻¹', why: 'Параметры перепутаны местами.' },
+      { t: 'Период равен ' + omega + ' с', why: 'Коэффициент при времени t — это циклическая частота ω, а период T = 2π/ω.' },
+      { t: 'Амплитуда ' + A + ' м', why: 'В условии явно указано, что координата x выражена в сантиметрах.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Колебания материальной точки заданы уравнением x = ' + A + ' · cos(' + omega + 't), где x — в сантиметрах, t — в секундах. Каковы амплитуда и циклическая частота колебаний?',
+      opts: opts,
+      hint: 'Общий вид гармонического уравнения: x(t) = A · cos(ωt + φ₀).',
+      formulas: ['x(t) = A · cos(ωt)'],
+      sol: ['Коэффициент перед косинусом равен амплитуде A = ' + A + ' см, а коэффициент перед аргументом t равен циклической частоте ω = ' + omega + ' с⁻¹ (рад/с).']
+    };
+  }
+
+  /* ================= РАЗДЕЛ 2: ЭЛЕКТРОМАГНИТНЫЕ КОЛЕБАНИЯ И ВОЛНЫ (14–25) ================= */
+
+  // 14. Формула Томсона: период контура (T = 2*pi*sqrt(L*C))
+  function genQ14() {
+    var n = randChoice([4, 9, 16]);
+    var factor = Math.sqrt(n);
+    var opts = [
+      { t: 'Увеличится в ' + factor + ' раз(а)', correct: true },
+      { t: 'Увеличится в ' + n + ' раз(а)', why: 'Ёмкость входит в формулу Томсона под знаком квадратного корня.' },
+      { t: 'Уменьшится в ' + factor + ' раз(а)', why: 'При увеличении ёмкости период колебаний возрастает.' },
+      { t: 'Не изменится', why: 'Период напрямую зависит от параметров L и C.' },
+      { t: 'Увеличится в 2 раза', why: 'Неверный расчет корня.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Как изменится период собственных электромагнитных колебаний в идеальном колебательном контуре, если электроёмкость его конденсатора увеличить в ' + n + ' раз(а)?',
+      opts: opts,
+      hint: 'Формула Томсона: T = 2π · √(L · C) ∝ √C.',
+      formulas: ['T = 2π√(L · C)'],
+      sol: ['Так как ёмкость конденсатора увеличилась в ' + n + ' раз, период колебаний контура T увеличится в √' + n + ' = ' + factor + ' раз(а).']
+    };
+  }
+
+  // 15. Связь амплитуды силы тока и заряда (I_max = omega * q_max)
+  function genQ15() {
+    var q_mkk = randChoice([2, 4, 5]); // мкКл
+    var omega = randChoice([1000, 2000, 5000]); // с^-1
+    var I_max_ma = +( (q_mkk * 1e-6 * omega) * 1000 ).toFixed(1); // в мА
+    var opts = [
+      { t: I_max_ma + ' мА', correct: true },
+      { t: +(I_max_ma * 10).toFixed(1) + ' мА', why: 'Ошибка при переводе единиц заряда.' },
+      { t: +(I_max_ma / 2).toFixed(1) + ' мА', why: 'Заниженная амплитуда тока.' },
+      { t: +(I_max_ma * 2).toFixed(1) + ' мА', why: 'Завышенная амплитуда.' },
+      { t: (q_mkk * omega) + ' мА', why: 'Микрокулоны не переведены в Кулоны.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'В колебательном контуре амплитуда заряда конденсатора равна ' + q_mkk + ' мкКл, а циклическая частота колебаний составляет ' + omega + ' рад/с. Чему равна амплитуда силы тока в контуре?',
+      opts: opts,
+      hint: 'Амплитуда силы тока связана с амплитудой заряда соотношением I_max = ω · q_max.',
+      formulas: ['I_max = ω · q_max'],
+      sol: ['q_max = ' + q_mkk + ' · 10⁻⁶ Кл.', 'I_max = ' + omega + ' · ' + (q_mkk * 1e-6) + ' = ' + (I_max_ma / 1000) + ' А = ' + I_max_ma + ' мА.']
+    };
+  }
+
+  // 16. Закон сохранения энергии в колебательном контуре
+  function genQ16() {
+    var W_max = randChoice([4, 8, 12]); // мДж
+    var opts = [
+      { t: W_max + ' мДж', correct: true },
+      { t: (W_max * 2) + ' мДж', why: 'В идеальном контуре полная энергия сохраняется: W_C_max = W_L_max.' },
+      { t: (W_max / 2) + ' мДж', why: 'В моменты максимального тока вся энергия переходит в катушку, делить пополам не требуется.' },
+      { t: '0 мДж', why: 'Энергия магнитного поля в этот момент достигает максимума.' },
+      { t: (W_max * 4) + ' мДж', why: 'Завышенная энергия.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Максимальная энергия электрического поля конденсатора в идеальном колебательном контуре равна ' + W_max + ' мДж. Чему равна максимальная энергия магнитного поля катушки этого контура?',
+      opts: opts,
+      hint: 'В идеальном контуре без омических потерь полная энергия сохраняется: W_полн = q_max² / (2C) = L · I_max² / 2 = const.',
+      formulas: ['W_эл_max = W_магн_max'],
+      sol: ['По закону сохранения энергии в идеальном контуре максимальная энергия электрического поля конденсатора полностью переходит в максимальную энергию магнитного поля катушки: W_L_max = ' + W_max + ' мДж.']
+    };
+  }
+
+  // 17. Длина радиоволны в вакууме (lambda = c / nu)
+  function genQ17() {
+    var nu_mhz = randChoice([10, 15, 20, 30]); // МГц
+    var c = 3e8; // м/с
+    var lambda = Math.round(c / (nu_mhz * 1e6));
+    var opts = [
+      { t: lambda + ' м', correct: true },
+      { t: (lambda * 10) + ' м', why: 'Мегагерцы (10⁶ Гц) не переведены в Герцы.' },
+      { t: (lambda * 2) + ' м', why: 'Завышенная длина волны.' },
+      { t: Math.round(lambda / 2) + ' м', why: 'Заниженное значение.' },
+      { t: (nu_mhz * 3) + ' м', why: 'Неверный расчет.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Радиостанция ведёт передачу на частоте ' + nu_mhz + ' МГц. Какова длина излучаемой электромагнитной волны в вакууме? (c = 3 · 10⁸ м/с).',
+      opts: opts,
+      hint: 'Длина электромагнитной волны: λ = c / ν. 1 МГц = 10⁶ Гц.',
+      formulas: ['λ = c / ν', 'c = 3 · 10⁸ м/с'],
+      sol: ['ν = ' + nu_mhz + ' · 10⁶ Гц.', 'λ = (3 · 10⁸) / (' + nu_mhz + ' · 10⁶) = ' + lambda + ' м.']
+    };
+  }
+
+  // 18. Дальность радиолокации (s = c * t / 2)
+  function genQ18() {
+    var t_mks = randChoice([20, 40, 60, 100]); // мкс
+    var c = 3e8;
+    var t_s = t_mks * 1e-6;
+    var s_km = Math.round((c * t_s / 2) / 1000); // в км
+    var opts = [
+      { t: s_km + ' км', correct: true },
+      { t: (s_km * 2) + ' км', why: 'Забыто деление на 2: радиоволна проходит расстояние туда и обратно.' },
+      { t: Math.round(s_km / 2) + ' км', why: 'Заниженная дальность.' },
+      { t: (s_km * 10) + ' км', why: 'Ошибка в переводе микросекунд.' },
+      { t: (t_mks * 3) + ' км', why: 'Не учтена формула радиолокации.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Радиолокатор космической станции послал импульс и принял отражённый от спутника сигнал через ' + t_mks + ' мкс. На каком расстоянии находится спутник? (c = 3 · 10⁸ м/с).',
+      opts: opts,
+      hint: 'Радиолокация: сигнал проходит путь 2s = c · t ⇒ s = (c · t) / 2. 1 мкс = 10⁻⁶ с.',
+      formulas: ['s = (c · t) / 2'],
+      sol: ['t = ' + t_mks + ' · 10⁻⁶ с.', 's = (3 · 10⁸ · ' + t_mks + ' · 10⁻⁶) / 2 = ' + (s_km * 1000) + ' м = ' + s_km + ' км.']
+    };
+  }
+
+  // 19. Поперечность электромагнитных волн
+  function genQ19() {
+    var opts = [
+      { t: 'Векторы E и B взаимно перпендикулярны и перпендикулярны направлению скорости распространения волны', correct: true },
+      { t: 'Векторы E и B направлены параллельно вектору скорости', why: 'Это было бы продольной волной, а электромагнитные волны поперечны.' },
+      { t: 'Вектор E параллелен скорости, а вектор B перпендикулярен', why: 'Оба вектора строго перпендикулярны лучу волны.' },
+      { t: 'Колеблется только вектор E, а вектор B равен нулю', why: 'Электромагнитная волна — единый процесс колебаний E и B.' },
+      { t: 'Векторы E и B противоположны друг другу', why: 'Векторы E и B образуют с вектором скорости правую тройку ортогональных векторов.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'В чём заключается свойство поперечности электромагнитной волны?',
+      opts: opts,
+      hint: 'В электромагнитной волне векторы напряжённости электрического поля E, индукции магнитного поля B и скорости волны c взаимно перпендикулярны.',
+      formulas: ['E ⊥ B ⊥ c'],
+      sol: ['Электромагнитные волны поперечны: векторы электрического поля E и магнитного поля B колеблются в фазе во взаимно перпендикулярных плоскостях, перпендикулярных направлению распространения волны.']
+    };
+  }
+
+  // 20. Радиосвязь: назначение модуляции
+  function genQ20() {
+    var opts = [
+      { t: 'Изменение параметров высокочастотного колебания (несущей) в такт с низкочастотным звуковым сигналом', correct: true },
+      { t: 'Выделение низкочастотного сигнала из принятого модулированного колебания', why: 'Это процесс детектирования (демодуляции).' },
+      { t: 'Усиление мощности высокочастотного генератора', why: 'Для этого служат усилители мощности.' },
+      { t: 'Превращение звуковых колебаний в электрические', why: 'Это делает микрофон.' },
+      { t: 'Выпрямление переменного тока в постоянный', why: 'Это функция электрического выпрямителя.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Что такое модуляция высокочастотных колебаний в радиопередающих устройствах?',
+      opts: opts,
+      hint: 'Низкочастотные сигналы плохо излучаются антенной, поэтому их «накладывают» на высокочастотную несущую волну (амплитудная или частотная модуляция).',
+      formulas: ['Модуляция: кодирование звука в ВЧ-волну'],
+      sol: ['Модуляция — это процесс изменения одного или нескольких параметров высокочастотного электромагнитного колебания по закону передаваемого низкочастотного информационного сигнала.']
+    };
+  }
+
+  // 21. Шкала электромагнитных волн: частота и проникающая способность
+  function genQ21() {
+    var opts = [
+      { t: 'Гамма-излучение', correct: true },
+      { t: 'Рентгеновское излучение', why: 'Гамма-кванты обладают ещё большей частотой и энергией, чем рентген.' },
+      { t: 'Ультрафиолетовое излучение', why: 'УФ-лучи лежат ниже рентгеновских в шкале частот.' },
+      { t: 'Видимый свет', why: 'Видимый свет имеет умеренную частоту (400–750 ТГц).' },
+      { t: 'Инфракрасное излучение', why: 'ИК-лучи примыкают к радиодиапазону.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Какое электромагнитное излучение из приведённых обладает наименьшей длиной волны, наибольшей частотой и максимальной проникающей способностью?',
+      opts: opts,
+      hint: 'Порядок возрастания частоты шкалы: радиоволны → ИК → видимый свет → УФ → рентген → гамма-излучение.',
+      formulas: ['ν_max у гамма-лучей (λ_min)'],
+      sol: ['Гамма-излучение занимает крайний коротковолновый диапазон электромагнитного спектра, обладая максимальной квантовой энергией и частотой.']
+    };
+  }
+
+  // 22. Превращения энергии в контуре при четверти периода
+  function genQ22() {
+    var opts = [
+      { t: 'Энергия электрического поля конденсатора полностью превратится в энергию магнитного поля катушки', correct: true },
+      { t: 'Конденсатор перезарядится до противоположной полярности', why: 'Полная перезарядка происходит через половину периода (T / 2).' },
+      { t: 'Ток в катушке упадёт до нуля', why: 'Через четверть периода ток достигает максимального значения I_max.' },
+      { t: 'Половина энергии выделится в виде тепла', why: 'В идеальном контуре омическое сопротивление равно нулю (потерь нет).' },
+      { t: 'Колебания прекратятся', why: 'Процесс колебаний продолжается циклически.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'В начальный момент времени конденсатор идеального контура заряжен до максимума. Что произойдёт с энергиями в контуре через четверть периода (t = T / 4)?',
+      opts: opts,
+      hint: 'При t = 0 вся энергия в конденсаторе. При t = T/4 заряд равен нулю, а ток в катушке максимален: W_эл = 0, W_магн = W_max.',
+      formulas: ['t = T/4: q = 0, i = I_max ⇒ W_магн = max'],
+      sol: ['Через четверть периода после начала разрядки конденсатор полностью разряжается, и вся электрическая энергия переходит в энергию магнитного поля катушки.']
+    };
+  }
+
+  // 23. Скорость волны в среде (v = c / n)
+  function genQ23() {
+    var n = randChoice([1.5, 2.0]); // показатель преломления
+    var c = 3e8;
+    var v_km_s = Math.round((c / n) / 1000);
+    var opts = [
+      { t: v_km_s + ' км/с', correct: true },
+      { t: (v_km_s * 2) + ' км/с', why: 'Завышенная скорость.' },
+      { t: Math.round(v_km_s / 2) + ' км/с', why: 'Заниженное значение.' },
+      { t: '300 000 км/с', why: 'Это скорость света в вакууме, в оптической среде она уменьшается.' },
+      { t: (v_km_s * 10) + ' км/с', why: 'Ошибка в единицах скорости.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'С какой скоростью распространяется свет в прозрачной среде с абсолютным показателем преломления n = ' + n + '? (c = 300 000 км/с).',
+      opts: opts,
+      hint: 'Скорость электромагнитной волны в среде: v = c / n.',
+      formulas: ['v = c / n'],
+      sol: ['v = 300 000 км/с / ' + n + ' = ' + v_km_s + ' км/с.']
+    };
+  }
+
+  // 24. Давление электромагнитных волн (опыт Лебедева)
+  function genQ24() {
+    var opts = [
+      { t: 'В 2 раза больше', correct: true },
+      { t: 'В 2 раза меньше', why: 'При отражении фотоны передают удвоенный импульс (2p вместо p).' },
+      { t: 'Одинаково', why: 'Отражённая волна меняет импульс на противоположный, давление выше.' },
+      { t: 'В 4 раза больше', why: 'Давление возрастает ровно в 2 раза.' },
+      { t: 'Равно нулю', why: 'Отражающая поверхность испытывает максимальное световое давление.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Как соотносится световое давление на идеально отражающую зеркальную поверхность по сравнению с идеально поглощающей чёрной поверхностью при одинаковом потоке излучения?',
+      opts: opts,
+      hint: 'При поглощении фотон передаёт импульс p, а при зеркальном отражении отскакивает назад, передавая импульс Δp = 2p. Следовательно, давление в 2 раза больше.',
+      formulas: ['p_зерк = 2 · p_черн'],
+      sol: ['При отражении электромагнитной волны изменение импульса квантов вдвое больше, чем при их поглощении, поэтому давление света на зеркало в 2 раза выше.']
+    };
+  }
+
+  // 25. Частота колебаний при переходе волны в другую среду
+  function genQ25() {
+    var opts = [
+      { t: 'Не изменяется', correct: true },
+      { t: 'Увеличивается пропорционально показателю преломления', why: 'Частота задаётся источником колебаний и не меняется при смене среды.' },
+      { t: 'Уменьшается', why: 'Уменьшается скорость и длина волны (λ = v / ν), но не частота.' },
+      { t: 'Обращается в ноль', why: 'Волна продолжает распространяться.' },
+      { t: 'Удваивается', why: 'Частота остаётся строго постоянной.' }
+    ];
+    return {
+      type: 'single',
+      stem: 'Что происходит с частотой электромагнитной волны при её переходе из вакуума в оптически более плотную среду?',
+      opts: opts,
+      hint: 'Частота волны ν определяется только источником излучения и остаётся неизменной при переходе через любые границы разделов сред. Уменьшаются скорость (v = c/n) и длина волны (λ = λ₀/n).',
+      formulas: ['ν = const при переходе между средами'],
+      sol: ['При переходе волны в другую среду частота колебаний остаётся неизменной, а скорость распространения и длина волны уменьшаются в n раз.']
+    };
+  }
+
+  /* ================= РАЗДЕЛ 3: КОНТЕКСТ (Бортовая радиолокационная система, 26–30) ================= */
+
+  function makeContextBlock() {
+    var L_mkh = randChoice([20, 50, 100]); // мкГн = 10^-6 Гн
+    var C_pf = randChoice([200, 500, 800]); // пФ = 10^-12 Ф
+    var q_max_nc = randChoice([2, 4, 6]); // нКл = 10^-9 Кл
+    var t_del_mks = randChoice([40, 60, 100]); // мкс задержки эхолокации
+
+    var L_h = L_mkh * 1e-6;
+    var C_f = C_pf * 1e-12;
+    var q_max_c = q_max_nc * 1e-9;
+    var c = 3e8; // м/с
+
+    // 26. Период колебаний: T = 2 * pi * sqrt(L * C) в мкс
+    var T_s = 2 * Math.PI * Math.sqrt(L_h * C_f);
+    var T_mks = +(T_s * 1e6).toFixed(3);
+
+    // 27. Длина радиоволны: lambda = c * T в метрах
+    var lambda_m = Math.round(c * T_s);
+
+    // 28. Циклическая частота omega = 1 / sqrt(LC), Амплитуда тока I_max = omega * q_max в мА
+    var omega = 1 / Math.sqrt(L_h * C_f);
+    var I_max_ma = +( (omega * q_max_c) * 1000 ).toFixed(1);
+
+    // 29. Максимальная энергия катушки: W = L * I_max^2 / 2 в нДж
+    var I_max_a = I_max_ma / 1000;
+    var W_nj = +( (0.5 * L_h * I_max_a * I_max_a) * 1e9 ).toFixed(1);
+
+    // 30. Расстояние до объекта по задержке: s = c * t_del / 2 в км
+    var s_km = Math.round((c * (t_del_mks * 1e-6) / 2) / 1000);
+
+    var ctxText = 'На борту исследовательского зонда функционирует импульсный радиолокатор и система связи. Задающий колебательный контур передатчика состоит из катушки индуктивностью L = ' + L_mkh + ' мкГн и конденсатора ёмкостью C = ' + C_pf + ' пФ. В контуре возбуждены незатухающие гармонические колебания с амплитудой электрического заряда q_max = ' + q_max_nc + ' нКл. Передатчик посылает зондирующий радиоимпульс в сторону исследуемого астероида, а отражённый сигнал возвращается с задержкой по времени t = ' + t_del_mks + ' мкс. Скорость распространения электромагнитных волн c = 3 · 10⁸ м/с.';
+
+    // 26
+    var p1 = {
+      type: 'single',
+      stem: 'Чему равен период электромагнитных колебаний T задающего контура передатчика?',
+      opts: [
+        { t: T_mks + ' мкс', correct: true },
+        { t: +(T_mks * 2).toFixed(3) + ' мкс', why: 'Завышенный период.' },
+        { t: +(T_mks / 2).toFixed(3) + ' мкс', why: 'Потерян множитель 2 в формуле Томсона.' },
+        { t: +(T_mks * 10).toFixed(3) + ' мкс', why: 'Ошибка перевода приставок микро- и пико-.' },
+        { t: (T_mks).toFixed(3) + ' нс', why: 'Неверная приставка единицы времени.' }
+      ],
+      hint: 'Формула Томсона для периода колебательного контура: T = 2π · √(L · C). 1 мкГн = 10⁻⁶ Гн, 1 пФ = 10⁻¹² Ф.',
+      formulas: ['T = 2π√(L · C)'],
+      sol: ['L = ' + L_h + ' Гн, C = ' + C_f + ' Ф.', 'T = 2 · 3,1416 · √(' + L_h + ' · ' + C_f + ') ≈ ' + (T_s * 1e6).toFixed(3) + ' · 10⁻⁶ с = ' + T_mks + ' мкс.']
+    };
+
+    // 27
+    var p2 = {
+      type: 'single',
+      stem: 'Какова длина волны λ электромагнитного радиосигнала, излучаемого антенной зонда в космическом пространстве?',
+      opts: [
+        { t: lambda_m + ' м', correct: true },
+        { t: (lambda_m * 2) + ' м', why: 'Завышенная длина волны.' },
+        { t: Math.round(lambda_m / 2) + ' м', why: 'Заниженное значение длины волны.' },
+        { t: (lambda_m * 10) + ' м', why: 'Ошибка порядка величины.' },
+        { t: Math.round(lambda_m / 10) + ' м', why: 'Неверный расчет.' }
+      ],
+      hint: 'Длина волны связана с периодом формулой λ = c · T.',
+      formulas: ['λ = c · T'],
+      sol: ['λ = 3 · 10⁸ м/с · (' + (T_s * 1e6).toFixed(3) + ' · 10⁻⁶ с) ≈ ' + lambda_m + ' м.']
+    };
+
+    // 28
+    var p3 = {
+      type: 'single',
+      stem: 'Чему равна амплитуда силы тока I_max в катушке индуктивности контура?',
+      opts: [
+        { t: I_max_ma + ' мА', correct: true },
+        { t: +(I_max_ma * 2).toFixed(1) + ' мА', why: 'Завышенная амплитуда тока.' },
+        { t: +(I_max_ma / 2).toFixed(1) + ' мА', why: 'Заниженное значение.' },
+        { t: +(I_max_ma * 10).toFixed(1) + ' мА', why: 'Ошибка при переводе единиц заряда.' },
+        { t: (I_max_ma).toFixed(1) + ' А', why: 'Размерность должна быть в миллиамперах.' }
+      ],
+      hint: 'Амплитуда тока: I_max = ω · q_max, где циклическая частота ω = 2π / T = 1 / √(LC).',
+      formulas: ['I_max = ω · q_max = q_max / √(LC)'],
+      sol: ['ω = 1 / √(' + L_h + ' · ' + C_f + ') ≈ ' + Math.round(omega) + ' с⁻¹.', 'I_max = ' + Math.round(omega) + ' · (' + q_max_c + ') ≈ ' + (I_max_ma / 1000).toFixed(4) + ' А = ' + I_max_ma + ' мА.']
+    };
+
+    // 29
+    var p4 = {
+      type: 'single',
+      stem: 'Какова максимальная энергия магнитного поля W_м, накапливаемая в катушке индуктивности контура?',
+      opts: [
+        { t: W_nj + ' нДж', correct: true },
+        { t: +(W_nj * 2).toFixed(1) + ' нДж', why: 'Потеряна двойка в знаменателе (W = LI² / 2).' },
+        { t: +(W_nj / 2).toFixed(1) + ' нДж', why: 'Заниженная энергия.' },
+        { t: +(W_nj * 10).toFixed(1) + ' нДж', why: 'Ошибка в порядке величины.' },
+        { t: (W_nj / 10).toFixed(2) + ' нДж', why: 'Неверный расчет.' }
+      ],
+      hint: 'Энергия магнитного поля катушки: W_м = (L · I_max²) / 2 = q_max² / (2C). 1 нДж = 10⁻⁹ Дж.',
+      formulas: ['W_м = L · I_max² / 2 = q_max² / (2C)'],
+      sol: ['W = (' + (q_max_c * q_max_c) + ') / (2 · ' + C_f + ') ≈ ' + (W_nj * 1e-9) + ' Дж = ' + W_nj + ' нДж.']
+    };
+
+    // 30
+    var p5 = {
+      type: 'single',
+      stem: 'На каком расстоянии s от аппарата находится исследуемый астероид по данным радиолокации?',
+      opts: [
+        { t: s_km + ' км', correct: true },
+        { t: (s_km * 2) + ' км', why: 'Забыто деление на 2: радиоволна проходит расстояние дважды.' },
+        { t: Math.round(s_km / 2) + ' км', why: 'Заниженная дистанция.' },
+        { t: (s_km * 10) + ' км', why: 'Ошибка при переводе метров в километры.' },
+        { t: (t_del_mks * 3) + ' км', why: 'Не учтена формула радиолокации.' }
+      ],
+      hint: 'Формула радиолокации: s = (c · t) / 2. 1 мкс = 10⁻⁶ с.',
+      formulas: ['s = (c · t) / 2'],
+      sol: ['s = (3 · 10⁸ м/с · ' + (t_del_mks * 1e-6) + ' с) / 2 = ' + (s_km * 1000) + ' м = ' + s_km + ' км.']
+    };
+
+    return {
+      context: ctxText,
+      parts: [p1, p2, p3, p4, p5]
+    };
+  }
+
+  /* ================= РАЗДЕЛ 4: МНОЖЕСТВЕННЫЙ ВЫБОР (31–40) ================= */
+
+  var MULTI_BANK = [
+    {
+      title: 'Уравнение гармонических колебаний',
+      stem: 'Выберите ВСЕ верные утверждения о характеристиках гармонических механических колебаний x(t) = A cos(ωt + φ₀).',
+      options: [
+        { t: 'Амплитуда A — это модуль наибольшего смещения колеблющейся точки от положения равновесия', correct: true, why: 'Верно: определение амплитуды.' },
+        { t: 'Период T — наименьший промежуток времени, за который совершается одно полное колебание', correct: true, why: 'Верно: определение периода.' },
+        { t: 'Циклическая частота связана с периодом соотношением ω = 2π / T', correct: true, why: 'Верно: [ω] = рад/с.' },
+        { t: 'Ускорение колеблющейся точки пропорционально смещению и противоположно ему по направлению (a = −ω²x)', correct: true, why: 'Верно: отличительный дифференциальный признак гармонических колебаний.' },
+        { t: 'Скорость колеблющейся точки опережает смещение по фазе на π / 2', correct: true, why: 'Верно: v = dx/dt = −Aω sin(ωt) = Aω cos(ωt + π/2).' },
+        { t: 'В крайних точках отклонения скорость тела максимальна', correct: false, why: 'Неверно: в крайних точках скорость равна нулю (точка разворота).' },
+        { t: 'При прохождении положения равновесия ускорение тела максимально', correct: false, why: 'Неверно: при x = 0 ускорение a = −ω²x = 0.' },
+        { t: 'Фаза колебаний (ωt + φ₀) определяет состояние колебательной системы в любой момент времени', correct: true, why: 'Верно: аргумент косинуса задаёт положение и направление скорости.' }
+      ],
+      hint: 'Вспомните формулы v(t) = −Aω sin(ωt), a(t) = −Aω² cos(ωt) и сдвиг фаз между ними.',
+      sol: ['Правильные ответы: A, B, C, D, E, H.']
+    },
+    {
+      title: 'Превращения энергии при колебаниях',
+      stem: 'Выберите все верные утверждения о сохранении и превращении энергии в консервативной колебательной системе.',
+      options: [
+        { t: 'При отсутствии сил трения полная механическая энергия системы остаётся постоянной', correct: true, why: 'Верно: закон сохранения механической энергии.' },
+        { t: 'В положении равновесия потенциальная энергия минимальна, а кинетическая максимальна', correct: true, why: 'Верно: вся энергия переходит в кинетическую форму.' },
+        { t: 'В точках максимального отклонения кинетическая энергия равна нулю', correct: true, why: 'Верно: мгновенная скорость обращается в ноль.' },
+        { t: 'Частота колебаний кинетической энергии в 2 раза превышает частоту колебаний смещения', correct: true, why: 'Верно: за один период колебаний смещения энергия дважды достигает максимума (ν_энерг = 2ν₀).' },
+        { t: 'Полная энергия гармонических колебаний пропорциональна квадрату амплитуды (E ∝ A²)', correct: true, why: 'Верно: E = kA² / 2 = mω²A² / 2.' },
+        { t: 'Потенциальная энергия пружинного маятника пропорциональна первой степени деформации', correct: false, why: 'Неверно: W_пот = kx² / 2 (квадратичная зависимость).' },
+        { t: 'В идеальном колебательном контуре сумма энергий электрического и магнитного полей постоянна', correct: true, why: 'Верно: W_эл + W_магн = const.' },
+        { t: 'При наличии трения полная энергия возрастает', correct: false, why: 'Неверно: трение вызывает диссипацию энергии в тепло.' }
+      ],
+      hint: 'Обратите внимание на удвоенную частоту колебаний кинетической и потенциальной энергий (E_k ∝ cos²(ωt)).',
+      sol: ['Правильные ответы: A, B, C, D, E, G.']
+    },
+    {
+      title: 'Математический и пружинный маятники',
+      stem: 'Выберите ВСЕ верные утверждения о маятниках.',
+      options: [
+        { t: 'Период малых колебаний математического маятника не зависит от массы подвешенного груза', correct: true, why: 'Верно: по формуле Гюйгенса T = 2π√(l/g).' },
+        { t: 'При подъёме математического маятника на высокую гору его период увеличивается', correct: true, why: 'Верно: ускорение g падает с высотой, значит T ∝ 1/√g возрастает (часы отстают).' },
+        { t: 'В невесомости (g = 0) математический маятник не может совершать свободные колебания', correct: true, why: 'Верно: нет возвращающей силы тяжести.' },
+        { t: 'Пружинный маятник может совершать свободные колебания в условиях невесомости', correct: true, why: 'Верно: возвращающая сила Гука обусловлена упругостью пружины и не зависит от g.' },
+        { t: 'При уменьшении жёсткости пружины в 4 раза период колебаний пружинного маятника уменьшается в 2 раза', correct: false, why: 'Неверно: T = 2π√(m/k), при уменьшении k в 4 раза период увеличивается в 2 раза.' },
+        { t: 'Длина секундного маятника (T = 2 с) на Земле составляет примерно 1 метр', correct: true, why: 'Верно: l = g·T² / (4π²) ≈ 10 · 4 / 40 = 1 м.' },
+        { t: 'Период математического маятника прямо пропорционален длине нити', correct: false, why: 'Неверно: период пропорционален квадратному корню из длины (√l).' },
+        { t: 'Колебания математического маятника являются строго гармоническими только при малых углах отклонения', correct: true, why: 'Верно: при углах до 5–10°, когда sin α ≈ α.' }
+      ],
+      hint: 'Проверьте формулы T = 2π√(l/g) и T = 2π√(m/k), а также роль гравитации.',
+      sol: ['Правильные ответы: A, B, C, D, F, H.']
+    },
+    {
+      title: 'Механические волны и звук',
+      stem: 'Выберите все верные утверждения о механических и звуковых волнах.',
+      options: [
+        { t: 'Механическая волна переносит в пространстве энергию и импульс без переноса вещества', correct: true, why: 'Верно: частицы колеблются около положений равновесия.' },
+        { t: 'Продольные волны могут распространяться в твёрдых телах, жидкостях и газах', correct: true, why: 'Верно: деформация сжатия-растяжения возникает в любой среде.' },
+        { t: 'Поперечные механические волны распространяются только в твердых телах (и на границе жидкостей)', correct: true, why: 'Верно: обусловлены сопротивлением сдвигу, которого нет внутри жидкостей и газов.' },
+        { t: 'Звуковые волны в воздухе являются строго продольными', correct: true, why: 'Верно: чередующиеся области сжатия и разрежения воздуха.' },
+        { t: 'Звук может распространяться в абсолютном вакууме', correct: false, why: 'Неверно: механическим волнам необходима материальная упругая среда.' },
+        { t: 'Скорость звука в воде больше, чем в воздухе', correct: true, why: 'Верно: в воде v ≈ 1500 м/с, а в воздухе v ≈ 340 м/с (чем плотнее и жёстче среда, тем выше скорость).' },
+        { t: 'Ультразвуком называют звуковые волны с частотой свыше 20 000 Гц', correct: true, why: 'Верно: за пределами слышимости человеческого уха.' },
+        { t: 'Длина волны не зависит от скорости её распространения в среде', correct: false, why: 'Неверно: λ = v / ν.' }
+      ],
+      hint: 'Вспомните отличие продольных волн от поперечных, скорость звука в средах и диапазон слышимости (20–20 000 Гц).',
+      sol: ['Правильные ответы: A, B, C, D, F, G.']
+    },
+    {
+      title: 'Колебательный контур',
+      stem: 'Выберите ВСЕ верные утверждения о процессах в электромагнитном колебательном контуре.',
+      options: [
+        { t: 'Простейший колебательный контур состоит из соединённых катушки индуктивности и конденсатора', correct: true, why: 'Верно: LC-контур.' },
+        { t: 'Формула Томсона связывает период свободных колебаний с индуктивностью и ёмкостью: T = 2π√(LC)', correct: true, why: 'Верно: теоретическая формула Томсона.' },
+        { t: 'Колебания силы тока в катушке опережают колебания заряда на конденсаторе по фазе на π / 2', correct: true, why: 'Верно: i(t) = q\'(t).' },
+        { t: 'При наличии активного омического сопротивления R > 0 колебания в контуре являются затухающими', correct: true, why: 'Верно: энергия диссипирует в тепло по закону Джоуля — Ленца.' },
+        { t: 'Для поддержания незатухающих колебаний используется автогенератор с транзистором', correct: true, why: 'Верно: цепь положительной обратной связи подпитывает контур энергией.' },
+        { t: 'Если индуктивность увеличить в 2 раза, а ёмкость уменьшить в 2 раза, период колебаний не изменится', correct: true, why: 'Верно: произведение L·C остаётся постоянным.' },
+        { t: 'В идеальном контуре происходят незатухающие гармонические колебания', correct: true, why: 'Верно: при R = 0.' },
+        { t: 'Период колебаний контура измеряется в Генри', correct: false, why: 'Неверно: период измеряется в секундах.' }
+      ],
+      hint: 'Проверьте формулу Томсона T = 2π√(LC), сдвиг фаз между током и зарядом и роль сопротивления R.',
+      sol: ['Правильные ответы: A, B, C, D, E, F, G.']
+    },
+    {
+      title: 'Электромагнитные волны и уравнения Максвелла',
+      stem: 'Выберите все верные утверждения об электромагнитных волнах.',
+      options: [
+        { t: 'Электромагнитная волна представляет собой распространяющееся в пространстве переменное электромагнитное поле', correct: true, why: 'Верно: фундаментальное определение волны Максвелла.' },
+        { t: 'Электромагнитные волны могут распространяться в вакууме', correct: true, why: 'Верно: им не требуется вещественная среда.' },
+        { t: 'Скорость электромагнитных волн в вакууме равна скорости света c ≈ 3 · 10⁸ м/с', correct: true, why: 'Верно: константа электродинамики.' },
+        { t: 'Электромагнитные волны являются продольными волнами', correct: false, why: 'Неверно: электромагнитные волны строго поперечны.' },
+        { t: 'Переменное электрическое поле порождает вихревое магнитное поле', correct: true, why: 'Верно: гипотеза Максвелла о токе смещения.' },
+        { t: 'Для эффективного излучения электромагнитных волн используют открытый колебательный контур (антенну)', correct: true, why: 'Верно: опыт Герца (раздвижение пластин в вибратор).' },
+        { t: 'Интенсивность излучения электромагнитной волны прямо пропорциональна четвёртой степени частоты (I ∝ ν⁴)', correct: true, why: 'Верно: формула излучения диполя Герца.' },
+        { t: 'Электромагнитные волны не испытывают отражения и преломления', correct: false, why: 'Неверно: они подчиняются всем волновым законам (отражение, дифракция, интерференция).' }
+      ],
+      hint: 'Вспомните теорию Максвелла, опыты Герца, поперечность поля и формулу I ∝ ν⁴.',
+      sol: ['Правильные ответы: A, B, C, E, F, G.']
+    },
+    {
+      title: 'Шкала электромагнитных излучений',
+      stem: 'Выберите ВСЕ верные утверждения о диапазонах электромагнитных волн.',
+      options: [
+        { t: 'Все электромагнитные волны имеют одинаковую электромагнитную природу и отличаются только длиной волны и частотой', correct: true, why: 'Верно: единая физическая природа спектра.' },
+        { t: 'Инфракрасное излучение часто называют тепловым, его испускают любые нагретые тела', correct: true, why: 'Верно: диапазон теплового излучения.' },
+        { t: 'Ультрафиолетовое излучение способно вызывать фотоэффект и люминесценцию', correct: true, why: 'Верно: высокая квантовая энергия УФ-фотонов.' },
+        { t: 'Рентгеновское излучение возникает при резком торможении быстрых электронов на аноде вакуумной трубки', correct: true, why: 'Верно: тормозное рентгеновское излучение.' },
+        { t: 'Радиоволны обладают большей частотой, чем видимый свет', correct: false, why: 'Неверно: радиоволны обладают наименьшей частотой и наибольшей длиной волны.' },
+        { t: 'С уменьшением длины волны волновые свойства уступают место корпускулярным свойствам фотонов', correct: true, why: 'Верно: квантово-волновой дуализм.' },
+        { t: 'Диапазон видимого света занимает интервал длин волн примерно от 380 до 780 нм', correct: true, why: 'Верно: оптический видимый диапазон.' },
+        { t: 'Гамма-излучение имеет наименьшую проникающую способность', correct: false, why: 'Неверно: гамма-кванты обладают максимальной проникающей способностью.' }
+      ],
+      hint: 'Проверьте порядок спектра: радио → ИК → видимый (380–780 нм) → УФ → рентген → гамма.',
+      sol: ['Правильные ответы: A, B, C, D, F, G.']
+    },
+    {
+      title: 'Радиолокация и радиосвязь',
+      stem: 'Выберите все верные утверждения о принципах радиолокации и радиосвязи.',
+      options: [
+        { t: 'Радиолокация основана на свойстве электромагнитных волн отражаться от проводящих и неоднородных препятствий', correct: true, why: 'Верно: принцип радиолокационного эхо.' },
+        { t: 'Расстояние до объекта определяется по формуле s = c · t / 2, где t — время задержки импульса', correct: true, why: 'Верно: волна проходит дистанцию дважды.' },
+        { t: 'Детектирование (демодуляция) — это процесс выделения низкочастотного сигнала из принятого модулированного колебания', correct: true, why: 'Верно: выполняется диодом и RC-фильтром.' },
+        { t: 'Короткие радиоволны (КВ) способны огибать Землю благодаря многократному отражению от ионосферы и поверхности Земли', correct: true, why: 'Верно: механизм дальней коротковолновой связи.' },
+        { t: 'Ультракороткие волны (УКВ) сильно отражаются от ионосферы и не могут использоваться для связи с космическими аппаратами', correct: false, why: 'Неверно: УКВ свободно пронизывают ионосферу, поэтому именно они используются для спутниковой связи.' },
+        { t: 'Радиовещание на длинных волнах распространяется вдоль кривизны Земли за счёт дифракции', correct: true, why: 'Верно: дифракция на сфере Земли.' },
+        { t: 'Радиолокатор определяет не только дальность, но и направление на объект (азимут и угол места)', correct: true, why: 'Верно: за счёт острой диаграммы направленности антенны.' },
+        { t: 'Скорость радиосигнала в космическом вакууме равна скорости звука', correct: false, why: 'Неверно: скорость радиоволн равна скорости света (300 000 км/с).' }
+      ],
+      hint: 'Вспомните формулу локации s = ct/2, распространение волн (ДВ, КВ, УКВ) и роль детектора.',
+      sol: ['Правильные ответы: A, B, C, D, F, G.']
+    },
+    {
+      title: 'Интерференция и дифракция волн',
+      stem: 'Выберите ВСЕ верные утверждения о волновых явлениях интерференции и дифракции.',
+      options: [
+        { t: 'Интерференция — наложение когерентных волн, приводящее к устойчивому перераспределению интенсивности в пространстве', correct: true, why: 'Верно: определение интерференции.' },
+        { t: 'Когерентными называют волны, имеющие одинаковую частоту и постоянную разность фаз во времени', correct: true, why: 'Верно: условие когерентности.' },
+        { t: 'Условие интерференционного максимума: разность хода волн равна целому числу длин волн (Δd = kλ)', correct: true, why: 'Верно: волны приходят в одинаковой фазе.' },
+        { t: 'Условие интерференционного минимума: разность хода равна нечётному числу полуволн (Δd = (2k + 1)λ / 2)', correct: true, why: 'Верно: противофазное гашение волн.' },
+        { t: 'Дифракция — явление огибания волнами препятствий и отклонения от прямолинейного распространения', correct: true, why: 'Верно: определение дифракции.' },
+        { t: 'Дифракция отчётливо наблюдается только тогда, когда размеры препятствия соизмеримы с длиной волны', correct: true, why: 'Верно: критерий заметности дифракции (d ∼ λ).' },
+        { t: 'Интерференция свойственна только звуковым волнам и не наблюдается для радиоволн', correct: false, why: 'Неверно: интерференция присуща абсолютно любым волнам.' },
+        { t: 'Принцип Гюйгенса — Френеля объясняет распространение волн представлением каждой точки фронта как источника вторичных сферических волн', correct: true, why: 'Верно: фундаментальный волновой принцип.' }
+      ],
+      hint: 'Проверьте условия максимума (kλ) и минимума ((2k+1)λ/2), а также когерентность волн.',
+      sol: ['Правильные ответы: A, B, C, D, E, F, H.']
+    },
+    {
+      title: 'Фундаментальные факты теории колебаний и волн',
+      stem: 'Выберите все верные утверждения о колебательных и волновых процессах.',
+      options: [
+        { t: 'Период колебаний груза на пружине не зависит от амплитуды при малых деформациях (изохронность)', correct: true, why: 'Верно: свойство гармонических систем.' },
+        { t: 'Звуковые колебания с частотой менее 16–20 Гц называются инфразвуком', correct: true, why: 'Верно: низкочастотный неслышимый диапазон.' },
+        { t: 'При переходе звука из воздуха в воду длина волны увеличивается', correct: true, why: 'Верно: скорость звука растёт (v = 1500 м/с), а частота ν = const ⇒ λ = v/ν увеличивается.' },
+        { t: 'Энергия фотона пропорциональна его частоте: E = h · ν', correct: true, why: 'Верно: формула Планка.' },
+        { t: 'При гармонических колебаниях фаза скорости опережает фазу смещения на π', correct: false, why: 'Неверно: фаза скорости опережает фазу смещения на π/2 (на π опережает ускорение).' },
+        { t: 'Вектор Умова — Пойнтинга указывает направление переноса энергии электромагнитной волны', correct: true, why: 'Верно: S = [E × H].' },
+        { t: 'Стоячая волна переносит энергию в направлении распространения', correct: false, why: 'Неверно: в стоячей волне нет переноса энергии, энергия локализована между узлами и пучностями.' },
+        { t: 'Поляризация волны доказывает её поперечность', correct: true, why: 'Верно: продольные волны не могут быть поляризованы.' }
+      ],
+      hint: 'Проверьте формулу Планка E = hν, инфразвук, поведение звука при переходе в воду и свойство поляризации.',
+      sol: ['Правильные ответы: A, B, C, D, F, H.']
+    }
+  ];
+
+  /* ================= СБОРКА ТЕСТА (40 заданий / 50 баллов) ================= */
+
+  var ZONES = [
+    { n: 'I', name: 'Механические колебания и волны', sub: 'Задания 1–13' },
+    { n: 'II', name: 'Электромагнитные волны', sub: 'Задания 14–25' },
+    { n: 'III', name: 'Контекст: Радиолокатор зонда', sub: 'Задания 26–30' },
+    { n: 'IV', name: 'Множественный выбор', sub: 'Задания 31–40 (до 2 баллов)' }
+  ];
+
+  function buildTestInstance() {
+    var levels = [];
+    var singleGenerators = [
+      genQ1, genQ2, genQ3, genQ4, genQ5, genQ6, genQ7, genQ8, genQ9, genQ10, genQ11, genQ12, genQ13,
+      genQ14, genQ15, genQ16, genQ17, genQ18, genQ19, genQ20, genQ21, genQ22, genQ23, genQ24, genQ25
+    ];
+
+    // 1–25: Одиночные вопросы
+    singleGenerators.forEach(function (fn, idx) {
+      var d = fn();
+      var shOpts = shuffle(d.opts);
+      var ansIdx = -1;
+      var optionsList = [];
+      var fbMap = {};
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        if (o.correct) ansIdx = oi;
+        else if (o.why) fbMap[oi] = o.why;
+      });
+
+      levels.push({
+        id: 'q_' + (idx + 1),
+        qNum: idx + 1,
+        zone: idx < 13 ? 0 : 1,
+        title: 'Задание ' + (idx + 1),
+        parts: [{
+          type: 'single',
+          stem: d.stem,
+          options: optionsList,
+          ans: [ansIdx],
+          fb: fbMap,
+          hint: d.hint,
+          formulas: d.formulas,
+          sol: d.sol
+        }]
+      });
+    });
+
+    // 26–30: Контекст (радиолокатор и контур зонда)
+    var ctxData = makeContextBlock();
+    var ctxParts = ctxData.parts.map(function (p) {
+      var shOpts = shuffle(p.opts);
+      var ansIdx = -1;
+      var optionsList = [];
+      var fbMap = {};
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        if (o.correct) ansIdx = oi;
+        else if (o.why) fbMap[oi] = o.why;
+      });
+      return {
+        type: 'single',
+        stem: p.stem,
+        options: optionsList,
+        ans: [ansIdx],
+        fb: fbMap,
+        hint: p.hint,
+        formulas: p.formulas,
+        sol: p.sol
+      };
+    });
+
+    levels.push({
+      id: 'q_ctx',
+      qNum: 26,
+      isContext: true,
+      zone: 2,
+      title: 'Контекст: Радиолокатор космического зонда',
+      context: ctxData.context,
+      parts: ctxParts
+    });
+
+    // 31–40: Множественный выбор (10 заданий)
+    var multiShuffled = shuffle(MULTI_BANK);
+    multiShuffled.forEach(function (m, idx) {
+      var qNo = 31 + idx;
+      var shOpts = shuffle(m.options);
+      var ansIndices = [];
+      var optionsList = [];
+      var whyList = [];
+      shOpts.forEach(function (o, oi) {
+        optionsList.push(o.t);
+        whyList.push(o.why);
+        if (o.correct) ansIndices.push(oi);
+      });
+
+      levels.push({
+        id: 'q_' + qNo,
+        qNum: qNo,
+        zone: 3,
+        title: 'Задание ' + qNo + ': ' + m.title,
+        parts: [{
+          type: 'multi',
+          max: 2,
+          stem: m.stem,
+          options: optionsList,
+          ans: ansIndices,
+          why: whyList,
+          hint: m.hint,
+          sol: m.sol
+        }]
+      });
+    });
+
+    return levels;
+  }
+
+  /* ================= УПРАВЛЕНИЕ И СОСТОЯНИЕ ================= */
+  var LEVELS = [];
+  var P = { started: false, view: 'intro', cur: 0, q: {} };
+  var SEL = [];
+  var T0 = Date.now();
+
+  function initTest(forceNew) {
+    if (!forceNew) {
+      try {
+        var raw = localStorage.getItem(KEY);
+        if (raw) {
+          var saved = JSON.parse(raw);
+          if (saved && saved.LEVELS && saved.LEVELS.length === 36) {
+            LEVELS = saved.LEVELS;
+            P = saved.P;
+            return;
+          }
+        }
+      } catch (e) {}
+    }
+    LEVELS = buildTestInstance();
+    P = { started: false, view: 'intro', cur: 0, q: {} };
+    save();
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ LEVELS: LEVELS, P: P }));
+    } catch (e) {}
+  }
+
+  function qkey(l, pi) { return l.id + '.' + pi; }
+  function Q(l, pi) {
+    var k = qkey(l, pi);
+    if (!P.q[k]) P.q[k] = { tries: 0, wrong: [], hint: false, done: false, rev: false, pts: 0, stars: 0, ms: 0, note: '' };
+    return P.q[k];
+  }
+  function pmax(p) { return p.type === 'multi' ? p.max : 1; }
+  function levelDone(i) {
+    var l = LEVELS[i];
+    return l.parts.every(function (p, pi) { return Q(l, pi).done; });
+  }
+  function firstOpen() {
+    for (var i = 0; i < LEVELS.length; i++) if (!levelDone(i)) return i;
+    return LEVELS.length;
+  }
+  function activePart(l) {
+    for (var pi = 0; pi < l.parts.length; pi++) if (!Q(l, pi).done) return pi;
+    return -1;
+  }
+
+  function totals() {
+    var pts = 0, stars = 0, doneQ = 0, maxp = 0, totalQ = 0;
+    LEVELS.forEach(function (l) {
+      l.parts.forEach(function (p, pi) {
+        var q = Q(l, pi);
+        pts += q.pts;
+        stars += q.stars;
+        maxp += pmax(p);
+        totalQ++;
+        if (q.done) doneQ++;
+      });
+    });
+    return { pts: pts, stars: stars, doneQ: doneQ, maxp: maxp, totalQ: totalQ };
+  }
+
+  /* ================= ОТРИСОВКА ИНТЕРФЕЙСА ================= */
+  function renderHeader() {
+    var t = totals();
+    $('s-pts').textContent = t.pts;
+    $('s-q').textContent = t.doneQ;
+    $('s-star').textContent = t.stars;
+  }
+
+  function renderTrail() {
+    var first = firstOpen(), html = '', viewIdx = P.view === 'level' ? P.cur : -1;
+    ZONES.forEach(function (z, zi) {
+      html += '<div class="zone"><div class="zone-h"><b>' + z.n + '</b>' + z.name + '</div><div class="nodes">';
+      LEVELS.forEach(function (l, i) {
+        if (l.zone !== zi) return;
+        var done = levelDone(i), st = done ? 'done' : (i === first ? 'now' : 'lock');
+        var labelNo = l.isContext ? '26-30' : l.qNum;
+        html += '<button type="button" class="node ' + st + (i === viewIdx ? ' view' : '') + '" data-i="' + i + '"' + (st === 'lock' ? ' disabled' : '') + '>' + labelNo + '</button>';
+      });
+      html += '</div></div>';
+    });
+    var tr = $('trail');
+    var keep = tr.scrollLeft;
+    tr.innerHTML = html;
+    tr.scrollLeft = keep;
+    var target = tr.querySelector('.node.view') || tr.querySelector('.node.now');
+    if (target) {
+      var want = target.offsetLeft - tr.clientWidth / 2 + target.offsetWidth / 2;
+      tr.scrollTo({ left: Math.max(0, want) });
+    }
+  }
+
+  function optionsHTML(l, pi, mode) {
+    var p = l.parts[pi], q = Q(l, pi), h = '';
+    var multi = p.type === 'multi';
+    p.options.forEach(function (o, i) {
+      var cls = 'opt', dis = '', pressed = 'false', extra = '';
+      var isAns = p.ans.indexOf(i) >= 0;
+      if (mode === 'active') {
+        if (!multi && q.wrong.indexOf(i) >= 0) { cls += ' bad'; dis = ' disabled'; }
+        else if (SEL.indexOf(i) >= 0) { cls += ' sel'; pressed = 'true'; }
+      } else {
+        dis = ' disabled';
+        if (multi) {
+          var chosen = (q.lastSel || []).indexOf(i) >= 0;
+          if (isAns) cls += chosen ? ' ok' : ' miss';
+          else if (chosen) cls += ' bad';
+          extra = '<span class="why">' + nb(p.why[i]) + '</span>';
+        } else {
+          if (isAns) cls += ' ok';
+          else if (q.wrong.indexOf(i) >= 0) cls += ' bad';
+        }
+      }
+      h += '<button type="button" class="' + cls + '" data-o="' + i + '" aria-pressed="' + pressed + '"' + dis + '><span class="lt">' + LET[i] + '</span><span class="tx">' + nb(o) + extra + '</span></button>';
+    });
+    return h;
+  }
+
+  function partHTML(l, pi, total) {
+    var p = l.parts[pi], q = Q(l, pi), act = activePart(l);
+    var multi = p.type === 'multi';
+    var qTitle = l.isContext ? 'Вопрос ' + (26 + pi) + ' из 30 (контекст)' : 'Вопрос';
+    var h = '<section class="part" data-pi="' + pi + '">';
+    if (q.done) {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span></div>';
+      h += '<p class="stem">' + nb(p.stem) + '</p>';
+      h += '<div class="opts">' + optionsHTML(l, pi, 'done') + '</div>';
+      h += '<div class="res-line">';
+      if (q.rev) h += '<span class="pill bad">Разобрано с решением</span>';
+      else if (q.tries === 1) h += '<span class="pill">Верно с 1-й попытки</span>';
+      else h += '<span class="pill warn">Верно со 2-й попытки</span>';
+      h += '<span class="pill ' + (q.pts > 0 ? '' : 'neutral') + '">+' + q.pts + ' из ' + pmax(p) + ' балл(ов)</span>';
+      h += '<span class="pill neutral">⏱ ' + fmtT(q.ms) + '</span></div>';
+      h += solHTML(p);
+    } else if (pi === act) {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span><span class="timer">⏱ <b id="tm">0:00</b></span></div>';
+      h += '<p class="stem">' + nb(p.stem) + '</p>';
+      if (multi) h += '<p class="howto">Выберите все верные утверждения (2 балла за все верные, 1 балл за одну неточность).</p>';
+      h += '<div class="opts">' + optionsHTML(l, pi, 'active') + '</div>';
+      h += '<div class="actions"><button type="button" class="btn pri" id="submit">Ответить</button>' +
+           '<button type="button" class="btn small" id="hint"' + (q.hint ? ' disabled' : '') + '>' + (q.hint ? 'Подсказка открыта' : 'Подсказка (−1 ★)') + '</button></div>';
+      if (q.hint) {
+        h += '<div class="hintbox"><span class="k">Подсказка</span>' + nb(p.hint);
+        if (p.formulas && p.formulas.length) h += '<div class="fx">' + p.formulas.map(function (f) { return '<span>' + f + '</span>'; }).join('') + '</div>';
+        h += '</div>';
+      }
+      if (q.note) h += '<div class="fb ' + (q.noteCls || 'bad') + '">' + q.note + '</div>';
+    } else {
+      h += '<div class="qhead"><span class="qno">' + qTitle + '</span></div>';
+      h += '<div class="locked">🔒 Вопрос откроется после ответа на предыдущий.</div>';
+    }
+    return h + '</section>';
+  }
+
+  function solHTML(p) {
+    var h = '<div class="sol"><span class="k">Решение и обоснование</span>';
+    p.sol.forEach(function (s) { h += '<p>' + nb(s) + '</p>'; });
+    return h + '</div>';
+  }
+
+  function renderLevel() {
+    var i = P.cur, l = LEVELS[i], zone = ZONES[l.zone];
+    var h = '<article class="card">';
+    h += '<div class="meta"><span class="chip acc">' + zone.name + '</span><span class="chip sky">' + (l.isContext ? 'Контекстное задание (5 вопросов)' : (l.parts[0].type === 'multi' ? 'Множественный выбор (до 2 баллов)' : '1 балл')) + '</span></div>';
+    h += '<h2 class="lt">' + l.title + '</h2><div class="perf"></div>';
+    if (l.context) h += '<div class="ctx"><span class="tag">Контекст физической задачи</span><p>' + nb(l.context) + '</p></div>';
+    l.parts.forEach(function (p, pi) { h += partHTML(l, pi, l.parts.length); });
+    h += '<div class="navrow"><button type="button" class="btn" id="prev"' + (i === 0 ? ' disabled' : '') + '>← Назад</button>' +
+         '<button type="button" class="btn pri" id="next"' + (levelDone(i) ? '' : ' disabled') + '>' + (i === LEVELS.length - 1 ? 'Результаты →' : 'Вперёд →') + '</button></div>';
+    h += '</article>';
+    $('stage').innerHTML = h;
+  }
+
+  function renderIntro() {
+    var h = '<article class="card">';
+    h += '<p class="kicker">Экзаменационный тренажёр ЕНТ</p>';
+    h += '<h2 class="lt">Колебания и волны (40 заданий / 50 баллов)</h2>';
+    h += '<div class="perf"></div>';
+    h += '<p>Интерактивный симулятор ЕНТ по механическим и электромагнитным колебаниям, маятникам, резонансу, звуку, контурам и электромагнитным волнам:</p>';
+    h += '<ul style="margin: 12px 0 18px; padding-left: 20px; line-height: 1.8;">' +
+         '<li><b>Задания 1–13 (Механические колебания и волны):</b> Уравнение гармонических колебаний, маятники, превращения энергии, резонанс, звук и эхолокация (по 1 баллу).</li>' +
+         '<li><b>Задания 14–25 (Электромагнитные волны):</b> Колебательный контур, формула Томсона, длина волны, радиолокация, шкала электромагнитных излучений (по 1 баллу).</li>' +
+         '<li><b>Задания 26–30 (Контекст):</b> Бортовой радиолокационный передатчик исследовательского зонда (5 связанных вопросов по 1 баллу).</li>' +
+         '<li><b>Задания 31–40 (Множественный выбор):</b> 8 вариантов ответов, выбор нескольких верных (по 2 балла за безошибочный выбор, 1 балл при 1 ошибке).</li>' +
+         '<li><b>Все числовые значения</b> генерируются случайным образом при каждом запуске теста.</li>' +
+         '</ul>';
+    h += '<div class="actions"><button type="button" class="btn pri" id="go">Начать тестирование</button></div>';
+    h += '</article>';
+    $('stage').innerHTML = h;
+  }
+
+  function renderFinal() {
+    var t = totals(), pct = Math.round((t.pts / 50) * 100);
+    var h = '<article class="card">';
+    h += '<p class="kicker">Тестирование завершено</p><h2 class="lt">Итоговый протокол по разделу «Колебания и волны»</h2>';
+    h += '<div class="grid3">' +
+         '<div class="big"><b>' + t.pts + ' / 50</b><span>набранных баллов</span></div>' +
+         '<div class="big"><b>' + pct + '%</b><span>процент выполнения</span></div>' +
+         '<div class="big"><b>' + t.stars + '</b><span>заработанных звёзд</span></div>' +
+         '</div>';
+    h += '<div class="rtable">';
+    LEVELS.forEach(function (l, i) {
+      var pts = 0, mx = 0;
+      l.parts.forEach(function (p, pi) { var q = Q(l, pi); pts += q.pts; mx += pmax(p); });
+      h += '<div class="rrow"><span class="no">' + (i + 1) + '</span><span class="nm">' + l.title + '</span>' +
+           '<span><span class="pill ' + (pts === mx ? '' : 'warn') + '">' + pts + ' / ' + mx + ' б.</span> <button type="button" data-open="' + i + '">Разбор</button></span></div>';
+    });
+    h += '</div><div class="navrow"><button type="button" class="btn pri" id="again">Сгенерировать новый вариант</button></div></article>';
+    $('stage').innerHTML = h;
+  }
+
+  function render() {
+    renderHeader();
+    renderTrail();
+    if (P.view === 'intro') renderIntro();
+    else if (P.view === 'final') renderFinal();
+    else renderLevel();
+  }
+
+  /* ================= ОБРАБОТКА ДЕЙСТВИЙ ================= */
+  function startQuestion() { SEL = []; T0 = Date.now(); }
+
+  function go(i) {
+    P.view = 'level'; P.cur = i; P.started = true; save(); startQuestion(); render();
+  }
+
+  function submit() {
+    var l = LEVELS[P.cur], pi = activePart(l);
+    if (pi < 0) return;
+    var p = l.parts[pi], q = Q(l, pi), multi = p.type === 'multi';
+    if (!SEL.length) {
+      q.note = '<b>Выберите вариант ответа!</b>';
+      q.noteCls = 'warn';
+      render();
+      return;
+    }
+    var sel = SEL.slice().sort(function (a, b) { return a - b; });
+    q.tries++;
+    var right = sel.filter(function (i) { return p.ans.indexOf(i) >= 0; }).length;
+    var wrongN = sel.length - right, miss = p.ans.length - right;
+    var exact = wrongN === 0 && miss === 0;
+
+    if (q.tries === 1) {
+      if (multi) {
+        if (exact) q.pts = 2;
+        else if ((wrongN === 1 && miss === 0) || (wrongN === 0 && miss === 1)) q.pts = 1;
+        else q.pts = 0;
+      } else {
+        q.pts = exact ? 1 : 0;
+      }
+    }
+    q.ms += Date.now() - T0;
+    T0 = Date.now();
+
+    if (exact) {
+      q.done = true; q.rev = false; q.lastSel = sel;
+      q.stars = Math.max(1, 3 - (q.tries - 1) - (q.hint ? 1 : 0));
+      q.note = '';
+    } else if (q.tries >= 2) {
+      q.done = true; q.rev = true; q.stars = 0; q.lastSel = sel; q.note = '';
+      if (!multi && q.wrong.indexOf(sel[0]) < 0) q.wrong.push(sel[0]);
+    } else {
+      if (multi) {
+        q.note = '<b>Есть неточности.</b> Найдено верных ответов: ' + right + ' из ' + p.ans.length + ', выбрано лишних: ' + wrongN + '. Осталась одна попытка.';
+      } else {
+        q.wrong.push(sel[0]);
+        q.note = '<b>Неверно (' + LET[sel[0]] + ').</b> ' + nb(p.fb[sel[0]] || 'Проверьте формулу и подстановку значений.') + '<br>Осталась одна попытка.';
+        SEL = [];
+      }
+      q.noteCls = 'bad';
+    }
+    save();
+    if (q.done) { SEL = []; T0 = Date.now(); }
+    render();
+  }
+
+  function toggle(i) {
+    var l = LEVELS[P.cur], pi = activePart(l);
+    if (pi < 0) return;
+    var p = l.parts[pi];
+    if (p.type === 'multi') {
+      var k = SEL.indexOf(i);
+      if (k >= 0) SEL.splice(k, 1);
+      else SEL.push(i);
+    } else {
+      SEL = [i];
+    }
+    var opts = $('stage').querySelectorAll('.opt');
+    Array.prototype.forEach.call(opts, function (b) {
+      var idx = +b.dataset.o;
+      if (b.disabled) return;
+      var on = SEL.indexOf(idx) >= 0;
+      b.classList.toggle('sel', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  /* ================= СОБЫТИЯ ================= */
+  $('stage').addEventListener('click', function (e) {
+    var t = e.target.closest('button');
+    if (!t) return;
+    if (t.classList.contains('opt')) { toggle(+t.dataset.o); return; }
+    if (t.id === 'submit') { submit(); return; }
+    if (t.id === 'hint') {
+      var l = LEVELS[P.cur], pi = activePart(l);
+      if (pi < 0) return;
+      Q(l, pi).hint = true; save(); render(); return;
+    }
+    if (t.id === 'go') { P.started = true; go(Math.min(firstOpen(), LEVELS.length - 1)); return; }
+    if (t.id === 'next') {
+      if (P.cur === LEVELS.length - 1) { P.view = 'final'; save(); render(); }
+      else go(P.cur + 1);
+      return;
+    }
+    if (t.id === 'prev') {
+      if (P.view === 'final') go(LEVELS.length - 1);
+      else if (P.cur > 0) go(P.cur - 1);
+      return;
+    }
+    if (t.id === 'again') { doReset(true); return; }
+    if (t.dataset.open !== undefined) { go(+t.dataset.open); return; }
+  });
+
+  $('trail').addEventListener('click', function (e) {
+    var b = e.target.closest('.node');
+    if (!b || b.disabled) return;
+    go(+b.dataset.i);
+  });
+
+  function doReset(skipConfirm) {
+    if (!skipConfirm && !window.confirm('Сбросить прогресс и сгенерировать новый вариант со случайными числами?')) return;
+    initTest(true);
+    startQuestion();
+    render();
+  }
+  $('reset').addEventListener('click', function () { doReset(false); });
+
+  setInterval(function () {
+    var tm = $('tm');
+    if (!tm || P.view !== 'level') return;
+    tm.textContent = fmtT((function () {
+      var l = LEVELS[P.cur], pi = activePart(l);
+      var q = pi >= 0 ? Q(l, pi) : null;
+      return (q ? q.ms : 0) + (Date.now() - T0);
+    })());
+  }, 1000);
+
+  initTest(false);
+  startQuestion();
+  render();
+})();
+</script>
+</body>
+</html>

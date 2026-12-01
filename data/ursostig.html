@@ -1,0 +1,1961 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Интерактивный стенд: Уравнение состояния идеального газа</title>
+  <style>
+    /* =========================================================================
+       БАЗОВЫЕ ПЕРЕМЕННЫЕ И СТИЛИ (СВЕТЛАЯ АКАДЕМИЧЕСКАЯ ТЕМА)
+       ========================================================================= */
+    :root {
+      --bg-main: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-panel: #f8fafc;
+      --bg-input: #f1f5f9;
+      --border-color: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+      --accent-sky: #0284c7;
+      --accent-amber: #d97706;
+      --accent-emerald: #059669;
+      --accent-rose: #e11d48;
+      --accent-indigo: #4f46e5;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      background: rgba(2, 132, 199, 0.2);
+      color: #0369a1;
+    }
+
+    /* =========================================================================
+       ШАПКА И НАВИГАЦИЯ (АДАПТИВНАЯ ПОД СМАРТФОНЫ)
+       ========================================================================= */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+    }
+
+    .container {
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 14px;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0284c7, #059669);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.24);
+      flex-shrink: 0;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.76rem;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 1.06rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .brand-badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(5, 150, 105, 0.12);
+      color: #047857;
+      border: 1px solid rgba(5, 150, 105, 0.28);
+    }
+
+    .brand-subtitle {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .nav-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    @media (min-width: 960px) {
+      .nav-controls { width: auto; }
+    }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      gap: 4px;
+      flex: 1 1 auto;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+      flex: 1 1 auto;
+    }
+
+    .tab-btn:hover {
+      color: #0f172a;
+      background: rgba(15, 23, 42, 0.05);
+    }
+
+    .tab-btn.active {
+      background: var(--accent-sky);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.28);
+    }
+
+    .lang-group {
+      display: flex;
+      align-items: center;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      gap: 4px;
+    }
+
+    .lang-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .lang-btn.active {
+      background: #ffffff;
+      color: #0284c7;
+      border-color: #bae6fd;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    /* =========================================================================
+       МАКЕТ, СЕТКА И КАРТОЧКИ
+       ========================================================================= */
+    .main-content {
+      flex: 1;
+      padding: 16px 0 64px 0;
+    }
+
+    .tab-section {
+      display: none;
+      animation: fadeIn 0.2s ease-out;
+    }
+    .tab-section.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .col-span-8 { grid-column: span 8; }
+    .col-span-7 { grid-column: span 7; }
+    .col-span-6 { grid-column: span 6; }
+    .col-span-5 { grid-column: span 5; }
+    .col-span-4 { grid-column: span 4; }
+    .col-span-12 { grid-column: span 12; }
+
+    @media (max-width: 1024px) {
+      .col-span-8, .col-span-7, .col-span-6, .col-span-5, .col-span-4 {
+        grid-column: span 12;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .header { position: static; }
+      .tab-bar { flex-direction: column; width: 100%; }
+      .tab-btn { width: 100%; justify-content: flex-start; white-space: normal; text-align: left; }
+      .lang-group { width: 100%; }
+      .lang-btn { flex: 1; text-align: center; }
+      .telemetry-grid { grid-template-columns: 1fr; }
+      .math-block { flex-direction: column; align-items: flex-start; font-size: 1.02rem; }
+      .card-body { padding: 12px; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 11px 16px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px rgba(5, 150, 105, 0.45);
+    }
+
+    .card-body { padding: 16px; }
+    .mt-4 { margin-top: 16px; }
+
+    /* =========================================================================
+       КНОПКИ И ЭЛЕМЕНТЫ УПРАВЛЕНИЯ
+       ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: #1e293b;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--accent-sky);
+      color: #ffffff;
+      border-color: var(--accent-sky);
+      box-shadow: 0 2px 10px rgba(2, 132, 199, 0.25);
+    }
+    .btn-primary:hover { background: #0369a1; border-color: #0369a1; }
+
+    .btn-emerald {
+      background: rgba(5, 150, 105, 0.1);
+      color: #047857;
+      border-color: rgba(5, 150, 105, 0.35);
+    }
+
+    .btn-amber {
+      background: rgba(217, 119, 6, 0.1);
+      color: #b45309;
+      border-color: rgba(217, 119, 6, 0.35);
+    }
+
+    .btn-rose {
+      background: rgba(225, 29, 72, 0.1);
+      color: #be123c;
+      border-color: rgba(225, 29, 72, 0.35);
+    }
+
+    .btn-group-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .mode-bar {
+      padding: 10px 14px;
+      background: #f0f9ff;
+      border-bottom: 1px solid #bae6fd;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    select.styled-select {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      color: #0f172a;
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      border: 1px solid #94a3b8;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 17px;
+      width: 17px;
+      border-radius: 50%;
+      background: var(--accent-sky);
+      border: 2px solid #ffffff;
+      margin-top: -6px;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45);
+    }
+
+    /* =========================================================================
+       ВИЗУАЛИЗАЦИЯ (SVG СЦЕНЫ И ГРАФИКИ) И ТЕЛЕМЕТРИЯ
+       ========================================================================= */
+    .stage-wrapper {
+      width: 100%;
+      height: 365px;
+      background: linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (max-width: 640px) {
+      .stage-wrapper { height: 315px; }
+    }
+
+    .graph-svg-wrapper {
+      width: 100%;
+      height: 225px;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .hud-footer-bar {
+      background: #f8fafc;
+      border-top: 1px solid var(--border-color);
+      padding: 9px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.74rem;
+    }
+
+    .hud-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+    }
+
+    .dot-indicator {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .telemetry-grid {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .telemetry-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .telemetry-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .telemetry-val {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .live-eq-box {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-left: 4px solid var(--accent-sky);
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      color: #0369a1;
+      font-weight: 600;
+      line-height: 1.55;
+    }
+
+    .note-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-left: 4px solid #d97706;
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 0.77rem;
+      color: #78350f;
+      line-height: 1.45;
+    }
+
+    .status-pill {
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .pill-sky { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+    .pill-emerald { background: #d1fae5; color: #047857; border-color: #a7f3d0; }
+    .pill-amber { background: #fef3c7; color: #b45309; border-color: #fde68a; }
+    .pill-rose { background: #ffe4e6; color: #be123c; border-color: #fecdd3; }
+
+    /* Математическая типографика */
+    .math-inline {
+      font-family: "Times New Roman", Georgia, serif;
+      font-style: italic;
+      font-size: 1.08em;
+      color: #0369a1;
+      font-weight: 600;
+      padding: 0 2px;
+    }
+
+    .math-block {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid var(--accent-sky);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-family: "Times New Roman", Georgia, serif;
+      font-size: 1.15rem;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .math-block.amber { border-left-color: var(--accent-amber); background: #fffbeb; }
+    .math-block.emerald { border-left-color: var(--accent-emerald); background: #ecfdf5; }
+    .math-block.rose { border-left-color: var(--accent-rose); background: #fff1f2; }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 4px;
+      font-size: 0.92em;
+    }
+
+    .frac > span:first-child {
+      border-bottom: 1.5px solid #334155;
+      padding: 0 5px 1px 5px;
+      line-height: 1.15;
+    }
+
+    .frac > span:last-child {
+      padding: 1px 5px 0 5px;
+      line-height: 1.15;
+    }
+
+    .theory-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .theory-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .theory-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .theory-grid-2, .theory-grid-3, .theory-grid-4 { grid-template-columns: 1fr; }
+    }
+
+    .sub-card {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 15px;
+    }
+
+    .sub-card h3, .sub-card h4 { margin-bottom: 8px; color: #0f172a; }
+    .sub-card p, .sub-card li { font-size: 0.86rem; color: #334155; line-height: 1.58; }
+    .sub-card ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+
+    .footer {
+      border-top: 1px solid var(--border-color);
+      background: #ffffff;
+      padding: 16px;
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-dim);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ВЕРХНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
+  <header class="header">
+    <div class="container">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">pV=νRT</div>
+          <div>
+            <div class="brand-title-row">
+              <h1 id="header-title" class="brand-title">Уравнение состояния идеального газа</h1>
+              <span id="header-badge" class="brand-badge">Термодинамика</span>
+            </div>
+            <p id="header-subtitle" class="brand-subtitle">Уравнение Менделеева — Клапейрона pV = νRT, изопроцессы и диаграммы состояния</p>
+          </div>
+        </div>
+
+        <div class="nav-controls">
+          <nav class="tab-bar" role="tablist">
+            <button id="tab-btn-stand" class="tab-btn active" onclick="switchTab('stand')">
+              <span>🌡️</span>
+              <span id="nav-stand-text">1. Интерактивный стенд</span>
+            </button>
+            <button id="tab-btn-calc" class="tab-btn" onclick="switchTab('calc')">
+              <span>🧮</span>
+              <span id="nav-calc-text">2. Конструктор расчётов</span>
+            </button>
+            <button id="tab-btn-theory" class="tab-btn" onclick="switchTab('theory')">
+              <span>📘</span>
+              <span id="nav-theory-text">3. Теория и изопроцессы</span>
+            </button>
+          </nav>
+
+          <div class="lang-group" role="group" aria-label="Language selector">
+            <button id="lang-btn-ru" class="lang-btn active" onclick="setLanguage('ru')">РУС</button>
+            <button id="lang-btn-kk" class="lang-btn" onclick="setLanguage('kk')">ҚАЗ</button>
+            <button id="lang-btn-en" class="lang-btn" onclick="setLanguage('en')">ENG</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 1: ИНТЕРАКТИВНЫЙ СТЕНД УРАВНЕНИЯ СОСТОЯНИЯ И ИЗОПРОЦЕССОВ  -->
+      <!-- =================================================================== -->
+      <section id="tab-stand" class="tab-section active">
+        <div class="grid-12">
+
+          <!-- Левая колонка (8/12): Цилиндр с газом и нагревателем/поршнем -->
+          <div class="col-span-8 card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="pulse-dot"></span>
+                <span id="t1-arena-title">Лабораторная установка: цилиндр, манометр и термостат</span>
+              </div>
+              <div class="btn-group-wrap">
+                <button class="btn btn-primary" onclick="toggleAutoProcess()" id="t1-btn-anim">
+                  <span id="t1-anim-icon">▶</span>
+                  <span id="t1-anim-text">Анимация процесса</span>
+                </button>
+                <button class="btn" onclick="resetState()" id="t1-btn-reset">↺ Сброс (н.у.)</button>
+              </div>
+            </div>
+
+            <!-- Режимы изопроцессов (поддерживают состояние pV = νRT!) -->
+            <div class="mode-bar">
+              <button class="btn btn-sky" onclick="setProcessMode('free')" id="t1-m-free">Свободное управление (p, V, T, ν)</button>
+              <button class="btn btn-emerald" onclick="setProcessMode('isothermal')" id="t1-m-isoT">Изотермический (T = const ⇒ pV = const)</button>
+              <button class="btn btn-amber" onclick="setProcessMode('isobaric')" id="t1-m-isoP">Изобарный (p = const ⇒ V/T = const)</button>
+              <button class="btn btn-rose" onclick="setProcessMode('isochoric')" id="t1-m-isoV">Изохорный (V = const ⇒ p/T = const)</button>
+            </div>
+
+            <div class="stage-wrapper">
+              <svg id="gasChamberSvg" viewBox="0 0 680 355" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: 100%; display: block;"></svg>
+            </div>
+
+            <div class="hud-footer-bar">
+              <div class="hud-legend">
+                <span class="legend-item" style="color: #0284c7;"><span class="dot-indicator" style="background: linear-gradient(90deg, #0284c7, #e11d48);"></span><span id="t1-leg-mol">Молекулы (цвет = скорость)</span></span>
+                <span class="legend-item" style="color: #059669;"><span class="dot-indicator" style="background: #059669;"></span><span id="t1-leg-force">Силы на поршень F_газа = F_внеш</span></span>
+                <span class="legend-item" style="color: #e11d48;"><span class="dot-indicator" style="background: #e11d48;"></span><span id="t1-leg-heat">Нагрев / охлаждение T</span></span>
+              </div>
+              <div style="font-family: var(--font-mono); color: #334155;">
+                <span>R = 8.314 Дж/(моль·К)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Правая колонка (4/12): Проверка pV = νRT и параметры состояния -->
+          <div class="col-span-4 card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="card-header">
+              <div id="t1-tele-title" class="card-title" style="text-transform: none; font-size: 0.9rem;">Состояние газа и проверка pV = νRT</div>
+              <span id="t1-proc-badge" class="status-pill pill-sky">Свободный режим</span>
+            </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
+
+              <div id="t1-eq-box" class="live-eq-box">
+                p·V = 200.0 кПа · 10.0 л = 2.00 кДж<br/>
+                ν·R·T = 0.80 · 8.314 · 300 = 2.00 кДж
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span id="t1-lbl-p" class="telemetry-label">Давление p</span>
+                  <span id="t1-val-p" class="telemetry-val" style="color: #e11d48;">200.0 кПа</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-v" class="telemetry-label">Объём V (л / м³)</span>
+                  <span id="t1-val-v" class="telemetry-val" style="color: #0284c7;">10.0 л</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-t" class="telemetry-label">Температура T</span>
+                  <span id="t1-val-t" class="telemetry-val" style="color: #d97706;">300 К (+27 °C)</span>
+                </div>
+                <div class="telemetry-item">
+                  <span id="t1-lbl-nu" class="telemetry-label">Количество вещества ν</span>
+                  <span id="t1-val-nu" class="telemetry-val" style="color: #059669;">0.80 моль</span>
+                </div>
+              </div>
+
+              <div class="note-box" id="t1-note">
+                В любом состоянии идеального газа произведение давления на объём пропорционально произведению количества вещества ν на абсолютную температуру T: pV = νRT.
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Средний ряд: Ползунки управления V, T, ν (давление p вычисляется или задаётся) -->
+        <div class="grid-12 mt-4">
+          <div class="col-span-12 card">
+            <div class="card-header">
+              <div id="t1-ctrl-title" class="card-title">Параметры состояния: объём V, температура T и количество вещества ν</div>
+            </div>
+            <div class="card-body">
+              <div class="theory-grid-3">
+                <div class="sub-card" style="background: #f0f9ff; border-color: #bae6fd;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t1-s-v" id="t1-lbl-sv" style="font-size: 0.8rem; font-weight: 700; color: #0369a1;">Объём сосуда <span class="math-inline">V</span>:</label>
+                    <span id="t1-val-sv" style="font-family: var(--font-mono); font-weight: 700; color: #0284c7;">10.0 л</span>
+                  </div>
+                  <input id="t1-s-v" type="range" min="4.0" max="25.0" step="0.5" value="10.0" />
+                </div>
+
+                <div class="sub-card" style="background: #fffbeb; border-color: #fde68a;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t1-s-t" id="t1-lbl-st" style="font-size: 0.8rem; font-weight: 700; color: #b45309;">Температура <span class="math-inline">T</span>:</label>
+                    <span id="t1-val-st" style="font-family: var(--font-mono); font-weight: 700; color: #d97706;">300 К</span>
+                  </div>
+                  <input id="t1-s-t" type="range" min="150" max="900" step="10" value="300" />
+                </div>
+
+                <div class="sub-card" style="background: #ecfdf5; border-color: #a7f3d0;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <label for="t1-s-nu" id="t1-lbl-snu" style="font-size: 0.8rem; font-weight: 700; color: #047857;">Количество газа <span class="math-inline">ν</span>:</label>
+                    <span id="t1-val-snu" style="font-family: var(--font-mono); font-weight: 700; color: #059669;">0.80 моль</span>
+                  </div>
+                  <input id="t1-s-nu" type="range" min="0.2" max="2.0" step="0.05" value="0.80" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Нижний ряд: Три термодинамические диаграммы p(V), p(T), V(T) -->
+        <div class="grid-12 mt-4">
+          <div class="col-span-4 card">
+            <div class="card-header">
+              <div id="t1-gpv-title" class="card-title">p — V диаграмма (изотерма p ~ 1/V)</div>
+            </div>
+            <div class="card-body">
+              <div class="graph-svg-wrapper">
+                <svg id="graphPVSvg" viewBox="0 0 420 215" preserveAspectRatio="none" style="width: 100%; height: 100%; display: block;"></svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-span-4 card">
+            <div class="card-header">
+              <div id="t1-gpt-title" class="card-title">p — T диаграмма (изохора p ~ T)</div>
+            </div>
+            <div class="card-body">
+              <div class="graph-svg-wrapper">
+                <svg id="graphPTSvg" viewBox="0 0 420 215" preserveAspectRatio="none" style="width: 100%; height: 100%; display: block;"></svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-span-4 card">
+            <div class="card-header">
+              <div id="t1-gvt-title" class="card-title">V — T диаграмма (изобара V ~ T)</div>
+            </div>
+            <div class="card-body">
+              <div class="graph-svg-wrapper">
+                <svg id="graphVTSvg" viewBox="0 0 420 215" preserveAspectRatio="none" style="width: 100%; height: 100%; display: block;"></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 2: КОНСТРУКТОР РАСЧЁТОВ ПО УРАВНЕНИЮ МЕНДЕЛЕЕВА — КЛАПЕЙРОНА -->
+      <!-- =================================================================== -->
+      <section id="tab-calc" class="tab-section">
+        <div class="card">
+          <div class="card-body" style="padding: 20px; display: flex; flex-direction: column; gap: 20px;">
+
+            <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+              <span class="status-pill pill-emerald" id="calc-pill">Расчёты по уравнению состояния pV = νRT</span>
+              <h2 id="calc-main-title" style="font-size: 1.45rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Калькулятор уравнения Менделеева — Клапейрона</h2>
+              <p id="calc-main-desc" style="color: var(--text-muted); font-size: 0.88rem; margin-top: 4px;">
+                Выберите искомую величину, введите исходные данные в удобных единицах и получите пошаговое решение.
+              </p>
+            </div>
+
+            <div class="grid-12">
+              <div class="col-span-7 sub-card" style="display: flex; flex-direction: column; gap: 14px;">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+                  <label for="select-target" id="lbl-select-target" style="font-weight: 700; font-size: 0.9rem; color: #0369a1;">
+                    Что требуется найти:
+                  </label>
+                  <select id="select-target" class="styled-select" onchange="updateCalculatorFields()">
+                    <option value="find_p" id="opt-p">1. Найти давление p (по ν, V, T)</option>
+                    <option value="find_v" id="opt-v">2. Найти объём V (по ν, T, p)</option>
+                    <option value="find_t" id="opt-t">3. Найти абсолютную температуру T (по p, V, ν)</option>
+                    <option value="find_m" id="opt-m">4. Найти массу газа m (по p, V, молярной массе M и T)</option>
+                  </select>
+                </div>
+
+                <div id="calc-inputs-grid" class="theory-grid-2" style="gap: 12px;"></div>
+
+                <div id="calc-solution-box" class="live-eq-box" style="font-family: var(--font-sans); font-size: 0.86rem; line-height: 1.7;"></div>
+              </div>
+
+              <div class="col-span-5 sub-card" style="display: flex; flex-direction: column; gap: 10px; justify-content: center;">
+                <div style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #b45309;" id="map-title">
+                  Формулы уравнения состояния
+                </div>
+
+                <div class="math-block" style="margin-top: 2px; padding: 10px 14px; font-size: 1.05rem;">
+                  <span><span class="math-inline">p V = ν R T</span></span>
+                  <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #0284c7;" id="tag-mkl">Менделеева — Клапейрона</span>
+                </div>
+
+                <div class="math-block emerald" style="margin-top: 2px; padding: 10px 14px; font-size: 1.05rem;">
+                  <span><span class="math-inline">p V = </span><span class="frac"><span>m</span><span>M</span></span><span class="math-inline"> R T</span></span>
+                  <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #059669;" id="tag-mass">Через массу m и M</span>
+                </div>
+
+                <div class="math-block amber" style="margin-top: 2px; padding: 10px 14px; font-size: 1.05rem;">
+                  <span><span class="frac"><span>p₁ V₁</span><span>T₁</span></span> = <span class="frac"><span>p₂ V₂</span><span>T₂</span></span> = const</span>
+                  <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #d97706;" id="tag-comb">Объединённый газовый закон</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ВКЛАДКА 3: ТЕОРИЯ УРАВНЕНИЯ СОСТОЯНИЯ И ИЗОПРОЦЕССОВ              -->
+      <!-- =================================================================== -->
+      <section id="tab-theory" class="tab-section">
+        <div id="theory-container" class="card">
+          <div class="card-body" style="padding: 20px; display: flex; flex-direction: column; gap: 20px;"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer id="footer-bar" class="footer">
+    Интерактивный физический стенд • Уравнение состояния идеального газа • <span style="font-family: var(--font-mono); color: #475569;">pV = νRT = (m/M)RT</span>
+  </footer>
+
+  <!-- =================================================================== -->
+  <!-- ЛОКАЛИЗАЦИЯ, ФИЗИКА ИЗОПРОЦЕССОВ И SVG-РЕНДЕРИНГ                    -->
+  <!-- =================================================================== -->
+  <script>
+    const R_GAS = 8.314;
+
+    const I18N = {
+      ru: {
+        pageTitle: 'Интерактивный стенд: Уравнение состояния идеального газа',
+        headerTitle: 'Уравнение состояния идеального газа',
+        headerBadge: 'Термодинамика',
+        headerSubtitle: 'Уравнение Менделеева — Клапейрона pV = νRT, изопроцессы и диаграммы состояния',
+        navStand: '1. Интерактивный стенд',
+        navCalc: '2. Конструктор расчётов',
+        navTheory: '3. Теория и изопроцессы',
+        units: { kpa: 'кПа', l: 'л', m3: 'м³', k: 'К', mol: 'моль', g: 'г' },
+        t1ArenaTitle: 'Лабораторная установка: цилиндр, манометр и термостат',
+        t1AnimStart: 'Анимация процесса',
+        t1AnimStop: 'Пауза',
+        t1ClearTrace: '🧹 Очистить след',
+        t1Reset: '↺ Сброс (н.у.)',
+        t1MFree: 'Свободное управление (p, V, T, ν)',
+        t1MIsoT: 'Изотермический (T = const ⇒ pV = const)',
+        t1MIsoP: 'Изобарный (p = const ⇒ V/T = const)',
+        t1MIsoV: 'Изохорный (V = const ⇒ p/T = const)',
+        t1LegMol: 'Молекулы (цвет = скорость)',
+        t1LegForce: 'Силы на поршень F_газа = F_внеш',
+        t1LegHeat: 'Нагрев / охлаждение T',
+        t1TeleTitle: 'Состояние газа и проверка pV = νRT',
+        procNames: {
+          free: 'Свободный режим',
+          isothermal: 'Изотерма (T = const)',
+          isobaric: 'Изобара (p = const)',
+          isochoric: 'Изохора (V = const)'
+        },
+        svgLabels: {
+          gauge: 'МАНОМЕТР',
+          heater: 'НАГРЕВ',
+          cooler: 'ОХЛАЖДЕНИЕ',
+          thermo: 'ТЕРМОСТАТ',
+          fGas: 'F_газа',
+          fExt: 'F_внеш',
+          liters: 'л'
+        },
+        t1LblP: 'Давление p',
+        t1LblV: 'Объём V',
+        t1LblT: 'Температура T',
+        t1LblNu: 'Количество вещества ν',
+        t1Note: 'В любом состоянии идеального газа произведение давления на объём пропорционально произведению количества вещества ν на абсолютную температуру T: pV = νRT.',
+        t1CtrlTitle: 'Параметры состояния: объём V, температура T и количество вещества ν',
+        t1LblSv: 'Объём сосуда <span class="math-inline">V</span>:',
+        t1LblSt: 'Температура <span class="math-inline">T</span>:',
+        t1LblSnu: 'Количество газа <span class="math-inline">ν</span>:',
+        t1GpvTitle: 'p — V диаграмма (изотерма p ~ 1/V)',
+        t1GptTitle: 'p — T диаграмма (изохора p ~ T)',
+        t1GvtTitle: 'V — T диаграмма (изобара V ~ T)',
+        calc: {
+          pill: 'Расчёты по уравнению состояния pV = νRT',
+          title: 'Калькулятор уравнения Менделеева — Клапейрона',
+          desc: 'Выберите искомую величину, введите исходные данные в удобных единицах и получите пошаговое решение.',
+          selectLabel: 'Что требуется найти:',
+          opts: {
+            find_p: '1. Найти давление p (по ν, V, T)',
+            find_v: '2. Найти объём V (по ν, T, p)',
+            find_t: '3. Найти абсолютную температуру T (по p, V, ν)',
+            find_m: '4. Найти массу газа m (по p, V, молярной массе M и T)'
+          },
+          fields: {
+            nu_mol: 'Количество газа ν (моль)',
+            v_l: 'Объём V (л)',
+            t_k: 'Температура T (К)',
+            p_kpa: 'Давление p (кПа)',
+            M_gmol: 'Молярная масса M (г/моль)'
+          },
+          mapTitle: 'Формулы уравнения состояния',
+          tagMkl: 'Менделеева — Клапейрона',
+          tagMass: 'Через массу m и M',
+          tagComb: 'Объединённый газовый закон'
+        },
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Термодинамика идеального газа</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Уравнение состояния идеального газа и изопроцессы</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              <strong>Уравнение состояния идеального газа</strong> (уравнение Менделеева — Клапейрона) связывает три макроскопических параметра — давление <span class="math-inline">p</span>, объём <span class="math-inline">V</span> и абсолютную температуру <span class="math-inline">T</span> — при заданном количестве вещества <span class="math-inline">ν</span>.
+            </p>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.05rem;">1. Уравнение Менделеева — Клапейрона</h3>
+              <div class="math-block">
+                <span><span class="math-inline">p V = ν R T = </span><span class="frac"><span>m</span><span>M</span></span><span class="math-inline"> R T</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #0284c7;">R = 8.314 Дж/(моль·К)</span>
+              </div>
+              <p style="margin-top: 10px;">
+                При неизменном количестве газа (<span class="math-inline">ν = const</span>) отношение <span class="math-inline">(pV)/T</span> остаётся постоянным при переходе из любого состояния 1 в любое состояние 2 (<strong>объединённый газовый закон</strong>): <span class="math-inline">p₁V₁/T₁ = p₂V₂/T₂</span>.
+              </p>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #059669; font-size: 1.05rem;">2. Три основных изопроцесса (при ν = const)</h3>
+              <ul>
+                <li><strong>Изотермический процесс (<span class="math-inline">T = const</span>, закон Бойля — Мариотта):</strong> <span class="math-inline">pV = const</span> (на <span class="math-inline">p,V</span>-диаграмме — гипербола, называемая <em>изотермой</em>).</li>
+                <li><strong>Изобарный процесс (<span class="math-inline">p = const</span>, закон Гей-Люссака):</strong> <span class="math-inline">V / T = const</span> (на <span class="math-inline">V,T</span>-диаграмме — прямая, проходящая через начало координат при <span class="math-inline">T</span> в кельвинах).</li>
+                <li><strong>Изохорный процесс (<span class="math-inline">V = const</span>, закон Шарля):</strong> <span class="math-inline">p / T = const</span> (на <span class="math-inline">p,T</span>-диаграмме — прямая, экстраполируемая в абсолютный нуль <span class="math-inline">0 К = −273.15 °C</span>).</li>
+              </ul>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Интерактивный физический стенд • Уравнение состояния идеального газа • <span style="font-family: var(--font-mono); color: #475569;">pV = νRT = (m/M)RT</span>'
+      },
+
+      kk: {
+        pageTitle: 'Интерактивті стенд: Идеал газдың күй теңдеуі',
+        headerTitle: 'Идеал газдың күй теңдеуі',
+        headerBadge: 'Термодинамика',
+        headerSubtitle: 'Менделеев — Клапейрон теңдеуі pV = νRT, изопроцестер және күй диаграммалары',
+        navStand: '1. Интерактивті стенд',
+        navCalc: '2. Есептеулер конструкторы',
+        navTheory: '3. Теория және изопроцестер',
+        units: { kpa: 'кПа', l: 'л', m3: 'м³', k: 'К', mol: 'моль', g: 'г' },
+        t1ArenaTitle: 'Зертханалық қондырғы: цилиндр, манометр және термостат',
+        t1AnimStart: 'Процесс анимациясы',
+        t1AnimStop: 'Кідірту',
+        t1ClearTrace: '🧹 Ізді тазарту',
+        t1Reset: '↺ Бастапқы күй',
+        t1MFree: 'Еркін басқару (p, V, T, ν)',
+        t1MIsoT: 'Изотермиялық (T = const ⇒ pV = const)',
+        t1MIsoP: 'Изобаралық (p = const ⇒ V/T = const)',
+        t1MIsoV: 'Изохоралық (V = const ⇒ p/T = const)',
+        t1LegMol: 'Молекулалар (түсі = жылдамдық)',
+        t1LegForce: 'Поршеньге күштер F_газ = F_сырт',
+        t1LegHeat: 'T температурасын қыздыру / суыту',
+        t1TeleTitle: 'Газ күйі және pV = νRT тексеру',
+        procNames: {
+          free: 'Еркін режим',
+          isothermal: 'Изотерма (T = const)',
+          isobaric: 'Изобара (p = const)',
+          isochoric: 'Изохора (V = const)'
+        },
+        svgLabels: {
+          gauge: 'МАНОМЕТР',
+          heater: 'ҚЫЗДЫРУ',
+          cooler: 'САЛҚЫНДАТУ',
+          thermo: 'ТЕРМОСТАТ',
+          fGas: 'F_газ',
+          fExt: 'F_сырт',
+          liters: 'л'
+        },
+        t1LblP: 'Қысым p',
+        t1LblV: 'Көлем V',
+        t1LblT: 'Температура T',
+        t1LblNu: 'Зат мөлшері ν',
+        t1Note: 'Идеал газдың кез келген күйінде қысым мен көлемнің көбейтіндісі зат мөлшері ν мен абсолют температура T көбейтіндісіне пропорционал: pV = νRT.',
+        t1CtrlTitle: 'Күй параметрлері: V көлемі, T температурасы және ν зат мөлшері',
+        t1LblSv: 'Ыдыс көлемі <span class="math-inline">V</span>:',
+        t1LblSt: 'Температура <span class="math-inline">T</span>:',
+        t1LblSnu: 'Газ мөлшері <span class="math-inline">ν</span>:',
+        t1GpvTitle: 'p — V диаграммасы (изотерма p ~ 1/V)',
+        t1GptTitle: 'p — T диаграммасы (изохора p ~ T)',
+        t1GvtTitle: 'V — T диаграммасы (изобара V ~ T)',
+        calc: {
+          pill: 'pV = νRT күй теңдеуі бойынша есептеулер',
+          title: 'Менделеев — Клапейрон теңдеуінің калькуляторы',
+          desc: 'Ізделінді шаманы таңдап, бастапқы мәндерді енгізіңіз және қадамдық шешімді алыңыз.',
+          selectLabel: 'Нені табу керек:',
+          opts: {
+            find_p: '1. p қысымын табу (ν, V, T бойынша)',
+            find_v: '2. V көлемін табу (ν, T, p бойынша)',
+            find_t: '3. T абсолют температурасын табу (p, V, ν бойынша)',
+            find_m: '4. Газ массасын m табу (p, V, молярлық масса M және T бойынша)'
+          },
+          fields: {
+            nu_mol: 'Газ мөлшері ν (моль)',
+            v_l: 'Көлем V (л)',
+            t_k: 'Температура T (К)',
+            p_kpa: 'Қысым p (кПа)',
+            M_gmol: 'Молярлық масса M (г/моль)'
+          },
+          mapTitle: 'Күй теңдеуінің формулалары',
+          tagMkl: 'Менделеев — Клапейрон',
+          tagMass: 'm және M арқылы',
+          tagComb: 'Біріккен газ заңы'
+        },
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Идеал газ термодинамикасы</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Идеал газдың күй теңдеуі және изопроцестер</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              <strong>Идеал газдың күй теңдеуі</strong> (Менделеев — Клапейрон теңдеуі) берілген <span class="math-inline">ν</span> зат мөлшері үшін үш макроскопиялық параметрді — <span class="math-inline">p</span> қысымын, <span class="math-inline">V</span> көлемін және <span class="math-inline">T</span> абсолют температурасын байланыстырады.
+            </p>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.05rem;">1. Менделеев — Клапейрон теңдеуі</h3>
+              <div class="math-block">
+                <span><span class="math-inline">p V = ν R T = </span><span class="frac"><span>m</span><span>M</span></span><span class="math-inline"> R T</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #0284c7;">R = 8.314 Дж/(моль·К)</span>
+              </div>
+              <p style="margin-top: 10px;">
+                Газ мөлшері өзгермегенде (<span class="math-inline">ν = const</span>) <span class="math-inline">(pV)/T</span> қатынасы тұрақты болып қалады: <span class="math-inline">p₁V₁/T₁ = p₂V₂/T₂</span>.
+              </p>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #059669; font-size: 1.05rem;">2. Үш негізгі изопроцесс (ν = const кезінде)</h3>
+              <ul>
+                <li><strong>Изотермиялық процесс (<span class="math-inline">T = const</span>, Бойль — Мариотт заңы):</strong> <span class="math-inline">pV = const</span> (<span class="math-inline">p,V</span> диаграммасында — изотерма гиперболасы).</li>
+                <li><strong>Изобаралық процесс (<span class="math-inline">p = const</span>, Гей-Люссак заңы):</strong> <span class="math-inline">V / T = const</span> (<span class="math-inline">V,T</span> диаграммасында — түзу сызық).</li>
+                <li><strong>Изохоралық процесс (<span class="math-inline">V = const</span>, Шарль заңы):</strong> <span class="math-inline">p / T = const</span> (<span class="math-inline">p,T</span> диаграммасында — түзу сызық).</li>
+              </ul>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Интерактивті физикалық стенд • Идеал газдың күй теңдеуі • <span style="font-family: var(--font-mono); color: #475569;">pV = νRT = (m/M)RT</span>'
+      },
+
+      en: {
+        pageTitle: 'Interactive Stand: Ideal Gas Equation of State',
+        headerTitle: 'Ideal Gas Equation of State',
+        headerBadge: 'Thermodynamics',
+        headerSubtitle: 'Ideal Gas Law pV = νRT, isoprocesses, and state diagrams',
+        navStand: '1. Interactive Stand',
+        navCalc: '2. Calculation Builder',
+        navTheory: '3. Theory & Isoprocesses',
+        units: { kpa: 'kPa', l: 'L', m3: 'm³', k: 'K', mol: 'mol', g: 'g' },
+        t1ArenaTitle: 'Lab Apparatus: Glass Cylinder, Pressure Gauge & Thermostat',
+        t1AnimStart: 'Animate Process',
+        t1AnimStop: 'Pause',
+        t1ClearTrace: '🧹 Clear Trace',
+        t1Reset: '↺ Reset (STP-like)',
+        t1MFree: 'Free Control (p, V, T, ν)',
+        t1MIsoT: 'Isothermal (T = const ⇒ pV = const)',
+        t1MIsoP: 'Isobaric (p = const ⇒ V/T = const)',
+        t1MIsoV: 'Isochoric (V = const ⇒ p/T = const)',
+        t1LegMol: 'Molecules (color = speed)',
+        t1LegForce: 'Piston forces F_gas = F_ext',
+        t1LegHeat: 'Heating / cooling T',
+        t1TeleTitle: 'Gas State & Verification of pV = νRT',
+        procNames: {
+          free: 'Free Mode',
+          isothermal: 'Isotherm (T = const)',
+          isobaric: 'Isobar (p = const)',
+          isochoric: 'Isochore (V = const)'
+        },
+        svgLabels: {
+          gauge: 'GAUGE',
+          heater: 'HEATING',
+          cooler: 'COOLING',
+          thermo: 'THERMOSTAT',
+          fGas: 'F_gas',
+          fExt: 'F_ext',
+          liters: 'L'
+        },
+        t1LblP: 'Pressure p',
+        t1LblV: 'Volume V',
+        t1LblT: 'Temperature T',
+        t1LblNu: 'Amount of substance ν',
+        t1Note: 'For an ideal gas in any equilibrium state, the product of pressure and volume is proportional to moles ν and Kelvin temperature T: pV = νRT.',
+        t1CtrlTitle: 'State Parameters: Volume V, Temperature T & Amount ν',
+        t1LblSv: 'Cylinder volume <span class="math-inline">V</span>:',
+        t1LblSt: 'Temperature <span class="math-inline">T</span>:',
+        t1LblSnu: 'Amount of gas <span class="math-inline">ν</span>:',
+        t1GpvTitle: 'p — V Diagram (Isotherm p ~ 1/V)',
+        t1GptTitle: 'p — T Diagram (Isochore p ~ T)',
+        t1GvtTitle: 'V — T Diagram (Isobar V ~ T)',
+        calc: {
+          pill: 'Ideal Gas Law Calculator (pV = νRT)',
+          title: 'Ideal Gas Equation of State Calculator',
+          desc: 'Choose the unknown quantity, enter given values, and view the step-by-step calculation.',
+          selectLabel: 'Quantity to find:',
+          opts: {
+            find_p: '1. Find pressure p (from ν, V, T)',
+            find_v: '2. Find volume V (from ν, T, p)',
+            find_t: '3. Find absolute temperature T (from p, V, ν)',
+            find_m: '4. Find gas mass m (from p, V, molar mass M & T)'
+          },
+          fields: {
+            nu_mol: 'Amount of gas ν (mol)',
+            v_l: 'Volume V (L)',
+            t_k: 'Temperature T (K)',
+            p_kpa: 'Pressure p (kPa)',
+            M_gmol: 'Molar mass M (g/mol)'
+          },
+          mapTitle: 'Equation of State Formulas',
+          tagMkl: 'Ideal Gas Law',
+          tagMass: 'Via mass m & M',
+          tagComb: 'Combined Gas Law'
+        },
+        theoryHtml: `
+          <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <span class="status-pill pill-sky">Ideal Gas Thermodynamics</span>
+            <h2 style="font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 8px;">Ideal Gas Equation of State & Isoprocesses</h2>
+            <p style="color: var(--text-muted); margin-top: 6px; font-size: 0.92rem;">
+              The <strong>ideal gas equation of state</strong> relates three state variables—pressure <span class="math-inline">p</span>, volume <span class="math-inline">V</span>, and absolute temperature <span class="math-inline">T</span>—for a given amount of substance <span class="math-inline">ν</span>.
+            </p>
+          </div>
+
+          <div class="theory-grid-2">
+            <div class="sub-card">
+              <h3 style="color: #0284c7; font-size: 1.05rem;">1. Ideal Gas Law Formulation</h3>
+              <div class="math-block">
+                <span><span class="math-inline">p V = ν R T = </span><span class="frac"><span>m</span><span>M</span></span><span class="math-inline"> R T</span></span>
+                <span style="font-family: var(--font-sans); font-size: 0.72rem; color: #0284c7;">R = 8.314 J/(mol·K)</span>
+              </div>
+              <p style="margin-top: 10px;">
+                For a fixed amount of gas (<span class="math-inline">ν = const</span>), the ratio <span class="math-inline">(pV)/T</span> remains constant between any two equilibrium states: <span class="math-inline">p₁V₁/T₁ = p₂V₂/T₂</span>.
+              </p>
+            </div>
+
+            <div class="sub-card">
+              <h3 style="color: #059669; font-size: 1.05rem;">2. Three Fundamental Isoprocesses (at ν = const)</h3>
+              <ul>
+                <li><strong>Isothermal process (<span class="math-inline">T = const</span>, Boyle’s law):</strong> <span class="math-inline">pV = const</span> (a hyperbola on a <span class="math-inline">p,V</span> plot).</li>
+                <li><strong>Isobaric process (<span class="math-inline">p = const</span>, Charles’s law):</strong> <span class="math-inline">V / T = const</span> (a straight line through the origin on a <span class="math-inline">V,T</span> plot in Kelvin).</li>
+                <li><strong>Isochoric process (<span class="math-inline">V = const</span>, Gay-Lussac’s law):</strong> <span class="math-inline">p / T = const</span> (a straight line through the origin on a <span class="math-inline">p,T</span> plot in Kelvin).</li>
+              </ul>
+            </div>
+          </div>
+        `,
+        footerHtml: 'Interactive Physics Stand • Ideal Gas Equation of State • <span style="font-family: var(--font-mono); color: #475569;">pV = νRT = (m/M)RT</span>'
+      }
+    };
+
+    // =========================================================================
+    // СОСТОЯНИЕ СТЕНДА И ТЕРМОДИНАМИЧЕСКИЕ РАСЧЁТЫ
+    // =========================================================================
+    const state = {
+      lang: 'ru',
+      activeTab: 'stand',
+      lastTimestamp: 0,
+      simClock: 0,
+      autoAnimate: false,
+      animDir: 1,
+      process: 'free', // 'free' | 'isothermal' | 'isobaric' | 'isochoric'
+      volumeL: 10.0,   // Объём в литрах (1 л = 0.001 м³)
+      tempK: 300,      // Температура в К
+      nuMol: 0.80,     // Количество вещества в моль
+      lockedP_kpa: 200.0,
+      molecules: [],
+      impacts: [],
+      calcTarget: 'find_p',
+      calcValues: { nu_mol: 1.0, v_l: 22.4, t_k: 273.15, p_kpa: 101.3, M_gmol: 28 }
+    };
+
+    function getPressureKpa() {
+      const vM3 = state.volumeL * 0.001;
+      const pPa = (state.nuMol * R_GAS * state.tempK) / vM3;
+      return pPa / 1000;
+    }
+
+    function toggleAutoProcess() {
+      const t = I18N[state.lang];
+      if (state.process === 'free') {
+        setProcessMode('isothermal');
+      }
+      state.autoAnimate = !state.autoAnimate;
+      document.getElementById('t1-anim-icon').textContent = state.autoAnimate ? '⏸' : '▶';
+      document.getElementById('t1-anim-text').textContent = state.autoAnimate ? t.t1AnimStop : t.t1AnimStart;
+    }
+
+    function initGasMolecules() {
+      const arr = [];
+      for (let i = 0; i < 68; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const speedMag = 65 + Math.random() * 85;
+        arr.push({
+          x: 175 + Math.random() * 210,
+          y: 120 + Math.random() * 145,
+          vx: Math.cos(ang) * speedMag,
+          vy: Math.sin(ang) * speedMag,
+          speedMag
+        });
+      }
+      state.molecules = arr;
+      state.impacts = [];
+    }
+
+    function setProcessMode(mode) {
+      state.process = mode;
+      state.lockedP_kpa = getPressureKpa();
+      updateStandUI();
+    }
+
+    function resetState() {
+      state.autoAnimate = false;
+      document.getElementById('t1-anim-icon').textContent = '▶';
+      document.getElementById('t1-anim-text').textContent = I18N[state.lang].t1AnimStart;
+      state.process = 'free';
+      state.volumeL = 10.0;
+      state.tempK = 300;
+      state.nuMol = 0.80;
+      state.lockedP_kpa = getPressureKpa();
+      updateStandUI();
+    }
+
+    // Связанное изменение V, T, ν при выбранном изопроцессе
+    document.getElementById('t1-s-v').addEventListener('input', (e) => {
+      const newV = parseFloat(e.target.value);
+      if (state.process === 'isochoric') {
+        document.getElementById('t1-s-v').value = state.volumeL;
+        return;
+      }
+      if (state.process === 'isothermal') {
+        state.volumeL = newV;
+      } else if (state.process === 'isobaric') {
+        const ratio = newV / Math.max(0.5, state.volumeL);
+        state.tempK = Math.max(150, Math.min(900, Math.round(state.tempK * ratio)));
+        state.volumeL = newV;
+      } else {
+        state.volumeL = newV;
+      }
+      updateStandUI();
+    });
+
+    document.getElementById('t1-s-t').addEventListener('input', (e) => {
+      const newT = parseFloat(e.target.value);
+      if (state.process === 'isothermal') {
+        document.getElementById('t1-s-t').value = state.tempK;
+        return;
+      }
+      if (state.process === 'isobaric') {
+        const ratio = newT / Math.max(50, state.tempK);
+        state.volumeL = Math.max(4.0, Math.min(25.0, +(state.volumeL * ratio).toFixed(2)));
+        state.tempK = newT;
+      } else {
+        state.tempK = newT;
+      }
+      updateStandUI();
+    });
+
+    document.getElementById('t1-s-nu').addEventListener('input', (e) => {
+      state.nuMol = parseFloat(e.target.value);
+      updateStandUI();
+    });
+
+    document.getElementById('t1-s-t').addEventListener('input', (e) => {
+      const newT = parseFloat(e.target.value);
+      if (state.process === 'isothermal') {
+        document.getElementById('t1-s-t').value = state.tempK;
+        return;
+      }
+      if (state.process === 'isobaric') {
+        const ratio = newT / Math.max(50, state.tempK);
+        state.volumeL = Math.max(4.0, Math.min(25.0, +(state.volumeL * ratio).toFixed(2)));
+        state.tempK = newT;
+      } else {
+        state.tempK = newT;
+      }
+      recordTracePoint();
+      updateStandUI();
+    });
+
+    document.getElementById('t1-s-nu').addEventListener('input', (e) => {
+      state.nuMol = parseFloat(e.target.value);
+      recordTracePoint();
+      updateStandUI();
+    });
+
+    function updateStandUI() {
+      const t = I18N[state.lang];
+      const pKpa = getPressureKpa();
+      const vM3 = state.volumeL * 0.001;
+      const pvKj = pKpa * state.volumeL; // кПа * л = кДж (10^3 Па * 10^-3 м^3 = 1 Дж)
+      const nrtJ = state.nuMol * R_GAS * state.tempK;
+      const tempC = Math.round(state.tempK - 273.15);
+
+      document.getElementById('t1-s-v').value = state.volumeL;
+      document.getElementById('t1-s-t').value = state.tempK;
+      document.getElementById('t1-s-nu').value = state.nuMol;
+
+      document.getElementById('t1-val-sv').textContent = `${state.volumeL.toFixed(1)} ${t.units.l}`;
+      document.getElementById('t1-val-st').textContent = `${state.tempK} ${t.units.k}`;
+      document.getElementById('t1-val-snu').textContent = `${state.nuMol.toFixed(2)} ${t.units.mol}`;
+
+      document.getElementById('t1-val-p').textContent = `${pKpa.toFixed(1)} ${t.units.kpa}`;
+      document.getElementById('t1-val-v').textContent = `${state.volumeL.toFixed(1)} ${t.units.l} (${(vM3 * 1000).toFixed(1)}e-3 ${t.units.m3})`;
+      document.getElementById('t1-val-t').textContent = `${state.tempK} ${t.units.k} (${tempC >= 0 ? '+' : ''}${tempC} °C)`;
+      document.getElementById('t1-val-nu').textContent = `${state.nuMol.toFixed(2)} ${t.units.mol}`;
+
+      document.getElementById('t1-proc-badge').textContent = t.procNames[state.process];
+      document.getElementById('t1-eq-box').innerHTML =
+        `p·V = ${pKpa.toFixed(1)} ${t.units.kpa} · ${state.volumeL.toFixed(1)} ${t.units.l} = ${pvKj.toFixed(0)} Дж<br/>` +
+        `ν·R·T = ${state.nuMol.toFixed(2)} · 8.314 · ${state.tempK} = ${nrtJ.toFixed(0)} Дж`;
+
+      renderDiagrams(pKpa);
+    }
+
+    function buildArrowSvg(x1, y1, x2, y2, color, width = 2.6) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 4) return '';
+      const ang = Math.atan2(dy, dx);
+      const hl = Math.min(9, len * 0.35);
+      const p1x = x2 - hl * Math.cos(ang - Math.PI / 6);
+      const p1y = y2 - hl * Math.sin(ang - Math.PI / 6);
+      const p2x = x2 - hl * Math.cos(ang + Math.PI / 6);
+      const p2y = y2 - hl * Math.sin(ang + Math.PI / 6);
+      return `
+        <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>
+        <polygon points="${x2.toFixed(1)},${y2.toFixed(1)} ${p1x.toFixed(1)},${p1y.toFixed(1)} ${p2x.toFixed(1)},${p2y.toFixed(1)}" fill="${color}"/>
+      `;
+    }
+
+    function getMoleculeColor(speedMag, tempK) {
+      const effectiveSpeed = speedMag * Math.sqrt(tempK / 300);
+      const ratio = Math.max(0, Math.min(1, (effectiveSpeed - 45) / 155));
+      if (ratio < 0.5) {
+        const k = ratio * 2;
+        const r = Math.round(2 + k * 215);
+        const g = Math.round(132 + k * 20);
+        const b = Math.round(199 - k * 190);
+        return `rgb(${r},${g},${b})`;
+      } else {
+        const k = (ratio - 0.5) * 2;
+        const r = Math.round(217 + k * 15);
+        const g = Math.round(152 - k * 123);
+        const b = Math.round(9 + k * 63);
+        return `rgb(${r},${g},${b})`;
+      }
+    }
+
+    function stepAndRenderChamber(dt, pKpa) {
+      const lbl = I18N[state.lang].svgLabels;
+      state.simClock += dt;
+
+      // Вертикальный лабораторный цилиндр с поршнем сверху, манометром справа и горелкой/охладителем снизу
+      const cylL = 155;
+      const cylR = 405;
+      const cylW = cylR - cylL;
+      const cylBottom = 278;
+      const cylTopLimit = 72;
+
+      const vNorm = (state.volumeL - 4.0) / (25.0 - 4.0); // 0..1
+      const chamberH = Math.round(52 + vNorm * 145);
+      const pistonBottom = cylBottom - chamberH;
+      const pistonTop = pistonBottom - 20;
+
+      const speedFactor = Math.sqrt(state.tempK / 300);
+      const count = Math.min(state.molecules.length, Math.max(14, Math.round(18 + state.nuMol * 24)));
+
+      for (let i = 0; i < count; i++) {
+        const m = state.molecules[i];
+        m.x += m.vx * speedFactor * dt;
+        m.y += m.vy * speedFactor * dt;
+
+        if (m.x < cylL + 6) {
+          m.x = cylL + 6;
+          m.vx = Math.abs(m.vx);
+          state.impacts.push({ x: cylL + 2, y: m.y, life: 0.28 });
+        }
+        if (m.x > cylR - 6) {
+          m.x = cylR - 6;
+          m.vx = -Math.abs(m.vx);
+          state.impacts.push({ x: cylR - 2, y: m.y, life: 0.28 });
+        }
+        if (m.y < pistonBottom + 6) {
+          m.y = pistonBottom + 6;
+          m.vy = Math.abs(m.vy);
+          state.impacts.push({ x: m.x, y: pistonBottom + 2, life: 0.28 });
+        }
+        if (m.y > cylBottom - 6) {
+          m.y = cylBottom - 6;
+          m.vy = -Math.abs(m.vy);
+          state.impacts.push({ x: m.x, y: cylBottom - 2, life: 0.28 });
+        }
+      }
+
+      let svg = `
+        <defs>
+          <linearGradient id="glassGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.72"/>
+            <stop offset="18%" stop-color="#ffffff" stop-opacity="0.92"/>
+            <stop offset="82%" stop-color="#f0f9ff" stop-opacity="0.68"/>
+            <stop offset="100%" stop-color="#bae6fd" stop-opacity="0.78"/>
+          </linearGradient>
+          <linearGradient id="pistonMetal" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#334155"/>
+            <stop offset="30%" stop-color="#64748b"/>
+            <stop offset="70%" stop-color="#475569"/>
+            <stop offset="100%" stop-color="#1e293b"/>
+          </linearGradient>
+          <radialGradient id="gasGlow" cx="50%" cy="65%" r="65%">
+            <stop offset="0%" stop-color="${state.tempK > 450 ? '#fecdd3' : (state.tempK < 250 ? '#bae6fd' : '#fef3c7')}" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#f8fafc" stop-opacity="0.05"/>
+          </radialGradient>
+        </defs>
+      `;
+
+      // 1. Внешний каркас и фон камеры
+      svg += `<rect x="${cylL}" y="${cylTopLimit}" width="${cylW}" height="${cylBottom - cylTopLimit}" rx="4" fill="url(#glassGrad)" stroke="#475569" stroke-width="2.5"/>`;
+      svg += `<rect x="${cylL + 2}" y="${pistonBottom}" width="${cylW - 4}" height="${chamberH}" fill="url(#gasGlow)"/>`;
+
+      // 2. Мерная шкала объёма на стеклянной стенке цилиндра (5л .. 25л)
+      for (let vTick = 5; vTick <= 25; vTick += 5) {
+        const vn = (vTick - 4.0) / (25.0 - 4.0);
+        const yTick = cylBottom - (52 + vn * 145);
+        svg += `<line x1="${cylL}" y1="${yTick.toFixed(1)}" x2="${cylL + 12}" y2="${yTick.toFixed(1)}" stroke="#475569" stroke-width="1.4"/>`;
+        svg += `<text x="${cylL - 7}" y="${(yTick + 3.5).toFixed(1)}" fill="#475569" font-family="monospace" font-size="10" font-weight="bold" text-anchor="end">${vTick}${lbl.liters}</text>`;
+      }
+
+      // 3. Вспышки ударов молекул о стенки и поршень
+      for (let i = state.impacts.length - 1; i >= 0; i--) {
+        const imp = state.impacts[i];
+        imp.life -= dt;
+        if (imp.life <= 0) {
+          state.impacts.splice(i, 1);
+          continue;
+        }
+        const ratio = imp.life / 0.28;
+        svg += `<circle cx="${imp.x.toFixed(1)}" cy="${imp.y.toFixed(1)}" r="${(10 * (1 - ratio) + 3).toFixed(1)}" fill="none" stroke="rgba(225, 29, 72, ${(ratio * 0.75).toFixed(2)})" stroke-width="1.8"/>`;
+      }
+
+      // 4. Молекулы газа со шлейфами скорости и тепловой окраской
+      for (let i = 0; i < count; i++) {
+        const m = state.molecules[i];
+        const col = getMoleculeColor(m.speedMag, state.tempK);
+        const tailX = m.x - m.vx * speedFactor * 0.032;
+        const tailY = m.y - m.vy * speedFactor * 0.032;
+        svg += `<line x1="${tailX.toFixed(1)}" y1="${tailY.toFixed(1)}" x2="${m.x.toFixed(1)}" y2="${m.y.toFixed(1)}" stroke="${col}" stroke-width="2.4" stroke-linecap="round" opacity="0.45"/>`;
+        svg += `<circle cx="${m.x.toFixed(1)}" cy="${m.y.toFixed(1)}" r="4.6" fill="${col}" stroke="#ffffff" stroke-width="1"/>`;
+      }
+
+      // 5. Подвижный поршень, уплотнительные кольца, шток и калиброванные грузы
+      const midX = (cylL + cylR) / 2;
+      svg += `<rect x="${cylL + 2}" y="${pistonTop}" width="${cylW - 4}" height="20" rx="3" fill="url(#pistonMetal)" stroke="#1e293b" stroke-width="1.5"/>`;
+      // Два резиновых уплотнительных кольца на поршне
+      svg += `<rect x="${cylL + 1}" y="${pistonTop + 4}" width="${cylW - 2}" height="3" fill="#0f172a"/>`;
+      svg += `<rect x="${cylL + 1}" y="${pistonTop + 13}" width="${cylW - 2}" height="3" fill="#0f172a"/>`;
+      // Шток поршня и верхняя платформа с грузами (масса грузов пропорциональна давлению p)
+      const rodTop = Math.max(22, pistonTop - 38);
+      svg += `<rect x="${midX - 6}" y="${rodTop}" width="12" height="${pistonTop - rodTop}" fill="#64748b" stroke="#334155" stroke-width="1.2"/>`;
+      svg += `<rect x="${midX - 38}" y="${rodTop - 6}" width="76" height="6" rx="2" fill="#334155"/>`;
+
+      const numWeights = Math.min(4, Math.max(1, Math.round(pKpa / 220)));
+      for (let wIdx = 0; wIdx < numWeights; wIdx++) {
+        const wy = rodTop - 13 - wIdx * 7;
+        if (wy > 4) {
+          svg += `<rect x="${midX - 26 + wIdx * 2}" y="${wy}" width="${52 - wIdx * 4}" height="6" rx="2" fill="#d97706" stroke="#92400e" stroke-width="1"/>`;
+        }
+      }
+
+      // Векторы равновесия сил на поршень: F_газа вверх и F_внеш вниз
+      const fArrowLen = Math.min(44, Math.max(18, 16 + pKpa * 0.04));
+      svg += buildArrowSvg(cylL + 34, pistonBottom, cylL + 34, pistonBottom - fArrowLen, '#059669', 2.6);
+      svg += `<text x="${cylL + 40}" y="${pistonBottom - fArrowLen + 8}" fill="#047857" font-family="sans-serif" font-size="10" font-weight="bold">${lbl.fGas}</text>`;
+
+      svg += buildArrowSvg(cylR - 34, pistonTop, cylR - 34, pistonTop + fArrowLen, '#0284c7', 2.6);
+      svg += `<text x="${cylR - 40}" y="${pistonTop + fArrowLen - 2}" fill="#0369a1" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="end">${lbl.fExt}</text>`;
+
+      // 6. Горелка / Крио-охладитель под дном цилиндра
+      const baseY = cylBottom + 4;
+      svg += `<rect x="${cylL - 8}" y="${baseY}" width="${cylW + 16}" height="10" rx="3" fill="#334155"/>`;
+
+      if (state.tempK > 320) {
+        // Анимированные языки пламени газовой горелки
+        const flameIntensity = Math.min(1, (state.tempK - 320) / 500);
+        const flameH = 14 + flameIntensity * 18;
+        for (let f = 0; f < 5; f++) {
+          const fx = cylL + 35 + f * 45;
+          const wobble = Math.sin(state.simClock * 14 + f * 1.7) * 4;
+          svg += `<path d="M ${fx - 10} ${baseY + 34} Q ${fx + wobble} ${baseY + 34 - flameH} ${fx + 10} ${baseY + 34} Z" fill="#f97316" opacity="0.88"/>`;
+          svg += `<path d="M ${fx - 5} ${baseY + 34} Q ${fx + wobble * 0.6} ${baseY + 34 - flameH * 0.6} ${fx + 5} ${baseY + 34} Z" fill="#fde047"/>`;
+        }
+        svg += `<rect x="${cylL + 20}" y="${baseY + 34}" width="${cylW - 40}" height="8" rx="3" fill="#475569"/>`;
+        svg += `<text x="${midX}" y="${baseY + 54}" fill="#e11d48" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="middle">🔥 ${lbl.heater} (${state.tempK} К)</text>`;
+      } else if (state.tempK < 270) {
+        // Крио-охладитель со льдом
+        svg += `<rect x="${cylL + 16}" y="${baseY + 14}" width="${cylW - 32}" height="18" rx="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>`;
+        svg += `<text x="${midX}" y="${baseY + 27}" fill="#0369a1" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="middle">❄️ ${lbl.cooler} (${state.tempK} К)</text>`;
+      } else {
+        svg += `<rect x="${cylL + 24}" y="${baseY + 14}" width="${cylW - 48}" height="14" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2"/>`;
+        svg += `<text x="${midX}" y="${baseY + 24}" fill="#475569" font-family="sans-serif" font-size="9.5" font-weight="bold" text-anchor="middle">${lbl.thermo}: ${state.tempK} К</text>`;
+      }
+
+      // 7. Стрелочный МАНОМЕТР справа с капиллярной трубкой
+      const gaugeX = 545;
+      const gaugeY = 128;
+      const gaugeR = 54;
+      // Трубка от нижней части цилиндра к манометру
+      svg += `<path d="M ${cylR} ${cylBottom - 22} L ${gaugeX} ${cylBottom - 22} L ${gaugeX} ${gaugeY + gaugeR}" fill="none" stroke="#64748b" stroke-width="6" stroke-linejoin="round"/>`;
+      svg += `<path d="M ${cylR} ${cylBottom - 22} L ${gaugeX} ${cylBottom - 22} L ${gaugeX} ${gaugeY + gaugeR}" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linejoin="round"/>`;
+
+      // Корпус и циферблат манометра
+      svg += `<circle cx="${gaugeX}" cy="${gaugeY}" r="${gaugeR + 5}" fill="#334155"/>`;
+      svg += `<circle cx="${gaugeX}" cy="${gaugeY}" r="${gaugeR}" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>`;
+
+      // Шкала манометра (от -135° до +135°, диапазон 0 .. 1200 кПа)
+      const maxGaugeP = 1200;
+      for (let tick = 0; tick <= 6; tick++) {
+        const deg = -135 + (tick / 6) * 270;
+        const rad = ((deg - 90) * Math.PI) / 180;
+        const xIn = gaugeX + (gaugeR - 10) * Math.cos(rad);
+        const yIn = gaugeY + (gaugeR - 10) * Math.sin(rad);
+        const xOut = gaugeX + (gaugeR - 3) * Math.cos(rad);
+        const yOut = gaugeY + (gaugeR - 3) * Math.sin(rad);
+        svg += `<line x1="${xIn.toFixed(1)}" y1="${yIn.toFixed(1)}" x2="${xOut.toFixed(1)}" y2="${yOut.toFixed(1)}" stroke="${tick >= 5 ? '#e11d48' : '#334155'}" stroke-width="2"/>`;
+      }
+
+      // Стрелка манометра
+      const pClamped = Math.min(maxGaugeP, Math.max(0, pKpa));
+      const needleDeg = -135 + (pClamped / maxGaugeP) * 270;
+      const needleRad = ((needleDeg - 90) * Math.PI) / 180;
+      const nx = gaugeX + (gaugeR - 13) * Math.cos(needleRad);
+      const ny = gaugeY + (gaugeR - 13) * Math.sin(needleRad);
+      svg += `<line x1="${gaugeX}" y1="${gaugeY}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#e11d48" stroke-width="2.6" stroke-linecap="round"/>`;
+      svg += `<circle cx="${gaugeX}" cy="${gaugeY}" r="5" fill="#0f172a"/>`;
+      svg += `<text x="${gaugeX}" y="${gaugeY + 26}" fill="#475569" font-family="sans-serif" font-size="8.5" font-weight="bold" text-anchor="middle">${lbl.gauge}</text>`;
+      svg += `<text x="${gaugeX}" y="${gaugeY + 38}" fill="#e11d48" font-family="monospace" font-size="10.5" font-weight="bold" text-anchor="middle">${pKpa.toFixed(0)} кПа</text>`;
+
+      // 8. Лабораторный ТЕРМОМЕТР справа от манометра
+      const thX = 632;
+      const thTop = 78;
+      const thBot = 248;
+      const tNorm = Math.max(0, Math.min(1, (state.tempK - 150) / (900 - 150)));
+      const mercTop = thBot - 14 - tNorm * (thBot - thTop - 22);
+      svg += `<rect x="${thX - 6}" y="${thTop}" width="12" height="${thBot - thTop}" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1.8"/>`;
+      svg += `<rect x="${thX - 3}" y="${mercTop.toFixed(1)}" width="6" height="${(thBot - 10 - mercTop).toFixed(1)}" rx="3" fill="#e11d48"/>`;
+      svg += `<circle cx="${thX}" cy="${thBot - 6}" r="9" fill="#e11d48" stroke="#475569" stroke-width="1.5"/>`;
+      svg += `<text x="${thX}" y="${thTop - 7}" fill="#b45309" font-family="monospace" font-size="10" font-weight="bold" text-anchor="middle">${state.tempK}К</text>`;
+
+      document.getElementById('gasChamberSvg').innerHTML = svg;
+    }
+
+    function renderDiagrams(curPKpa) {
+      const W = 420, H = 225, padL = 52, padR = 24, padT = 22, padB = 38;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const axisBot = padT + plotH;
+      const axisRight = padL + plotW;
+
+      // Единые фиксированные масштабы осей (согласованные с манометром 0..1200 кПа)
+      const P_MAX = 1200;
+      const V_MAX = 25;
+      const T_MAX = 900;
+
+      // Исходные опорные параметры (T0 = 300 К, V0 = 10 л, nu0 = 0.80 моль => p0 = 199.5 кПа)
+      const NU0 = 0.80;
+      const T0 = 300;
+      const V0 = 10.0;
+      const P0 = ((NU0 * R_GAS * T0) / (V0 * 0.001)) / 1000;
+
+      const drawAxes = (yTitle, xTitle, yTicks, xTicks, toXFn, toYFn, clipId) => {
+        let s = `
+          <defs>
+            <clipPath id="${clipId}">
+              <rect x="${padL}" y="${padT - 4}" width="${plotW + 4}" height="${plotH + 4}"/>
+            </clipPath>
+          </defs>
+        `;
+        // Горизонтальная сетка и подписи оси Y
+        yTicks.forEach((val) => {
+          const py = toYFn(val);
+          s += `<line x1="${padL}" y1="${py.toFixed(1)}" x2="${axisRight}" y2="${py.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+          s += `<line x1="${padL - 4}" y1="${py.toFixed(1)}" x2="${padL}" y2="${py.toFixed(1)}" stroke="#334155" stroke-width="1.5"/>`;
+          s += `<text x="${padL - 7}" y="${(py + 3.5).toFixed(1)}" fill="#334155" font-family="monospace" font-size="10" font-weight="600" text-anchor="end">${Math.round(val)}</text>`;
+        });
+        // Вертикальная сетка и подписи оси X
+        xTicks.forEach((val) => {
+          const px = toXFn(val);
+          s += `<line x1="${px.toFixed(1)}" y1="${padT}" x2="${px.toFixed(1)}" y2="${axisBot}" stroke="#e2e8f0" stroke-width="1"/>`;
+          s += `<line x1="${px.toFixed(1)}" y1="${axisBot}" x2="${px.toFixed(1)}" y2="${axisBot + 4}" stroke="#334155" stroke-width="1.5"/>`;
+          s += `<text x="${px.toFixed(1)}" y="${axisBot + 14}" fill="#334155" font-family="monospace" font-size="10" font-weight="600" text-anchor="middle">${Math.round(val)}</text>`;
+        });
+        // Главные координатные оси со стрелками
+        s += buildArrowSvg(padL, axisBot, padL, padT - 10, '#1e293b', 2.0);
+        s += buildArrowSvg(padL, axisBot, axisRight + 10, axisBot, '#1e293b', 2.0);
+        // Подписи осей (разнесены без наложения на числа шкалы)
+        s += `<text x="${padL - 6}" y="${padT - 11}" fill="#0f172a" font-family="sans-serif" font-size="10.5" font-weight="bold" text-anchor="end">${yTitle}</text>`;
+        s += `<text x="${axisRight + 8}" y="${axisBot + 29}" fill="#0f172a" font-family="sans-serif" font-size="10.5" font-weight="bold" text-anchor="end">${xTitle}</text>`;
+        return s;
+      };
+
+      const drawProjections = (cx, cy, color) => `
+        <line x1="${padL}" y1="${cy.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${color}" stroke-width="1.2" stroke-dasharray="3,3"/>
+        <line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${axisBot}" stroke="${color}" stroke-width="1.2" stroke-dasharray="3,3"/>
+      `;
+
+      // =========================================================================
+      // 1. p — V диаграмма: исходная изотерма T0 (пунктир) vs текущая изотерма T
+      // =========================================================================
+      const toXv = (vl) => padL + (vl / V_MAX) * plotW;
+      const toYp = (pk) => axisBot - (pk / P_MAX) * plotH;
+
+      let svgPV = drawAxes('p, кПа', 'V, л', [0, 300, 600, 900, 1200], [0, 5, 10, 15, 20, 25], toXv, toYp, 'clipPV');
+      svgPV += `<g clip-path="url(#clipPV)">`;
+
+      // Исходная пунктирная изотерма (T0 = 300 К, nu0 = 0.80 моль)
+      let basePV = '';
+      for (let i = 0; i <= 60; i++) {
+        const vl = 1.6 + (i / 60) * (25.0 - 1.6);
+        const pk = ((NU0 * R_GAS * T0) / (vl * 0.001)) / 1000;
+        basePV += `${toXv(vl).toFixed(1)},${toYp(pk).toFixed(1)} `;
+      }
+      svgPV += `<polyline points="${basePV.trim()}" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="5,4"/>`;
+      svgPV += `<text x="${toXv(18.5).toFixed(1)}" y="${(toYp(((NU0 * R_GAS * T0) / 0.0185) / 1000) + 13).toFixed(1)}" fill="#64748b" font-family="sans-serif" font-size="9" font-weight="bold">T₀=300К</text>`;
+
+      // Текущая изотерма при актуальных T и ν (смещается выше при T > T0 и ниже при T < T0)
+      let curPV = '';
+      for (let i = 0; i <= 60; i++) {
+        const vl = 1.6 + (i / 60) * (25.0 - 1.6);
+        const pk = ((state.nuMol * R_GAS * state.tempK) / (vl * 0.001)) / 1000;
+        curPV += `${toXv(vl).toFixed(1)},${toYp(pk).toFixed(1)} `;
+      }
+      svgPV += `<polyline points="${curPV.trim()}" fill="none" stroke="#0284c7" stroke-width="2.5"/>`;
+      const lblPvY = Math.max(padT + 11, Math.min(axisBot - 16, toYp(((state.nuMol * R_GAS * state.tempK) / 0.016) / 1000) - 6));
+      svgPV += `<text x="${toXv(16).toFixed(1)}" y="${lblPvY.toFixed(1)}" fill="#0284c7" font-family="sans-serif" font-size="9.5" font-weight="bold">T=${state.tempK}К</text>`;
+      svgPV += `</g>`;
+
+      const pvX = toXv(state.volumeL);
+      const pvY = Math.max(padT, toYp(curPKpa));
+      svgPV += drawProjections(pvX, pvY, '#e11d48');
+      svgPV += `<circle cx="${pvX.toFixed(1)}" cy="${pvY.toFixed(1)}" r="5.5" fill="#e11d48" stroke="#ffffff" stroke-width="1.5"/>`;
+      document.getElementById('graphPVSvg').innerHTML = svgPV;
+
+      // =========================================================================
+      // 2. p — T диаграмма: исходная изохора V0 (пунктир) vs текущая изохора V
+      // =========================================================================
+      const toXt = (tk) => padL + (tk / T_MAX) * plotW;
+
+      let svgPT = drawAxes('p, кПа', 'T, К', [0, 300, 600, 900, 1200], [0, 300, 600, 900], toXt, toYp, 'clipPT');
+      svgPT += `<g clip-path="url(#clipPT)">`;
+
+      // Исходная пунктирная изохора (V0 = 10 л, nu0 = 0.80 моль)
+      const pBase900 = ((NU0 * R_GAS * 900) / (V0 * 0.001)) / 1000;
+      svgPT += `<line x1="${toXt(0).toFixed(1)}" y1="${toYp(0).toFixed(1)}" x2="${toXt(900).toFixed(1)}" y2="${toYp(pBase900).toFixed(1)}" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="5,4"/>`;
+      svgPT += `<text x="${toXt(730).toFixed(1)}" y="${(toYp(((NU0 * R_GAS * 730) / (V0 * 0.001)) / 1000) + 13).toFixed(1)}" fill="#64748b" font-family="sans-serif" font-size="9" font-weight="bold">V₀=10л</text>`;
+
+      // Текущая изохора при актуальных V и ν (идёт выше при V < V0 и ниже при V > V0)
+      const pCur900 = ((state.nuMol * R_GAS * 900) / (state.volumeL * 0.001)) / 1000;
+      svgPT += `<line x1="${toXt(0).toFixed(1)}" y1="${toYp(0).toFixed(1)}" x2="${toXt(900).toFixed(1)}" y2="${toYp(pCur900).toFixed(1)}" stroke="#e11d48" stroke-width="2.5"/>`;
+      const tLblPt = Math.min(760, (1050 * 1000 * state.volumeL * 0.001) / (state.nuMol * R_GAS));
+      const pLblPt = ((state.nuMol * R_GAS * tLblPt) / (state.volumeL * 0.001)) / 1000;
+      svgPT += `<text x="${toXt(tLblPt).toFixed(1)}" y="${Math.max(padT + 12, toYp(pLblPt) - 7).toFixed(1)}" fill="#e11d48" font-family="sans-serif" font-size="9.5" font-weight="bold">V=${state.volumeL.toFixed(1)}л</text>`;
+      svgPT += `</g>`;
+
+      const ptX = toXt(state.tempK);
+      const ptY = Math.max(padT, toYp(curPKpa));
+      svgPT += drawProjections(ptX, ptY, '#0284c7');
+      svgPT += `<circle cx="${ptX.toFixed(1)}" cy="${ptY.toFixed(1)}" r="5.5" fill="#0284c7" stroke="#ffffff" stroke-width="1.5"/>`;
+      document.getElementById('graphPTSvg').innerHTML = svgPT;
+
+      // =========================================================================
+      // 3. V — T диаграмма: исходная изобара p0 (пунктир) vs текущая изобара p
+      // =========================================================================
+      const toYv = (vl) => axisBot - (vl / V_MAX) * plotH;
+
+      let svgVT = drawAxes('V, л', 'T, К', [0, 5, 10, 15, 20, 25], [0, 300, 600, 900], toXt, toYv, 'clipVT');
+      svgVT += `<g clip-path="url(#clipVT)">`;
+
+      // Исходная пунктирная изобара (p0 = 199.5 кПа, nu0 = 0.80 моль)
+      const vBase750 = ((NU0 * R_GAS * 750) / (P0 * 1000)) * 1000;
+      svgVT += `<line x1="${toXt(0).toFixed(1)}" y1="${toYv(0).toFixed(1)}" x2="${toXt(750).toFixed(1)}" y2="${toYv(vBase750).toFixed(1)}" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="5,4"/>`;
+      svgVT += `<text x="${toXt(560).toFixed(1)}" y="${(toYv(((NU0 * R_GAS * 560) / (P0 * 1000)) * 1000) + 13).toFixed(1)}" fill="#64748b" font-family="sans-serif" font-size="9" font-weight="bold">p₀=200кПа</text>`;
+
+      // Текущая изобара при актуальных p и ν (идёт выше при p < p0 и ниже при p > p0)
+      const safeP = Math.max(5, curPKpa);
+      const vCur900 = ((state.nuMol * R_GAS * 900) / (safeP * 1000)) * 1000;
+      svgVT += `<line x1="${toXt(0).toFixed(1)}" y1="${toYv(0).toFixed(1)}" x2="${toXt(900).toFixed(1)}" y2="${toYv(vCur900).toFixed(1)}" stroke="#059669" stroke-width="2.5"/>`;
+      const tLblVt = Math.min(760, (22 * 0.001 * safeP * 1000) / (state.nuMol * R_GAS));
+      const vLblVt = ((state.nuMol * R_GAS * tLblVt) / (safeP * 1000)) * 1000;
+      svgVT += `<text x="${toXt(tLblVt).toFixed(1)}" y="${Math.max(padT + 12, toYv(vLblVt) - 7).toFixed(1)}" fill="#059669" font-family="sans-serif" font-size="9.5" font-weight="bold">p=${curPKpa.toFixed(0)}кПа</text>`;
+      svgVT += `</g>`;
+
+      const vtX = toXt(state.tempK);
+      const vtY = Math.max(padT, toYv(state.volumeL));
+      svgVT += drawProjections(vtX, vtY, '#e11d48');
+      svgVT += `<circle cx="${vtX.toFixed(1)}" cy="${vtY.toFixed(1)}" r="5.5" fill="#e11d48" stroke="#ffffff" stroke-width="1.5"/>`;
+      document.getElementById('graphVTSvg').innerHTML = svgVT;
+    }
+
+    // =========================================================================
+    // КАЛЬКУЛЯТОР УРАВНЕНИЯ МЕНДЕЛЕЕВА — КЛАПЕЙРОНА
+    // =========================================================================
+    function updateCalculatorFields() {
+      const t = I18N[state.lang];
+      const target = document.getElementById('select-target').value;
+      state.calcTarget = target;
+      const grid = document.getElementById('calc-inputs-grid');
+
+      const neededMap = {
+        find_p: ['nu_mol', 'v_l', 't_k'],
+        find_v: ['nu_mol', 't_k', 'p_kpa'],
+        find_t: ['p_kpa', 'v_l', 'nu_mol'],
+        find_m: ['p_kpa', 'v_l', 'M_gmol', 't_k']
+      };
+
+      const keys = neededMap[target];
+      grid.innerHTML = keys.map((k) => `
+        <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+          <label for="cfield-${k}" style="font-size: 0.79rem; font-weight: 600; color: #334155;">${t.calc.fields[k]}</label>
+          <input id="cfield-${k}" type="number" step="0.1" value="${state.calcValues[k]}"
+            oninput="state.calcValues['${k}'] = parseFloat(this.value) || 0; solveOnly();"
+            style="width: 86px; background: #f8fafc; border: 1px solid var(--border-color); color: #0f172a; padding: 5px 8px; border-radius: 7px; font-family: var(--font-mono); font-weight: 700; text-align: right;" />
+        </div>
+      `).join('');
+
+      solveOnly();
+    }
+
+    function solveOnly() {
+      const t = I18N[state.lang];
+      const target = state.calcTarget;
+      const v = state.calcValues;
+      const box = document.getElementById('calc-solution-box');
+
+      let html = '';
+      if (target === 'find_p') {
+        const vM3 = Math.max(1e-6, v.v_l * 0.001);
+        const pKpa = ((v.nu_mol * R_GAS * v.t_k) / vM3) / 1000;
+        html = `<div><strong>p = ν R T / V</strong> = <strong style="color:#e11d48; font-size:1.05rem;">${pKpa.toFixed(1)} ${t.units.kpa}</strong></div>`;
+      } else if (target === 'find_v') {
+        const pPa = Math.max(1, v.p_kpa * 1000);
+        const vL = ((v.nu_mol * R_GAS * v.t_k) / pPa) * 1000;
+        html = `<div><strong>V = ν R T / p</strong> = <strong style="color:#0284c7; font-size:1.05rem;">${vL.toFixed(2)} ${t.units.l}</strong></div>`;
+      } else if (target === 'find_t') {
+        const nu = Math.max(1e-6, v.nu_mol);
+        const pPa = v.p_kpa * 1000;
+        const vM3 = v.v_l * 0.001;
+        const tempK = (pPa * vM3) / (nu * R_GAS);
+        html = `<div><strong>T = p V / (ν R)</strong> = <strong style="color:#d97706; font-size:1.05rem;">${tempK.toFixed(1)} ${t.units.k}</strong></div>`;
+      } else if (target === 'find_m') {
+        const tk = Math.max(1, v.t_k);
+        const pPa = v.p_kpa * 1000;
+        const vM3 = v.v_l * 0.001;
+        const mKg = (pPa * vM3 * (v.M_gmol / 1000)) / (R_GAS * tk);
+        html = `<div><strong>m = p V M / (R T)</strong> = <strong style="color:#059669; font-size:1.05rem;">${(mKg * 1000).toFixed(2)} ${t.units.g}</strong> (${mKg.toFixed(4)} кг)</div>`;
+      }
+
+      box.innerHTML = html;
+    }
+
+    // =========================================================================
+    // ЯЗЫКИ, ВКЛАДКИ И ЦИКЛ АНИМАЦИИ
+    // =========================================================================
+    function setLanguage(lang) {
+      if (!I18N[lang]) return;
+      state.lang = lang;
+      document.documentElement.lang = lang;
+      ['ru', 'kk', 'en'].forEach((code) => {
+        const btn = document.getElementById(`lang-btn-${code}`);
+        if (btn) btn.classList.toggle('active', code === lang);
+      });
+      applyTranslations();
+      updateStandUI();
+      updateCalculatorFields();
+    }
+
+    function applyTranslations() {
+      const t = I18N[state.lang];
+      document.title = t.pageTitle;
+      document.getElementById('header-title').textContent = t.headerTitle;
+      document.getElementById('header-badge').textContent = t.headerBadge;
+      document.getElementById('header-subtitle').textContent = t.headerSubtitle;
+
+      document.getElementById('nav-stand-text').textContent = t.navStand;
+      document.getElementById('nav-calc-text').textContent = t.navCalc;
+      document.getElementById('nav-theory-text').textContent = t.navTheory;
+
+      document.getElementById('t1-arena-title').textContent = t.t1ArenaTitle;
+      document.getElementById('t1-anim-text').textContent = state.autoAnimate ? t.t1AnimStop : t.t1AnimStart;
+      document.getElementById('t1-btn-reset').textContent = t.t1Reset;
+      document.getElementById('t1-m-free').textContent = t.t1MFree;
+      document.getElementById('t1-m-isoT').textContent = t.t1MIsoT;
+      document.getElementById('t1-m-isoP').textContent = t.t1MIsoP;
+      document.getElementById('t1-m-isoV').textContent = t.t1MIsoV;
+      document.getElementById('t1-leg-mol').textContent = t.t1LegMol;
+      document.getElementById('t1-leg-force').textContent = t.t1LegForce;
+      document.getElementById('t1-leg-heat').textContent = t.t1LegHeat;
+      document.getElementById('t1-tele-title').textContent = t.t1TeleTitle;
+      document.getElementById('t1-lbl-p').textContent = t.t1LblP;
+      document.getElementById('t1-lbl-v').textContent = t.t1LblV;
+      document.getElementById('t1-lbl-t').textContent = t.t1LblT;
+      document.getElementById('t1-lbl-nu').textContent = t.t1LblNu;
+      document.getElementById('t1-note').textContent = t.t1Note;
+      document.getElementById('t1-ctrl-title').textContent = t.t1CtrlTitle;
+      document.getElementById('t1-lbl-sv').innerHTML = t.t1LblSv;
+      document.getElementById('t1-lbl-st').innerHTML = t.t1LblSt;
+      document.getElementById('t1-lbl-snu').innerHTML = t.t1LblSnu;
+      document.getElementById('t1-gpv-title').textContent = t.t1GpvTitle;
+      document.getElementById('t1-gpt-title').textContent = t.t1GptTitle;
+      document.getElementById('t1-gvt-title').textContent = t.t1GvtTitle;
+
+      document.getElementById('calc-pill').textContent = t.calc.pill;
+      document.getElementById('calc-main-title').textContent = t.calc.title;
+      document.getElementById('calc-main-desc').textContent = t.calc.desc;
+      document.getElementById('lbl-select-target').textContent = t.calc.selectLabel;
+      document.getElementById('opt-p').textContent = t.calc.opts.find_p;
+      document.getElementById('opt-v').textContent = t.calc.opts.find_v;
+      document.getElementById('opt-t').textContent = t.calc.opts.find_t;
+      document.getElementById('opt-m').textContent = t.calc.opts.find_m;
+      document.getElementById('map-title').textContent = t.calc.mapTitle;
+      document.getElementById('tag-mkl').textContent = t.calc.tagMkl;
+      document.getElementById('tag-mass').textContent = t.calc.tagMass;
+      document.getElementById('tag-comb').textContent = t.calc.tagComb;
+
+      document.querySelector('#theory-container .card-body').innerHTML = t.theoryHtml;
+      document.getElementById('footer-bar').innerHTML = t.footerHtml;
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['stand', 'calc', 'theory'].forEach((name) => {
+        document.getElementById(`tab-${name}`).classList.toggle('active', name === tabName);
+        document.getElementById(`tab-btn-${name}`).classList.toggle('active', name === tabName);
+      });
+    }
+
+    function animate(timestamp) {
+      const now = timestamp || performance.now();
+      if (!state.lastTimestamp) state.lastTimestamp = now;
+      const dt = Math.min(0.05, Math.max(0.001, (now - state.lastTimestamp) / 1000));
+      state.lastTimestamp = now;
+
+      if (state.activeTab === 'stand') {
+        if (state.autoAnimate) {
+          if (state.process === 'isothermal' || state.process === 'free') {
+            state.volumeL += state.animDir * 4.5 * dt;
+            if (state.volumeL >= 24.0) { state.volumeL = 24.0; state.animDir = -1; }
+            if (state.volumeL <= 4.5) { state.volumeL = 4.5; state.animDir = 1; }
+          } else if (state.process === 'isobaric') {
+            const nextT = state.tempK + state.animDir * 140 * dt;
+            const ratio = nextT / Math.max(50, state.tempK);
+            const nextV = state.volumeL * ratio;
+            if (nextT >= 750 || nextV >= 24.5) { state.animDir = -1; }
+            else if (nextT <= 180 || nextV <= 4.5) { state.animDir = 1; }
+            else {
+              state.tempK = Math.round(nextT);
+              state.volumeL = +nextV.toFixed(2);
+            }
+          } else if (state.process === 'isochoric') {
+            state.tempK = Math.round(state.tempK + state.animDir * 180 * dt);
+            if (state.tempK >= 860) { state.tempK = 860; state.animDir = -1; }
+            if (state.tempK <= 170) { state.tempK = 170; state.animDir = 1; }
+          }
+          updateStandUI();
+        }
+        stepAndRenderChamber(dt, getPressureKpa());
+      }
+      requestAnimationFrame(animate);
+    }
+
+    let initialized = false;
+    function initApp() {
+      if (initialized) return;
+      initialized = true;
+      state.lastTimestamp = performance.now();
+      initGasMolecules();
+      applyTranslations();
+      updateStandUI();
+      updateCalculatorFields();
+      requestAnimationFrame(animate);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+    window.addEventListener('load', initApp);
+  </script>
+</body>
+</html>
