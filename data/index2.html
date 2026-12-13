@@ -1626,7 +1626,41 @@
       // Например: const DEFAULT_PROXY_URL = 'https://physics-lab-proxy.your-name.workers.dev';
       const DEFAULT_PROXY_URL = 'https://physics-lab-proxy.gup29081969.workers.dev';
 
-      const CLOUDFLARE_WORKER_SOURCE = `export default {
+      const CLOUDFLARE_WORKER_SOURCE = `const TTS_VOICES = {
+  kz: { Aoede: 'kk-KZ-AigulNeural', Kore: 'kk-KZ-AigulNeural', Charon: 'kk-KZ-DauletNeural' },
+  ru: { Aoede: 'ru-RU-SvetlanaNeural', Kore: 'ru-RU-SvetlanaNeural', Charon: 'ru-RU-DmitryNeural' },
+  en: { Aoede: 'en-US-JennyNeural', Kore: 'en-US-AriaNeural', Charon: 'en-US-GuyNeural' }
+};
+
+function escXml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+async function synthesizeEdgeTts(text, lang, speaker) {
+  const langMap = TTS_VOICES[lang] || TTS_VOICES.ru;
+  const voice = langMap[speaker] || Object.values(langMap)[0];
+  const xmlLang = voice.slice(0, 5);
+  const tokenRes = await fetch('https://edge.microsoft.com/translate/auth', {
+    headers: { 'User-Agent': 'Mozilla/5.0' }
+  });
+  if (!tokenRes.ok) throw new Error('TTS auth failed: ' + tokenRes.status);
+  const token = (await tokenRes.text()).trim();
+  const ssml = \`<speak version='1.0' xml:lang='\${xmlLang}'><voice xml:lang='\${xmlLang}' name='\${voice}'>\${escXml(text)}</voice></speak>\`;
+  const audioRes = await fetch('https://eastus.tts.speech.microsoft.com/cognitiveservices/v1', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + token,
+      'Content-Type': 'application/ssml+xml',
+      'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3',
+      'User-Agent': 'Mozilla/5.0'
+    },
+    body: ssml
+  });
+  if (!audioRes.ok) throw new Error('TTS audio failed: ' + audioRes.status);
+  return await audioRes.arrayBuffer();
+}
+
+export default {
   async fetch(request, env) {
     const corsHeaders = {
       'Access-Control-Allow-Origin': '*',
@@ -1639,13 +1673,28 @@
     if (request.method !== 'POST') {
       return new Response('Method Not Allowed', { status: 405, headers: corsHeaders });
     }
+    const url = new URL(request.url);
+    if (url.pathname === '/tts') {
+      try {
+        const body = await request.json();
+        const mp3 = await synthesizeEdgeTts(body.text || '', body.lang || 'ru', body.speaker || 'Aoede');
+        return new Response(mp3, {
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': 'audio/mpeg' }
+        });
+      } catch (err) {
+        return new Response(JSON.stringify({ error: { message: err.message || 'TTS error' } }), {
+          status: 502,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        });
+      }
+    }
     if (!env.GEMINI_API_KEY) {
       return new Response(JSON.stringify({ error: { message: 'GEMINI_API_KEY secret is missing in Cloudflare Worker settings' } }), {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });
     }
-    const url = new URL(request.url);
     if (!url.pathname.startsWith('/v1beta/models/') || !url.pathname.endsWith(':generateContent')) {
       return new Response('Invalid endpoint', { status: 400, headers: corsHeaders });
     }
@@ -2376,8 +2425,40 @@
         if (ttsPending.has(cacheKey)) return ttsPending.get(cacheKey);
 
         const promise = (async () => {
-          const ttsModels = ['gemini-2.5-flash-preview-tts'];
           let lastErr = null;
+          const proxy = (state.proxyUrl || '').trim().replace(/\/+$/, '');
+
+          // 1. Primary unlimited cloud neural TTS via Cloudflare Worker (/tts with native kk-KZ-AigulNeural / DauletNeural)
+          if (proxy) {
+            const ctrlProxy = new AbortController();
+            const timerProxy = setTimeout(() => ctrlProxy.abort(), timeoutMs);
+            try {
+              const ttsRes = await fetch(`${proxy}/tts`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: ctrlProxy.signal,
+                body: JSON.stringify({ text, lang, speaker })
+              });
+              if (ttsRes.ok) {
+                const audioBlob = await ttsRes.blob();
+                if (audioBlob && audioBlob.size > 200) {
+                  if (ttsCache.size > 32) ttsCache.clear();
+                  ttsCache.set(cacheKey, audioBlob);
+                  return audioBlob;
+                }
+              } else {
+                const errTxt = await ttsRes.text().catch(() => '');
+                lastErr = new Error(`Proxy TTS HTTP ${ttsRes.status}: ${errTxt.slice(0, 100)}`);
+              }
+            } catch (e) {
+              lastErr = e;
+            } finally {
+              clearTimeout(timerProxy);
+            }
+          }
+
+          // 2. Fallback to Gemini TTS if /tts is not yet deployed on Worker or API key is used directly
+          const ttsModels = ['gemini-2.5-flash-preview-tts'];
           for (const model of ttsModels) {
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -2415,7 +2496,7 @@
                 throw new Error(`${model}: нет аудио (${finishReason || textFallback.slice(0, 60) || 'пустой ответ'})`);
               }
               const wavBlob = pcm16ToWavBlob(audioPart.inlineData.data, 24000);
-              if (ttsCache.size > 24) ttsCache.clear();
+              if (ttsCache.size > 32) ttsCache.clear();
               ttsCache.set(cacheKey, wavBlob);
               return wavBlob;
             } catch (e) {
