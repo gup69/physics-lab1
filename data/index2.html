@@ -2495,90 +2495,97 @@ export default {
 
         const proxy = (state.proxyUrl || '').trim().replace(/\/+$/, '');
         const promise = (async () => {
-          let lastErr = null;
-          // 1. Primary unlimited cloud TTS via Cloudflare Worker (/tts)
-          if (proxy) {
-            const ctrlProxy = new AbortController();
-            const timerProxy = setTimeout(() => ctrlProxy.abort(), timeoutMs);
-            try {
-              const ttsRes = await fetch(`${proxy}/tts`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                signal: ctrlProxy.signal,
-                body: JSON.stringify({ text, lang, speaker })
-              });
-              if (ttsRes.ok) {
-                const audioBlob = await ttsRes.blob();
-                if (audioBlob && audioBlob.size > 120) {
-                  if (ttsCache.size > 32) ttsCache.clear();
-                  ttsCache.set(cacheKey, audioBlob);
-                  return audioBlob;
-                }
-              }
-              const errTxt = await ttsRes.text().catch(() => '');
-              lastErr = new Error(`Worker /tts HTTP ${ttsRes.status}${errTxt ? ': ' + errTxt.slice(0, 120) : ''}`);
-              // If Worker returned 400 (old worker code without /tts), try Gemini TTS below; otherwise report real /tts error
-              if (ttsRes.status !== 400 && ttsRes.status !== 404) {
-                throw lastErr;
-              }
-            } catch (e) {
-              if (e === lastErr) throw e;
-              lastErr = e;
-            } finally {
-              clearTimeout(timerProxy);
-            }
-          }
+          try {
+            let workerErr = null;
+            let geminiErr = null;
 
-          // 2. Fallback to Gemini TTS if /tts is not yet deployed on Worker or API key is used directly
-          const ttsModels = ['gemini-2.5-flash-preview-tts'];
-          for (const model of ttsModels) {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), timeoutMs);
-            try {
-              const url = buildGeminiUrl(model);
-              const res = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                signal: controller.signal,
-                body: JSON.stringify({
-                  contents: [{ role: 'user', parts: [{ text }] }],
-                  generationConfig: {
-                    responseModalities: ['AUDIO'],
-                    speechConfig: {
-                      voiceConfig: {
-                        prebuiltVoiceConfig: { voiceName: speaker }
+            // 1. Try unlimited cloud TTS via Cloudflare Worker (/tts)
+            if (proxy) {
+              const ctrlProxy = new AbortController();
+              const timerProxy = setTimeout(() => ctrlProxy.abort(), Math.min(timeoutMs, 8000));
+              try {
+                const ttsRes = await fetch(`${proxy}/tts`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  signal: ctrlProxy.signal,
+                  body: JSON.stringify({ text, lang, speaker })
+                });
+                if (ttsRes.ok) {
+                  const audioBlob = await ttsRes.blob();
+                  if (audioBlob && audioBlob.size > 120) {
+                    if (ttsCache.size > 32) ttsCache.clear();
+                    ttsCache.set(cacheKey, audioBlob);
+                    return audioBlob;
+                  }
+                }
+                const errTxt = await ttsRes.text().catch(() => '');
+                workerErr = new Error(`Worker /tts HTTP ${ttsRes.status}${errTxt ? ': ' + errTxt.slice(0, 100) : ''}`);
+              } catch (e) {
+                workerErr = e;
+              } finally {
+                clearTimeout(timerProxy);
+              }
+            }
+
+            // 2. Always fall back to Gemini TTS (via proxy or direct key) if /tts failed
+            const model = 'gemini-2.5-flash-preview-tts';
+            const promptsToTry = [
+              `Read the following text aloud naturally without adding or changing words:\n${text}`,
+              text
+            ];
+            for (const ttsPrompt of promptsToTry) {
+              const controller = new AbortController();
+              const timer = setTimeout(() => controller.abort(), timeoutMs);
+              try {
+                const url = buildGeminiUrl(model);
+                const res = await fetch(url, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  signal: controller.signal,
+                  body: JSON.stringify({
+                    contents: [{ role: 'user', parts: [{ text: ttsPrompt }] }],
+                    generationConfig: {
+                      responseModalities: ['AUDIO'],
+                      speechConfig: {
+                        voiceConfig: {
+                          prebuiltVoiceConfig: { voiceName: speaker }
+                        }
                       }
                     }
-                  }
-                })
-              });
-              if (!res.ok) {
-                const errTxt = await res.text().catch(() => '');
-                let parsedMsg = '';
-                try { parsedMsg = JSON.parse(errTxt)?.error?.message || ''; } catch (e) {}
-                throw new Error(`${model} HTTP ${res.status}${parsedMsg ? ': ' + parsedMsg : ''}`);
+                  })
+                });
+                if (!res.ok) {
+                  const errTxt = await res.text().catch(() => '');
+                  let parsedMsg = '';
+                  try { parsedMsg = JSON.parse(errTxt)?.error?.message || ''; } catch (e) {}
+                  throw new Error(`${model} HTTP ${res.status}${parsedMsg ? ': ' + parsedMsg : ''}`);
+                }
+                const data = await res.json();
+                const candidate = data?.candidates?.[0];
+                const parts = candidate?.content?.parts || [];
+                const audioPart = parts.find(p => p.inlineData && p.inlineData.data);
+                if (!audioPart) {
+                  const textFallback = parts.map(p => p.text || '').join(' ').trim();
+                  const finishReason = candidate?.finishReason || '';
+                  throw new Error(`${model}: нет аудио (${finishReason || textFallback.slice(0, 60) || 'пустой ответ'})`);
+                }
+                const wavBlob = pcm16ToWavBlob(audioPart.inlineData.data, 24000);
+                if (ttsCache.size > 32) ttsCache.clear();
+                ttsCache.set(cacheKey, wavBlob);
+                return wavBlob;
+              } catch (e) {
+                geminiErr = e;
+                // Stop retrying on HTTP quota/auth errors; only retry on OTHER / empty audio
+                if (/HTTP (400|401|403|404|429)/.test(e?.message || '')) break;
+              } finally {
+                clearTimeout(timer);
               }
-              const data = await res.json();
-              const candidate = data?.candidates?.[0];
-              const parts = candidate?.content?.parts || [];
-              const audioPart = parts.find(p => p.inlineData && p.inlineData.data);
-              if (!audioPart) {
-                const textFallback = parts.map(p => p.text || '').join(' ').trim();
-                const finishReason = candidate?.finishReason || '';
-                throw new Error(`${model}: нет аудио (${finishReason || textFallback.slice(0, 60) || 'пустой ответ'})`);
-              }
-              const wavBlob = pcm16ToWavBlob(audioPart.inlineData.data, 24000);
-              if (ttsCache.size > 32) ttsCache.clear();
-              ttsCache.set(cacheKey, wavBlob);
-              return wavBlob;
-            } catch (e) {
-              lastErr = e;
-            } finally {
-              clearTimeout(timer);
             }
+
+            throw geminiErr || workerErr || new Error('TTS недоступен');
+          } finally {
+            ttsPending.delete(cacheKey);
           }
-          ttsPending.delete(cacheKey);
-          throw lastErr || new Error('TTS недоступен');
         })();
 
         ttsPending.set(cacheKey, promise);
