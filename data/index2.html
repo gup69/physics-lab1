@@ -1626,38 +1626,40 @@
       // Например: const DEFAULT_PROXY_URL = 'https://physics-lab-proxy.your-name.workers.dev';
       const DEFAULT_PROXY_URL = 'https://physics-lab-proxy.gup29081969.workers.dev';
 
-      const CLOUDFLARE_WORKER_SOURCE = `const TTS_VOICES = {
-  kz: { Aoede: 'kk-KZ-AigulNeural', Kore: 'kk-KZ-AigulNeural', Charon: 'kk-KZ-DauletNeural' },
-  ru: { Aoede: 'ru-RU-SvetlanaNeural', Kore: 'ru-RU-SvetlanaNeural', Charon: 'ru-RU-DmitryNeural' },
-  en: { Aoede: 'en-US-JennyNeural', Kore: 'en-US-AriaNeural', Charon: 'en-US-GuyNeural' }
-};
-
-function escXml(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const CLOUDFLARE_WORKER_SOURCE = `function splitChunks(text, maxLen = 180) {
+  const words = String(text || '').trim().split(/\\s+/);
+  const chunks = [];
+  let cur = '';
+  for (const w of words) {
+    if ((cur + ' ' + w).trim().length > maxLen && cur) {
+      chunks.push(cur.trim());
+      cur = w;
+    } else {
+      cur = (cur + ' ' + w).trim();
+    }
+  }
+  if (cur) chunks.push(cur);
+  return chunks;
 }
 
-async function synthesizeEdgeTts(text, lang, speaker) {
-  const langMap = TTS_VOICES[lang] || TTS_VOICES.ru;
-  const voice = langMap[speaker] || Object.values(langMap)[0];
-  const xmlLang = voice.slice(0, 5);
-  const tokenRes = await fetch('https://edge.microsoft.com/translate/auth', {
-    headers: { 'User-Agent': 'Mozilla/5.0' }
-  });
-  if (!tokenRes.ok) throw new Error('TTS auth failed: ' + tokenRes.status);
-  const token = (await tokenRes.text()).trim();
-  const ssml = \`<speak version='1.0' xml:lang='\${xmlLang}'><voice xml:lang='\${xmlLang}' name='\${voice}'>\${escXml(text)}</voice></speak>\`;
-  const audioRes = await fetch('https://eastus.tts.speech.microsoft.com/cognitiveservices/v1', {
-    method: 'POST',
-    headers: {
-      'Authorization': 'Bearer ' + token,
-      'Content-Type': 'application/ssml+xml',
-      'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3',
-      'User-Agent': 'Mozilla/5.0'
-    },
-    body: ssml
-  });
-  if (!audioRes.ok) throw new Error('TTS audio failed: ' + audioRes.status);
-  return await audioRes.arrayBuffer();
+async function synthesizeGoogleTts(text, lang) {
+  const tl = lang === 'kz' ? 'kk' : lang === 'en' ? 'en' : 'ru';
+  const chunks = splitChunks(text, 180);
+  const buffers = [];
+  for (const chunk of chunks) {
+    const u = 'https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=' + tl + '&q=' + encodeURIComponent(chunk);
+    const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+    if (!r.ok) throw new Error('Google TTS HTTP ' + r.status);
+    buffers.push(new Uint8Array(await r.arrayBuffer()));
+  }
+  const total = buffers.reduce((s, b) => s + b.byteLength, 0);
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const b of buffers) {
+    out.set(b, offset);
+    offset += b.byteLength;
+  }
+  return out.buffer;
 }
 
 export default {
@@ -1677,7 +1679,7 @@ export default {
     if (url.pathname === '/tts') {
       try {
         const body = await request.json();
-        const mp3 = await synthesizeEdgeTts(body.text || '', body.lang || 'ru', body.speaker || 'Aoede');
+        const mp3 = await synthesizeGoogleTts(body.text || '', body.lang || 'ru');
         return new Response(mp3, {
           status: 200,
           headers: { ...corsHeaders, 'Content-Type': 'audio/mpeg' }
@@ -2424,11 +2426,10 @@ export default {
         if (ttsCache.has(cacheKey)) return ttsCache.get(cacheKey);
         if (ttsPending.has(cacheKey)) return ttsPending.get(cacheKey);
 
+        const proxy = (state.proxyUrl || '').trim().replace(/\/+$/, '');
         const promise = (async () => {
           let lastErr = null;
-          const proxy = (state.proxyUrl || '').trim().replace(/\/+$/, '');
-
-          // 1. Primary unlimited cloud neural TTS via Cloudflare Worker (/tts with native kk-KZ-AigulNeural / DauletNeural)
+          // 1. Primary unlimited cloud TTS via Cloudflare Worker (/tts)
           if (proxy) {
             const ctrlProxy = new AbortController();
             const timerProxy = setTimeout(() => ctrlProxy.abort(), timeoutMs);
@@ -2441,16 +2442,20 @@ export default {
               });
               if (ttsRes.ok) {
                 const audioBlob = await ttsRes.blob();
-                if (audioBlob && audioBlob.size > 200) {
+                if (audioBlob && audioBlob.size > 120) {
                   if (ttsCache.size > 32) ttsCache.clear();
                   ttsCache.set(cacheKey, audioBlob);
                   return audioBlob;
                 }
-              } else {
-                const errTxt = await ttsRes.text().catch(() => '');
-                lastErr = new Error(`Proxy TTS HTTP ${ttsRes.status}: ${errTxt.slice(0, 100)}`);
+              }
+              const errTxt = await ttsRes.text().catch(() => '');
+              lastErr = new Error(`Worker /tts HTTP ${ttsRes.status}${errTxt ? ': ' + errTxt.slice(0, 120) : ''}`);
+              // If Worker returned 400 (old worker code without /tts), try Gemini TTS below; otherwise report real /tts error
+              if (ttsRes.status !== 400 && ttsRes.status !== 404) {
+                throw lastErr;
               }
             } catch (e) {
+              if (e === lastErr) throw e;
               lastErr = e;
             } finally {
               clearTimeout(timerProxy);
