@@ -1373,14 +1373,10 @@
         </select>
       </div>
 
-      <div class="modal-field">
-        <label for="browserVoiceSelect" id="uiBrowserVoiceLabel">Голос браузера (для офлайн-режима / fallback):</label>
-        <select id="browserVoiceSelect">
-          <option value="auto">Автоподбор лучшего нейроголоса</option>
-        </select>
-      </div>
+      <div id="proxyDiagResult" style="display:none;padding:9px 12px;border-radius:9px;font-size:0.82rem;font-weight:600;border:1px solid var(--border);"></div>
 
       <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="testConnBtn">🔌 Проверить прокси и TTS</button>
         <button type="button" class="btn-danger" id="clearKeyBtn">Очистить ключ</button>
         <button type="button" class="btn-secondary" id="closeModalBtn">Закрыть</button>
         <button type="button" class="btn-primary" id="saveKeyBtn">Сохранить</button>
@@ -1667,6 +1663,9 @@
 
       const isSandboxPreview = window.location.hostname.includes('usercontent.goog') || window.location.protocol === 'about:' || window.location.protocol === 'blob:';
 
+      const savedProxy = safeGetStorage('physics_lab_proxy_url', '');
+      const effectiveProxy = isSandboxPreview ? '' : (savedProxy && savedProxy.trim() ? savedProxy.trim() : DEFAULT_PROXY_URL);
+
       const state = {
         lang: 'ru',
         mode: 'detailed',
@@ -1676,7 +1675,7 @@
         lastQuestion: '',
         paused: false,
         customVoiceText: '',
-        proxyUrl: isSandboxPreview ? '' : safeGetStorage('physics_lab_proxy_url', DEFAULT_PROXY_URL),
+        proxyUrl: effectiveProxy,
         apiKey: safeGetStorage('physics_lab_gemini_key', ''),
         voiceMode: safeGetStorage('physics_lab_voice_mode', 'ai'),
         browserVoiceName: safeGetStorage('physics_lab_browser_voice', 'auto'),
@@ -2044,6 +2043,8 @@
         copyWorkerCodeBtn: document.getElementById('copyWorkerCodeBtn'),
         voiceModeSelect: document.getElementById('voiceModeSelect'),
         browserVoiceSelect: document.getElementById('browserVoiceSelect'),
+        proxyDiagResult: document.getElementById('proxyDiagResult'),
+        testConnBtn: document.getElementById('testConnBtn'),
         clearKeyBtn: document.getElementById('clearKeyBtn'),
         closeModalBtn: document.getElementById('closeModalBtn'),
         saveKeyBtn: document.getElementById('saveKeyBtn'),
@@ -2293,10 +2294,9 @@
         }
         const prefix = langCode.split('-')[0].toLowerCase();
         const langMatches = voices.filter(v => v.lang.toLowerCase().startsWith(prefix));
-        // Для казахского языка не подставляем русский голос с ломаным акцентом, если нет kk-голоса
         if (prefix === 'kk' && !langMatches.length) {
           const kazakhNamed = voices.find(v => /kazakh|қазақ|aigul|daulet/i.test(v.name));
-          return kazakhNamed || null;
+          if (kazakhNamed) return kazakhNamed;
         }
         const pool = langMatches.length ? langMatches : voices.filter(v => v.lang.toLowerCase().startsWith('ru'));
         const candidates = pool.length ? pool : voices;
@@ -2359,65 +2359,73 @@
         window.speechSynthesis.cancel();
         const locale = I18N[state.lang].speechLocale;
         const voice = pickBestBrowserVoice(locale);
-        if (state.lang === 'kz' && !voice) {
-          showToast('В браузере не установлен казахский голос — используйте режим «Нейроголос ИИ»');
-          return;
-        }
         const utter = new SpeechSynthesisUtterance(cleanText);
-        utter.lang = locale;
+        if (voice) {
+          utter.voice = voice;
+          utter.lang = voice.lang;
+        } else {
+          utter.lang = locale;
+        }
         utter.rate = parseFloat(els.voiceRate.value) || 1.0;
-        if (voice) utter.voice = voice;
         window.speechSynthesis.speak(utter);
       }
-      async function fetchTtsAudioBlob(text, lang, speaker, timeoutMs = 8500) {
+
+      async function fetchTtsAudioBlob(text, lang, speaker, timeoutMs = 15000) {
         const cacheKey = `${lang}|${speaker}|${text}`;
         if (ttsCache.has(cacheKey)) return ttsCache.get(cacheKey);
         if (ttsPending.has(cacheKey)) return ttsPending.get(cacheKey);
 
-        // Gemini TTS лучше всего озвучивает казахский текст, когда ему передаётся сам чистый текст без длинных мета-инструкций
-        const ttsPrompt = lang === 'kz'
-          ? text
-          : lang === 'en'
-            ? `Read clearly in English: ${text}`
-            : `Прочитай живым учительским голосом: ${text}`;
-
         const promise = (async () => {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), timeoutMs);
-          try {
-            const url = buildGeminiUrl('gemini-2.5-flash-preview-tts');
-            const res = await fetch(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              signal: controller.signal,
-              body: JSON.stringify({
-                contents: [{ role: 'user', parts: [{ text: ttsPrompt }] }],
-                generationConfig: {
-                  responseModalities: ['AUDIO'],
-                  speechConfig: {
-                    voiceConfig: {
-                      prebuiltVoiceConfig: { voiceName: speaker }
+          const ttsModels = ['gemini-2.5-flash-preview-tts'];
+          let lastErr = null;
+          for (const model of ttsModels) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+              const url = buildGeminiUrl(model);
+              const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: controller.signal,
+                body: JSON.stringify({
+                  contents: [{ role: 'user', parts: [{ text }] }],
+                  generationConfig: {
+                    responseModalities: ['AUDIO'],
+                    speechConfig: {
+                      voiceConfig: {
+                        prebuiltVoiceConfig: { voiceName: speaker }
+                      }
                     }
                   }
-                }
-              })
-            });
-            if (!res.ok) {
-              const errTxt = await res.text().catch(() => '');
-              throw new Error(`TTS HTTP ${res.status}: ${errTxt.slice(0, 120)}`);
+                })
+              });
+              if (!res.ok) {
+                const errTxt = await res.text().catch(() => '');
+                let parsedMsg = '';
+                try { parsedMsg = JSON.parse(errTxt)?.error?.message || ''; } catch (e) {}
+                throw new Error(`${model} HTTP ${res.status}${parsedMsg ? ': ' + parsedMsg : ''}`);
+              }
+              const data = await res.json();
+              const candidate = data?.candidates?.[0];
+              const parts = candidate?.content?.parts || [];
+              const audioPart = parts.find(p => p.inlineData && p.inlineData.data);
+              if (!audioPart) {
+                const textFallback = parts.map(p => p.text || '').join(' ').trim();
+                const finishReason = candidate?.finishReason || '';
+                throw new Error(`${model}: нет аудио (${finishReason || textFallback.slice(0, 60) || 'пустой ответ'})`);
+              }
+              const wavBlob = pcm16ToWavBlob(audioPart.inlineData.data, 24000);
+              if (ttsCache.size > 24) ttsCache.clear();
+              ttsCache.set(cacheKey, wavBlob);
+              return wavBlob;
+            } catch (e) {
+              lastErr = e;
+            } finally {
+              clearTimeout(timer);
             }
-            const data = await res.json();
-            const parts = data?.candidates?.[0]?.content?.parts || [];
-            const audioPart = parts.find(p => p.inlineData && p.inlineData.data);
-            if (!audioPart) throw new Error('No audio returned');
-            const wavBlob = pcm16ToWavBlob(audioPart.inlineData.data, 24000);
-            if (ttsCache.size > 24) ttsCache.clear();
-            ttsCache.set(cacheKey, wavBlob);
-            return wavBlob;
-          } finally {
-            clearTimeout(timer);
-            ttsPending.delete(cacheKey);
           }
+          ttsPending.delete(cacheKey);
+          throw lastErr || new Error('TTS недоступен');
         })();
 
         ttsPending.set(cacheKey, promise);
@@ -2428,7 +2436,7 @@
         if (state.voiceMode !== 'ai') return;
         const clean = normalizeTextForSpeech(rawText, state.lang);
         if (!clean) return;
-        fetchTtsAudioBlob(clean, state.lang, state.aiSpeaker, 8000).catch(() => { /* silent prefetch */ });
+        fetchTtsAudioBlob(clean, state.lang, state.aiSpeaker, 12000).catch(() => { /* silent prefetch */ });
       }
 
       async function speakText(rawText) {
@@ -2453,13 +2461,14 @@
         }
 
         try {
-          const wavBlob = await fetchTtsAudioBlob(text, state.lang, speaker, 6500);
+          const wavBlob = await fetchTtsAudioBlob(text, state.lang, speaker, 12000);
           currentAudioUrl = URL.createObjectURL(wavBlob);
           currentAudio = new Audio(currentAudioUrl);
           currentAudio.playbackRate = parseFloat(els.voiceRate.value) || 1.0;
           await currentAudio.play();
         } catch (err) {
-          showToast(I18N[state.lang].ttsFallbackToast + (err?.message ? ` (${err.message})` : ''));
+          const reason = err?.name === 'AbortError' ? 'таймаут ответа сервера' : (err?.message || 'ошибка сети');
+          showToast(`Нейроголос недоступен (${reason}) — включён голос браузера`);
           speakBrowserFallback(text);
         } finally {
           els.speakBtn.disabled = false;
@@ -5563,8 +5572,42 @@ Return ONLY valid JSON: { "reply": "string (NO ASCII art)", "isQuestion": boolea
         els.proxyUrlInput.value = state.proxyUrl;
         els.apiKeyInput.value = state.apiKey;
         els.voiceModeSelect.value = state.voiceMode;
+        els.proxyDiagResult.style.display = 'none';
         populateBrowserVoices();
         els.settingsModal.classList.add('open');
+      });
+
+      els.testConnBtn.addEventListener('click', async () => {
+        const tempProxy = els.proxyUrlInput.value.trim();
+        const tempKey = els.apiKeyInput.value.trim();
+        const prevProxy = state.proxyUrl;
+        const prevKey = state.apiKey;
+        state.proxyUrl = tempProxy;
+        state.apiKey = tempKey;
+
+        els.proxyDiagResult.style.display = 'block';
+        els.proxyDiagResult.style.background = '#eff6ff';
+        els.proxyDiagResult.style.color = '#1d4ed8';
+        els.proxyDiagResult.textContent = '⏳ Проверяю связь с прокси и синтез речи...';
+        els.testConnBtn.disabled = true;
+
+        try {
+          const blob = await fetchTtsAudioBlob('Сәлем! Тест сәтті өтті.', 'kz', els.aiSpeakerSelect.value || 'Aoede', 12000);
+          const url = URL.createObjectURL(blob);
+          const audio = new Audio(url);
+          await audio.play();
+          els.proxyDiagResult.style.background = '#f0fdf4';
+          els.proxyDiagResult.style.color = '#16a34a';
+          els.proxyDiagResult.textContent = '✅ Прокси и Нейроголос ИИ работают отлично!';
+        } catch (e) {
+          els.proxyDiagResult.style.background = '#fef2f2';
+          els.proxyDiagResult.style.color = '#dc2626';
+          els.proxyDiagResult.textContent = '❌ Ошибка: ' + (e?.message || 'нет ответа от сервера');
+        } finally {
+          state.proxyUrl = prevProxy;
+          state.apiKey = prevKey;
+          els.testConnBtn.disabled = false;
+        }
       });
 
       els.closeModalBtn.addEventListener('click', () => {
