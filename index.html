@@ -1308,7 +1308,7 @@
   </style>
   <link rel="icon" type="image/png" href="https://gup69.github.io/physics-lab1/pic/icon-192.png">
 </head>
-<body class="board-mode">
+<body>
 
   <div class="scroll-progress" id="scroll-progress" style="width: 27.682%;"></div>
 
@@ -1341,7 +1341,7 @@
           <button type="button" class="top-portfolio-btn glass-btn" id="top-portfolio-btn">
             <span data-ru="★ Портфель урока" data-kk="★ Сабақ қоржыны" data-en="★ Lesson Portfolio">★ Портфель урока</span> (<span id="top-portfolio-count">0</span>)
           </button>
-          <button type="button" class="board-mode-btn glass-btn active" id="board-mode-btn" data-ru="🎓 Учитель у доски" data-kk="🎓 Тақтадағы мұғалім" data-en="🎓 Teacher at Board">🎓 Учитель у доски</button>
+          <button type="button" class="board-mode-btn glass-btn" id="board-mode-btn" aria-pressed="false" data-ru="🎓 Учитель у доски" data-kk="🎓 Тақтадағы мұғалім" data-en="🎓 Teacher at Board">🎓 Учитель у доски</button>
           <div class="lang-switcher">
             <button type="button" class="lang-btn active" data-lang="ru">РУС</button>
             <button type="button" class="lang-btn" data-lang="kk">ҚАЗ</button>
@@ -3502,7 +3502,7 @@
   <button type="button" class="scroll-top-btn visible" id="scroll-top-btn" title="Наверх">↑</button>
 
   <!-- ПОЛНОЭКРАННАЯ ШТОРКА -->
-  <div class="curtain-overlay open" id="curtain-overlay">
+  <div class="curtain-overlay" id="curtain-overlay" aria-hidden="true">
     <div class="curtain-clock" id="curtain-clock">19:22:48</div>
     <div class="curtain-topic" id="curtain-topic" contenteditable="true">Урок физики • Равномерное движение</div>
     <div class="curtain-hint">Нажмите на заголовок, чтобы вписать тему урока • Esc — закрыть шторку</div>
@@ -4648,9 +4648,15 @@
     });
 
     const boardModeBtn = document.getElementById("board-mode-btn");
+    // Режим «Учитель у доски» всегда выключен при загрузке и включается только по клику
+    document.body.classList.remove("board-mode");
+    boardModeBtn.classList.remove("active");
+    boardModeBtn.setAttribute("aria-pressed", "false");
+
     boardModeBtn.addEventListener("click", () => {
       const enabled = document.body.classList.toggle("board-mode");
       boardModeBtn.classList.toggle("active", enabled);
+      boardModeBtn.setAttribute("aria-pressed", String(enabled));
       if (enabled) switchTab("stands");
     });
 
@@ -5048,6 +5054,16 @@
 
     // Шторка
     const curtainEl = document.getElementById("curtain-overlay");
+    function closeCurtain() {
+      curtainEl.classList.remove("open");
+      curtainEl.setAttribute("aria-hidden", "true");
+    }
+    function openCurtain() {
+      curtainEl.classList.add("open");
+      curtainEl.setAttribute("aria-hidden", "false");
+    }
+    closeCurtain();
+
     function updateCurtainClock() {
       const now = new Date();
       document.getElementById("curtain-clock").textContent = now.toLocaleTimeString("ru-RU");
@@ -5055,10 +5071,10 @@
     setInterval(updateCurtainClock, 1000);
     updateCurtainClock();
 
-    document.getElementById("board-curtain-btn").addEventListener("click", () => curtainEl.classList.add("open"));
-    document.getElementById("curtain-close-btn").addEventListener("click", () => curtainEl.classList.remove("open"));
+    document.getElementById("board-curtain-btn").addEventListener("click", openCurtain);
+    document.getElementById("curtain-close-btn").addEventListener("click", closeCurtain);
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && curtainEl.classList.contains("open")) curtainEl.classList.remove("open");
+      if (e.key === "Escape" && curtainEl.classList.contains("open")) closeCurtain();
     });
 
     /* ==========================================================================
