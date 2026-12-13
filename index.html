@@ -2,10 +2,6 @@
 <html lang="ru"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#4F46E5">
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/png" sizes="192x192" href="pic/icon-192.png">
-  <link rel="apple-touch-icon" href="pic/icon-192.png">
   <title>Юрий Грязнов | Цифровая лаборатория по физике и ЕМН</title>
   <style>
     /* ==========================================================================
@@ -1310,6 +1306,7 @@
       .tab-btn { font-size: 1.06rem; padding: 15px 14px; min-height: 56px; }
     }
   </style>
+  <link rel="icon" type="image/png" href="https://gup69.github.io/physics-lab1/pic/icon-192.png">
 </head>
 <body class="board-mode">
 
@@ -1330,7 +1327,7 @@
         <div class="orbit-avatar-wrap">
           <div class="orbit-ring"><span class="orbit-electron"></span></div>
           <div class="profile-photo">
-            <img src="https://placehold.co/200x200/4F46E5/FFFFFF?text=ЮГ" alt="Юрий Грязнов" onerror="this.onerror=null;this.src='https://placehold.co/200x200/4F46E5/FFFFFF?text=ЮГ';">
+            <img src="https://gup69.github.io/physics-lab1/pic/im.jpeg" alt="Юрий Грязнов" onerror="this.onerror=null;this.src='https://placehold.co/200x200/4F46E5/FFFFFF?text=ЮГ';">
           </div>
         </div>
         <div>
@@ -3494,7 +3491,6 @@
         <span data-ru="Специализированная гимназия №8 им. М.Х. Дулати, г. Шымкент" data-kk="М.Х. Дулати атындағы №8 мамандандырылған гимназия, Шымкент қ." data-en="Specialized Gymnasium No. 8 named after M.Kh. Dulati, Shymkent">Специализированная гимназия №8 им. М.Х. Дулати, г. Шымкент</span>
       </div>
       <div class="footer-actions">
-        <button type="button" class="footer-link-btn glass-btn" id="pwa-open-btn" data-ru="📲 PWA / Офлайн" data-kk="📲 PWA / Офлайн" data-en="📲 PWA / Offline">📲 PWA / Офлайн</button>
         <button type="button" class="footer-link-btn glass-btn" id="print-summary-btn" data-ru="🖨️ Сводка готовности" data-kk="🖨️ Дайындық есебі" data-en="🖨️ Readiness Summary">🖨️ Сводка готовности</button>
         <button type="button" class="footer-link-btn glass-btn" id="footer-top-btn" data-ru="↑ К началу страницы" data-kk="↑ Бет басына" data-en="↑ Back to top">↑ К началу страницы</button>
       </div>
@@ -3648,24 +3644,6 @@
       <div class="modal-footer-btns">
         <button type="button" class="reset-filter-btn glass-btn" id="blitz-restart-btn">↻ Пройти ещё раз</button>
         <button type="button" class="guide-btn btn-view" style="flex:0 0 auto;padding:9px 18px;" id="blitz-close-btn">Закрыть</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- МОДАЛЬНОЕ ОКНО «📲 PWA / ОФЛАЙН» -->
-  <div class="modal-overlay" id="pwa-modal" role="dialog" aria-modal="true">
-    <div class="modal-box" style="max-width:500px;">
-      <h3>📲 Установка и офлайн-режим (PWA)</h3>
-      <p style="font-size:0.9rem;color:#475569;line-height:1.55;margin-bottom:14px;">
-        Портал поддерживает установку на главный экран смартфона или ноутбука и работу при слабом школьном интернете. Чтобы включить полноценный офлайн-кэш на GitHub Pages, скачайте 2 файла ниже и положите их в корень репозитория рядом с <b>index.html</b>.
-      </p>
-      <div style="display:flex;flex-direction:column;gap:10px;">
-        <button type="button" class="guide-btn btn-view" id="pwa-install-btn" style="display:none;">⬇️ Установить приложение на устройство</button>
-        <button type="button" class="spot-btn glass-btn" id="pwa-dl-manifest" style="justify-content:center;">📄 Скачать manifest.json</button>
-        <button type="button" class="spot-btn glass-btn" id="pwa-dl-sw" style="justify-content:center;">⚙️ Скачать sw.js (Service Worker)</button>
-      </div>
-      <div class="modal-footer-btns">
-        <button type="button" class="guide-btn btn-view" style="flex:0 0 auto;padding:9px 18px;" id="pwa-close-btn">Закрыть</button>
       </div>
     </div>
   </div>
@@ -5205,73 +5183,18 @@
     blitzModal.addEventListener("click", (e) => { if (e.target === blitzModal) blitzModal.classList.remove("open"); });
 
     /* ==========================================================================
-       5. ПОДДЕРЖКА ОФЛАЙН-РАБОТЫ (PWA: MANIFEST + SERVICE WORKER)
+       5. АВТООЧИСТКА СТАРЫХ SERVICE WORKER И КЭШЕЙ (ПРЯМАЯ ЗАГРУЗКА ИЗ СЕТИ)
        ========================================================================== */
-    const MANIFEST_JSON = JSON.stringify({
-      name: "Цифровая образовательная среда по физике и ЕМН",
-      short_name: "PhysicsLab",
-      start_url: "./",
-      scope: "./",
-      display: "standalone",
-      background_color: "#EEF4FF",
-      theme_color: "#4F46E5",
-      icons: [
-        { src: "pic/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any maskable" },
-        { src: "pic/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }
-      ]
-    }, null, 2);
-
-    const SW_JS_CODE = `const CACHE_NAME = 'physics-lab-v1';
-const ASSETS = ['./', './index.html'];
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS)).catch(() => {}));
-});
-self.addEventListener('fetch', e => {
-  e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(res => {
-    const copy = res.clone();
-    caches.open(CACHE_NAME).then(c => c.put(e.request, copy)).catch(() => {});
-    return res;
-  }).catch(() => caches.match('./index.html'))));
-});`;
-
-    // Чистое статическое подключение Service Worker (только для http/https)
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
-      });
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistrations()
+        .then(regs => regs.forEach(r => r.unregister()))
+        .catch(() => {});
     }
-
-    let deferredInstallPrompt = null;
-    const pwaInstallBtn = document.getElementById("pwa-install-btn");
-    window.addEventListener("beforeinstallprompt", (e) => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-      if (pwaInstallBtn) pwaInstallBtn.style.display = "block";
-    });
-    pwaInstallBtn.addEventListener("click", async () => {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
-      pwaInstallBtn.style.display = "none";
-    });
-
-    function downloadBlobFile(filename, content, mime) {
-      const blob = new Blob([content], { type: mime });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+    if ("caches" in window) {
+      caches.keys()
+        .then(keys => keys.forEach(k => caches.delete(k)))
+        .catch(() => {});
     }
-
-    const pwaModal = document.getElementById("pwa-modal");
-    document.getElementById("pwa-open-btn").addEventListener("click", () => pwaModal.classList.add("open"));
-    document.getElementById("pwa-close-btn").addEventListener("click", () => pwaModal.classList.remove("open"));
-    pwaModal.addEventListener("click", (e) => { if (e.target === pwaModal) pwaModal.classList.remove("open"); });
-    document.getElementById("pwa-dl-manifest").addEventListener("click", () => downloadBlobFile("manifest.json", MANIFEST_JSON, "application/json"));
-    document.getElementById("pwa-dl-sw").addEventListener("click", () => downloadBlobFile("sw.js", SW_JS_CODE, "application/javascript"));
 
     /* ==========================================================================
        СЧЁТЧИК ПОСЕЩЕНИЙ, ПРОГРЕСС ПРОКРУТКИ И ФИЗИЧЕСКИЙ ФОН (<CANVAS>)
