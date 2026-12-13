@@ -2433,10 +2433,8 @@
       }
 
       function prefetchTts(rawText) {
-        if (state.voiceMode !== 'ai') return;
-        const clean = normalizeTextForSpeech(rawText, state.lang);
-        if (!clean) return;
-        fetchTtsAudioBlob(clean, state.lang, state.aiSpeaker, 12000).catch(() => { /* silent prefetch */ });
+        // Disabled background prefetch to preserve Google AI Studio Free Tier daily TTS quota (10 requests/day)
+        return;
       }
 
       async function speakText(rawText) {
@@ -2467,7 +2465,13 @@
           currentAudio.playbackRate = parseFloat(els.voiceRate.value) || 1.0;
           await currentAudio.play();
         } catch (err) {
-          const reason = err?.name === 'AbortError' ? 'таймаут ответа сервера' : (err?.message || 'ошибка сети');
+          const rawMsg = err?.message || '';
+          const isQuota = /429|quota|limit/i.test(rawMsg);
+          const reason = isQuota
+            ? 'исчерпан бесплатный лимит 10 озвучек/день'
+            : err?.name === 'AbortError'
+              ? 'таймаут ответа сервера'
+              : (rawMsg || 'ошибка сети');
           showToast(`Нейроголос недоступен (${reason}) — включён голос браузера`);
           speakBrowserFallback(text);
         } finally {
