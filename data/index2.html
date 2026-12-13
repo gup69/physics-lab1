@@ -1360,8 +1360,16 @@
       <div class="modal-field">
         <label for="voiceModeSelect" id="uiVoiceModeLabel">Режим озвучки:</label>
         <select id="voiceModeSelect">
-          <option value="ai">Нейроголос ИИ (Gemini TTS + авто-fallback на браузер)</option>
-          <option value="browser">Только голос браузера (офлайн, мгновенно)</option>
+          <option value="ai">Нейроголос ИИ (Gemini TTS — поддерживает РУС / ҚАЗ / ENG)</option>
+          <option value="browser">Только голос браузера (офлайн, зависит от системы)</option>
+        </select>
+        <small style="color:var(--text-muted);font-size:0.78rem;">Язык нейроголоса ИИ автоматически переключается кнопками <strong>РУС | ҚАЗ | ENG</strong> в шапке страницы.</small>
+      </div>
+
+      <div class="modal-field">
+        <label for="browserVoiceSelect" id="uiBrowserVoiceLabel">Запасной голос браузера (используется только если ИИ недоступен):</label>
+        <select id="browserVoiceSelect">
+          <option value="auto">Автоподбор лучшего голоса системы</option>
         </select>
       </div>
 
@@ -1624,57 +1632,51 @@
 
       const CLOUDFLARE_WORKER_SOURCE = `export default {
   async fetch(request, env) {
-    const allowedOrigins = [
-      'https://gup69.github.io',
-      'http://localhost:5500',
-      'http://127.0.0.1:5500'
-    ];
-    const origin = request.headers.get('Origin') || '';
-    const corsOrigin = allowedOrigins.includes(origin) ? origin : allowedOrigins[0];
-
     const corsHeaders = {
-      'Access-Control-Allow-Origin': corsOrigin,
+      'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type'
     };
-
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
     if (request.method !== 'POST') {
       return new Response('Method Not Allowed', { status: 405, headers: corsHeaders });
     }
-    if (origin && !allowedOrigins.includes(origin)) {
-      return new Response('Forbidden Origin', { status: 403, headers: corsHeaders });
+    if (!env.GEMINI_API_KEY) {
+      return new Response(JSON.stringify({ error: { message: 'GEMINI_API_KEY secret is missing in Cloudflare Worker settings' } }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
     }
-
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/v1beta/models/') || !url.pathname.endsWith(':generateContent')) {
       return new Response('Invalid endpoint', { status: 400, headers: corsHeaders });
     }
-
     const targetUrl = 'https://generativelanguage.googleapis.com' + url.pathname + '?key=' + env.GEMINI_API_KEY;
     const upstream = await fetch(targetUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: await request.text()
     });
-
     const respHeaders = new Headers(corsHeaders);
     respHeaders.set('Content-Type', upstream.headers.get('Content-Type') || 'application/json');
     return new Response(upstream.body, { status: upstream.status, headers: respHeaders });
   }
 };`;
 
+      const isSandboxPreview = window.location.hostname.includes('usercontent.goog') || window.location.protocol === 'about:' || window.location.protocol === 'blob:';
+
       const state = {
         lang: 'ru',
         mode: 'detailed',
         activeSim: 'kinematics',
-        viewMode: 'canvas',
+        viewMode: 'idle',
         currentAiTopic: null,
+        lastQuestion: '',
         paused: false,
         customVoiceText: '',
-        proxyUrl: safeGetStorage('physics_lab_proxy_url', DEFAULT_PROXY_URL),
+        proxyUrl: isSandboxPreview ? '' : safeGetStorage('physics_lab_proxy_url', DEFAULT_PROXY_URL),
         apiKey: safeGetStorage('physics_lab_gemini_key', ''),
         voiceMode: safeGetStorage('physics_lab_voice_mode', 'ai'),
         browserVoiceName: safeGetStorage('physics_lab_browser_voice', 'auto'),
@@ -1683,265 +1685,309 @@
         socraticStep: 0,
         params: {
           kinematics: { v0: 25, angle: 45, g: 9.8 },
-          dynamics: { F: 20, m: 4, mu: 0.0 },
-          molecular: { n: 1.0, T: 300, V: 0.025 },
-          thermodynamics: { n: 1.0, dT: 120, i: 3 },
-          electrostatics: { q1: 5, q2: -5, r: 0.3 },
+          dynamics: { F: 20, m: 4, mu: 0 },
+          molecular: { n: 2, T: 300, V: 0.025 },
+          thermodynamics: { n: 2, dT: 100, i: 3 },
+          electrostatics: { q1: 4, q2: -4, r: 0.3 },
           electrodynamics: { conn: 'parallel', U: 12, R1: 6, R2: 12 },
-          magnetism: { q: 2, v: 30, B: 0.8 },
+          magnetism: { q: 2, v: 15, B: 0.8 },
           optics: { angle: 45, n1: 1.0, n2: 1.5 },
-          quantum: { lambda: 320, A: 2.2 },
-          nuclear: { N0: 64, T: 5 },
-          archimedes: { rhoBody: 450, rhoFluid: 1000, V: 20 }
-        },
-        simRuntime: {
-          kinematics: { t: 0 },
-          dynamics: { x: 0, v: 0, lastT: 0 },
-          molecular: { particles: [] },
-          thermodynamics: { animPhase: 0 },
-          electrostatics: { phase: 0 },
-          electrodynamics: { phase: 0 },
-          magnetism: { theta: 0 },
-          optics: { wavePhase: 0 },
-          quantum: { photons: [], electrons: [], spawnT: 0 },
-          nuclear: { t: 0, atoms: [], curve: [] },
-          archimedes: { phase: 0, draft: 0.45 }
-        }
-      };
+          quantum: { lambda: 300, A: 2.2 },
+        nuclear: { N0: 64, T: 3 },
+        archimedes: { rhoBody: 550, rhoFluid: 1000, V: 12 },
+        energy: { m: 2, H: 10, g: 9.8 },
+        coanda: { v0: 18, deflection: 28, r: 44 }
+      },
+      simRuntime: {
+        kinematics: { t: 0 },
+        dynamics: { x: 0, v: 0 },
+        molecular: { particles: [] },
+        thermodynamics: { animPhase: 0 },
+        electrostatics: { phase: 0 },
+        electrodynamics: { phase: 0 },
+        magnetism: { theta: 0 },
+        optics: { wavePhase: 0 },
+        quantum: { photons: [], electrons: [], spawnT: 0 },
+        nuclear: { atoms: [], t: 0, curve: [] },
+        archimedes: { phase: 0, draft: 0.55 },
+        energy: { phase: 0 },
+        coanda: { phase: 0 }
+      }
+    };
 
       /* =========================================================
-         3. SIMULATOR METADATA & CONTROLS DEFINITION
+         3. SIMULATOR BANK DEFINITIONS (ALL 11 LABS)
          ========================================================= */
       const SIM_META = {
         kinematics: {
-          title: { ru: 'Кинематика: бросок под углом к горизонту', kz: 'Кинематика: көкжиекке бұрыш жасай лақтыру', en: 'Kinematics: Projectile Motion' },
+          title: { ru: 'Кинематика: бросок под углом', kz: 'Кинематика: бұрышпен лақтыру', en: 'Kinematics: Projectile Motion' },
           formula: 'L = v₀² · sin(2α) / g',
           vars: {
-            ru: [['v₀', 'Начальная скорость (м/с)'], ['α', 'Угол броска (°)'], ['L', 'Дальность полёта (м)'], ['H', 'Макс. высота (м)']],
-            kz: [['v₀', 'Бастапқы жылдамдық (м/с)'], ['α', 'Лақтыру бұрышы (°)'], ['L', 'Ұшу қашықтығы (м)'], ['H', 'Макс. биіктік (м)']],
-            en: [['v₀', 'Initial speed (m/s)'], ['α', 'Launch angle (°)'], ['L', 'Range (m)'], ['H', 'Max height (m)']]
-          },
-          explain: {
-            ru: 'Движение тела в поле тяжести без сопротивления воздуха описывается параболой. Горизонтальная скорость vₓ = v₀·cos(α) постоянна, а вертикальная vᵧ меняется с ускорением g. Максимальная дальность достигается при α = 45°.',
-            kz: 'Ауа кедергісінсіз ауырлық өрісіндегі дененің траекториясы — парабола. Көлденең жылдамдық vₓ тұрақты, ал тік жылдамдық g үдеуімен өзгереді. Ең үлкен қашықтық α = 45° кезінде болады.',
-            en: 'Without air resistance, a projectile follows a parabola: horizontal velocity stays constant while vertical velocity changes under gravity g. Maximum range occurs at α = 45°.'
+            ru: [['v₀', 'Начальная скорость (м/с)'], ['α', 'Угол броска (°)'], ['g', 'Ускорение падения (м/с²)'], ['L', 'Дальность полёта (м)']],
+            kz: [['v₀', 'Бастапқы жылдамдық (м/с)'], ['α', 'Лақтыру бұрышы (°)'], ['g', 'Еркін түсу үдеуі (м/с²)'], ['L', 'Ұшу қашықтығы (м)']],
+            en: [['v₀', 'Initial velocity (m/s)'], ['α', 'Launch angle (°)'], ['g', 'Gravity (m/s²)'], ['L', 'Horizontal range (m)']]
           },
           controls: [
-            { key: 'v0', label: { ru: 'Скорость v₀', kz: 'Жылдамдық v₀', en: 'Speed v₀' }, min: 10, max: 40, step: 1, unit: 'м/с' },
-            { key: 'angle', label: { ru: 'Угол броска α', kz: 'Бұрыш α', en: 'Angle α' }, min: 15, max: 80, step: 5, unit: '°' },
-            { key: 'g', label: { ru: 'Ускорение g', kz: 'Үдеу g', en: 'Gravity g' }, min: 1.6, max: 20, step: 0.2, unit: 'м/с²' }
-          ]
+            { key: 'v0', min: 10, max: 40, step: 1, unit: 'м/с', label: { ru: 'Скорость v₀', kz: 'Жылдамдық v₀', en: 'Speed v₀' } },
+            { key: 'angle', min: 15, max: 80, step: 1, unit: '°', label: { ru: 'Угол α', kz: 'Бұрыш α', en: 'Angle α' } },
+            { key: 'g', min: 1.6, max: 24.8, step: 0.2, unit: 'м/с²', label: { ru: 'Ускорение g', kz: 'Үдеу g', en: 'Gravity g' } }
+          ],
+          explain: {
+            ru: 'Тело, брошенное под углом α к горизонту со скоростью v₀, движется равномерно по горизонтали и равноускоренно по вертикали. Дальность полёта L = v₀²·sin(2α)/g максимальна при 45°.',
+            kz: 'Көкжиекке α бұрышпен v₀ жылдамдықпен лақтырылған дене парабола бойымен қозғалады. Ұшу қашықтығы L = v₀²·sin(2α)/g 45° бұрышта максимал болады.',
+            en: 'A projectile launched at angle α with speed v₀ follows a parabolic path. Horizontal range L = v₀²·sin(2α)/g reaches its maximum at 45°.'
+          }
         },
         dynamics: {
           title: { ru: 'Динамика: 2-й закон Ньютона', kz: 'Динамика: Ньютонның 2-заңы', en: 'Dynamics: Newton’s 2nd Law' },
           formula: 'a = (F − Fₜᵣ) / m',
           vars: {
-            ru: [['F', 'Сила тяги (Н)'], ['Fₜᵣ', 'Сила трения = μ·m·g (Н)'], ['m', 'Масса тележки (кг)'], ['a', 'Ускорение (м/с²)']],
-            kz: [['F', 'Тарту күші (Н)'], ['Fₜᵣ', 'Үйкеліс күші (Н)'], ['m', 'Арба массасы (кг)'], ['a', 'Үдеу (м/с²)']],
-            en: [['F', 'Applied force (N)'], ['Fₜᵣ', 'Friction = μ·m·g (N)'], ['m', 'Cart mass (kg)'], ['a', 'Acceleration (m/s²)']]
-          },
-          explain: {
-            ru: 'Ускорение тела прямо пропорционально равнодействующей силе и обратно пропорционально его массе. Чем больше сила F (синяя стрелка) и меньше масса m, тем быстрее разгоняется тележка.',
-            kz: 'Дененің үдеуі теңәсерлі күшке тура пропорционал, ал массасына кері пропорционал. F күші неғұрлым үлкен және m массасы аз болса, арба соғұрлым тез үдейді.',
-            en: 'A body’s acceleration is directly proportional to the net force and inversely proportional to its mass. Larger force F and smaller mass m produce faster acceleration.'
+            ru: [['F', 'Сила тяги (Н)'], ['Fₜᵣ', 'Сила трения μmg (Н)'], ['m', 'Масса тела (кг)'], ['a', 'Ускорение (м/с²)']],
+            kz: [['F', 'Тарту күші (Н)'], ['Fₜᵣ', 'Үйкеліс күші μmg (Н)'], ['m', 'Дене массасы (кг)'], ['a', 'Үдеу (м/с²)']],
+            en: [['F', 'Applied force (N)'], ['Fₜᵣ', 'Friction μmg (N)'], ['m', 'Mass (kg)'], ['a', 'Acceleration (m/s²)']]
           },
           controls: [
-            { key: 'F', label: { ru: 'Сила тяги F', kz: 'Күш F', en: 'Force F' }, min: 1, max: 50, step: 1, unit: 'Н' },
-            { key: 'm', label: { ru: 'Масса m', kz: 'Масса m', en: 'Mass m' }, min: 1, max: 20, step: 0.5, unit: 'кг' },
-            { key: 'mu', label: { ru: 'Трение μ', kz: 'Үйкеліс μ', en: 'Friction μ' }, min: 0, max: 0.5, step: 0.05, unit: '' }
-          ]
+            { key: 'F', min: 0, max: 50, step: 1, unit: 'Н', label: { ru: 'Сила F', kz: 'Күш F', en: 'Force F' } },
+            { key: 'm', min: 1, max: 20, step: 0.5, unit: 'кг', label: { ru: 'Масса m', kz: 'Масса m', en: 'Mass m' } },
+            { key: 'mu', min: 0, max: 0.5, step: 0.05, unit: '', label: { ru: 'Трение μ', kz: 'Үйкеліс μ', en: 'Friction μ' } }
+          ],
+          explain: {
+            ru: 'Ускорение тела прямо пропорционально равнодействующей силе (F − Fₜᵣ) и обратно пропорционально его массе m.',
+            kz: 'Дененің үдеуі теңәрекетті күшке (F − Fₜᵣ) тура пропорционал және массасына m кері пропорционал.',
+            en: 'A body’s acceleration is directly proportional to the net force (F − Fₜᵣ) and inversely proportional to its mass m.'
+          }
         },
         molecular: {
-          title: { ru: 'Молекулярная физика: уравнение Менделеева–Клапейрона', kz: 'Молекулалық физика: Менделеев–Клапейрон теңдеуі', en: 'Molecular Physics: Ideal Gas Law' },
-          formula: 'P · V = ν · R · T',
+          title: { ru: 'МКТ: уравнение Менделеева–Клапейрона', kz: 'МКТ: Менделеев–Клапейрон теңдеуі', en: 'Molecular: Ideal Gas Law' },
+          formula: 'P = ν · R · T / V',
           vars: {
-            ru: [['P', 'Давление газа (кПа)'], ['V', 'Объём сосуда (м³)'], ['T', 'Температура (К)'], ['R', '8.31 Дж/(моль·К)']],
-            kz: [['P', 'Газ қысымы (кПа)'], ['V', 'Ыдыс көлемі (м³)'], ['T', 'Температура (К)'], ['R', '8.31 Дж/(моль·К)']],
-            en: [['P', 'Gas pressure (kPa)'], ['V', 'Volume (m³)'], ['T', 'Temperature (K)'], ['R', '8.31 J/(mol·K)']]
-          },
-          explain: {
-            ru: 'При сжатии поршня (уменьшении объёма V) молекулы чаще ударяются о стенки, и давление P растёт. При нагревании (росте T) скорость молекул увеличивается, что также повышает давление.',
-            kz: 'Поршеньді сыққанда (V азайғанда) молекулалар қабырғаға жиі соғылып, P қысымы артады. Қыздырғанда (T өскенде) молекулалар жылдамдығы артып, қысым тағы көтеріледі.',
-            en: 'Compressing the piston (decreasing V) causes more frequent wall collisions, raising pressure P. Heating (increasing T) speeds up molecules, also increasing pressure.'
+            ru: [['P', 'Давление газа (кПа)'], ['ν', 'Количество вещества (моль)'], ['T', 'Температура (К)'], ['V', 'Объём (м³)']],
+            kz: [['P', 'Газ қысымы (кПа)'], ['ν', 'Зат мөлшері (моль)'], ['T', 'Температура (К)'], ['V', 'Көлем (м³)']],
+            en: [['P', 'Gas pressure (kPa)'], ['ν', 'Amount (mol)'], ['T', 'Temperature (K)'], ['V', 'Volume (m³)']]
           },
           controls: [
-            { key: 'T', label: { ru: 'Температура T', kz: 'Температура T', en: 'Temperature T' }, min: 150, max: 600, step: 10, unit: 'К' },
-            { key: 'V', label: { ru: 'Объём V', kz: 'Көлем V', en: 'Volume V' }, min: 0.01, max: 0.05, step: 0.002, unit: 'м³' },
-            { key: 'n', label: { ru: 'Кол-во вещ. ν', kz: 'Зат мөлшері ν', en: 'Moles ν' }, min: 0.5, max: 3.0, step: 0.1, unit: 'моль' }
-          ]
+            { key: 'n', min: 0.5, max: 4, step: 0.5, unit: 'моль', label: { ru: 'Количество ν', kz: 'Мөлшері ν', en: 'Moles ν' } },
+            { key: 'T', min: 150, max: 600, step: 10, unit: 'К', label: { ru: 'Температура T', kz: 'Температура T', en: 'Temp T' } },
+            { key: 'V', min: 0.01, max: 0.05, step: 0.005, unit: 'м³', label: { ru: 'Объём V', kz: 'Көлем V', en: 'Volume V' } }
+          ],
+          explain: {
+            ru: 'Давление идеального газа прямо пропорционально температуре T и количеству вещества ν и обратно пропорционально объёму сосуда V.',
+            kz: 'Идеал газдың қысымы температура T мен зат мөлшеріне ν тура пропорционал, ал ыдыс көлеміне V кері пропорционал.',
+            en: 'Ideal gas pressure is directly proportional to temperature T and moles ν, and inversely proportional to container volume V.'
+          }
         },
         thermodynamics: {
-          title: { ru: 'Термодинамика: 1-й закон термодинамики', kz: 'Термодинамика: 1-заңы', en: 'Thermodynamics: First Law' },
+          title: { ru: 'Термодинамика: 1-й закон', kz: 'Термодинамика: 1-бастама', en: 'Thermodynamics: 1st Law' },
           formula: 'Q = ΔU + A',
           vars: {
-            ru: [['Q', 'Количество теплоты (Дж)'], ['ΔU', 'Изм. внутр. энергии (Дж)'], ['A', 'Работа газа (Дж)'], ['ΔT', 'Изменение темп. (К)']],
-            kz: [['Q', 'Жылу мөлшері (Дж)'], ['ΔU', 'Ішкі энергия өзгерісі (Дж)'], ['A', 'Газ жұмысы (Дж)'], ['ΔT', 'Темп. өзгерісі (К)']],
-            en: [['Q', 'Heat supplied (J)'], ['ΔU', 'Internal energy change (J)'], ['A', 'Work done by gas (J)'], ['ΔT', 'Temp. change (K)']]
-          },
-          explain: {
-            ru: 'В изобарном процессе подведённая к газу теплота Q расходуется на увеличение его внутренней энергии ΔU = (i/2)νRΔT и на совершение механической работы A = νRΔT по перемещению поршня.',
-            kz: 'Изобаралық процесте газға берілген Q жылу оның ішкі энергиясын ΔU арттыруға және поршеньді жылжыту жұмысына A жұмсалады.',
-            en: 'In an isobaric process, supplied heat Q splits into increasing internal energy ΔU = (i/2)νRΔT and mechanical work A = νRΔT moving the piston.'
+            ru: [['Q', 'Количество теплоты (Дж)'], ['ΔU', 'Изменение внутр. энергии (Дж)'], ['A', 'Работа газа (Дж)'], ['ΔT', 'Изменение температуры (К)']],
+            kz: [['Q', 'Жылу мөлшері (Дж)'], ['ΔU', 'Ішкі энергия өзгерісі (Дж)'], ['A', 'Газ жұмысы (Дж)'], ['ΔT', 'Температура өзгерісі (К)']],
+            en: [['Q', 'Heat supplied (J)'], ['ΔU', 'Internal energy change (J)'], ['A', 'Gas work (J)'], ['ΔT', 'Temp change (K)']]
           },
           controls: [
-            { key: 'dT', label: { ru: 'Нагрев ΔT', kz: 'Қыздыру ΔT', en: 'Temp. change ΔT' }, min: -100, max: 250, step: 10, unit: 'К' },
-            { key: 'n', label: { ru: 'Кол-во вещ. ν', kz: 'Зат мөлшері ν', en: 'Moles ν' }, min: 0.5, max: 3.0, step: 0.1, unit: 'моль' },
-            { key: 'i', label: { ru: 'Степени своб. i', kz: 'Еркіндік дәрежесі i', en: 'Deg. of freedom i' }, min: 3, max: 5, step: 2, unit: '' }
-          ]
+            { key: 'n', min: 1, max: 4, step: 0.5, unit: 'моль', label: { ru: 'Количество ν', kz: 'Мөлшері ν', en: 'Moles ν' } },
+            { key: 'dT', min: -100, max: 250, step: 10, unit: 'К', label: { ru: 'Нагрев ΔT', kz: 'Қыздыру ΔT', en: 'Heating ΔT' } },
+            { key: 'i', min: 3, max: 5, step: 2, unit: '', label: { ru: 'Степени свободы i', kz: 'Еркіндік дәрежесі i', en: 'Degrees i' } }
+          ],
+          explain: {
+            ru: 'Подведённое к газу количество теплоты Q идёт на изменение его внутренней энергии ΔU = (i/2)νRΔT и на совершение газом работы A = νRΔT при расширении.',
+            kz: 'Газға берілген жылу мөлшері Q оның ішкі энергиясын өзгертуге ΔU және ұлғайғанда жұмыс атқаруға A жұмсалады.',
+            en: 'Heat Q supplied to a gas goes into changing its internal energy ΔU = (i/2)νRΔT and performing expansion work A = νRΔT.'
+          }
         },
         electrostatics: {
           title: { ru: 'Электростатика: закон Кулона', kz: 'Электростатика: Кулон заңы', en: 'Electrostatics: Coulomb’s Law' },
           formula: 'F = k · |q₁ · q₂| / r²',
           vars: {
-            ru: [['q₁, q₂', 'Электрич. заряды (мкКл)'], ['r', 'Расстояние (м)'], ['k', '9·10⁹ Н·м²/Кл²'], ['F', 'Сила взаимодействия (Н)']],
-            kz: [['q₁, q₂', 'Электр зарядтары (мкКл)'], ['r', 'Арақашықтық (м)'], ['k', '9·10⁹ Н·м²/Кл²'], ['F', 'Өзара әсер күші (Н)']],
-            en: [['q₁, q₂', 'Electric charges (μC)'], ['r', 'Distance (m)'], ['k', '9·10⁹ N·m²/C²'], ['F', 'Electrostatic force (N)']]
-          },
-          explain: {
-            ru: 'Одноимённые заряды отталкиваются, а разноимённые притягиваются. Сила взаимодействия обратно пропорциональна квадрату расстояния r²: при сближении в 2 раза сила возрастает в 4 раза.',
-            kz: 'Аттас зарядтар тебіледі, ал әр аттас зарядтар тартылады. Өзара әсер күші r² арақашықтықтың квадратына кері пропорционал.',
-            en: 'Like charges repel and opposite charges attract. The force scales inversely with the square of distance r²: halving the distance quadruples the force.'
+            ru: [['F', 'Сила взаимодействия (Н)'], ['q₁, q₂', 'Точечные заряды (мкКл)'], ['r', 'Расстояние (м)'], ['k', '9·10⁹ Н·м²/Кл²']],
+            kz: [['F', 'Өзара әрекеттесу күші (Н)'], ['q₁, q₂', 'Нүктелік зарядтар (мкКл)'], ['r', 'Арақашықтық (м)'], ['k', '9·10⁹ Н·м²/Кл²']],
+            en: [['F', 'Electrostatic force (N)'], ['q₁, q₂', 'Point charges (μC)'], ['r', 'Distance (m)'], ['k', '9·10⁹ N·m²/C²']]
           },
           controls: [
-            { key: 'q1', label: { ru: 'Заряд q₁', kz: 'Заряд q₁', en: 'Charge q₁' }, min: -10, max: 10, step: 1, unit: 'мкКл' },
-            { key: 'q2', label: { ru: 'Заряд q₂', kz: 'Заряд q₂', en: 'Charge q₂' }, min: -10, max: 10, step: 1, unit: 'мкКл' },
-            { key: 'r', label: { ru: 'Расстояние r', kz: 'Арақашықтық r', en: 'Distance r' }, min: 0.15, max: 0.8, step: 0.05, unit: 'м' }
-          ]
+            { key: 'q1', min: -10, max: 10, step: 1, unit: 'мкКл', label: { ru: 'Заряд q₁', kz: 'Заряд q₁', en: 'Charge q₁' } },
+            { key: 'q2', min: -10, max: 10, step: 1, unit: 'мкКл', label: { ru: 'Заряд q₂', kz: 'Заряд q₂', en: 'Charge q₂' } },
+            { key: 'r', min: 0.15, max: 0.8, step: 0.05, unit: 'м', label: { ru: 'Расстояние r', kz: 'Қашықтық r', en: 'Distance r' } }
+          ],
+          explain: {
+            ru: 'Разноимённые заряды притягиваются, одноимённые отталкиваются. Сила обратно пропорциональна квадрату расстояния r².',
+            kz: 'Әр аттас зарядтар тартылады, аттас зарядтар тебіледі. Күш арақашықтықтың квадратына r² кері пропорционал.',
+            en: 'Opposite charges attract while like charges repel. Force decreases with the square of distance r².'
+          }
         },
         electrodynamics: {
-          title: { ru: 'Электродинамика: соединение проводников и закон Ома', kz: 'Электродинамика: өткізгіштерді жалғау және Ом заңы', en: 'Electrodynamics: Resistor Circuits & Ohm’s Law' },
+          title: { ru: 'Электродинамика: соединение проводников', kz: 'Электродинамика: өткізгіштерді жалғау', en: 'Electrodynamics: Circuits' },
           formula: '1/R = 1/R₁ + 1/R₂  |  I = U / R',
           vars: {
-            ru: [['U', 'Напряжение источника (В)'], ['R₁, R₂', 'Сопротивления резисторов (Ом)'], ['R', 'Общее сопротивление (Ом)'], ['I, I₁, I₂', 'Сила тока в цепи и ветвях (А)']],
-            kz: [['U', 'Ток көзінің кернеуі (В)'], ['R₁, R₂', 'Резистор кедергілері (Ом)'], ['R', 'Жалпы кедергі (Ом)'], ['I, I₁, I₂', 'Тізбектегі ток күші (А)']],
-            en: [['U', 'Source voltage (V)'], ['R₁, R₂', 'Resistances (Ω)'], ['R', 'Equivalent resistance (Ω)'], ['I, I₁, I₂', 'Total & branch currents (A)']]
-          },
-          explain: {
-            ru: 'При параллельном соединении напряжение на всех ветвях одинаково (U₁ = U₂ = U), общий ток равен сумме токов в ветвях (I = I₁ + I₂), а общее сопротивление всегда меньше наименьшего из резисторов: 1/R = 1/R₁ + 1/R₂. При последовательном — ток одинаков (I₁ = I₂ = I), а сопротивления складываются (R = R₁ + R₂).',
-            kz: 'Параллель жалғауда барлық тармақта кернеу бірдей (U₁ = U₂ = U), жалпы ток тармақтардағы токтардың қосындысына тең (I = I₁ + I₂), ал 1/R = 1/R₁ + 1/R₂. Тізбектей жалғауда ток бірдей, ал R = R₁ + R₂.',
-            en: 'In a parallel circuit, voltage is identical across every branch (U₁ = U₂ = U), currents add up (I = I₁ + I₂), and 1/R = 1/R₁ + 1/R₂. In a series circuit, current is the same everywhere and resistances add (R = R₁ + R₂).'
+            ru: [['U', 'Напряжение источника (В)'], ['R₁, R₂', 'Сопротивления резисторов (Ом)'], ['R', 'Общее сопротивление (Ом)'], ['I', 'Общий ток в цепи (А)']],
+            kz: [['U', 'Көз кернеуі (В)'], ['R₁, R₂', 'Резистор кедергілері (Ом)'], ['R', 'Жалпы кедергі (Ом)'], ['I', 'Жалпы ток күші (А)']],
+            en: [['U', 'Source voltage (V)'], ['R₁, R₂', 'Resistor values (Ω)'], ['R', 'Equivalent resistance (Ω)'], ['I', 'Total circuit current (A)']]
           },
           controls: [
             {
               key: 'conn',
               type: 'select',
-              label: { ru: 'Тип соединения', kz: 'Жалғау түрі', en: 'Connection type' },
+              label: { ru: 'Тип соединения', kz: 'Жалғау түрі', en: 'Connection' },
               options: [
-                { value: 'parallel', label: { ru: 'Параллельное соединение', kz: 'Параллель жалғау', en: 'Parallel connection' } },
-                { value: 'series', label: { ru: 'Последовательное соединение', kz: 'Тізбектей жалғау', en: 'Series connection' } }
+                { value: 'parallel', label: { ru: 'Параллельное соединение', kz: 'Параллель жалғау', en: 'Parallel' } },
+                { value: 'series', label: { ru: 'Последовательное соединение', kz: 'Тізбектей жалғау', en: 'Series' } }
               ]
             },
-            { key: 'U', label: { ru: 'Напряжение U', kz: 'Кернеу U', en: 'Voltage U' }, min: 2, max: 24, step: 1, unit: 'В' },
-            { key: 'R1', label: { ru: 'Резистор R₁', kz: 'Резистор R₁', en: 'Resistor R₁' }, min: 2, max: 20, step: 1, unit: 'Ом' },
-            { key: 'R2', label: { ru: 'Резистор R₂', kz: 'Резистор R₂', en: 'Resistor R₂' }, min: 2, max: 20, step: 1, unit: 'Ом' }
-          ]
+            { key: 'U', min: 2, max: 24, step: 1, unit: 'В', label: { ru: 'Напряжение U', kz: 'Кернеу U', en: 'Voltage U' } },
+            { key: 'R1', min: 2, max: 20, step: 1, unit: 'Ом', label: { ru: 'Резистор R₁', kz: 'Резистор R₁', en: 'Resistor R₁' } },
+            { key: 'R2', min: 2, max: 20, step: 1, unit: 'Ом', label: { ru: 'Резистор R₂', kz: 'Резистор R₂', en: 'Resistor R₂' } }
+          ],
+          explain: {
+            ru: 'При параллельном соединении напряжение U на обоих проводниках одинаково, общий ток делится между ветвями (I = I₁ + I₂), а общее сопротивление меньше меньшего: 1/R = 1/R₁ + 1/R₂.',
+            kz: 'Параллель жалғауда екі өткізгіштегі кернеу U бірдей, жалпы ток тармақтарға бөлінеді (I = I₁ + I₂), ал жалпы кедергі ең кіші кедергіден де кіші болады.',
+            en: 'In a parallel circuit, voltage U across both branches is equal, total current splits (I = I₁ + I₂), and total resistance satisfies 1/R = 1/R₁ + 1/R₂.'
+          }
         },
         magnetism: {
           title: { ru: 'Магнетизм: сила Лоренца', kz: 'Магнетизм: Лоренц күші', en: 'Magnetism: Lorentz Force' },
-          formula: 'Fₗ = |q| · v · B',
+          formula: 'Fₗ = |q| · v · B · sin(90°)',
           vars: {
-            ru: [['q', 'Заряд частицы (мкКл)'], ['v', 'Скорость частицы (м/с)'], ['B', 'Магнитная индукция (Тл)'], ['R', 'Радиус орбиты = m·v/(q·B)']],
-            kz: [['q', 'Бөлшек заряды (мкКл)'], ['v', 'Жылдамдық (м/с)'], ['B', 'Магнит индукциясы (Тл)'], ['R', 'Орбита радиусы']],
-            en: [['q', 'Particle charge (μC)'], ['v', 'Speed (m/s)'], ['B', 'Magnetic field (T)'], ['R', 'Orbit radius = m·v/(q·B)']]
-          },
-          explain: {
-            ru: 'Сила Лоренца всегда перпендикулярна скорости частицы v и линиям магнитного поля B. Она не меняет модуль скорости, а играет роль центростремительной силы, закручивая частицу по окружности.',
-            kz: 'Лоренц күші әрқашан жылдамдыққа v және магнит өрісіне B перпендикуляр. Ол бөлшекті шеңбер бойымен айналдырады.',
-            en: 'The Lorentz force acts perpendicular to both velocity v and magnetic field B, serving as a centripetal force that bends the charged particle into a circular orbit.'
+            ru: [['Fₗ', 'Сила Лоренца (мкН)'], ['q', 'Заряд частицы (мкКл)'], ['v', 'Скорость (м/с)'], ['B', 'Магнитная индукция (Тл)']],
+            kz: [['Fₗ', 'Лоренц күші (мкН)'], ['q', 'Бөлшек заряды (мкКл)'], ['v', 'Жылдамдық (м/с)'], ['B', 'Магнит индукциясы (Тл)']],
+            en: [['Fₗ', 'Lorentz force (μN)'], ['q', 'Charge (μC)'], ['v', 'Speed (m/s)'], ['B', 'Magnetic field (T)']]
           },
           controls: [
-            { key: 'q', label: { ru: 'Заряд q', kz: 'Заряд q', en: 'Charge q' }, min: 1, max: 5, step: 0.5, unit: 'мкКл' },
-            { key: 'v', label: { ru: 'Скорость v', kz: 'Жылдамдық v', en: 'Speed v' }, min: 10, max: 50, step: 2, unit: 'м/с' },
-            { key: 'B', label: { ru: 'Индукция B', kz: 'Индукция B', en: 'Field B' }, min: 0.2, max: 2.0, step: 0.1, unit: 'Тл' }
-          ]
+            { key: 'q', min: 1, max: 5, step: 0.5, unit: 'мкКл', label: { ru: 'Заряд q', kz: 'Заряд q', en: 'Charge q' } },
+            { key: 'v', min: 5, max: 30, step: 1, unit: 'м/с', label: { ru: 'Скорость v', kz: 'Жылдамдық v', en: 'Speed v' } },
+            { key: 'B', min: 0.2, max: 2.0, step: 0.1, unit: 'Тл', label: { ru: 'Индукция B', kz: 'Индукция B', en: 'Field B' } }
+          ],
+          explain: {
+            ru: 'Сила Лоренца всегда перпендикулярна скорости заряда (правило левой руки), поэтому она не меняет модуль скорости, а закручивает частицу по окружности.',
+            kz: 'Лоренц күші заряд жылдамдығына әрдайым перпендикуляр (сол қол ережесі), сондықтан бөлшекті шеңбер бойымен айналдырады.',
+            en: 'The Lorentz force acts perpendicular to velocity (left-hand rule), curving the charged particle into circular motion.'
+          }
         },
         optics: {
-          title: { ru: 'Оптика: закон преломления света (Снеллиуса)', kz: 'Оптика: жарықтың сыну заңы (Снеллиус)', en: 'Optics: Snell’s Law of Refraction' },
+          title: { ru: 'Оптика: закон Снеллиуса', kz: 'Оптика: Снеллиус заңы', en: 'Optics: Snell’s Law' },
           formula: 'n₁ · sin(α) = n₂ · sin(β)',
           vars: {
-            ru: [['α', 'Угол падения (°)'], ['β', 'Угол преломления (°)'], ['n₁', 'Показатель среды 1'], ['n₂', 'Показатель среды 2']],
+            ru: [['α', 'Угол падения (°)'], ['β', 'Угол преломления (°)'], ['n₁', 'Показатель 1-й среды'], ['n₂', 'Показатель 2-й среды']],
             kz: [['α', 'Түсу бұрышы (°)'], ['β', 'Сыну бұрышы (°)'], ['n₁', '1-орта көрсеткіші'], ['n₂', '2-орта көрсеткіші']],
             en: [['α', 'Incident angle (°)'], ['β', 'Refracted angle (°)'], ['n₁', 'Medium 1 index'], ['n₂', 'Medium 2 index']]
           },
-          explain: {
-            ru: 'При переходе в оптически более плотную среду (n₂ > n₁) луч прижимается к нормали (β < α). При переходе в менее плотную среду (n₁ > n₂) на больших углах возникает полное внутреннее отражение.',
-            kz: 'Оптикалық тығыз ортаға (n₂ > n₁) өткенде сәуле нормальға жақындайды (β < α). Сирек ортаға (n₁ > n₂) үлкен бұрышпен өткенде толық ішкі шағылу байқалады.',
-            en: 'Entering an optically denser medium (n₂ > n₁) bends the ray toward the normal (β < α). Going from denser to rarer medium beyond the critical angle causes total internal reflection.'
-          },
           controls: [
-            { key: 'angle', label: { ru: 'Угол падения α', kz: 'Түсу бұрышы α', en: 'Angle α' }, min: 5, max: 85, step: 1, unit: '°' },
-            { key: 'n1', label: { ru: 'Среда 1 (n₁)', kz: '1-орта (n₁)', en: 'Medium 1 (n₁)' }, min: 1.0, max: 2.42, step: 0.05, unit: '' },
-            { key: 'n2', label: { ru: 'Среда 2 (n₂)', kz: '2-орта (n₂)', en: 'Medium 2 (n₂)' }, min: 1.0, max: 2.42, step: 0.05, unit: '' }
-          ]
+            { key: 'angle', min: 5, max: 85, step: 1, unit: '°', label: { ru: 'Угол падения α', kz: 'Түсу бұрышы α', en: 'Angle α' } },
+            { key: 'n1', min: 1.0, max: 2.4, step: 0.05, unit: '', label: { ru: 'Среда n₁', kz: 'Орта n₁', en: 'Index n₁' } },
+            { key: 'n2', min: 1.0, max: 2.4, step: 0.05, unit: '', label: { ru: 'Среда n₂', kz: 'Орта n₂', en: 'Index n₂' } }
+          ],
+          explain: {
+            ru: 'При переходе света в оптически более плотную среду (n₂ > n₁) луч прижимается к перпендикуляру (β < α). При n₁ > n₂ возможно полное внутреннее отражение.',
+            kz: 'Жарық тығызырақ ортаға (n₂ > n₁) өткенде сәуле нормальға жақындайды (β < α). Ал n₁ > n₂ болғанда толық ішкі шағылу байқалуы мүмкін.',
+            en: 'Entering an optically denser medium (n₂ > n₁) bends light toward the normal (β < α). When n₁ > n₂, total internal reflection can occur.'
+          }
         },
         quantum: {
-          title: { ru: 'Квантовая физика: уравнение фотоэффекта', kz: 'Кванттық физика: фотоэффект теңдеуі', en: 'Quantum Physics: Photoelectric Effect' },
+          title: { ru: 'Квантовая физика: фотоэффект', kz: 'Кванттық физика: фотоэффект', en: 'Quantum: Photoelectric Effect' },
           formula: 'h·ν = A + Eₖₘₐₓ',
           vars: {
-            ru: [['λ', 'Длина волны света (нм)'], ['E_ф', 'Энергия фотона = hc/λ (эВ)'], ['A', 'Работа выхода (эВ)'], ['Eₖₘₐₓ', 'Макс. энергия электрона (эВ)']],
-            kz: [['λ', 'Толқын ұзындығы (нм)'], ['E_ф', 'Фотон энергиясы (эВ)'], ['A', 'Шығу жұмысы (эВ)'], ['Eₖₘₐₓ', 'Электрон энергиясы (эВ)']],
-            en: [['λ', 'Wavelength (nm)'], ['E_ph', 'Photon energy = hc/λ (eV)'], ['A', 'Work function (eV)'], ['Eₖₘₐₓ', 'Max electron KE (eV)']]
-          },
-          explain: {
-            ru: 'Фотоэффект возникает только тогда, когда энергия одного фотона E_ф = h·c/λ превышает работу выхода электрона A (короче красной границы λ₀). Избыток энергии переходит в кинетическую энергию вылетевшего электрона.',
-            kz: 'Фотоэффект тек фотон энергиясы E_ф = h·c/λ электронның шығу жұмысынан A асқанда ғана басталады. Артық энергия электронның кинетикалық энергиясына айналады.',
-            en: 'Electrons are ejected only if a single photon’s energy E_ph = h·c/λ exceeds the metal’s work function A. Any surplus becomes the electron’s maximum kinetic energy.'
+            ru: [['h·ν', 'Энергия фотона (эВ)'], ['A', 'Работа выхода (эВ)'], ['Eₖₘₐₓ', 'Макс. энергия электрона (эВ)'], ['λ', 'Длина волны света (нм)']],
+            kz: [['h·ν', 'Фотон энергиясы (эВ)'], ['A', 'Шығу жұмысы (эВ)'], ['Eₖₘₐₓ', 'Электрон энергиясы (эВ)'], ['λ', 'Толқын ұзындығы (нм)']],
+            en: [['h·ν', 'Photon energy (eV)'], ['A', 'Work function (eV)'], ['Eₖₘₐₓ', 'Max electron KE (eV)'], ['λ', 'Wavelength (nm)']]
           },
           controls: [
-            { key: 'lambda', label: { ru: 'Длина волны λ', kz: 'Толқын ұзындығы λ', en: 'Wavelength λ' }, min: 200, max: 700, step: 10, unit: 'нм' },
-            { key: 'A', label: { ru: 'Работа выхода A', kz: 'Шығу жұмысы A', en: 'Work function A' }, min: 1.5, max: 4.5, step: 0.1, unit: 'эВ' }
-          ]
+            { key: 'lambda', min: 200, max: 700, step: 10, unit: 'нм', label: { ru: 'Длина волны λ', kz: 'Толқын ұзындығы λ', en: 'Wavelength λ' } },
+            { key: 'A', min: 1.5, max: 4.5, step: 0.1, unit: 'эВ', label: { ru: 'Работа выхода A', kz: 'Шығу жұмысы A', en: 'Work function A' } }
+          ],
+          explain: {
+            ru: 'По уравнению Эйнштейна энергия фотона E_ф = hc/λ расходуется на работу выхода A и кинетическую энергию вылетевшего электрона Eₖₘₐₓ.',
+            kz: 'Эйнштейн теңдеуі бойынша фотон энергиясы E_ф = hc/λ электронды жұлып шығару жұмысына A және оның кинетикалық энергиясына жұмсалады.',
+            en: 'By Einstein’s equation, photon energy E_ph = hc/λ overcomes the work function A, giving the emitted electron kinetic energy Eₖₘₐₓ.'
+          }
         },
         nuclear: {
-          title: { ru: 'Ядерная физика: закон радиоактивного распада', kz: 'Ядролық физика: радиоактивті ыдырау заңы', en: 'Nuclear Physics: Radioactive Decay Law' },
-          formula: 'N(t) = N₀ · 2^(−t / T)',
+          title: { ru: 'Ядерная физика: радиоактивный распад', kz: 'Ядролық физика: радиоактивті ыдырау', en: 'Nuclear: Radioactive Decay' },
+          formula: 'N(t) = N₀ · 2^(-t / T)',
           vars: {
-            ru: [['N₀', 'Начальное число ядер'], ['N(t)', 'Нераспавшиеся ядра'], ['T', 'Период полураспада (с)'], ['t', 'Прошедшее время (с)']],
-            kz: [['N₀', 'Бастапқы ядролар саны'], ['N(t)', 'Ыдырамаған ядролар'], ['T', 'Жартылай ыдырау периоды (с)'], ['t', 'Уақыт (с)']],
-            en: [['N₀', 'Initial nuclei count'], ['N(t)', 'Remaining nuclei'], ['T', 'Half-life (s)'], ['t', 'Elapsed time (s)']]
-          },
-          explain: {
-            ru: 'За каждый период полураспада T количество радиоактивных ядер уменьшается ровно вдвое. Отдельный распад случаен, но для большого ансамбля ядер график N(t) точно следует экспоненциальному закону.',
-            kz: 'Әрбір T жартылай ыдырау периоды сайын радиоактивті ядролар саны дәл 2 есе азаяды. Үлкен жиынтық үшін N(t) графигі экспонента заңына дәл бағынады.',
-            en: 'After every half-life T, half of the remaining radioactive nuclei decay into stable daughters. While each decay is random, the ensemble closely follows the exponential curve.'
+            ru: [['N(t)', 'Оставшиеся ядра'], ['N₀', 'Начальное число ядер'], ['T', 'Период полураспада (с)'], ['t', 'Прошедшее время (с)']],
+            kz: [['N(t)', 'Қалған ядролар саны'], ['N₀', 'Бастапқы ядролар'], ['T', 'Жартылай ыдырау периоды (с)'], ['t', 'Өткен уақыт (с)']],
+            en: [['N(t)', 'Remaining nuclei'], ['N₀', 'Initial nuclei'], ['T', 'Half-life (s)'], ['t', 'Elapsed time (s)']]
           },
           controls: [
-            { key: 'N0', label: { ru: 'Начально ядер N₀', kz: 'Бастапқы N₀', en: 'Initial N₀' }, min: 25, max: 100, step: 5, unit: '' },
-            { key: 'T', label: { ru: 'Полураспад T', kz: 'Жартылай ыдырау T', en: 'Half-life T' }, min: 2, max: 15, step: 1, unit: 'с' }
-          ]
+            { key: 'N0', min: 32, max: 128, step: 16, unit: '', label: { ru: 'Число ядер N₀', kz: 'Ядролар саны N₀', en: 'Initial N₀' } },
+            { key: 'T', min: 1, max: 10, step: 0.5, unit: 'с', label: { ru: 'Период T', kz: 'Период T', en: 'Half-life T' } }
+          ],
+          explain: {
+            ru: 'За каждый период полураспада T число нераспавшихся радиоактивных ядер уменьшается ровно в 2 раза по экспоненциальному закону N(t) = N₀ · 2^(-t / T).',
+            kz: 'Әрбір T жартылай ыдырау периоды сайын ыдырамаған радиоактивті ядролардың саны дәл 2 есе азаяды: N(t) = N₀ · 2^(-t / T).',
+            en: 'Every half-life T, the number of undecayed radioactive nuclei drops by a factor of 2 according to N(t) = N₀ · 2^(-t / T).'
+          }
         },
         archimedes: {
-          hiddenTab: true,
-          title: { ru: 'Гидростатика: закон Архимеда и плавание корабля', kz: 'Гидростатика: Архимед заңы және кеменің жүзуі', en: 'Hydrostatics: Archimedes’ Principle & Ship Buoyancy' },
-          formula: 'F_A = ρ_ж · g · V_погр  |  F_тяж = m · g',
+          title: { ru: 'Гидростатика: закон Архимеда (плавание корабля)', kz: 'Гидростатика: Архимед заңы (кеменің жүзуі)', en: 'Hydrostatics: Archimedes’ Law' },
+          formula: 'F_A = ρ_ж · g · V_погр',
           vars: {
-            ru: [['F_A', 'Архимедова сила — направлена ВВЕРХ (кН)'], ['m·g', 'Сила тяжести — направлена ВНИЗ (кН)'], ['ρ_ср', 'Средняя плотность корабля (кг/м³)'], ['ρ_ж', 'Плотность воды (кг/м³)']],
-            kz: [['F_A', 'Архимед күші — ЖОҒАРЫ бағытталған (кН)'], ['m·g', 'Ауырлық күші — ТӨМЕН бағытталған (кН)'], ['ρ_орт', 'Кеменің орташа тығыздығы (кг/м³)'], ['ρ_с', 'Су тығыздығы (кг/м³)']],
-            en: [['F_A', 'Buoyant force — points UP (kN)'], ['m·g', 'Gravity — points DOWN (kN)'], ['ρ_avg', 'Average ship density (kg/m³)'], ['ρ_f', 'Fluid density (kg/m³)']]
-          },
-          explain: {
-            ru: 'Корабль из стали плавает, потому что внутри его корпуса много воздуха, и его средняя плотность ρ_ср меньше плотности воды ρ_ж. Сила тяжести m·g тянет корабль строго ВНИЗ, а выталкивающая сила Архимеда F_A толкает строго ВВЕРХ. Корабль погружается ровно настолько, чтобы F_A уравновесила m·g, при этом верхняя часть корпуса (надводный борт) остаётся выше уровня воды.',
-            kz: 'Болат кеме ішінде ауа көп болғандықтан орташа тығыздығы судан аз болып, су бетінде жүзеді. Ауырлық күші m·g төмен, ал Архимед күші F_A жоғары бағытталып, тепе-теңдікте болады.',
-            en: 'A steel ship floats because the air inside lowers its average density below water’s density. Gravity m·g pulls straight DOWN while Archimedes’ buoyant force F_A pushes straight UP until they balance, leaving the upper hull and deck safely above the waterline.'
+            ru: [['F_A', 'Сила Архимеда ↑ (кН)'], ['m·g', 'Сила тяжести ↓ (кН)'], ['ρ_ср', 'Средняя плотность корабля (кг/м³)'], ['ρ_ж', 'Плотность жидкости (кг/м³)']],
+            kz: [['F_A', 'Архимед күші ↑ (кН)'], ['m·g', 'Ауырлық күші ↓ (кН)'], ['ρ_ср', 'Кеменің орташа тығыздығы (кг/м³)'], ['ρ_ж', 'Сұйық тығыздығы (кг/м³)']],
+            en: [['F_A', 'Buoyant force ↑ (kN)'], ['m·g', 'Gravity force ↓ (kN)'], ['ρ_avg', 'Ship avg density (kg/m³)'], ['ρ_f', 'Fluid density (kg/m³)']]
           },
           controls: [
-            { key: 'rhoBody', label: { ru: 'Средняя плотность корабля ρ_ср', kz: 'Кеменің орт. тығыздығы ρ', en: 'Avg. ship density ρ_avg' }, min: 200, max: 1300, step: 25, unit: 'кг/м³' },
-            { key: 'rhoFluid', label: { ru: 'Плотность жидкости ρ_ж', kz: 'Сұйық тығыздығы ρ_с', en: 'Fluid density ρ_f' }, min: 800, max: 1300, step: 25, unit: 'кг/м³' },
-            { key: 'V', label: { ru: 'Объём корпуса V', kz: 'Корпус көлемі V', en: 'Hull volume V' }, min: 10, max: 50, step: 2, unit: 'м³' }
-          ]
+            { key: 'rhoBody', min: 250, max: 1300, step: 25, unit: 'кг/м³', label: { ru: 'Плотность корабля ρ_ср', kz: 'Кеме тығыздығы ρ_ср', en: 'Ship density ρ_avg' } },
+            { key: 'rhoFluid', min: 800, max: 1250, step: 25, unit: 'кг/м³', label: { ru: 'Плотность воды ρ_ж', kz: 'Су тығыздығы ρ_ж', en: 'Fluid density ρ_f' } },
+            { key: 'V', min: 4, max: 30, step: 1, unit: 'м³', label: { ru: 'Объём корпуса V', kz: 'Корпус көлемі V', en: 'Hull volume V' } }
+          ],
+          explain: {
+            ru: 'Корабль держится на воде, потому что внутри стального корпуса много воздуха, и его средняя плотность ρ_ср меньше плотности воды ρ_ж. Корабль погружается ровно настолько, чтобы выталкивающая сила Архимеда F_A (направленная строго ВВЕРХ) уравновесила силу тяжести m·g (направленную строго ВНИЗ).',
+            kz: 'Кеме су бетінде қалқып тұрады, себебі болат корпустың ішінде ауа көп және оның орташа тығыздығы ρ_ср су тығыздығынан ρ_ж кіші. Жоғары бағытталған Архимед күші F_A төмен бағытталған ауырлық күшін m·g теңгереді.',
+            en: 'A ship floats because trapped air inside its hollow steel hull lowers its average density ρ_avg below water density ρ_f. It sinks until the upward buoyant force F_A balances the downward weight m·g.'
+          }
+        },
+        energy: {
+          hiddenTab: true,
+          title: { ru: 'Механика: закон сохранения энергии', kz: 'Механика: энергияның сақталу заңы', en: 'Mechanics: Conservation of Energy' },
+          formula: 'Eₚ + Eₖ = m·g·h + m·v²/2 = const',
+          vars: {
+            ru: [['Eₚ', 'Потенциальная энергия mgh (Дж)'], ['Eₖ', 'Кинетическая энергия mv²/2 (Дж)'], ['H', 'Начальная высота (м)'], ['v', 'Скорость в точке (м/с)']],
+            kz: [['Eₚ', 'Потенциалдық энергия mgh (Дж)'], ['Eₖ', 'Кинетикалық энергия mv²/2 (Дж)'], ['H', 'Бастапқы биіктік (м)'], ['v', 'Нүктедегі жылдамдық (м/с)']],
+            en: [['Eₚ', 'Potential energy mgh (J)'], ['Eₖ', 'Kinetic energy mv²/2 (J)'], ['H', 'Initial height (m)'], ['v', 'Instantaneous speed (m/s)']]
+          },
+          controls: [
+            { key: 'H', min: 2, max: 25, step: 1, unit: 'м', label: { ru: 'Высота H', kz: 'Биіктік H', en: 'Height H' } },
+            { key: 'm', min: 0.5, max: 10, step: 0.5, unit: 'кг', label: { ru: 'Масса m', kz: 'Масса m', en: 'Mass m' } },
+            { key: 'g', min: 1.6, max: 24.8, step: 0.2, unit: 'м/с²', label: { ru: 'Ускорение g', kz: 'Үдеу g', en: 'Gravity g' } }
+          ],
+          explain: {
+            ru: 'В замкнутой системе без трения полная механическая энергия E = Eₚ + Eₖ остаётся неизменной: наверху максимальна потенциальная энергия (Eₚ = mgH, v = 0), а в нижней точке она полностью переходит в кинетическую (Eₖ = mv²/2).',
+            kz: 'Үйкеліссіз тұйық жүйеде толық механикалық энергия E = Eₚ + Eₖ тұрақты сақталады: ең жоғарғы нүктеде потенциалдық энергия максимал (Eₚ = mgH, v = 0), ал ең төменгі нүктеде ол толығымен кинетикалық энергияға (Eₖ = mv²/2) айналады.',
+            en: 'In a frictionless closed system, total mechanical energy E = Eₚ + Eₖ remains constant: at the top potential energy is maximum (Eₚ = mgH, v = 0), converting fully into kinetic energy (Eₖ = mv²/2) at the bottom.'
+          }
+        },
+        coanda: {
+          hiddenTab: true,
+          title: { ru: 'Аэродинамика: эффект Коанда и закон Бернулли', kz: 'Аэродинамика: Коанда эффектісі және Бернулли заңы', en: 'Aerodynamics: Coandă Effect & Bernoulli' },
+          formula: 'P + ρ·v²/2 = const  |  F_под ↑',
+          vars: {
+            ru: [['v₀', 'Скорость потока (м/с)'], ['P₁, P₂', 'Давление сверху и снизу (Па)'], ['α', 'Угол отклонения струи (°)'], ['F_под', 'Подъёмная сила ↑ (Н)']],
+            kz: [['v₀', 'Ағын жылдамдығы (м/с)'], ['P₁, P₂', 'Жоғарғы және төменгі қысым (Па)'], ['α', 'Ағынның бұрылу бұрышы (°)'], ['F_под', 'Көтеруші күш ↑ (Н)']],
+            en: [['v₀', 'Flow velocity (m/s)'], ['P₁, P₂', 'Top & bottom pressure (Pa)'], ['α', 'Jet deflection angle (°)'], ['F_lift', 'Lift force ↑ (N)']]
+          },
+          controls: [
+            { key: 'v0', min: 5, max: 35, step: 1, unit: 'м/с', label: { ru: 'Скорость потока v₀', kz: 'Ағын жылдамдығы v₀', en: 'Flow speed v₀' } },
+            { key: 'deflection', min: 0, max: 45, step: 1, unit: '°', label: { ru: 'Прилипание струи α', kz: 'Ағынның жабысуы α', en: 'Coandă deflection α' } },
+            { key: 'r', min: 30, max: 60, step: 2, unit: 'мм', label: { ru: 'Радиус цилиндра R', kz: 'Цилиндр радиусы R', en: 'Cylinder radius R' } }
+          ],
+          explain: {
+            ru: 'Эффект Коанда: струя воздуха или жидкости «прилипает» к выпуклой поверхности цилиндра/крыла и огибает её снаружи, отклоняясь вниз. Сверху скорость потока выше (v₁ > v₂), давление по закону Бернулли ниже (P₁ < P₂), а за счёт отклонения потока вниз возникает подъёмная сила F_под, направленная строго вверх.',
+            kz: 'Коанда эффектісі: ауа немесе сұйық ағыны цилиндрдің дөңес бетіне «жабысып», оны сыртынан айналып өтеді де төмен қарай бұрылады. Жоғарыда жылдамдық үлкен (v₁ > v₂), Бернулли заңы бойынша қысым төмен (P₁ < P₂), нәтижесінде жоғары бағытталған көтеруші күш F_под пайда болады.',
+            en: 'Coandă effect: a fluid jet attaches to the curved surface of a cylinder or airfoil, wrapping around the outside and deflecting downward. Higher speed on top reduces pressure (Bernoulli’s principle) and produces an upward lift force.'
+          }
         }
       };
 
       /* =========================================================
-         4. DOM ELEMENTS
+         4. DOM ELEMENT REFERENCES & TOAST HELPER
          ========================================================= */
       const els = {
         uiTitle: document.getElementById('uiTitle'),
         uiSubtitle: document.getElementById('uiSubtitle'),
         modeDetailedBtn: document.getElementById('modeDetailedBtn'),
         modeSocraticBtn: document.getElementById('modeSocraticBtn'),
-        uiSettingsBtn: document.getElementById('uiSettingsBtn'),
+        openSettingsBtn: document.getElementById('openSettingsBtn'),
         apiStatusDot: document.getElementById('apiStatusDot'),
+        uiSettingsBtn: document.getElementById('uiSettingsBtn'),
         questionForm: document.getElementById('questionForm'),
         questionInput: document.getElementById('questionInput'),
         clearQuestionBtn: document.getElementById('clearQuestionBtn'),
@@ -1989,7 +2035,6 @@
         chatInput: document.getElementById('chatInput'),
         chatMicBtn: document.getElementById('chatMicBtn'),
         chatSendBtn: document.getElementById('chatSendBtn'),
-        openSettingsBtn: document.getElementById('openSettingsBtn'),
         settingsModal: document.getElementById('settingsModal'),
         uiModalTitle: document.getElementById('uiModalTitle'),
         uiModalDesc: document.getElementById('uiModalDesc'),
@@ -2006,9 +2051,64 @@
       };
 
       const ctx = els.canvas.getContext('2d');
-      let toastTimer = null;
+    let toastTimer = null;
 
-      function showToast(msg) {
+    function formatPhysicsMath(str) {
+      if (str === null || str === undefined) return '';
+      let s = String(str);
+      s = s.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '($1)/($2)');
+      s = s.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '($1)/($2)');
+      const subMap = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', 'k': 'ₖ', 'p': 'ₚ', 'n': 'ₙ', 'm': 'ₘ', 'a': 'ₐ', 'e': 'ₑ', 'o': 'ₒ', 'x': 'ₓ', 'r': 'ᵣ', 't': 'ₜ' };
+      const supMap = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻', '−': '⁻', '+': '⁺', 'n': 'ⁿ', 't': 'ᵗ', 'T': 'ᵀ', '/': '⁄', '(': '⁽', ')': '⁾' };
+      s = s
+        .replace(/\\text\{([^{}]+)\}/g, '$1')
+        .replace(/\\mathrm\{([^{}]+)\}/g, '$1')
+        .replace(/\\left|\\right/g, '')
+        .replace(/\\cdot/g, '·')
+        .replace(/\\times/g, '×')
+        .replace(/\\approx/g, '≈')
+        .replace(/\\neq/g, '≠')
+        .replace(/\\leq/g, '≤')
+        .replace(/\\geq/g, '≥')
+        .replace(/\\Delta/g, 'Δ')
+        .replace(/\\alpha/g, 'α')
+        .replace(/\\beta/g, 'β')
+        .replace(/\\gamma/g, 'γ')
+        .replace(/\\theta/g, 'θ')
+        .replace(/\\lambda/g, 'λ')
+        .replace(/\\mu/g, 'μ')
+        .replace(/\\nu/g, 'ν')
+        .replace(/\\rho/g, 'ρ')
+        .replace(/\\omega/g, 'ω')
+        .replace(/\\pi/g, 'π')
+        .replace(/\\sin/g, 'sin')
+        .replace(/\\cos/g, 'cos')
+        .replace(/\\tan/g, 'tan')
+        .replace(/\\sqrt\{([^{}]+)\}/g, '√($1)')
+        .replace(/\^\(([^()]+)\)/g, (_, g) => g.replace(/\s+/g, '').split('').map(c => supMap[c] || c).join(''))
+        .replace(/\^\{([^{}]+)\}/g, (_, g) => g.replace(/\s+/g, '').split('').map(c => supMap[c] || c).join(''))
+        .replace(/\^([0-9n])/g, (_, c) => supMap[c] || c)
+        .replace(/\_\{([^{}]+)\}/gi, (_, g) => g.replace(/\s+/g, '').split('').map(c => subMap[c.toLowerCase()] || c).join(''))
+        .replace(/\_([0-9kp])/gi, (_, c) => subMap[c.toLowerCase()] || c)
+        .replace(/\$/g, '')
+        .replace(/\\/g, '');
+      return s;
+    }
+
+    function renderMathHtml(str) {
+      const clean = formatPhysicsMath(str);
+      const escaped = clean
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      // Render parenthesized exponents like 2^(-t / T) or 10^(-12) as true HTML <sup>
+      return escaped
+        .replace(/\^\(([^()]+)\)/g, '<sup>$1</sup>')
+        .replace(/\^([0-9a-zA-Z+\-−]+)/g, '<sup>$1</sup>')
+        .replace(/_([0-9a-zA-Z₁₂₀]+)/g, '<sub>$1</sub>');
+    }
+
+    function showToast(msg) {
         els.toast.textContent = msg;
         els.toast.classList.add('show');
         clearTimeout(toastTimer);
@@ -2021,36 +2121,147 @@
       let currentAudio = null;
       let currentAudioUrl = null;
       let ttsCache = new Map();
+      let ttsPending = new Map();
       let isAudioPaused = false;
+
+      function numberToKazakhWords(numStr) {
+        const clean = String(numStr).replace(',', '.').trim();
+        if (!/^-?\d+(?:\.\d+)?$/.test(clean)) return numStr;
+        const neg = clean.startsWith('-');
+        const absStr = neg ? clean.slice(1) : clean;
+        const parts = absStr.split('.');
+        const intVal = parseInt(parts[0], 10);
+
+        const ones = ['', 'бір', 'екі', 'үш', 'төрт', 'бес', 'алты', 'жеті', 'сегіз', 'тоғыз'];
+        const tens = ['', 'он', 'жиырма', 'отыз', 'қырық', 'елу', 'алпыс', 'жетпіс', 'сексен', 'тоқсан'];
+
+        const intToKz = (n) => {
+          if (n === 0) return 'нөл';
+          if (n >= 10000) return String(n);
+          let res = [];
+          const th = Math.floor(n / 1000);
+          if (th > 0) {
+            res.push(th === 1 ? 'мың' : ones[th] + ' мың');
+            n %= 1000;
+          }
+          const hu = Math.floor(n / 100);
+          if (hu > 0) {
+            res.push(hu === 1 ? 'жүз' : ones[hu] + ' жүз');
+            n %= 100;
+          }
+          const te = Math.floor(n / 10);
+          if (te > 0) {
+            res.push(tens[te]);
+            n %= 10;
+          }
+          if (n > 0) res.push(ones[n]);
+          return res.join(' ');
+        };
+
+        let out = (neg ? 'минус ' : '') + intToKz(intVal);
+        if (parts[1]) {
+          const decDigits = parts[1].replace(/0+$/, '');
+          if (decDigits.length > 0) {
+            const denom = decDigits.length === 1 ? 'оннан' : decDigits.length === 2 ? 'жүзден' : 'мыңнан';
+            const decVal = parseInt(decDigits, 10);
+            out += ` бүтін ${denom} ${intToKz(decVal)}`;
+          }
+        }
+        return out;
+      }
 
       function normalizeTextForSpeech(text, lang) {
         if (!text) return '';
         let t = text
           .replace(/[#*_`]/g, '')
-          .replace(/=/g, lang === 'en' ? ' equals ' : lang === 'kz' ? ' тең ' : ' равно ')
-          .replace(/≈/g, lang === 'en' ? ' approximately ' : lang === 'kz' ? ' шамамен ' : ' приблизительно равно ')
-          .replace(/±/g, lang === 'en' ? ' plus or minus ' : ' плюс-минус ')
-          .replace(/·|×/g, lang === 'en' ? ' times ' : lang === 'kz' ? ' көбейту ' : ' умножить на ')
-          .replace(/Δ/g, lang === 'en' ? ' delta ' : ' дельта ')
-          .replace(/ν/g, lang === 'en' ? ' nu ' : ' ню ')
-          .replace(/μ/g, lang === 'en' ? ' mu ' : ' мю ')
-          .replace(/α/g, lang === 'en' ? ' alpha ' : ' альфа ')
-          .replace(/β/g, lang === 'en' ? ' beta ' : ' бета ')
-          .replace(/θ₀|θ/g, lang === 'en' ? ' theta ' : ' тета ')
-          .replace(/Eₖ/g, lang === 'en' ? ' kinetic energy ' : lang === 'kz' ? ' кинетикалық энергия ' : ' кинетическая энергия ')
-          .replace(/Eₚ/g, lang === 'en' ? ' potential energy ' : lang === 'kz' ? ' потенциалдық энергия ' : ' потенциальная энергия ')
-          .replace(/Fₜᵣ/g, lang === 'en' ? ' friction force ' : lang === 'kz' ? ' үйкеліс күші ' : ' сила трения ')
-          .replace(/м\/с²/g, ' метров на секунду в квадрате ')
-          .replace(/м\/с/g, ' метров в секунду ')
-          .replace(/м³|m³/g, lang === 'en' ? ' cubic meters ' : ' кубических метров ')
-          .replace(/кПа|kPa/g, lang === 'en' ? ' kilopascals ' : ' килопаскалей ')
-          .replace(/Ом|Ω/g, lang === 'en' ? ' ohms ' : ' ом ')
-          .replace(/Дж/g, ' джоулей ')
-          .replace(/Вт/g, ' ватт ')
-          .replace(/°/g, lang === 'en' ? ' degrees ' : lang === 'kz' ? ' градус ' : ' градусов ')
-          .replace(/\s+/g, ' ')
-          .trim();
-        return t;
+          .replace(/\n+/g, '. ');
+
+        if (lang === 'kz') {
+          t = t
+            .replace(/=/g, ' тең ')
+            .replace(/≈/g, ' шамамен ')
+            .replace(/±/g, ' плюс-минус ')
+            .replace(/·|×/g, ' көбейтілген ')
+            .replace(/Δ/g, ' дельта ')
+            .replace(/ν/g, ' ню ')
+            .replace(/μ/g, ' мю ')
+            .replace(/ρ/g, ' ро ')
+            .replace(/α/g, ' альфа ')
+            .replace(/β/g, ' бета ')
+            .replace(/θ₀|θ/g, ' тета ')
+            .replace(/λ/g, ' лямбда ')
+            .replace(/Eₖₘₐₓ|Eₖ/g, ' кинетикалық энергия ')
+            .replace(/Eₚ/g, ' потенциалдық энергия ')
+            .replace(/Fₜᵣ/g, ' үйкеліс күші ')
+            .replace(/F_A|Fₐ/g, ' Архимед күші ')
+            .replace(/м\/с²/g, ' метр бөлінген секунд квадрат ')
+            .replace(/м\/с/g, ' метр бөлінген секунд ')
+            .replace(/м³|m³/g, ' текше метр ')
+            .replace(/кг\/м³|kg\/m³/g, ' килограмм бөлінген текше метр ')
+            .replace(/кПа|kPa/g, ' килопаскаль ')
+            .replace(/Ом|Ω/g, ' ом ')
+            .replace(/Дж/g, ' джоуль ')
+            .replace(/кН/g, ' килоньютон ')
+            .replace(/Н(?=\s|[.,;:!?)]|$)/g, ' ньютон ')
+            .replace(/В(?=\s|[.,;:!?)]|$)/g, ' вольт ')
+            .replace(/А(?=\s|[.,;:!?)]|$)/g, ' ампер ')
+            .replace(/Тл/g, ' тесла ')
+            .replace(/нм/g, ' нанометр ')
+            .replace(/эВ/g, ' электрон-вольт ')
+            .replace(/°/g, ' градус ')
+            .replace(/R₁|R1/gi, ' эр бір ')
+            .replace(/R₂|R2/gi, ' эр екі ')
+            .replace(/q₁|q1/gi, ' ку бір ')
+            .replace(/q₂|q2/gi, ' ку екі ')
+            .replace(/n₁|n1/gi, ' эн бір ')
+            .replace(/n₂|n2/gi, ' эн екі ')
+            .replace(/v₀|v0/gi, ' вэ нөл ')
+            .replace(/\bF\b/g, ' эф ')
+            .replace(/\bm\b/g, ' эм ')
+            .replace(/\ba\b/g, ' а ')
+            .replace(/\bU\b/g, ' у ')
+            .replace(/\bI\b/g, ' и ')
+            .replace(/\bR\b/g, ' эр ')
+            .replace(/\bP\b/g, ' пэ ')
+            .replace(/\bV\b/g, ' вэ ')
+            .replace(/\bT\b/g, ' тэ ')
+            .replace(/-?\d+(?:[.,]\d+)?/g, (m) => ' ' + numberToKazakhWords(m) + ' ');
+        } else {
+          t = t
+            .replace(/=/g, lang === 'en' ? ' equals ' : ' равно ')
+            .replace(/≈/g, lang === 'en' ? ' approximately ' : ' приблизительно равно ')
+            .replace(/±/g, lang === 'en' ? ' plus or minus ' : ' плюс-минус ')
+            .replace(/·|×/g, lang === 'en' ? ' times ' : ' умножить на ')
+            .replace(/Δ/g, lang === 'en' ? ' delta ' : ' дельта ')
+            .replace(/ν/g, lang === 'en' ? ' nu ' : ' ню ')
+            .replace(/μ/g, lang === 'en' ? ' mu ' : ' мю ')
+            .replace(/ρ/g, lang === 'en' ? ' rho ' : ' ро ')
+            .replace(/α/g, lang === 'en' ? ' alpha ' : ' альфа ')
+            .replace(/β/g, lang === 'en' ? ' beta ' : ' бета ')
+            .replace(/θ₀|θ/g, lang === 'en' ? ' theta ' : ' тета ')
+            .replace(/λ/g, lang === 'en' ? ' lambda ' : ' лямбда ')
+            .replace(/Eₖₘₐₓ|Eₖ/g, lang === 'en' ? ' kinetic energy ' : ' кинетическая энергия ')
+            .replace(/Eₚ/g, lang === 'en' ? ' potential energy ' : ' потенциальная энергия ')
+            .replace(/Fₜᵣ/g, lang === 'en' ? ' friction force ' : ' сила трения ')
+            .replace(/F_A/g, lang === 'en' ? ' buoyant force ' : ' сила Архимеда ')
+            .replace(/м\/с²/g, ' метров на секунду в квадрате ')
+            .replace(/м\/с/g, ' метров в секунду ')
+            .replace(/м³|m³/g, lang === 'en' ? ' cubic meters ' : ' кубических метров ')
+            .replace(/кг\/м³|kg\/m³/g, lang === 'en' ? ' kilograms per cubic meter ' : ' килограммов на кубический метр ')
+            .replace(/кПа|kPa/g, lang === 'en' ? ' kilopascals ' : ' килопаскалей ')
+            .replace(/Ом|Ω/g, lang === 'en' ? ' ohms ' : ' ом ')
+            .replace(/Дж/g, ' джоулей ')
+            .replace(/кН/g, ' килоньютонов ')
+            .replace(/Н\b/g, ' ньютонов ')
+            .replace(/В\b/g, ' вольт ')
+            .replace(/А\b/g, ' ампер ')
+            .replace(/Тл/g, ' тесла ')
+            .replace(/нм/g, ' нанометров ')
+            .replace(/эВ/g, ' электрон-вольт ')
+            .replace(/°/g, lang === 'en' ? ' degrees ' : ' градусов ');
+        }
+
+        return t.replace(/\s+/g, ' ').trim();
       }
 
       function populateBrowserVoices() {
@@ -2082,13 +2293,18 @@
         }
         const prefix = langCode.split('-')[0].toLowerCase();
         const langMatches = voices.filter(v => v.lang.toLowerCase().startsWith(prefix));
+        // Для казахского языка не подставляем русский голос с ломаным акцентом, если нет kk-голоса
+        if (prefix === 'kk' && !langMatches.length) {
+          const kazakhNamed = voices.find(v => /kazakh|қазақ|aigul|daulet/i.test(v.name));
+          return kazakhNamed || null;
+        }
         const pool = langMatches.length ? langMatches : voices.filter(v => v.lang.toLowerCase().startsWith('ru'));
         const candidates = pool.length ? pool : voices;
         const score = (v) => {
           const n = v.name.toLowerCase();
           let s = 0;
           if (/natural|neural|online|wavenet/.test(n)) s += 100;
-          if (/svetlana|dmitry|dariya|google|milena|katya|samantha|aria|jenny/.test(n)) s += 50;
+          if (/aigul|daulet|svetlana|dmitry|dariya|google|milena|katya|samantha|aria|jenny/.test(n)) s += 50;
           if (!v.localService) s += 20;
           return s;
         };
@@ -2141,13 +2357,78 @@
       function speakBrowserFallback(cleanText) {
         if (!('speechSynthesis' in window)) return;
         window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(cleanText);
         const locale = I18N[state.lang].speechLocale;
+        const voice = pickBestBrowserVoice(locale);
+        if (state.lang === 'kz' && !voice) {
+          showToast('В браузере не установлен казахский голос — используйте режим «Нейроголос ИИ»');
+          return;
+        }
+        const utter = new SpeechSynthesisUtterance(cleanText);
         utter.lang = locale;
         utter.rate = parseFloat(els.voiceRate.value) || 1.0;
-        const voice = pickBestBrowserVoice(locale);
         if (voice) utter.voice = voice;
         window.speechSynthesis.speak(utter);
+      }
+      async function fetchTtsAudioBlob(text, lang, speaker, timeoutMs = 8500) {
+        const cacheKey = `${lang}|${speaker}|${text}`;
+        if (ttsCache.has(cacheKey)) return ttsCache.get(cacheKey);
+        if (ttsPending.has(cacheKey)) return ttsPending.get(cacheKey);
+
+        // Gemini TTS лучше всего озвучивает казахский текст, когда ему передаётся сам чистый текст без длинных мета-инструкций
+        const ttsPrompt = lang === 'kz'
+          ? text
+          : lang === 'en'
+            ? `Read clearly in English: ${text}`
+            : `Прочитай живым учительским голосом: ${text}`;
+
+        const promise = (async () => {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), timeoutMs);
+          try {
+            const url = buildGeminiUrl('gemini-2.5-flash-preview-tts');
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: controller.signal,
+              body: JSON.stringify({
+                contents: [{ role: 'user', parts: [{ text: ttsPrompt }] }],
+                generationConfig: {
+                  responseModalities: ['AUDIO'],
+                  speechConfig: {
+                    voiceConfig: {
+                      prebuiltVoiceConfig: { voiceName: speaker }
+                    }
+                  }
+                }
+              })
+            });
+            if (!res.ok) {
+              const errTxt = await res.text().catch(() => '');
+              throw new Error(`TTS HTTP ${res.status}: ${errTxt.slice(0, 120)}`);
+            }
+            const data = await res.json();
+            const parts = data?.candidates?.[0]?.content?.parts || [];
+            const audioPart = parts.find(p => p.inlineData && p.inlineData.data);
+            if (!audioPart) throw new Error('No audio returned');
+            const wavBlob = pcm16ToWavBlob(audioPart.inlineData.data, 24000);
+            if (ttsCache.size > 24) ttsCache.clear();
+            ttsCache.set(cacheKey, wavBlob);
+            return wavBlob;
+          } finally {
+            clearTimeout(timer);
+            ttsPending.delete(cacheKey);
+          }
+        })();
+
+        ttsPending.set(cacheKey, promise);
+        return promise;
+      }
+
+      function prefetchTts(rawText) {
+        if (state.voiceMode !== 'ai') return;
+        const clean = normalizeTextForSpeech(rawText, state.lang);
+        if (!clean) return;
+        fetchTtsAudioBlob(clean, state.lang, state.aiSpeaker, 8000).catch(() => { /* silent prefetch */ });
       }
 
       async function speakText(rawText) {
@@ -2161,45 +2442,24 @@
           return;
         }
 
-        const cacheKey = `${state.aiSpeaker}|${text}`;
-        els.speakBtn.disabled = true;
-        els.speakIcon.innerHTML = '<span class="mini-spinner"></span>';
-        els.uiSpeakBtn.textContent = I18N[state.lang].speakingWait;
+        const speaker = els.aiSpeakerSelect.value || state.aiSpeaker;
+        state.aiSpeaker = speaker;
+        const cacheKey = `${state.lang}|${speaker}|${text}`;
+        const isCached = ttsCache.has(cacheKey);
+        if (!isCached) {
+          els.speakBtn.disabled = true;
+          els.speakIcon.innerHTML = '<span class="mini-spinner"></span>';
+          els.uiSpeakBtn.textContent = I18N[state.lang].speakingWait;
+        }
 
         try {
-          let wavBlob = ttsCache.get(cacheKey);
-          if (!wavBlob) {
-            const url = buildGeminiUrl('gemini-2.5-flash-preview-tts');
-            const res = await fetch(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [{ parts: [{ text }] }],
-                generationConfig: {
-                  responseModalities: ['AUDIO'],
-                  speechConfig: {
-                    voiceConfig: {
-                      prebuiltVoiceConfig: { voiceName: state.aiSpeaker }
-                    }
-                  }
-                }
-              })
-            });
-            if (!res.ok) throw new Error('TTS HTTP ' + res.status);
-            const data = await res.json();
-            const part = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-            if (!part || !part.data) throw new Error('No audio returned');
-            wavBlob = pcm16ToWavBlob(part.data, 24000);
-            if (ttsCache.size > 15) ttsCache.clear();
-            ttsCache.set(cacheKey, wavBlob);
-          }
-
+          const wavBlob = await fetchTtsAudioBlob(text, state.lang, speaker, 6500);
           currentAudioUrl = URL.createObjectURL(wavBlob);
           currentAudio = new Audio(currentAudioUrl);
           currentAudio.playbackRate = parseFloat(els.voiceRate.value) || 1.0;
           await currentAudio.play();
         } catch (err) {
-          showToast(I18N[state.lang].ttsFallbackToast);
+          showToast(I18N[state.lang].ttsFallbackToast + (err?.message ? ` (${err.message})` : ''));
           speakBrowserFallback(text);
         } finally {
           els.speakBtn.disabled = false;
@@ -2247,14 +2507,14 @@
          6. DIALOGUE RENDERING & SOCRATIC OFFLINE ENGINE
          ========================================================= */
       function renderVars(varsList) {
-        els.varsGrid.innerHTML = '';
-        (varsList || []).forEach(([sym, desc]) => {
-          const d = document.createElement('div');
-          d.className = 'var-item';
-          d.innerHTML = `<span class="var-sym">${sym}</span>— ${desc}`;
-          els.varsGrid.appendChild(d);
-        });
-      }
+      els.varsGrid.innerHTML = '';
+      (varsList || []).forEach(([sym, desc]) => {
+        const d = document.createElement('div');
+        d.className = 'var-item';
+        d.innerHTML = `<span class="var-sym">${renderMathHtml(sym)}</span>— ${renderMathHtml(desc)}`;
+        els.varsGrid.appendChild(d);
+      });
+    }
 
       function renderChatChips() {
         const t = I18N[state.lang];
@@ -2295,18 +2555,18 @@
           }
 
           const body = document.createElement('div');
-          body.className = 'chat-msg-text';
-          body.textContent = msg.text;
+        body.className = 'chat-msg-text';
+        body.textContent = formatPhysicsMath(msg.text);
 
-          wrap.appendChild(head);
-          wrap.appendChild(body);
+        wrap.appendChild(head);
+        wrap.appendChild(body);
 
-          if (msg.step) {
-            const st = document.createElement('div');
-            st.className = 'step-box';
-            st.textContent = msg.step;
-            wrap.appendChild(st);
-          }
+        if (msg.step) {
+          const st = document.createElement('div');
+          st.className = 'step-box';
+          st.textContent = formatPhysicsMath(msg.step);
+          wrap.appendChild(st);
+        }
 
           els.chatThread.appendChild(wrap);
         });
@@ -2322,6 +2582,7 @@
         });
         if (role === 'tutor') {
           state.customVoiceText = text;
+          prefetchTts(text);
         }
         renderChat();
       }
@@ -2818,6 +3079,10 @@
           initNuclearAtoms();
         } else if (sim === 'archimedes') {
           state.simRuntime.archimedes.phase = 0;
+        } else if (sim === 'energy') {
+          state.simRuntime.energy.phase = 0;
+        } else if (sim === 'coanda') {
+          state.simRuntime.coanda.phase = 0;
         }
       }
 
@@ -2905,14 +3170,14 @@
         const sim = state.activeSim;
         const p = state.params[sim];
         const L = state.lang;
-        els.formulaMain.textContent = SIM_META[sim].formula;
+        els.formulaMain.innerHTML = renderMathHtml(SIM_META[sim].formula);
 
         if (sim === 'kinematics') {
           const rad = (p.angle * Math.PI) / 180;
           const range = (p.v0 * p.v0 * Math.sin(2 * rad)) / p.g;
           const hMax = (p.v0 * p.v0 * Math.pow(Math.sin(rad), 2)) / (2 * p.g);
           const tFlight = (2 * p.v0 * Math.sin(rad)) / p.g;
-          els.formulaSub.textContent = `L = ${p.v0}²·sin(${2 * p.angle}°)/${p.g} = ${range.toFixed(1)} м  (H = ${hMax.toFixed(1)} м)`;
+          els.formulaSub.innerHTML = renderMathHtml(`L = ${p.v0}²·sin(${2 * p.angle}°)/${p.g} = ${range.toFixed(1)} м  (H = ${hMax.toFixed(1)} м)`);
           els.verifyText.textContent = L === 'en'
             ? `Flight time: t = ${tFlight.toFixed(2)} s | Range = ${range.toFixed(1)} m`
             : L === 'kz'
@@ -2923,7 +3188,7 @@
           const Ftr = p.mu * p.m * 9.8;
           const Fnet = Math.max(0, p.F - Ftr);
           const a = Fnet / p.m;
-          els.formulaSub.textContent = `a = (${p.F.toFixed(1)} − ${Ftr.toFixed(1)}) / ${p.m.toFixed(1)} = ${a.toFixed(2)} м/с²`;
+          els.formulaSub.innerHTML = renderMathHtml(`a = (${p.F.toFixed(1)} − ${Ftr.toFixed(1)}) / ${p.m.toFixed(1)} = ${a.toFixed(2)} м/с²`);
           els.verifyText.textContent = L === 'en'
             ? `Measured in model: Δv/Δt = ${a.toFixed(2)} m/s²`
             : L === 'kz'
@@ -2935,7 +3200,7 @@
           const P = (p.n * R * p.T) / p.V;
           const PkPa = P / 1000;
           const Rcheck = (P * p.V) / (p.n * p.T);
-          els.formulaSub.textContent = `P = (${p.n} · 8.31 · ${p.T}) / ${p.V} = ${PkPa.toFixed(1)} кПа`;
+          els.formulaSub.innerHTML = renderMathHtml(`P = (${p.n} · 8.31 · ${p.T}) / ${p.V} = ${PkPa.toFixed(1)} кПа`);
           els.verifyText.textContent = `PV / (νT) = ${Rcheck.toFixed(2)} Дж/(моль·К)`;
           els.verifyStatus.textContent = 'R = 8.31 ✓';
         } else if (sim === 'thermodynamics') {
@@ -2943,14 +3208,14 @@
           const dU = (p.i / 2) * p.n * R * p.dT;
           const A = p.n * R * p.dT;
           const Q = dU + A;
-          els.formulaSub.textContent = `Q = ${dU.toFixed(0)} + ${A.toFixed(0)} = ${Q.toFixed(0)} Дж`;
+          els.formulaSub.innerHTML = renderMathHtml(`Q = ${dU.toFixed(0)} + ${A.toFixed(0)} = ${Q.toFixed(0)} Дж`);
           els.verifyText.textContent = `ΔU = ${dU.toFixed(0)} Дж | A = ${A.toFixed(0)} Дж`;
           els.verifyStatus.textContent = 'Q = ΔU + A ✓';
         } else if (sim === 'electrostatics') {
           const k = 8.9875e9;
           const F = (k * Math.abs(p.q1 * 1e-6 * p.q2 * 1e-6)) / (p.r * p.r);
           const type = p.q1 * p.q2 === 0 ? 'нет силы' : (p.q1 * p.q2 < 0 ? 'притяжение' : 'отталкивание');
-          els.formulaSub.textContent = `F = 9·10⁹ · |${p.q1}·${p.q2}|·10⁻¹² / ${p.r}² = ${F.toFixed(2)} Н`;
+          els.formulaSub.innerHTML = renderMathHtml(`F = 9·10⁹ · |${p.q1}·${p.q2}|·10⁻¹² / ${p.r}² = ${F.toFixed(2)} Н`);
           els.verifyText.textContent = L === 'en'
             ? `Interaction: ${p.q1 * p.q2 < 0 ? 'Attraction' : p.q1 * p.q2 > 0 ? 'Repulsion' : 'Zero'} | F = ${F.toFixed(2)} N`
             : `Характер: ${type} | F = ${F.toFixed(2)} Н`;
@@ -2961,8 +3226,8 @@
             const I1 = p.U / p.R1;
             const I2 = p.U / p.R2;
             const Itot = I1 + I2;
-            els.formulaMain.textContent = '1/R = 1/R₁ + 1/R₂  |  I = U / R';
-            els.formulaSub.textContent = `R = (${p.R1}·${p.R2})/(${p.R1}+${p.R2}) = ${Req.toFixed(2)} Ом  |  I = ${p.U}/${Req.toFixed(2)} = ${Itot.toFixed(2)} А`;
+            els.formulaMain.innerHTML = renderMathHtml('1/R = 1/R₁ + 1/R₂  |  I = U / R');
+            els.formulaSub.innerHTML = renderMathHtml(`R = (${p.R1}·${p.R2})/(${p.R1}+${p.R2}) = ${Req.toFixed(2)} Ом  |  I = ${p.U}/${Req.toFixed(2)} = ${Itot.toFixed(2)} А`);
             els.verifyText.textContent = `I₁ = ${I1.toFixed(2)} А, I₂ = ${I2.toFixed(2)} А → I₁ + I₂ = ${(I1 + I2).toFixed(2)} А = I`;
             els.verifyStatus.textContent = L === 'en' ? 'Parallel ✓' : L === 'kz' ? 'Параллель ✓' : 'Параллельно ✓';
           } else {
@@ -2970,8 +3235,8 @@
             const Itot = p.U / Req;
             const U1 = Itot * p.R1;
             const U2 = Itot * p.R2;
-            els.formulaMain.textContent = 'R = R₁ + R₂  |  I = U / R';
-            els.formulaSub.textContent = `R = ${p.R1} + ${p.R2} = ${Req.toFixed(1)} Ом  |  I = ${p.U}/${Req.toFixed(1)} = ${Itot.toFixed(2)} А`;
+            els.formulaMain.innerHTML = renderMathHtml('R = R₁ + R₂  |  I = U / R');
+            els.formulaSub.innerHTML = renderMathHtml(`R = ${p.R1} + ${p.R2} = ${Req.toFixed(1)} Ом  |  I = ${p.U}/${Req.toFixed(1)} = ${Itot.toFixed(2)} А`);
             els.verifyText.textContent = `U₁ = ${U1.toFixed(2)} В, U₂ = ${U2.toFixed(2)} В → U₁ + U₂ = ${(U1 + U2).toFixed(2)} В = U`;
             els.verifyStatus.textContent = L === 'en' ? 'Series ✓' : L === 'kz' ? 'Тізбектей ✓' : 'Последовательно ✓';
           }
@@ -2979,14 +3244,14 @@
           const Fl = Math.abs(p.q) * 1e-6 * p.v * p.B; // N (shown in μN)
           const FlMicro = Math.abs(p.q) * p.v * p.B;
           const R = (p.v / (Math.max(0.1, p.q * p.B))) * 0.04;
-          els.formulaSub.textContent = `Fₗ = ${p.q} мкКл · ${p.v} м/с · ${p.B} Тл = ${FlMicro.toFixed(1)} мкН`;
+          els.formulaSub.innerHTML = renderMathHtml(`Fₗ = ${p.q} мкКл · ${p.v} м/с · ${p.B} Тл = ${FlMicro.toFixed(1)} мкН`);
           els.verifyText.textContent = `R ~ m·v / (q·B) ≈ ${R.toFixed(2)} м | F ⊥ v`;
           els.verifyStatus.textContent = 'Лоренц ✓';
         } else if (sim === 'optics') {
           const rad = (p.angle * Math.PI) / 180;
           const sinB = (p.n1 / p.n2) * Math.sin(rad);
           if (sinB > 1) {
-            els.formulaSub.textContent = `sin(β) = ${sinB.toFixed(2)} > 1 → ПВО!`;
+            els.formulaSub.innerHTML = renderMathHtml(`sin(β) = ${sinB.toFixed(2)} > 1 → ПВО!`);
             els.verifyText.textContent = L === 'en'
               ? 'Total Internal Reflection (critical angle exceeded)'
               : L === 'kz'
@@ -2995,7 +3260,7 @@
             els.verifyStatus.textContent = 'TIR ✓';
           } else {
             const beta = (Math.asin(sinB) * 180) / Math.PI;
-            els.formulaSub.textContent = `${p.n1.toFixed(2)}·sin(${p.angle}°) = ${p.n2.toFixed(2)}·sin(${beta.toFixed(1)}°)`;
+            els.formulaSub.innerHTML = renderMathHtml(`${p.n1.toFixed(2)}·sin(${p.angle}°) = ${p.n2.toFixed(2)}·sin(${beta.toFixed(1)}°)`);
             els.verifyText.textContent = `n₁·sin(α) = ${(p.n1 * Math.sin(rad)).toFixed(3)} | n₂·sin(β) = ${(p.n2 * sinB).toFixed(3)}`;
             els.verifyStatus.textContent = L === 'en' ? '100% Match' : L === 'kz' ? '100% сәйкес' : 'Совпадение 100%';
           }
@@ -3003,7 +3268,7 @@
           const Eph = 1239.8 / p.lambda; // eV
           const Ek = Math.max(0, Eph - p.A);
           const lambda0 = 1239.8 / p.A;
-          els.formulaSub.textContent = `E_ф = ${Eph.toFixed(2)} эВ | Eₖₘₐₓ = ${Ek.toFixed(2)} эВ`;
+          els.formulaSub.innerHTML = renderMathHtml(`E_ф = ${Eph.toFixed(2)} эВ | Eₖₘₐₓ = ${Ek.toFixed(2)} эВ`);
           els.verifyText.textContent = Eph > p.A
             ? `Фотоэффект идёт! Красная граница λ₀ = ${lambda0.toFixed(0)} нм`
             : `Нет фотоэффекта (λ > λ₀ = ${lambda0.toFixed(0)} нм)`;
@@ -3012,23 +3277,48 @@
           const rt = state.simRuntime.nuclear;
           const alive = rt.atoms.filter(a => !a.decayed).length;
           const theory = p.N0 * Math.pow(2, -rt.t / p.T);
-          els.formulaSub.textContent = `N(${rt.t.toFixed(1)}с) = ${p.N0} · 2^(−${(rt.t / p.T).toFixed(2)}) ≈ ${theory.toFixed(1)}`;
+          els.formulaSub.innerHTML = renderMathHtml(`N(${rt.t.toFixed(1)}с) = ${p.N0} · 2^(−${(rt.t / p.T).toFixed(2)}) ≈ ${theory.toFixed(1)}`);
           els.verifyText.textContent = `В модели осталось: ${alive} из ${p.N0} (теория: ${theory.toFixed(1)})`;
           els.verifyStatus.textContent = 'Распад ✓';
         } else if (sim === 'archimedes') {
-          const g = 9.8;
-          const m = p.rhoBody * p.V;
-          const Fg = (m * g) / 1000; // kN
-          const floats = p.rhoBody <= p.rhoFluid;
-          const subFrac = floats ? p.rhoBody / p.rhoFluid : 1.0;
-          const Vsub = p.V * subFrac;
-          const Fa = (p.rhoFluid * g * Vsub) / 1000; // kN
-          els.formulaSub.textContent = `F_A ↑ = ${Fa.toFixed(1)} кН  |  m·g ↓ = ${Fg.toFixed(1)} кН  (погружено ${(subFrac * 100).toFixed(0)}%)`;
-          els.verifyText.textContent = floats
-            ? `Корабль плавает (ρ_ср < ρ_ж): F_A ↑ = m·g ↓ = ${Fg.toFixed(1)} кН`
-            : `Корабль тонет (ρ_ср > ρ_ж): m·g ↓ (${Fg.toFixed(1)} кН) > F_A ↑ (${Fa.toFixed(1)} кН)`;
-          els.verifyStatus.textContent = floats ? 'Равновесие ✓' : 'Тонет ↓';
-        }
+        const g = 9.8;
+        const m = p.rhoBody * p.V;
+        const Fg = (m * g) / 1000; // kN
+        const floats = p.rhoBody <= p.rhoFluid;
+        const subFrac = floats ? p.rhoBody / p.rhoFluid : 1.0;
+        const Vsub = p.V * subFrac;
+        const Fa = (p.rhoFluid * g * Vsub) / 1000; // kN
+        els.formulaSub.innerHTML = renderMathHtml(`F_A ↑ = ${Fa.toFixed(1)} кН  |  m·g ↓ = ${Fg.toFixed(1)} кН  (погружено ${(subFrac * 100).toFixed(0)}%)`);
+        els.verifyText.textContent = floats
+          ? `Корабль плавает (ρ_ср < ρ_ж): F_A ↑ = m·g ↓ = ${Fg.toFixed(1)} кН`
+          : `Корабль тонет (ρ_ср > ρ_ж): m·g ↓ (${Fg.toFixed(1)} кН) > F_A ↑ (${Fa.toFixed(1)} кН)`;
+        els.verifyStatus.textContent = floats ? 'Равновесие ✓' : 'Тонет ↓';
+      } else if (sim === 'energy') {
+        const Etot = p.m * p.g * p.H;
+        const xNorm = Math.sin(state.simRuntime.energy.phase);
+        const hCur = p.H * xNorm * xNorm;
+        const Ep = p.m * p.g * hCur;
+        const Ek = Math.max(0, Etot - Ep);
+        const vCur = Math.sqrt((2 * Ek) / p.m);
+        els.formulaSub.innerHTML = renderMathHtml(`E = ${Ep.toFixed(1)} Дж + ${Ek.toFixed(1)} Дж = ${Etot.toFixed(1)} Дж  (h = ${hCur.toFixed(1)} м, v = ${vCur.toFixed(1)} м/с)`);
+        els.verifyText.textContent = L === 'en'
+          ? `Total energy Eₚ + Eₖ = ${Etot.toFixed(1)} J = const`
+          : L === 'kz'
+            ? `Толық энергия Eₚ + Eₖ = ${Etot.toFixed(1)} Дж = const`
+            : `Полная энергия Eₚ + Eₖ = ${Etot.toFixed(1)} Дж = const`;
+        els.verifyStatus.textContent = 'E = const ✓';
+      } else if (sim === 'coanda') {
+        const rhoAir = 1.225;
+        const dP = 0.5 * rhoAir * p.v0 * p.v0 * (p.deflection / 30);
+        const Flift = dP * (p.r / 1000) * 18;
+        els.formulaSub.innerHTML = renderMathHtml(`ΔP = P₂ − P₁ ≈ ${dP.toFixed(1)} Па  |  F_под ↑ ≈ ${Flift.toFixed(2)} Н`);
+        els.verifyText.textContent = L === 'en'
+          ? `Top flow faster (v₁ > v₂) → lower pressure (P₁ < P₂) → upward lift`
+          : L === 'kz'
+            ? `Жоғарғы ағын жылдамырақ (v₁ > v₂) → қысым төмен (P₁ < P₂) → көтеруші күш ↑`
+            : `Сверху скорость выше (v₁ > v₂) → давление ниже (P₁ < P₂) → подъёмная сила ↑`;
+        els.verifyStatus.textContent = 'Коанда ✓';
+      }
       }
 
       function switchToSimulator(simKey, customExplanation = null, customStep = null) {
@@ -3059,6 +3349,62 @@
           addChatMessage('tutor', exp, { isQuestion: false, step: customStep });
         }
         renderChatChips();
+      }
+
+      function enterIdleState() {
+        state.viewMode = 'idle';
+        state.currentAiTopic = null;
+        state.chatHistory = [];
+        state.socraticStep = 0;
+        state.customVoiceText = '';
+
+        els.canvas.style.display = 'block';
+        els.aiSvgContainer.style.display = 'none';
+        els.canvasActions.style.display = 'none';
+        els.controlsPanel.style.display = 'none';
+        els.varsGrid.innerHTML = '';
+        els.chatChips.innerHTML = '';
+
+        const idleText = {
+          ru: {
+            stageTitle: 'Лабораторный стенд готов к работе',
+            badge: 'Ожидание вопроса',
+            formula: '—',
+            sub: 'Введите вопрос или выберите раздел физики выше',
+            verify: 'Формула и проверка появятся после вопроса',
+            status: 'Готов',
+            welcome: 'Здравствуйте! Задайте любой вопрос по физике текстом или голосом, либо выберите раздел физики на панели выше — я построю наглядную модель, выведу формулу и объясню решение.'
+          },
+          kz: {
+            stageTitle: 'Зертханалық стенд жұмысқа дайын',
+            badge: 'Сұрақ күтілуде',
+            formula: '—',
+            sub: 'Сұрақ қойыңыз немесе жоғарыдан физика бөлімін таңдаңыз',
+            verify: 'Формула мен тексеру сұрақтан кейін пайда болады',
+            status: 'Дайын',
+            welcome: 'Сәлеметсіз бе! Физика бойынша кез келген сұрақты мәтінмен немесе дауыспен қойыңыз, не болмаса жоғарыдан бөлімді таңдаңыз — мен көрнекі модель құрып, формуласын шығарып беремін.'
+          },
+          en: {
+            stageTitle: 'Physics Laboratory Ready',
+            badge: 'Awaiting Question',
+            formula: '—',
+            sub: 'Ask a physics question or select a branch above',
+            verify: 'Formula and verification will appear after your question',
+            status: 'Ready',
+            welcome: 'Welcome! Ask any physics question by text or voice, or pick a physics branch above — I will build an interactive visual model, show the formula, and explain the solution.'
+          }
+        }[state.lang];
+
+        els.stageTitle.textContent = idleText.stageTitle;
+        els.stageBadge.textContent = idleText.badge;
+        els.stageBadge.className = 'badge badge-blue';
+        els.formulaMain.textContent = idleText.formula;
+        els.formulaSub.textContent = idleText.sub;
+        els.verifyText.textContent = idleText.verify;
+        els.verifyStatus.textContent = idleText.status;
+
+        renderTabs();
+        addChatMessage('tutor', idleText.welcome, { isQuestion: false });
       }
 
       /* =========================================================
@@ -3952,17 +4298,28 @@
         const gh = h * 0.6;
         const tMax = p.T * 4;
 
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(gx, gy - gh); ctx.lineTo(gx, gy); ctx.lineTo(gx + gw, gy); ctx.stroke();
+        // Horizontal guide lines for N0, N0/2, N0/4
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        [1, 0.5, 0.25].forEach(frac => {
+          const ly = gy - frac * gh;
+          ctx.beginPath();
+          ctx.moveTo(gx, ly);
+          ctx.lineTo(gx + gw, ly);
+          ctx.stroke();
+        });
 
-        // Theoretical curve
-        ctx.strokeStyle = 'rgba(220, 38, 38, 0.45)';
-        ctx.setLineDash([5, 4]);
-        ctx.lineWidth = 2;
+        // Axes with arrows
+        drawArrow(gx, gy + 6, gx, gy - gh - 16, '#334155', 'N(t)');
+        drawArrow(gx - 6, gy, gx + gw + 18, gy, '#334155', 't');
+
+        // Theoretical concave-up exponential curve N(t) = N0 * 2^(-t/T)
+        ctx.strokeStyle = '#2563eb';
+        ctx.setLineDash([6, 4]);
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        for (let i = 0; i <= 50; i++) {
-          const tt = (tMax * i) / 50;
+        for (let i = 0; i <= 60; i++) {
+          const tt = (tMax * i) / 60;
           const nn = p.N0 * Math.pow(2, -tt / p.T);
           const x = gx + (tt / tMax) * gw;
           const y = gy - (nn / p.N0) * gh;
@@ -3971,9 +4328,9 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Measured curve
+        // Measured stochastic curve
         ctx.strokeStyle = '#16a34a';
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
         rt.curve.forEach((pt, idx) => {
           const x = gx + (pt.t / tMax) * gw;
@@ -3982,13 +4339,25 @@
         });
         ctx.stroke();
 
-        // T markers
+        // Current point marker strictly ON the theoretical curve
+        const curTheoryN = p.N0 * Math.pow(2, -rt.t / p.T);
+        const curX = gx + Math.min(1, rt.t / tMax) * gw;
+        const curY = gy - (curTheoryN / p.N0) * gh;
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.arc(curX, curY, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Axis labels (N0, N0/2, T, 2T, 3T)
         ctx.fillStyle = '#475569';
         ctx.font = 'bold 11px monospace';
+        ctx.fillText('N₀', gx - 22, gy - gh + 4);
+        ctx.fillText('N₀/2', gx - 32, gy - gh * 0.5 + 4);
         for (let k = 1; k <= 3; k++) {
           const tx = gx + (k / 4) * gw;
           ctx.fillText(`${k}T`, tx - 6, gy + 16);
         }
+        ctx.fillStyle = '#16a34a';
         ctx.fillText('● Нераспавшиеся', startX, 28);
         ctx.fillStyle = '#64748b';
         ctx.fillText('● Распавшиеся', startX + 125, 28);
@@ -4113,54 +4482,299 @@
         ctx.closePath();
         ctx.fill();
 
-        // Waterline dashed indicator
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([6, 5]);
-        ctx.beginPath();
-        ctx.moveTo(14, waterY);
-        ctx.lineTo(w - 14, waterY);
-        ctx.stroke();
-        ctx.setLineDash([]);
+        // Force vectors from ship center of mass/buoyancy
+        const midShipY = deckY + hullH * 0.45;
+        const maxArrow = 72;
+        const refForce = Math.max(Fg, Fa, 1);
+        const fgLen = Math.max(28, (Fg / refForce) * maxArrow);
+        const faLen = Math.max(28, (Fa / refForce) * maxArrow);
 
-        // Center of mass & Force Vectors:
-        // STRICT PHYSICS: F_A points UP (y2 < y1), Gravity m*g points DOWN (y2 > y1)!
-        const originY = deckY + hullH * 0.45;
-        const maxF = Math.max(150, Fg, Fa);
-        const lenFa = 38 + (Fa / maxF) * 68;
-        const lenFg = 38 + (Fg / maxF) * 68;
+        // Gravity m·g strictly DOWNWARD (y2 > y1)
+        drawArrow(cx - 14, midShipY, cx - 14, midShipY + fgLen, '#dc2626', `m·g = ${Fg.toFixed(1)} кН`);
+        // Archimedes buoyant force F_A strictly UPWARD (y2 < y1)
+        drawArrow(cx + 14, midShipY, cx + 14, midShipY - faLen, '#16a34a', `F_A = ${Fa.toFixed(1)} кН`);
 
-        // Buoyant force F_A (GREEN, strictly UPWARD)
-        drawArrow(cx - 8, originY, cx - 8, originY - lenFa, '#16a34a', `F_A = ${Fa.toFixed(1)} кН (Архимедова ↑)`);
-        // Gravity m*g (RED, strictly DOWNWARD)
-        drawArrow(cx + 8, originY, cx + 8, originY + lenFg, '#dc2626', `m·g = ${Fg.toFixed(1)} кН (Тяжесть ↓)`);
-
-        // Center dot
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.arc(cx, originY, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        // HUD info box
+        // HUD status box
         ctx.fillStyle = 'rgba(255,255,255,0.92)';
         ctx.strokeStyle = '#e2e8f0';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.roundRect(14, 14, 248, 56, 10);
+        ctx.roundRect(14, 14, 240, 56, 10);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#0f172a';
         ctx.font = 'bold 12px monospace';
         ctx.fillText(`ρ_ср = ${p.rhoBody} кг/м³ | ρ_ж = ${p.rhoFluid} кг/м³`, 24, 35);
         ctx.fillStyle = floats ? '#16a34a' : '#dc2626';
-        ctx.fillText(floats ? 'Условие плавания: ρ_ср < ρ_ж ✓' : 'Тонет: ρ_ср > ρ_ж ↓', 24, 56);
+      ctx.fillText(floats ? 'Статус: плавает (F_A = m·g)' : 'Статус: тонет (m·g > F_A)', 24, 56);
+    }
+
+    function renderEnergy(w, h, dt) {
+      const p = state.params.energy;
+      const rt = state.simRuntime.energy;
+      const Etot = p.m * p.g * p.H;
+
+      if (!state.paused) {
+        rt.phase += dt * (1.35 + Math.sqrt(p.g / 9.8) * 0.45);
+        updateLiveFormula();
+      }
+
+      drawGrid(w, h);
+
+      // Parabolic U-shaped track where ball rolls strictly along y(x) = baseY - trackH * xNorm^2
+      const trackCx = w * 0.42;
+      const trackHalfW = w * 0.30;
+      const baseY = h * 0.80;
+      const trackH = h * 0.50;
+
+      // Ground line
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(trackCx - trackHalfW - 16, baseY + 12);
+      ctx.lineTo(trackCx + trackHalfW + 16, baseY + 12);
+      ctx.stroke();
+
+      // Track curve
+      ctx.strokeStyle = '#2563eb';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let i = -40; i <= 40; i++) {
+        const xn = i / 40;
+        const px = trackCx + xn * trackHalfW;
+        const py = baseY - trackH * xn * xn;
+        if (i === -40) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Ball position strictly ON the curve (offset upward along normal by ball radius R)
+      const xNorm = Math.sin(rt.phase);
+      const bx = trackCx + xNorm * trackHalfW;
+      const byTrack = baseY - trackH * xNorm * xNorm;
+      const dydx = (-2 * trackH * xNorm) / trackHalfW;
+      const normLen = Math.hypot(-dydx, 1);
+      const ballR = 11;
+      const bxCenter = bx + (dydx / normLen) * ballR;
+      const byCenter = byTrack - (1 / normLen) * ballR;
+
+      const ballGrad = ctx.createRadialGradient(bxCenter - 3, byCenter - 3, 2, bxCenter, byCenter, ballR);
+      ballGrad.addColorStop(0, '#38bdf8');
+      ballGrad.addColorStop(1, '#0284c7');
+      ctx.fillStyle = ballGrad;
+      ctx.beginPath();
+      ctx.arc(bxCenter, byCenter, ballR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Point labels
+      ctx.fillStyle = '#475569';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Eₚ max, Eₖ=0', trackCx - trackHalfW, baseY - trackH - 12);
+      ctx.fillText('Eₖ max, Eₚ=0', trackCx, baseY + 28);
+      ctx.fillText('Eₚ max, Eₖ=0', trackCx + trackHalfW, baseY - trackH - 12);
+      ctx.textAlign = 'left';
+
+      // Right side: Live Energy Bar Chart (Ep, Ek, E_total)
+      const hCur = p.H * xNorm * xNorm;
+      const Ep = p.m * p.g * hCur;
+      const Ek = Math.max(0, Etot - Ep);
+      const chartX = w * 0.78;
+      const chartBaseY = h * 0.78;
+      const chartMaxH = h * 0.52;
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(chartX - 10, chartBaseY);
+      ctx.lineTo(chartX + 126, chartBaseY);
+      ctx.stroke();
+
+      const bars = [
+        { label: 'Eₚ', val: Ep, col: '#2563eb' },
+        { label: 'Eₖ', val: Ek, col: '#16a34a' },
+        { label: 'E', val: Etot, col: '#7c3aed' }
+      ];
+      bars.forEach((b, idx) => {
+        const x = chartX + idx * 42;
+        const bh = Math.max(3, (b.val / Math.max(1, Etot)) * chartMaxH);
+        ctx.fillStyle = b.col;
+        ctx.beginPath();
+        ctx.roundRect(x, chartBaseY - bh, 28, bh, 5);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(b.label, x + 14, chartBaseY + 16);
+        ctx.textAlign = 'left';
+      });
+    }
+
+    function renderCoanda(w, h, dt) {
+      const p = state.params.coanda;
+      const rt = state.simRuntime.coanda;
+      if (!state.paused) {
+        rt.phase = (rt.phase + dt * (0.45 + p.v0 * 0.035)) % 1;
+      }
+
+      drawGrid(w, h);
+
+      const cx = w * 0.48;
+      const cy = h * 0.46;
+      const R = p.r;
+      const deflRad = (p.deflection * Math.PI) / 180;
+
+      // Streamlines that NEVER pierce the cylinder:
+      // Each streamline has impact parameter y0 relative to cylinder center cy.
+      // Upper streamlines (y0 <= 0) wrap smoothly ABOVE the cylinder (clearance >= R + gap) and deflect downward by Coanda effect!
+      // Lower streamlines (y0 > 0) wrap smoothly BELOW the cylinder (clearance >= R + gap) and also curve slightly downward.
+      const offsets = [-86, -62, -38, -16, 16, 42, 68, 92];
+      const xStart = 34;
+      const xEnd = w - 34;
+
+      const evalStreamY = (x, y0) => {
+        const dx = x - cx;
+        const isUpper = y0 <= 0;
+        const sign = isUpper ? -1 : 1;
+        const absY0 = Math.abs(y0);
+        // Smooth radial repulsion around cylinder so min distance from (cx, cy) is ALWAYS >= R + 8 + absY0 * 0.55
+        const minClear = R + 8 + absY0 * 0.65;
+        const bump = Math.max(0, minClear - absY0) * Math.exp(-(dx * dx) / (2 * (R * 1.45) * (R * 1.45)));
+        // Coanda downward deflection downstream (x > cx)
+        const wakeProgress = Math.max(0, (x - cx) / Math.max(80, xEnd - cx));
+        const coandaDrop = Math.tan(deflRad) * Math.max(0, x - cx) * 0.52 * Math.exp(-absY0 / 120) * (0.4 + 0.6 * wakeProgress);
+        return cy + sign * (absY0 + bump) + coandaDrop;
+      };
+
+      offsets.forEach((y0, idx) => {
+        const isUpper = y0 <= 0;
+        ctx.strokeStyle = isUpper ? '#2563eb' : '#0284c7';
+        ctx.lineWidth = isUpper ? 2.6 : 2.1;
+        ctx.beginPath();
+        const steps = 80;
+        for (let i = 0; i <= steps; i++) {
+          const x = xStart + ((xEnd - xStart) * i) / steps;
+          const y = evalStreamY(x, y0);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Moving flow tracers strictly ON each streamline
+        const tracerCount = 4;
+        ctx.fillStyle = isUpper ? '#1d4ed8' : '#0369a1';
+        for (let k = 0; k < tracerCount; k++) {
+          const t = (k / tracerCount + rt.phase + idx * 0.07) % 1;
+          const tx = xStart + (xEnd - xStart) * t;
+          const ty = evalStreamY(tx, y0);
+          ctx.beginPath();
+          ctx.arc(tx, ty, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      // Pressure zone badges (Low P1 above, High P2 below)
+      ctx.fillStyle = 'rgba(239, 246, 255, 0.94)';
+      ctx.strokeStyle = '#93c5fd';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(cx - 88, cy - R - 62, 176, 26, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#1d4ed8';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('v₁ ↑ (быстрее) → P₁ ↓', cx, cy - R - 45);
+
+      ctx.fillStyle = 'rgba(254, 242, 242, 0.94)';
+      ctx.strokeStyle = '#fca5a5';
+      ctx.beginPath();
+      ctx.roundRect(cx - 88, cy + R + 34, 176, 26, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#b91c1c';
+      ctx.fillText('v₂ ↓ (медленнее) → P₂ ↑', cx, cy + R + 51);
+      ctx.textAlign = 'left';
+
+      // Solid Cylinder drawn ON TOP of grid, cleanly between upper and lower streamlines
+      const cylGrad = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.3, 4, cx, cy, R);
+      cylGrad.addColorStop(0, '#f8fafc');
+      cylGrad.addColorStop(0.65, '#cbd5e1');
+      cylGrad.addColorStop(1, '#64748b');
+      ctx.fillStyle = cylGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 13px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Цилиндр', cx, cy + 5);
+      ctx.textAlign = 'left';
+
+      // Upward Lift force vector F_под (strictly UPWARD!)
+      if (p.deflection > 0) {
+        const liftLen = 28 + p.deflection * 1.1;
+        drawArrow(cx, cy - R, cx, cy - R - liftLen, '#16a34a', 'F_под ↑');
+      }
+
+      // Incoming flow arrow bottom-left
+      drawArrow(42, h - 32, 128, h - 32, '#0f172a', `Набегающий поток v₀ = ${p.v0} м/с`);
+    }
+
+    function renderIdleStage(w, h) {
+        drawGrid(w, h);
+        const cx = w * 0.5;
+        const cy = h * 0.46;
+
+        // Subtle decorative atom orbits
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.strokeStyle = 'rgba(37, 99, 235, 0.14)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 3; i++) {
+          ctx.save();
+          ctx.rotate((i * Math.PI) / 3);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 74, 26, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        const nucGrad = ctx.createRadialGradient(-3, -3, 2, 0, 0, 14);
+        nucGrad.addColorStop(0, '#60a5fa');
+        nucGrad.addColorStop(1, '#2563eb');
+        ctx.fillStyle = nucGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        const hint = {
+          ru: 'Задайте вопрос в строке поиска или выберите раздел физики',
+          kz: 'Іздеу жолына сұрақ жазыңыз немесе физика бөлімін таңдаңыз',
+          en: 'Type or speak a physics question above, or choose a branch'
+        }[state.lang];
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 14px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(hint, cx, cy + 72);
+        ctx.textAlign = 'left';
       }
 
       let lastFrame = performance.now();
       function animateLoop(now) {
         const dt = Math.min(0.05, (now - lastFrame) / 1000);
         lastFrame = now;
-        if (state.viewMode === 'canvas') {
+        if (state.viewMode === 'idle') {
+          const rect = els.stageContainer.getBoundingClientRect();
+          ctx.clearRect(0, 0, rect.width, rect.height);
+          renderIdleStage(rect.width, rect.height);
+        } else if (state.viewMode === 'canvas') {
           const rect = els.stageContainer.getBoundingClientRect();
           const w = rect.width;
           const h = rect.height;
@@ -4174,9 +4788,11 @@
           else if (state.activeSim === 'magnetism') renderMagnetism(w, h, dt);
           else if (state.activeSim === 'optics') renderOptics(w, h);
           else if (state.activeSim === 'quantum') renderQuantum(w, h, dt);
-          else if (state.activeSim === 'nuclear') renderNuclear(w, h, dt);
-          else if (state.activeSim === 'archimedes') renderArchimedes(w, h, dt);
-        }
+        else if (state.activeSim === 'nuclear') renderNuclear(w, h, dt);
+        else if (state.activeSim === 'archimedes') renderArchimedes(w, h, dt);
+        else if (state.activeSim === 'energy') renderEnergy(w, h, dt);
+        else if (state.activeSim === 'coanda') renderCoanda(w, h, dt);
+      }
         requestAnimationFrame(animateLoop);
       }
 
@@ -4186,8 +4802,15 @@
       function parseOfflineQuestion(qRaw) {
         const q = qRaw.toLowerCase();
 
-        // Не перехватывать офлайн-стендами темы, требующие ИИ-генерации (аэродинамика, линзы, эффект Доплера и др.)
-        if (/(аэродинам|гидродинам|крыл[аоуе]|бернулли|подъ[её]мн|самол[её]т|линз|зеркал|доплер|aerodynam|bernoulli|lens|doppler)/i.test(q)) {
+        if (/(коанд|обтекани|бернулли|цилиндр.*поток|поток.*цилиндр|coanda|bernoulli)/i.test(q)) {
+          return {
+            sim: 'coanda',
+            step: `v₀ = ${state.params.coanda.v0} м/с, угол прилипания α = ${state.params.coanda.deflection}°\nP + ρ·v²/2 = const → v₁ > v₂ ⇒ P₁ < P₂ ⇒ F_под ↑`
+          };
+        }
+
+        // Не перехватывать офлайн-стендами темы, требующие ИИ-генерации (крыло самолёта, линзы, эффект Доплера и др.)
+        if (/(аэродинам|гидродинам|крыл[аоуе]|подъ[её]мн|самол[её]т|линз|зеркал|доплер|aerodynam|lens|doppler)/i.test(q)) {
           return null;
         }
 
@@ -4206,14 +4829,27 @@
           };
         }
 
-        if (/(бросок|брошен|парабол|дальност|кинематик|projectile|launch|kinemat)/i.test(q)) {
-          const v0 = extract(/(\d+(?:[.,]\d+)?)\s*(?:м\/с|m\/s)/i, 10, 40);
+        if (/(сохранен.*энерг|энерг.*сақтал|потенциальн.*кинетическ|кинетическ.*потенциальн|conservation.*energy|potential.*kinetic)/i.test(q)) {
+          const H = extract(/(?:h\s*=\s*|высот[а-я]*\s*|биікті[а-я]*\s*)(\d+(?:[.,]\d+)?)/i, 2, 25);
+          const m = extract(/(?:m\s*=\s*|масс[а-я]*\s*)(\d+(?:[.,]\d+)?)/i, 0.5, 10);
+          if (H !== null) state.params.energy.H = H;
+          if (m !== null) state.params.energy.m = m;
+          const p = state.params.energy;
+          const Etot = (p.m * p.g * p.H).toFixed(1);
+          return {
+            sim: 'energy',
+            step: `m = ${p.m} кг, H = ${p.H} м\nE = Eₚ + Eₖ = m·g·H = ${Etot} Дж = const`
+          };
+        }
+
+        if (/(брос|пол[её]т|угол|парабол|кинемат|лақтыр|ұшу|projectile|kinemat|launch)/i.test(q)) {
+          const v0 = extract(/(?:v0\s*=\s*|v\s*=\s*|скорост[а-я]*\s*|жылдамдық\s*|speed\s*)(\d+(?:[.,]\d+)?)/i, 10, 40);
           const ang = extract(/(\d+(?:[.,]\d+)?)\s*(?:°|град|deg)/i, 15, 80);
           if (v0 !== null) state.params.kinematics.v0 = v0;
           if (ang !== null) state.params.kinematics.angle = ang;
           const p = state.params.kinematics;
-          const range = ((p.v0 * p.v0 * Math.sin((2 * p.angle * Math.PI) / 180)) / p.g).toFixed(1);
-          return { sim: 'kinematics', step: `v₀ = ${p.v0} м/с, α = ${p.angle}°\nL = v₀²·sin(2α)/g = ${range} м` };
+          const L = ((p.v0 * p.v0 * Math.sin((2 * p.angle * Math.PI) / 180)) / p.g).toFixed(1);
+          return { sim: 'kinematics', step: `v₀ = ${p.v0} м/с, α = ${p.angle}°\nL = v₀²·sin(2α)/g = ${L} м` };
         }
 
         const isNewtonExplicit = /(ньютон|динамик|второй\s+закон|ускорен|үдеу|newton|dynam|accel)/i.test(q);
@@ -4293,7 +4929,15 @@
         }
 
         if (/(ядерн|радиоактив|полураспад|распад|ыдырау|nuclear|radioact|half-life|decay)/i.test(q)) {
-          return { sim: 'nuclear', step: `N(t) = N₀ · 2^(−t/T)` };
+          return { sim: 'nuclear', step: `N(t) = N₀ · 2^(-t / T)` };
+        }
+
+        if (/(фотоэффект|фотон|квантов|работ[аы]\s+выход|длин[аы]\s+волн|photoelectric|photon|quantum)/i.test(q)) {
+          const lam = extract(/(\d+(?:[.,]\d+)?)\s*(?:нм|nm)/i, 200, 700);
+          const A = extract(/(\d+(?:[.,]\d+)?)\s*(?:эв|ev)/i, 1.5, 4.5);
+          if (lam !== null) state.params.quantum.lambda = lam;
+          if (A !== null) state.params.quantum.A = A;
+          return { sim: 'quantum', step: `λ = ${state.params.quantum.lambda} нм, A = ${state.params.quantum.A} эВ` };
         }
 
         return null;
@@ -4321,6 +4965,30 @@
             .replace(/\sheight="[^"]*"/gi, '');
           return `<svg${cleanedAttrs} width="100%" height="100%" preserveAspectRatio="xMidYMid meet">`;
         });
+        // Fix common LLM Bezier wave artifacts on radioactive decay diagrams by enforcing true monotonic 2^(-t/T) curve
+        if (/(распад|ыдырау|полураспад|decay|half-life)/i.test(svg)) {
+          const axisMatch = svg.match(/<line[^>]*x1="(\d+(?:\.\d+)?)"[^>]*y1="(\d+(?:\.\d+)?)"[^>]*x2="(\d+(?:\.\d+)?)"[^>]*y2="\2"/i);
+          const n0Match = svg.match(/<circle[^>]*cx="(\d+(?:\.\d+)?)"[^>]*cy="(\d+(?:\.\d+)?)"/i);
+          if (axisMatch && n0Match) {
+            const x0 = parseFloat(axisMatch[1]);
+            const yBase = parseFloat(axisMatch[2]);
+            const xEnd = parseFloat(axisMatch[3]) - 20;
+            const yTop = parseFloat(n0Match[2]);
+            const hSpan = yBase - yTop;
+            const wSpan = xEnd - x0;
+            if (hSpan > 60 && wSpan > 120) {
+              const pts = [];
+              for (let i = 0; i <= 50; i++) {
+                const frac = i / 50;
+                const tUnits = frac * 3.5;
+                const px = (x0 + frac * wSpan).toFixed(1);
+                const py = (yBase - hSpan * Math.pow(2, -tUnits)).toFixed(1);
+                pts.push(`${px},${py}`);
+              }
+              svg = svg.replace(/<path\b([^>]*?)d="M[^"]*"([^>]*?)\/>/i, `<polyline$1points="${pts.join(' ')}"$2/>`);
+            }
+          }
+        }
         return svg;
       }
 
@@ -4330,8 +4998,8 @@
 
         state.viewMode = 'svg';
         state.currentAiTopic = {
-          title: title || state.currentAiTopic?.title || els.stageTitle.textContent,
-          formula: formula || state.currentAiTopic?.formula || els.formulaMain.textContent,
+          title: formatPhysicsMath(title || state.currentAiTopic?.title || els.stageTitle.textContent),
+          formula: formatPhysicsMath(formula || state.currentAiTopic?.formula || els.formulaMain.textContent),
           explanation: state.currentAiTopic?.explanation || ''
         };
         renderTabs();
@@ -4342,16 +5010,16 @@
         els.aiSvgContainer.style.display = 'flex';
         els.aiSvgContainer.innerHTML = cleanSvg;
 
-        if (title) els.stageTitle.textContent = title;
+        if (title) els.stageTitle.textContent = formatPhysicsMath(title);
         els.stageBadge.textContent = I18N[state.lang].aiBadge;
         els.stageBadge.className = 'badge badge-purple';
 
-        if (formula) els.formulaMain.textContent = formula;
+        if (formula) els.formulaMain.innerHTML = renderMathHtml(formula);
         if (substitution !== undefined && substitution !== null && substitution !== '') {
-          els.formulaSub.textContent = substitution;
+          els.formulaSub.innerHTML = renderMathHtml(substitution);
         }
         if (verification) {
-          els.verifyText.textContent = verification;
+          els.verifyText.textContent = formatPhysicsMath(verification);
           els.verifyStatus.textContent = 'AI ✓';
         }
         if (Array.isArray(vars) && vars.length) renderVars(vars);
@@ -4384,16 +5052,19 @@
       }
 
       function buildGeminiUrl(model) {
+        const key = (state.apiKey || '').trim();
+        if (key) {
+          return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
+        }
         const proxy = (state.proxyUrl || '').trim().replace(/\/+$/, '');
         if (proxy) {
           return `${proxy}/v1beta/models/${model}:generateContent`;
         }
-        const key = (state.apiKey || '').trim();
-        return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
+        return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=`;
       }
 
       async function callGeminiJson(payload) {
-        const models = ['gemini-3-flash-preview', 'gemini-2.5-flash'];
+        const models = ['gemini-2.5-flash', 'gemini-3-flash-preview'];
         let lastErr = null;
         for (const model of models) {
           for (let attempt = 0; attempt < 2; attempt++) {
@@ -4405,18 +5076,28 @@
                 body: JSON.stringify(payload)
               });
               if (res.status === 429 || res.status >= 500) {
-                lastErr = new Error(`${model} HTTP ${res.status}`);
-                await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
+                const errBody = await res.text().catch(() => '');
+                lastErr = new Error(`${model} HTTP ${res.status}: ${errBody.slice(0, 140)}`);
+                await new Promise(r => setTimeout(r, 800 * Math.pow(2, attempt)));
                 continue;
               }
               if (!res.ok) {
-                lastErr = new Error(`${model} HTTP ${res.status}`);
+                const errBody = await res.text().catch(() => '');
+                let apiMsg = '';
+                try { apiMsg = JSON.parse(errBody)?.error?.message || ''; } catch (e) {}
+                lastErr = new Error(`${model} HTTP ${res.status}${apiMsg ? ' — ' + apiMsg : ''}`);
                 break;
               }
               const data = await res.json();
-              const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+              const parts = data?.candidates?.[0]?.content?.parts || [];
+              const rawText = parts.map(p => p.text || '').join('\n').trim();
+              if (!rawText) {
+                lastErr = new Error(`${model} empty response`);
+                continue;
+              }
               const cleaned = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
-              return JSON.parse(cleaned);
+              const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+              return JSON.parse(jsonMatch ? jsonMatch[0] : cleaned);
             } catch (e) {
               lastErr = e;
             }
@@ -4426,7 +5107,11 @@
       }
 
       async function fetchGeminiQuestion(question) {
-        const langName = state.lang === 'kz' ? 'Kazakh' : state.lang === 'en' ? 'English' : 'Russian';
+        const langName = state.lang === 'kz'
+          ? 'Kazakh (Қазақ тілі — write strictly in natural, literary Kazakh)'
+          : state.lang === 'en'
+            ? 'English'
+            : 'Russian';
         const modeInstruction = state.mode === 'socratic'
           ? 'In "explanation", give a brief 1-sentence setup and then ask the student a clear, engaging Socratic guiding question about THIS exact topic so they can deduce the law themselves.'
           : 'In "explanation", give a clear, friendly, thorough explanation of the physics law with intuition.';
@@ -4434,23 +5119,26 @@
         const prompt = `You are a physics teacher and scientific illustrator. Respond strictly in ${langName}.
 Student question: "${question}"
 ${modeInstruction}
-If the question directly matches one of the 11 built-in labs ("kinematics", "dynamics", "molecular", "thermodynamics", "electrostatics", "electrodynamics", "magnetism", "optics", "quantum", "nuclear", "archimedes"), set "matchedSim" to that key. Note: "electrostatics" is ONLY for stationary charges/Coulomb's law; "electrodynamics" is for Ohm's law, electric circuits, and parallel/series resistors; "archimedes" is for buoyancy, floating ships, and Archimedes' principle. Otherwise (e.g., aerodynamics, Bernoulli, kite design, lenses, etc.), set "matchedSim" to null and generate a clean, high-contrast, self-contained vector SVG diagram (viewBox="0 0 640 400") with gradients, clear labels, dimensions/arrows in ${langName}, and smooth CSS animations in "svg".
-CRITICAL SVG PHYSICS RULES:
-- Remember SVG coordinates: y=0 is TOP, y=400 is BOTTOM (y increases DOWNWARD).
-- Gravity (m·g, F_тяж, weight) MUST ALWAYS point DOWNWARD (y2 > y1, arrowhead pointing down toward y=400).
-- Buoyant force (F_A, Архимедова сила), Lift (F_под), and Normal force (N) MUST ALWAYS point UPWARD (y2 < y1, arrowhead pointing up toward y=0).
-- Floating objects (ships, boats) MUST have their upper hull (freeboard) and deck clearly ABOVE the waterline (y < waterlineY), with only the submerged lower hull below the waterline.
-- NEVER draw ASCII art (like / \\, +---, |) in "explanation"! Put all drawings and blueprints strictly inside "svg".
-Use Unicode math symbols (Δ, ν, α, β, ², ·, ≈) — NO LaTeX.
+If the question directly matches one of the 13 built-in labs ("kinematics", "dynamics", "molecular", "thermodynamics", "electrostatics", "electrodynamics", "magnetism", "optics", "quantum", "nuclear", "archimedes", "energy", "coanda"), set "matchedSim" to that key. Note: "electrostatics" is ONLY for stationary charges/Coulomb's law; "electrodynamics" is for Ohm's law, electric circuits, and parallel/series resistors; "archimedes" is for buoyancy, floating ships, and Archimedes' principle; "energy" is for conservation of mechanical energy (Eₚ + Eₖ = const); "coanda" is for Coandă effect, cylinder flow, and Bernoulli's principle. Otherwise (e.g., kite design, lenses, Doppler effect, etc.), set "matchedSim" to null and generate a clean, high-contrast, light-background vector SVG diagram (viewBox="0 0 640 400") with gradients, clear labels, dimensions/arrows in ${langName}, and smooth CSS/SMIL animations in "svg".
+CRITICAL SVG & MATH FORMATTING RULES:
+- NEVER output raw LaTeX commands like \\frac, \\text, \\cdot, \\alpha, _p, _k, ^2 in "formula", "substitution", "verification", "vars", "explanation", or SVG text! Always write clean Unicode math: Eₚ + Eₖ = const, N(t) = N₀ · 2⁻ᵗ/ᵀ.
+- Streamlines, airflows, light rays, and trajectories MUST NEVER pass through or pierce solid obstacles (cylinders, airfoils, walls) — they must smoothly bend around the exterior contour!
+- NEVER draw mathematical function graphs (exponential decay, parabolas, sine waves) using cubic Bezier curves (C or S commands), which create false waves and humps! Always plot function graphs with a multi-point <polyline points="x1,y1 x2,y2 ..." fill="none" /> computed from exact mathematical coordinates!
+- For exponential radioactive decay N(t) = N₀ · 2⁻ᵗ/ᵀ, y(t) MUST strictly decrease monotonically without any upward bumps: at t=0 -> y_top, at t=T -> midpoint, at t=2T -> 3/4 down, at t=3T -> 7/8 down.
+- Place SVG titles at y >= 34 (never y < 26) so top text is NEVER clipped by the viewport edge.
+- Use a clean LIGHT academic background (#ffffff or #f8fafc) with dark legible text (#0f172a) in SVG diagrams.
+- If an object moves along a curve or path in SVG, you MUST define <path id="trajPath" d="..." /> and move the object strictly along it with <animateMotion dur="3s" repeatCount="indefinite"><mpath href="#trajPath"/></animateMotion> so the ball NEVER detaches from the trajectory line!
+- Remember SVG coordinates: y=0 is TOP, y=400 is BOTTOM (y increases DOWNWARD). Gravity (m·g, F_тяж) MUST point DOWNWARD (y2 > y1); Buoyant force (F_A) and Lift MUST point UPWARD (y2 < y1).
+- NEVER draw ASCII art in "explanation".
 Return ONLY valid JSON with keys:
 {
-  "matchedSim": null or "kinematics"|"dynamics"|"molecular"|"thermodynamics"|"electrostatics"|"electrodynamics"|"magnetism"|"optics"|"quantum"|"nuclear"|"archimedes",
+  "matchedSim": null or "kinematics"|"dynamics"|"molecular"|"thermodynamics"|"electrostatics"|"electrodynamics"|"magnetism"|"optics"|"quantum"|"nuclear"|"archimedes"|"energy"|"coanda",
   "title": "short topic title",
-  "formula": "main formula in Unicode",
-  "substitution": "example numeric substitution or key relation",
+  "formula": "main formula in clean Unicode (NO LaTeX)",
+  "substitution": "example numeric substitution in clean Unicode (NO LaTeX)",
   "verification": "short verification summary",
   "vars": [["symbol", "meaning"]],
-  "explanation": "response text (NO ASCII art)",
+  "explanation": "response text (NO LaTeX, NO ASCII art)",
   "svg": "<svg viewBox='0 0 640 400' xmlns='http://www.w3.org/2000/svg'>...</svg>"
 }`;
 
@@ -4461,7 +5149,11 @@ Return ONLY valid JSON with keys:
       }
 
       async function fetchGeminiDialogue(userText) {
-        const langName = state.lang === 'kz' ? 'Kazakh' : state.lang === 'en' ? 'English' : 'Russian';
+        const langName = state.lang === 'kz'
+          ? 'Kazakh (Қазақ тілі — respond strictly in natural, literary Kazakh)'
+          : state.lang === 'en'
+            ? 'English'
+            : 'Russian';
         const modePrompt = state.mode === 'socratic'
           ? 'You are in SOCRATIC mode ("Помоги понять самому"). Warmly evaluate the student\'s answer against the current physics topic. Praise correct reasoning, gently correct mistakes with hints, and ask the next guiding question (set isQuestion=true) until they master the concept.'
           : 'You are in DETAILED mode. Answer the student\'s follow-up question clearly, concisely, and warmly, building on the previous conversation and current physics topic. NEVER repeat the previous tutor message.';
@@ -4484,16 +5176,13 @@ ${simUpdateHint}
 Return ONLY valid JSON: { "reply": "string (NO ASCII art)", "isQuestion": boolean, "voiceText": "string", "simUpdates": null | object, "svg": null | "<svg viewBox='0 0 640 400' xmlns='http://www.w3.org/2000/svg'>...</svg>", "title": null | "string", "formula": null | "string" }`;
 
         // Нормализуем историю для Gemini API: роли user/model должны строго чередоваться и начинаться с user
-        const rawHistory = state.chatHistory.slice(-10).map(m => ({
-          role: m.role === 'student' ? 'user' : 'model',
-          text: m.text
-        }));
         const contents = [];
-        for (const item of rawHistory) {
-          if (contents.length > 0 && contents[contents.length - 1].role === item.role) {
-            contents[contents.length - 1].parts[0].text += '\n' + item.text;
+        for (const m of state.chatHistory) {
+          const role = m.role === 'student' ? 'user' : 'model';
+          if (contents.length > 0 && contents[contents.length - 1].role === role) {
+            contents[contents.length - 1].parts[0].text += '\n' + m.text;
           } else {
-            contents.push({ role: item.role, parts: [{ text: item.text }] });
+            contents.push({ role, parts: [{ text: m.text }] });
           }
         }
         if (contents.length === 0 || contents[0].role !== 'user') {
@@ -4513,6 +5202,7 @@ Return ONLY valid JSON: { "reply": "string (NO ASCII art)", "isQuestion": boolea
       async function handleQuestionSubmit(rawQ) {
         const q = rawQ.trim();
         if (!q) return;
+        state.lastQuestion = q;
 
         // 1. Сначала пробуем точный офлайн-парсер (с защитой от аэродинамики и др. тем)
         const offline = parseOfflineQuestion(q);
@@ -4558,12 +5248,12 @@ Return ONLY valid JSON: { "reply": "string (NO ASCII art)", "isQuestion": boolea
               els.canvasActions.style.display = 'none';
               els.aiSvgContainer.style.display = 'flex';
               els.aiSvgContainer.innerHTML = '<div style="color:#64748b;font-weight:700;text-align:center;padding:24px;">Схема не была передана ИИ — попросите в диалоге: «Нарисуй схему»</div>';
-              els.stageTitle.textContent = aiData.title || q;
+              els.stageTitle.textContent = formatPhysicsMath(aiData.title || q);
               els.stageBadge.textContent = I18N[state.lang].aiBadge;
               els.stageBadge.className = 'badge badge-purple';
-              els.formulaMain.textContent = aiData.formula || '—';
-              els.formulaSub.textContent = aiData.substitution || '';
-              els.verifyText.textContent = aiData.verification || I18N[state.lang].verified;
+              els.formulaMain.innerHTML = renderMathHtml(aiData.formula || '—');
+              els.formulaSub.innerHTML = renderMathHtml(aiData.substitution || '');
+              els.verifyText.textContent = formatPhysicsMath(aiData.verification || I18N[state.lang].verified);
               els.verifyStatus.textContent = 'AI ✓';
               renderVars(aiData.vars || []);
             } else {
@@ -4580,8 +5270,9 @@ Return ONLY valid JSON: { "reply": "string (NO ASCII art)", "isQuestion": boolea
             }
           }
         } catch (err) {
-          const needsKey = !state.proxyUrl?.trim() && (!state.apiKey || state.apiKey.trim().length <= 10);
-          const msg = needsKey ? I18N[state.lang].noApiFallback : 'Ошибка Gemini API: проверьте прокси, ключ или интернет';
+          const needsKey = !state.proxyUrl?.trim() && (!state.apiKey || state.apiKey.trim().length <= 10) && !isSandboxPreview;
+          const detail = err?.message ? ` (${err.message})` : '';
+          const msg = needsKey ? I18N[state.lang].noApiFallback : `Ошибка Gemini API${detail}`;
           showToast(msg);
           addChatMessage('student', q);
           addChatMessage('tutor', msg, { isQuestion: false });
@@ -4743,7 +5434,9 @@ Return ONLY valid JSON: { "reply": "string (NO ASCII art)", "isQuestion": boolea
         renderTabs();
         renderControls();
         renderChatChips();
-        if (state.viewMode === 'canvas') {
+        if (state.viewMode === 'idle') {
+          enterIdleState();
+        } else if (state.viewMode === 'canvas') {
           els.stageTitle.textContent = SIM_META[state.activeSim].title[state.lang];
           els.stageBadge.textContent = t.labBadge;
           renderVars(SIM_META[state.activeSim].vars[state.lang]);
@@ -4758,7 +5451,13 @@ Return ONLY valid JSON: { "reply": "string (NO ASCII art)", "isQuestion": boolea
           document.querySelectorAll('[data-lang]').forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
           state.lang = btn.dataset.lang;
+          stopSpeech();
           applyLanguage();
+          if (state.viewMode === 'canvas') {
+            switchToSimulator(state.activeSim);
+          } else if (state.viewMode === 'svg' && state.lastQuestion) {
+            handleQuestionSubmit(state.lastQuestion);
+          }
         });
       });
 
@@ -4804,7 +5503,9 @@ Return ONLY valid JSON: { "reply": "string (NO ASCII art)", "isQuestion": boolea
       });
 
       els.clearChatBtn.addEventListener('click', () => {
-        if (state.viewMode === 'canvas') {
+        if (state.viewMode === 'idle') {
+          enterIdleState();
+        } else if (state.viewMode === 'canvas') {
           switchToSimulator(state.activeSim);
         } else {
           state.chatHistory = [];
@@ -4838,6 +5539,10 @@ Return ONLY valid JSON: { "reply": "string (NO ASCII art)", "isQuestion": boolea
       els.aiSpeakerSelect.addEventListener('change', () => {
         state.aiSpeaker = els.aiSpeakerSelect.value;
         safeSetStorage('physics_lab_ai_speaker', state.aiSpeaker);
+        stopSpeech();
+        const lastTutor = [...state.chatHistory].reverse().find(m => m.role === 'tutor');
+        const txt = state.customVoiceText || (lastTutor ? lastTutor.text : '');
+        if (txt) prefetchTts(txt);
       });
 
       // Settings Modal
@@ -4903,7 +5608,7 @@ Return ONLY valid JSON: { "reply": "string (NO ASCII art)", "isQuestion": boolea
         resizeCanvas();
         updateVoiceBadge();
         applyLanguage();
-        switchToSimulator('kinematics');
+        enterIdleState();
         requestAnimationFrame(animateLoop);
       };
     })();
