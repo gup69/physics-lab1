@@ -5520,8 +5520,11 @@ export default {
       }
 
       async function callGeminiJson(payload) {
-        const models = ['gemini-2.5-flash', 'gemini-3-flash-preview'];
+        const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3-flash-preview'];
         let lastErr = null;
+        let sawQuota = false;
+        let retryHint = '';
+
         for (const model of models) {
           for (let attempt = 0; attempt < 2; attempt++) {
             try {
@@ -5533,7 +5536,16 @@ export default {
               });
               if (res.status === 429 || res.status >= 500) {
                 const errBody = await res.text().catch(() => '');
-                lastErr = new Error(`${model} HTTP ${res.status}: ${errBody.slice(0, 140)}`);
+                if (res.status === 429) {
+                  sawQuota = true;
+                  const rm = errBody.match(/retry in\s+([0-9hms.]+)/i);
+                  if (rm) retryHint = rm[1].replace(/\.\d+s/, 's');
+                  lastErr = new Error(`${model} HTTP 429`);
+                  // If daily quota is exhausted, skip retrying the same model and try the next fallback model immediately
+                  if (/PerDay|free_tier_requests|limit:\s*\d+/i.test(errBody)) break;
+                } else {
+                  lastErr = new Error(`${model} HTTP ${res.status}: ${errBody.slice(0, 120)}`);
+                }
                 await new Promise(r => setTimeout(r, 800 * Math.pow(2, attempt)));
                 continue;
               }
@@ -5558,6 +5570,10 @@ export default {
               lastErr = e;
             }
           }
+        }
+        if (sawQuota) {
+          const waitText = retryHint ? ` (сброс через ${retryHint})` : '';
+          throw new Error(`исчерпан бесплатный лимит запросов Gemini API${waitText}. Встроенные симуляторы и генератор задач работают офлайн!`);
         }
         throw lastErr || new Error('Gemini API error');
       }
