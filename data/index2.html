@@ -1351,7 +1351,7 @@
       <details style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:0.82rem;">
         <summary style="cursor:pointer;font-weight:700;color:var(--blue-dark);">☁️ Код прокси для Cloudflare Workers (для учителя)</summary>
         <p style="margin:8px 0;font-size:0.8rem;">
-          Создайте бесплатный Worker на <strong>dash.cloudflare.com</strong>, вставьте этот код и добавьте секрет <code>GEMINI_API_KEY</code> в настройках Worker (Variables and Secrets).
+          Создайте бесплатный Worker на <strong>dash.cloudflare.com</strong>, вставьте этот код и добавьте секрет <code>GEMINI_API_KEY</code> в настройках Worker (Variables and Secrets). Для безлимитной озвучки на ҚАЗ/РУС/ENG (500 000 символов/мес бесплатно) можно также добавить секреты <code>AZURE_SPEECH_KEY</code> и <code>AZURE_SPEECH_REGION</code> (например, <code>westeurope</code>).
         </p>
         <textarea id="workerCodeBox" readonly rows="8" style="width:100%;font-family:var(--font-mono);font-size:0.75rem;padding:8px;border:1px solid var(--border-strong);border-radius:8px;background:#fff;color:var(--text-main);resize:vertical;"></textarea>
         <button type="button" class="btn-secondary" id="copyWorkerCodeBtn" style="margin-top:8px;font-size:0.8rem;padding:6px 12px;">📋 Скопировать код Worker</button>
@@ -1659,6 +1659,25 @@ function pickEdgeVoice(lang, speaker) {
   return 'ru-RU-SvetlanaNeural';
 }
 
+async function synthesizeAzureRest(text, lang, speaker, key, region) {
+  const voice = pickEdgeVoice(lang, speaker);
+  const xmlLang = voice.slice(0, 5);
+  const ssml = '<speak version="1.0" xml:lang="' + xmlLang + '"><voice name="' + voice + '">' +
+    escapeXml(text) + '</voice></speak>';
+  const res = await fetch('https://' + (region || 'westeurope') + '.tts.speech.microsoft.com/cognitiveservices/v1', {
+    method: 'POST',
+    headers: {
+      'Ocp-Apim-Subscription-Key': key,
+      'Content-Type': 'application/ssml+xml',
+      'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3',
+      'User-Agent': 'PhysicsLabWorker/1.0'
+    },
+    body: ssml
+  });
+  if (!res.ok) throw new Error('Azure TTS HTTP ' + res.status);
+  return await res.arrayBuffer();
+}
+
 async function synthesizeEdgeWs(text, lang, speaker) {
   const voice = pickEdgeVoice(lang, speaker);
   const xmlLang = voice.slice(0, 5);
@@ -1746,7 +1765,9 @@ export default {
     if (url.pathname === '/tts') {
       try {
         const body = await request.json();
-        const mp3 = await synthesizeEdgeWs(body.text || '', body.lang || 'ru', body.speaker || 'Aoede');
+        const mp3 = env.AZURE_SPEECH_KEY
+          ? await synthesizeAzureRest(body.text || '', body.lang || 'ru', body.speaker || 'Aoede', env.AZURE_SPEECH_KEY, env.AZURE_SPEECH_REGION)
+          : await synthesizeEdgeWs(body.text || '', body.lang || 'ru', body.speaker || 'Aoede');
         return new Response(mp3, {
           status: 200,
           headers: { ...corsHeaders, 'Content-Type': 'audio/mpeg' }
@@ -2582,6 +2603,11 @@ export default {
               }
             }
 
+            if (geminiErr && /429|quota|limit/i.test(geminiErr.message || '')) {
+              const retryMatch = (geminiErr.message || '').match(/retry in\s+([0-9hms.]+)/i);
+              const waitHint = retryMatch ? ` (сброс через ${retryMatch[1].replace(/\.\d+s/, 's')})` : '';
+              throw new Error(`Лимит бесплатного Gemini TTS (10 озвучек/день) исчерпан${waitHint}. Откройте сайт в Microsoft Edge (бесплатные голоса Aigul/Daulet) или добавьте AZURE_SPEECH_KEY в Worker.`);
+            }
             throw geminiErr || workerErr || new Error('TTS недоступен');
           } finally {
             ttsPending.delete(cacheKey);
