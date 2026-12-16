@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Чёрная дыра 3D — Аккреционный диск, фотонная сфера и замедление времени</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Three.js r128 & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #03050c;
+            color: #f8fafc;
+            user-select: none;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        body.light-mode {
+            background-color: #e8eff7;
+            color: #0f172a;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        /* Cosmic Dark & Classroom Light Glassmorphism */
+        .glass-panel {
+            background: rgba(9, 13, 26, 0.84);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.7);
+            transition: background-color 0.25s ease, border-color 0.25s ease;
+        }
+        body.light-mode .glass-panel {
+            background: rgba(255, 255, 255, 0.88);
+            border: 1px solid rgba(148, 163, 184, 0.45);
+            box-shadow: 0 8px 28px -6px rgba(15, 23, 42, 0.14);
+        }
+        body.light-mode .text-white { color: #0f172a; }
+        body.light-mode .text-slate-100 { color: #1e293b; }
+        body.light-mode .text-slate-200 { color: #1e293b; }
+        body.light-mode .text-slate-300 { color: #334155; }
+        body.light-mode .text-slate-400 { color: #64748b; }
+        body.light-mode .bg-slate-900\/80 { background-color: rgba(241, 245, 249, 0.9); }
+        body.light-mode .bg-slate-800\/70 { background-color: rgba(241, 245, 249, 0.85); }
+        body.light-mode .bg-slate-800\/80 { background-color: rgba(226, 232, 240, 0.85); }
+        body.light-mode .border-slate-700\/60 { border-color: rgba(148, 163, 184, 0.45); }
+        body.light-mode .border-slate-700\/70 { border-color: rgba(148, 163, 184, 0.5); }
+
+        /* Custom Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #334155;
+            border-radius: 999px;
+            outline: none;
+        }
+        body.light-mode input[type="range"] { background: #cbd5e1; }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #f59e0b;
+            border: 2px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+        input[type="range"].cyan-slider::-webkit-slider-thumb {
+            background: #06b6d4;
+            box-shadow: 0 0 8px rgba(6, 182, 212, 0.7);
+        }
+        input[type="range"].purple-slider::-webkit-slider-thumb {
+            background: #a855f7;
+            box-shadow: 0 0 8px rgba(168, 85, 247, 0.7);
+        }
+        input[type="range"].emerald-slider::-webkit-slider-thumb {
+            background: #10b981;
+            box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+        }
+
+        /* 3D Hotspot Markers */
+        .hotspot-label {
+            position: absolute;
+            z-index: 10;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            transition: transform 0.18s ease, opacity 0.2s ease;
+        }
+        .hotspot-label:hover {
+            transform: translate(-50%, -50%) scale(1.08);
+            z-index: 20;
+        }
+        .hotspot-num {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #f59e0b;
+            color: #0f172a;
+            font-size: 10px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.85);
+        }
+        .hotspot-active .hotspot-num {
+            background: #38bdf8;
+            color: #082f49;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.95);
+        }
+
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar { width: 5px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.3); }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.65); border-radius: 999px; }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- 3D Projected Hotspots Layer -->
+    <div id="hotspots-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- UI Overlay -->
+    <div class="fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-2.5 sm:p-3.5">
+
+        <!-- TOP BAR: Title, Language Switcher & Quick Actions -->
+        <header class="flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+            <!-- Brand / Title -->
+            <div class="glass-panel rounded-xl px-3 py-2 flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-amber-400 shrink-0">
+                    <!-- Black Hole Icon -->
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="4.5" fill="currentColor"/>
+                        <ellipse cx="12" cy="12" rx="10" ry="3.5" transform="rotate(-18 12 12)" stroke-width="1.8"/>
+                        <circle cx="12" cy="12" r="6.5" stroke-width="1.2" stroke-dasharray="2 2"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="app-title" class="text-sm sm:text-base font-bold tracking-tight text-white leading-tight">Чёрная дыра 3D</h1>
+                    <p id="app-subtitle" class="text-[11px] text-slate-400 hidden sm:block">Аккреционный диск, фотонная сфера и ОТО</p>
+                </div>
+            </div>
+
+            <!-- Language Switcher & Quick Toggles -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <!-- Segmented Language Switcher [РУС | ҚАЗ | ENG] -->
+                <div class="glass-panel rounded-xl p-1 flex items-center gap-0.5" role="group" aria-label="Language switcher">
+                    <button data-lang="ru" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 shadow-sm transition">РУС</button>
+                    <button data-lang="kk" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-700/70 transition">ҚАЗ</button>
+                    <button data-lang="en" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-700/70 transition">ENG</button>
+                </div>
+
+                <!-- Quick Toggles -->
+                <div class="glass-panel rounded-xl p-1 flex flex-wrap items-center gap-1">
+                    <button id="btn-tour-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-400/40 transition flex items-center gap-1">
+                        <span>🧭</span>
+                        <span class="hidden md:inline" id="label-tour-top">Экскурсия</span>
+                    </button>
+                    <button id="btn-grid-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-indigo-500/25 hover:bg-indigo-500/35 text-indigo-300 border border-indigo-400/40 transition flex items-center gap-1">
+                        <span>🕳️</span>
+                        <span class="hidden sm:inline" id="label-grid">Сетка ОТО</span>
+                    </button>
+                    <button id="btn-theme" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-600/50 transition flex items-center gap-1">
+                        <span id="icon-theme">☀️</span>
+                        <span class="hidden sm:inline" id="label-theme">Светлый режим</span>
+                    </button>
+                    <button id="btn-sound" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-600/50 transition flex items-center gap-1">
+                        <span id="icon-sound">🔇</span>
+                        <span class="hidden lg:inline" id="label-sound">Звук</span>
+                    </button>
+                    <button id="btn-reset-view" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-600/50 transition flex items-center gap-1">
+                        <span>🎯</span>
+                        <span class="hidden xl:inline" id="label-reset">Сброс вида</span>
+                    </button>
+                    <button id="btn-eco" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-400/50 transition flex items-center gap-1">
+                        <span>🌿</span>
+                        <span class="hidden sm:inline" id="label-eco">Космос и наука</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- MIDDLE ROW: Left Telemetry + Two Clocks & Right Control Panel -->
+        <div class="flex-1 flex items-start justify-between gap-3 my-2 overflow-hidden">
+
+            <!-- LEFT COLUMN: Presets, Telemetry & Live "Two Clocks" Widget -->
+            <div class="pointer-events-auto flex flex-col gap-2 w-64 sm:w-[282px]">
+                <aside class="glass-panel rounded-xl overflow-hidden">
+                    <div class="px-3 py-1.5 border-b border-slate-700/60 flex items-center justify-between bg-slate-900/80">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                            <h2 id="hdr-tel" class="text-[11px] font-bold uppercase tracking-wider text-slate-200">Телеметрия ОТО</h2>
+                        </div>
+                        <span id="tel-preset-name" class="text-[10px] font-mono text-amber-300 font-bold">10 M☉</span>
+                    </div>
+
+                    <div class="p-2.5 space-y-2 text-xs">
+                        <!-- Real Astrophysical Presets -->
+                        <div class="grid grid-cols-3 gap-1">
+                            <button data-preset="stellar" id="btn-pr-stellar" class="preset-btn py-1 px-1 rounded-md text-[10px] font-bold bg-amber-500 text-slate-950 transition">10 M☉</button>
+                            <button data-preset="sgra" id="btn-pr-sgra" class="preset-btn py-1 px-1 rounded-md text-[10px] font-semibold bg-slate-800/80 text-slate-200 hover:bg-slate-700 transition">Sgr A*</button>
+                            <button data-preset="m87" id="btn-pr-m87" class="preset-btn py-1 px-1 rounded-md text-[10px] font-semibold bg-slate-800/80 text-slate-200 hover:bg-slate-700 transition">M87*</button>
+                        </div>
+
+                        <!-- Key Relativistic Metrics -->
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <div class="p-1.5 rounded-lg bg-slate-800/70 border border-slate-700/60">
+                                <div id="lbl-rg" class="text-[9.5px] uppercase text-slate-400 font-semibold">Радиус r_g</div>
+                                <div id="tel-rg" class="font-mono font-extrabold text-amber-400 text-xs">29.5 км</div>
+                            </div>
+                            <div class="p-1.5 rounded-lg bg-slate-800/70 border border-slate-700/60">
+                                <div id="lbl-th" class="text-[9.5px] uppercase text-slate-400 font-semibold">Т° Хокинга</div>
+                                <div id="tel-th" class="font-mono font-bold text-cyan-300 text-xs">6.2 нК</div>
+                            </div>
+                            <div class="p-1.5 rounded-lg bg-slate-800/70 border border-slate-700/60">
+                                <div id="lbl-vdisk" class="text-[9.5px] uppercase text-slate-400 font-semibold">Скорость диска</div>
+                                <div class="font-mono font-bold text-orange-300 text-xs"><span id="tel-vdisk">44.7</span>% c</div>
+                            </div>
+                            <div class="p-1.5 rounded-lg bg-slate-800/70 border border-slate-700/60">
+                                <div id="lbl-z" class="text-[9.5px] uppercase text-slate-400 font-semibold">Красн. смещ. z</div>
+                                <div id="tel-z" class="font-mono font-extrabold text-rose-400 text-xs">0.155</div>
+                            </div>
+                        </div>
+
+                        <!-- Clean Unicode GR Formulas -->
+                        <div class="pt-1 border-t border-slate-700/60 font-mono text-[9.5px] text-slate-300 space-y-0.5 leading-snug">
+                            <div>r_g = 2GM / c²  •  b_кр = (3√3/2)·r_g ≈ 2.60·r_g</div>
+                            <div>dτ = dt · √(1 − r_g / r)</div>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Live "Two Clocks" & Gravitational Redshift Widget -->
+                <section class="glass-panel rounded-xl overflow-hidden">
+                    <div class="px-3 py-1.5 bg-slate-950 text-white flex items-center justify-between text-[10.5px] border-b border-slate-800">
+                        <span id="hdr-clocks" class="font-bold uppercase tracking-wider">Замедление времени</span>
+                        <span id="tel-dilation" class="font-mono font-bold text-emerald-400">dτ/dt = 0.866</span>
+                    </div>
+                    <div class="p-2 bg-slate-950">
+                        <canvas id="clocks-canvas" width="264" height="114" class="block w-full h-[114px] rounded border border-slate-800 bg-black"></canvas>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN: Collapsible Control Panel -->
+            <aside class="pointer-events-auto flex flex-col max-h-full w-72 sm:w-80 ml-auto">
+                <div class="glass-panel rounded-xl overflow-hidden flex flex-col max-h-[calc(100vh-190px)]">
+                    <div class="px-3.5 py-2 border-b border-slate-700/60 flex items-center justify-between bg-slate-900/80">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                            <h2 id="hdr-ctrl" class="text-xs font-bold uppercase tracking-wider text-slate-200">Пульт управления</h2>
+                        </div>
+                        <button id="toggle-ctrl-btn" class="text-[11px] text-slate-400 hover:text-white px-1.5 py-0.5 rounded bg-slate-800/80">Свернуть</button>
+                    </div>
+
+                    <div id="ctrl-body" class="p-3 overflow-y-auto custom-scroll space-y-2.5">
+
+                        <!-- Slider 1: Black Hole Mass Scale -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-0.5">
+                                <span id="lbl-mass" class="text-slate-300 font-semibold">Масса ЧД (M)</span>
+                                <span id="val-mass" class="font-mono font-bold text-amber-400">10.0 M☉</span>
+                            </div>
+                            <input type="range" id="slider-mass" min="0.5" max="2.0" step="0.05" value="1.0">
+                        </div>
+
+                        <!-- Slider 2: Kerr Spin a* (0.00 - 0.99) -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-0.5">
+                                <span id="lbl-spin" class="text-slate-300 font-semibold">Спин вращения (a*)</span>
+                                <span id="val-spin" class="font-mono font-bold text-cyan-400">0.70</span>
+                            </div>
+                            <input type="range" id="slider-spin" class="cyan-slider" min="0" max="0.99" step="0.01" value="0.70">
+                        </div>
+
+                        <!-- Slider 3: Probe Distance r / r_g (1.03 - 8.0) -->
+                        <div class="pt-1.5 border-t border-slate-700/60">
+                            <div class="flex justify-between text-xs mb-0.5">
+                                <span id="lbl-rprobe" class="text-slate-300 font-semibold">Расстояние зонда (r / r_g)</span>
+                                <span class="font-mono font-bold text-emerald-400"><span id="val-rprobe">4.00</span> r_g</span>
+                            </div>
+                            <input type="range" id="slider-rprobe" class="emerald-slider" min="1.03" max="8.0" step="0.02" value="4.0">
+                        </div>
+
+                        <!-- Slider 4: Photon Impact Parameter b / r_g (1.5 - 6.0) -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-0.5">
+                                <span id="lbl-b" class="text-slate-300 font-semibold">Прицельн. параметр (b / r_g)</span>
+                                <span class="font-mono font-bold text-purple-400"><span id="val-b">2.65</span> r_g</span>
+                            </div>
+                            <input type="range" id="slider-b" class="purple-slider" min="1.5" max="6.0" step="0.05" value="2.65">
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-700/60">
+                            <button id="btn-photon" class="py-1.5 px-2 rounded-lg bg-amber-500 hover:bg-amber-400 active:scale-95 text-[11px] font-extrabold text-slate-950 shadow transition">
+                                💡 Запустить фотон
+                            </button>
+                            <button id="btn-fan" class="py-1.5 px-2 rounded-lg bg-purple-600 hover:bg-purple-500 active:scale-95 text-[11px] font-bold text-white shadow transition">
+                                🌈 Веер лучей
+                            </button>
+                            <button id="btn-fall" class="py-1.5 px-2 rounded-lg bg-rose-600 hover:bg-rose-500 active:scale-95 text-[11px] font-bold text-white shadow transition">
+                                🚀 Падение зонда
+                            </button>
+                            <button id="btn-return" class="py-1.5 px-2 rounded-lg bg-slate-700 hover:bg-slate-600 active:scale-95 text-[11px] font-semibold text-white transition">
+                                🔄 Вернуть зонд
+                            </button>
+                        </div>
+
+                        <!-- Checkboxes: Photon Sphere & Jets -->
+                        <div class="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-slate-700/60">
+                            <label class="flex items-center justify-between p-1.5 rounded-lg bg-slate-800/70 border border-slate-700/60 cursor-pointer">
+                                <span id="lbl-chk-ps" class="text-[11px] font-medium text-slate-200">Фотон. сфера</span>
+                                <input type="checkbox" id="chk-ps" checked class="w-3.5 h-3.5 accent-amber-500 rounded cursor-pointer">
+                            </label>
+                            <label class="flex items-center justify-between p-1.5 rounded-lg bg-slate-800/70 border border-slate-700/60 cursor-pointer">
+                                <span id="lbl-chk-jets" class="text-[11px] font-medium text-slate-200">Джеты</span>
+                                <input type="checkbox" id="chk-jets" checked class="w-3.5 h-3.5 accent-cyan-500 rounded cursor-pointer">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- BOTTOM-CENTER: Interactive Guided Tour Bar (7 Stations) -->
+        <section id="tour-bar" class="pointer-events-auto glass-panel rounded-xl p-3 w-full max-w-3xl mx-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-2">
+                    <span id="tour-step-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40">Станция 1 из 7</span>
+                    <h3 id="tour-title" class="text-xs sm:text-sm font-bold text-white">1. Горизонт событий</h3>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-tour-prev" class="px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-600/50 text-xs font-semibold text-slate-200 transition">← Назад</button>
+                    <button id="btn-tour-next" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-xs font-bold text-slate-950 shadow-sm transition">Далее →</button>
+                    <button id="btn-tour-close" title="Close" class="px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-rose-500/30 hover:text-rose-300 border border-slate-600/50 text-xs font-bold text-slate-400 transition">✕</button>
+                </div>
+            </div>
+            <p id="tour-desc" class="text-xs text-slate-300 leading-relaxed"></p>
+        </section>
+    </div>
+
+    <!-- MODAL WINDOW: "🌿 Космос и наука" -->
+    <div id="eco-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/80 backdrop-blur-md">
+        <div class="glass-panel rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-amber-400/40 shadow-2xl">
+            <!-- Modal Header -->
+            <div class="px-5 py-3.5 border-b border-slate-700/70 bg-amber-950/30 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-lg">🌿</div>
+                    <div>
+                        <h2 id="eco-title" class="text-sm sm:text-base font-bold text-white leading-tight">Космос и наука: Чёрные дыры во Вселенной</h2>
+                        <p id="eco-subtitle" class="text-[11px] text-amber-300/90">Энергетика аккреции, эволюция галактик и телескоп EHT</p>
+                    </div>
+                </div>
+                <button id="btn-eco-close" aria-label="Close" class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-rose-500/25 hover:text-rose-300 text-slate-300 border border-slate-600/50 transition flex items-center justify-center text-sm font-bold">✕</button>
+            </div>
+
+            <!-- Modal Scrollable Content -->
+            <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4">
+                <!-- Live Black Hole Parameters -->
+                <div class="rounded-xl bg-slate-800/70 border border-amber-500/30 p-3.5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span id="eco-live-title" class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Живые параметры чёрной дыры</span>
+                        <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                        <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/60">
+                            <div id="eco-lbl-eff" class="text-[10px] uppercase text-slate-400 font-semibold">КПД аккреции (vs 0.7% синтез)</div>
+                            <div id="eco-val-eff" class="text-sm font-extrabold text-amber-400 mt-0.5">10.4% mc²</div>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/60">
+                            <div id="eco-lbl-evap" class="text-[10px] uppercase text-slate-400 font-semibold">Испарение Хокинга</div>
+                            <div id="eco-val-evap" class="text-sm font-extrabold text-cyan-300 mt-0.5">2.1×10⁷⁰ лет</div>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/60">
+                            <div id="eco-lbl-dil" class="text-[10px] uppercase text-slate-400 font-semibold">Время на зонде (dτ/dt)</div>
+                            <div id="eco-val-dil" class="text-sm font-extrabold text-emerald-400 mt-0.5">0.866×</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Educational Cards -->
+                <div class="rounded-xl bg-indigo-950/30 border border-indigo-500/30 p-3.5">
+                    <h3 id="eco-gal-title" class="text-xs font-bold uppercase tracking-wider text-indigo-300 mb-1.5">🌌 Роль чёрных дыр в эволюции галактик</h3>
+                    <p id="eco-gal-desc" class="text-xs text-slate-200 leading-relaxed"></p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="rounded-xl bg-amber-950/25 border border-amber-500/30 p-3.5">
+                        <h3 id="eco-eng-title" class="text-xs font-bold uppercase tracking-wider text-amber-300 mb-1.5">⚡ Энергетика аккреции</h3>
+                        <p id="eco-eng-desc" class="text-xs text-slate-200 leading-relaxed"></p>
+                    </div>
+                    <div class="rounded-xl bg-emerald-950/25 border border-emerald-500/30 p-3.5">
+                        <h3 id="eco-eht-title" class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1.5">🔭 Как учёные видят невидимое</h3>
+                        <p id="eco-eht-desc" class="text-xs text-slate-200 leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 0. ASTROPHYSICAL PRESETS & TRILINGUAL DICTIONARY (РУС | ҚАЗ | ENG)
+        // =========================================================================
+        const bhPresets = {
+            stellar: { baseMass: 10,     spin: 0.70, nameRu: "10 M☉",      nameKk: "10 M☉",      nameEn: "10 M☉" },
+            sgra:    { baseMass: 4.3e6,  spin: 0.90, nameRu: "Стрелец A*", nameKk: "Мерген A*",  nameEn: "Sgr A*" },
+            m87:     { baseMass: 6.5e9,  spin: 0.94, nameRu: "M87*",       nameKk: "M87*",       nameEn: "M87*" }
+        };
+
+        const i18n = {
+            ru: {
+                pageTitle: "Чёрная дыра 3D — Аккреционный диск, фотонная сфера и замедление времени",
+                appTitle: "Чёрная дыра 3D",
+                appSubtitle: "Аккреционный диск, фотонная сфера и ОТО",
+                tourBtn: "Экскурсия",
+                gridBtn: "Сетка ОТО",
+                themeLight: "Светлый режим",
+                themeSpace: "Космос",
+                soundBtn: "Звук",
+                resetBtn: "Сброс вида",
+                ecoBtn: "Космос и наука",
+                hdrTel: "Телеметрия ОТО",
+                lblRg: "Радиус r_g",
+                lblTh: "Т° Хокинга",
+                lblVdisk: "Скорость диска",
+                lblZ: "Красн. смещ. z",
+                hdrClocks: "Замедление времени",
+                clkObs: "Наблюдатель t∞",
+                clkProbe: "Зонд τ",
+                hdrCtrl: "Пульт управления",
+                collapse: "Свернуть",
+                expand: "Развернуть",
+                lblMass: "Масса ЧД (M)",
+                lblSpin: "Спин вращения (a*)",
+                lblRprobe: "Расстояние зонда (r / r_g)",
+                lblB: "Прицельн. параметр (b / r_g)",
+                btnPhoton: "💡 Запустить фотон",
+                btnFan: "🌈 Веер лучей",
+                btnFall: "🚀 Падение зонда",
+                btnReturn: "🔄 Вернуть зонд",
+                lblChkPs: "Фотон. сфера",
+                lblChkJets: "Джеты",
+                prev: "← Назад",
+                next: "Далее →",
+                stepOf: (a, b) => `Станция ${a} из ${b}`,
+                unitKm: "км",
+                unitAu: "а.е.",
+                unitYr: "лет",
+                eco: {
+                    title: "Космос и наука: Чёрные дыры во Вселенной",
+                    subtitle: "Энергетика аккреции, эволюция галактик и телескоп EHT",
+                    liveTitle: "Живые параметры чёрной дыры",
+                    lblEff: "КПД аккреции (vs 0.7% синтез)",
+                    lblEvap: "Испарение Хокинга",
+                    lblDil: "Время на зонде (dτ/dt)",
+                    galTitle: "🌌 Роль чёрных дыр в эволюции галактик",
+                    galDesc: "В центре почти каждой крупной галактики находится сверхмассивная чёрная дыра. Её релятивистские джеты и излучение диска регулируют температуру межзвёздного газа, управляя темпом рождения новых звёзд в галактике.",
+                    engTitle: "⚡ Энергетика аккреции",
+                    engDesc: "Аккреционный диск вращающейся чёрной дыры Керра — самый эффективный двигатель во Вселенной: он превращает в излучение до 42% энергии покоя вещества (mc²), тогда как термоядерный синтез в звёздах — лишь 0.7%!",
+                    ehtTitle: "🔭 Как учёные видят невидимое (EHT и LIGO)",
+                    ehtDesc: "Саму чёрную дыру увидеть нельзя, но Телескоп горизонта событий (EHT) размером с Землю сфотографировал тень и светящееся фотонное кольцо M87* и Sgr A*, а детекторы LIGO слышат гравитационные волны их слияний."
+                },
+                stations: [
+                    { short: "Горизонт", title: "1. Горизонт событий (r_g = 2GM / c²)", desc: "Граница невозврата: вторая космическая скорость здесь равна скорости света c. Ни материя, ни фотоны не могут покинуть область внутри радиуса Шварцшильда." },
+                    { short: "Фотон. сфера", title: "2. Фотонная сфера (r = 1.5 r_g)", desc: "На расстоянии 1.5 r_g гравитация столь сильна, что лучи света могут обращаться вокруг чёрной дыры по неустойчивым круговым орбитам. Запустите фотон при b ≈ 2.60 r_g!" },
+                    { short: "Диск", title: "3. Аккреционный диск и эффект Доплера", desc: "Падающий газ сжимается и разогревается до миллионов градусов, ярко светясь. Из-за релятивистского эффекта Доплера сторона диска, движущаяся к наблюдателю (слева), выглядит значительно ярче." },
+                    { short: "Джеты", title: "4. Релятивистские джеты", desc: "Закрученные магнитные поля вращающейся чёрной дыры Керра (спин a*) выстреливают с полюсов узкие пучки плазмы с околосветовыми скоростями. Увеличьте спин a*, чтобы усилить джеты!" },
+                    { short: "Линзирование", title: "5. Гравитационное линзирование", desc: "Масса искривляет траектории света: мы видим даже обратную сторону диска в виде верхней и нижней светящихся арок (как в «Интерстелларе»). Нажмите «🌈 Веер лучей», чтобы увидеть отклонение фотонов!" },
+                    { short: "Зонд и время", title: "6. Зонд и гравитационное замедление времени", desc: "Чем ближе зонд к горизонту (r → r_g), тем медленнее идут его часы τ относительно далёкого наблюдателя t∞, а свет его маяка смещается в красную сторону. Нажмите «🚀 Падение зонда»!" },
+                    { short: "Воронка ОТО", title: "7. Сингулярность и воронка пространства-времени", desc: "Сетка под диском (параболоид Фламма) иллюстрирует искривление геометрии пространства-времени согласно Общей теории относительности Эйнштейна. Попробуйте менять массу M!" }
+                ]
+            },
+            kk: {
+                pageTitle: "Қара құрдым 3D — Аккрециялық диск, фотондық сфера және уақыттың баяулауы",
+                appTitle: "Қара құрдым 3D",
+                appSubtitle: "Аккрециялық диск, фотондық сфера және ЖСТ",
+                tourBtn: "Экскурсия",
+                gridBtn: "ЖСТ торы",
+                themeLight: "Жарық режим",
+                themeSpace: "Ғарыш",
+                soundBtn: "Дыбыс",
+                resetBtn: "Көріністі қалпына",
+                ecoBtn: "Ғарыш және ғылым",
+                hdrTel: "ЖСТ телеметриясы",
+                lblRg: "Радиус r_g",
+                lblTh: "Хокинг Т°",
+                lblVdisk: "Диск жылдамд.",
+                lblZ: "Қызыл ығысу z",
+                hdrClocks: "Уақыттың баяулауы",
+                clkObs: "Бақылаушы t∞",
+                clkProbe: "Зонд τ",
+                hdrCtrl: "Басқару пульті",
+                collapse: "Жию",
+                expand: "Ашу",
+                lblMass: "Қара құрдым массасы (M)",
+                lblSpin: "Айналу спині (a*)",
+                lblRprobe: "Зонд қашықтығы (r / r_g)",
+                lblB: "Көздеу параметрі (b / r_g)",
+                btnPhoton: "💡 Фотон ұшыру",
+                btnFan: "🌈 Сәулелер шоғы",
+                btnFall: "🚀 Зондтың құлауы",
+                btnReturn: "🔄 Зондты қайтару",
+                lblChkPs: "Фотон сферасы",
+                lblChkJets: "Джеттер",
+                prev: "← Артқа",
+                next: "Келесі →",
+                stepOf: (a, b) => `${b} ішінен ${a}-станция`,
+                unitKm: "км",
+                unitAu: "а.б.",
+                unitYr: "жыл",
+                eco: {
+                    title: "Ғарыш және ғылым: Әлемдегі қара құрдымдар",
+                    subtitle: "Аккреция энергетикасы, галактикалар эволюциясы және EHT телескопы",
+                    liveTitle: "Қара құрдымның тікелей параметрлері",
+                    lblEff: "Аккреция ПӘК (vs 0.7% синтез)",
+                    lblEvap: "Хокинг булануы",
+                    lblDil: "Зондтағы уақыт (dτ/dt)",
+                    galTitle: "🌌 Галактикалар эволюциясындағы рөлі",
+                    galDesc: "Әрбір дерлік ірі галактиканың ортасында аса ауыр қара құрдым бар. Оның релятивистік джеттері мен сәулеленуі жұлдызаралық газды реттеп, жаңа жұлдыздардың туу қарқынына әсер етеді.",
+                    engTitle: "⚡ Аккреция энергетикасы",
+                    engDesc: "Айналатын Керр қара құрдымының аккрециялық дискі — Әлемдегі ең тиімді қозғалтқыш: ол заттың тыныштық энергиясының (mc²) 42%-на дейінін сәулеге айналдырады (жұлдыздардағы термоядролық синтез — тек 0.7%)!",
+                    ehtTitle: "🔭 Ғалымдар көрінбейтінді қалай көреді",
+                    ehtDesc: "Оқиғалар көкжиегі телескопы (EHT) M87* және Мерген A* қара құрдымдарының көлеңкесін суретке түсірді, ал LIGO детекторлары олардың бірігуінен туған гравитациялық толқындарды тіркейді."
+                },
+                stations: [
+                    { short: "Көкжиек", title: "1. Оқиғалар көкжиегі (r_g = 2GM / c²)", desc: "Қайтымсыз шекара: мұнда екінші ғарыштық жылдамдық жарық жылдамдығына c тең. Шварцшильд радиусынан ішке түскен ештеңе, тіпті жарық та шыға алмайды." },
+                    { short: "Фотон сфера", title: "2. Фотондық сфера (r = 1.5 r_g)", desc: "1.5 r_g қашықтықта гравитация соншалықты күшті, жарық сәулелері қара құрдымды айнала алады. b ≈ 2.60 r_g кезінде фотон ұшырып көріңіз!" },
+                    { short: "Диск", title: "3. Аккрециялық диск және Доплер эффектісі", desc: "Құлаған газ миллиондаған градусқа дейін қызып, жарқырайды. Релятивистік Доплер эффектісінен бізге қарай қозғалатын сол жағы әлдеқайда жарық көрінеді." },
+                    { short: "Джеттер", title: "4. Релятивистік джеттер", desc: "Айналатын қара құрдымның (спин a*) магнит өрістері полюстерден жарық жылдамдығына жақын плазма ағындарын атқылайды." },
+                    { short: "Линзалау", title: "5. Гравитациялық линзалау", desc: "Масса жарық жолын қисайтады: біз дискінің арғы жағын жоғарғы және төменгі жарық доғалары түрінде көреміз. «🌈 Сәулелер шоғы» батырмасын басыңыз!" },
+                    { short: "Зонд және уақыт", title: "6. Зонд және уақыттың баяулауы", desc: "Зонд көкжиекке жақындаған сайын (r → r_g) оның τ сағаты баяулап, шамы қызыл түске ығысады. «🚀 Зондтың құлауы» батырмасын басыңыз!" },
+                    { short: "ЖСТ шұңқыры", title: "7. Сингулярлық және кеңістік-уақыт шұңқыры", desc: "Диск астындағы тор Эйнштейннің Жалпы салыстырмалылық теориясы бойынша кеңістік-уақыттың қисаюын көрсетеді." }
+                ]
+            },
+            en: {
+                pageTitle: "Black Hole 3D — Accretion Disk, Photon Sphere & Time Dilation",
+                appTitle: "Black Hole 3D",
+                appSubtitle: "Accretion Disk, Photon Sphere & General Relativity",
+                tourBtn: "Tour",
+                gridBtn: "GR Grid",
+                themeLight: "Light Mode",
+                themeSpace: "Deep Space",
+                soundBtn: "Sound",
+                resetBtn: "Reset View",
+                ecoBtn: "Space & Science",
+                hdrTel: "GR Telemetry",
+                lblRg: "Radius r_g",
+                lblTh: "Hawking T_H",
+                lblVdisk: "Disk Speed",
+                lblZ: "Redshift z",
+                hdrClocks: "Time Dilation",
+                clkObs: "Observer t∞",
+                clkProbe: "Probe τ",
+                hdrCtrl: "Control Panel",
+                collapse: "Hide",
+                expand: "Show",
+                lblMass: "Black Hole Mass (M)",
+                lblSpin: "Kerr Spin (a*)",
+                lblRprobe: "Probe Distance (r / r_g)",
+                lblB: "Impact Param (b / r_g)",
+                btnPhoton: "💡 Fire Photon",
+                btnFan: "🌈 Ray Fan",
+                btnFall: "🚀 Drop Probe",
+                btnReturn: "🔄 Return Probe",
+                lblChkPs: "Photon Sphere",
+                lblChkJets: "Jets",
+                prev: "← Prev",
+                next: "Next →",
+                stepOf: (a, b) => `Station ${a} of ${b}`,
+                unitKm: "km",
+                unitAu: "AU",
+                unitYr: "yrs",
+                eco: {
+                    title: "Space & Science: Black Holes in the Universe",
+                    subtitle: "Accretion energetics, galaxy evolution, and the Event Horizon Telescope",
+                    liveTitle: "Live Black Hole Parameters",
+                    lblEff: "Accretion Eff. (vs 0.7% fusion)",
+                    lblEvap: "Hawking Evaporation",
+                    lblDil: "Probe Time Rate (dτ/dt)",
+                    galTitle: "🌌 Role in Galaxy Evolution",
+                    galDesc: "Nearly every large galaxy hosts a supermassive black hole at its core. Its relativistic jets and disk radiation regulate interstellar gas temperatures, shaping star formation across the entire galaxy.",
+                    engTitle: "⚡ Accretion Energetics",
+                    engDesc: "A spinning Kerr black hole's accretion disk is the most efficient engine in the Universe — converting up to 42% of rest-mass energy (mc²) into radiation, compared to just 0.7% for stellar nuclear fusion!",
+                    ehtTitle: "🔭 Seeing the Invisible (EHT & LIGO)",
+                    ehtDesc: "While black holes emit no light, the Earth-sized Event Horizon Telescope (EHT) imaged the shadow and glowing photon ring of M87* and Sgr A*, while LIGO detects gravitational waves from their mergers."
+                },
+                stations: [
+                    { short: "Horizon", title: "1. Event Horizon (r_g = 2GM / c²)", desc: "The point of no return: escape velocity equals the speed of light c. Neither matter nor photons can escape once inside the Schwarzschild radius." },
+                    { short: "Photon Sphere", title: "2. Photon Sphere (r = 1.5 r_g)", desc: "At 1.5 r_g, gravity is so extreme that light can orbit the black hole on unstable circular paths. Fire a photon at b ≈ 2.60 r_g to watch it loop!" },
+                    { short: "Accretion Disk", title: "3. Accretion Disk & Doppler Beaming", desc: "Infalling gas heats to millions of degrees. Due to relativistic Doppler beaming, the side spinning toward you (left) appears dramatically brighter than the receding side." },
+                    { short: "Jets", title: "4. Relativistic Jets", desc: "Twisted magnetic fields around a spinning Kerr black hole (spin a*) launch collimated plasma jets near the speed of light. Increase spin a* to boost the jets!" },
+                    { short: "Lensing", title: "5. Gravitational Lensing", desc: "Extreme curvature bends light from behind the black hole over the top and bottom, forming luminous arches (as in Interstellar). Click '🌈 Ray Fan' to trace bent light!" },
+                    { short: "Probe & Time", title: "6. Probe & Gravitational Time Dilation", desc: "As the probe approaches the horizon (r → r_g), its proper clock τ slows relative to t∞ and its beacon redshifts. Click '🚀 Drop Probe' to watch it freeze and fade!" },
+                    { short: "GR Funnel", title: "7. Singularity & Spacetime Curvature", desc: "The Flamm's paraboloid grid beneath the disk illustrates how mass warps spacetime geometry in Einstein's General Relativity. Adjust Mass M to deepen the well!" }
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 1. STATE & TOUR STATIONS
+        // =========================================================================
+        const defaultCam = { pos: [0, 7.5, 19.5], target: [0, 0, 0] };
+
+        const state = {
+            lang: 'ru',
+            preset: 'stellar',
+            massMult: 1.0,      // 0.5 - 2.0 (scales visual r_s and real mass)
+            spin: 0.70,         // Kerr spin a* (0.00 - 0.99)
+            probeR: 4.0,        // r / r_g (1.03 - 8.0)
+            impactB: 2.65,      // b / r_g (1.5 - 6.0)
+            showGrid: true,
+            showPhotonSphere: true,
+            showJets: true,
+            lightMode: false,
+            soundOn: false,
+            probeFalling: false,
+            activeStation: 0,
+
+            // Clocks (seconds)
+            tObs: 0,
+            tProbe: 0,
+
+            // Visual radius of Event Horizon in Three.js units
+            rsVisual: 1.8
+        };
+
+        const tourStations = [
+            { id: 0, camPos: [0, 4.5, 9.5],   target: [0, 0, 0],    labelPos: [0, 2.3, 0] },
+            { id: 1, camPos: [4.5, 4.0, 9.0], target: [0, 0, 0],    labelPos: [2.7, 1.8, 0] },
+            { id: 2, camPos: [0, 7.5, 18.0],  target: [0, 0, 0],    labelPos: [-6.5, 0.8, 0] },
+            { id: 3, camPos: [10, 8.5, 16.0], target: [0, 3.0, 0],  labelPos: [0, 7.2, 0] },
+            { id: 4, camPos: [0, 2.2, 16.5],  target: [0, 0.5, 0],  labelPos: [0, 4.2, 0] },
+            { id: 5, camPos: [8.5, 4.5, 11.5],target: [5.5, 0, 2.0],labelPos: [6.0, 1.4, 2.0] },
+            { id: 6, camPos: [11, -3.5, 15.5],target: [0, -4.0, 0], labelPos: [0, -5.2, 0] }
+        ];
+
+        // =========================================================================
+        // 2. THREE.JS SCENE SETUP
+        // =========================================================================
+        let scene, camera, renderer, controls;
+        let starsPoints, horizonMesh, photonRingMesh, photonSphereMesh;
+        let lensingGroup, upperArchMesh, lowerArchMesh;
+        let diskParticles, diskData = [];
+        let jetTopCone, jetBotCone, jetParticles, jetLife;
+        let flammGridMesh, flammGridGeo;
+        let probeGroup, probeBeaconMat, probeBeaconLight;
+        let activePhotons = [];
+
+        const camTransition = {
+            active: false,
+            targetPos: new THREE.Vector3(),
+            targetLook: new THREE.Vector3()
+        };
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x03050c);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 400);
+            camera.position.set(...defaultCam.pos);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.minDistance = 4.5;
+            controls.maxDistance = 55;
+            controls.target.set(...defaultCam.target);
+
+            controls.addEventListener('start', () => {
+                camTransition.active = false;
+            });
+
+            scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+            const dir = new THREE.DirectionalLight(0xfffbeb, 1.0);
+            dir.position.set(12, 16, 14);
+            scene.add(dir);
+
+            buildStarfield();
+            buildBlackHoleCore();
+            buildAccretionDisk();
+            buildRelativisticJets();
+            buildFlammGrid();
+            buildProbe();
+            createHotspotsUI();
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function buildStarfield() {
+            const count = 2400;
+            const pos = new Float32Array(count * 3);
+            const col = new Float32Array(count * 3);
+            const c = new THREE.Color();
+            for (let i = 0; i < count; i++) {
+                const r = 110 + Math.random() * 140;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+                pos[i * 3 + 1] = r * Math.cos(phi);
+                pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+                const rnd = Math.random();
+                if (rnd < 0.25) c.setHex(0xbfdbfe);
+                else if (rnd < 0.4) c.setHex(0xfef08a);
+                else c.setHex(0xffffff);
+                col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+            starsPoints = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.75, vertexColors: true, transparent: true, opacity: 0.9 }));
+            scene.add(starsPoints);
+        }
+
+        function buildBlackHoleCore() {
+            // 1. Event Horizon (Pure Black Sphere, radius = 1.0 scaled by rsVisual)
+            horizonMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(1.0, 48, 36),
+                new THREE.MeshBasicMaterial({ color: 0x000000 })
+            );
+            scene.add(horizonMesh);
+
+            // 2. Photon Sphere (r = 1.5 r_s wireframe shell)
+            photonSphereMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(1.5, 24, 18),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.16 })
+            );
+            scene.add(photonSphereMesh);
+
+            // 3. Billboarded Lensing Group (Thin Photon Ring + Upper & Lower Interstellar Arches)
+            lensingGroup = new THREE.Group();
+
+            photonRingMesh = new THREE.Mesh(
+                new THREE.RingGeometry(1.03, 1.13, 64),
+                new THREE.MeshBasicMaterial({ color: 0xfef3c7, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
+            );
+            lensingGroup.add(photonRingMesh);
+
+            // Upper & Lower lensed back-of-disk light arches
+            const archMat = new THREE.MeshBasicMaterial({
+                color: 0xf59e0b,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.42
+            });
+            upperArchMesh = new THREE.Mesh(new THREE.RingGeometry(1.18, 2.05, 64, 1, 0, Math.PI), archMat);
+            lowerArchMesh = new THREE.Mesh(new THREE.RingGeometry(1.18, 1.75, 64, 1, Math.PI, Math.PI), archMat.clone());
+            lowerArchMesh.material.opacity = 0.28;
+            lensingGroup.add(upperArchMesh, lowerArchMesh);
+
+            scene.add(lensingGroup);
+        }
+
+        function buildAccretionDisk() {
+            const count = 2800;
+            const pos = new Float32Array(count * 3);
+            const col = new Float32Array(count * 3);
+
+            for (let i = 0; i < count; i++) {
+                // Normalized radial coordinate u in [0, 1] (concentrated toward inner hot edge)
+                const u = Math.pow(Math.random(), 1.35);
+                const angle = Math.random() * Math.PI * 2;
+                const yOff = (Math.random() - 0.5) * 0.22 * (0.4 + u);
+                diskData.push({ u, angle, yOff });
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+
+            diskParticles = new THREE.Points(geo, new THREE.PointsMaterial({
+                size: 0.19,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.92,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            }));
+            scene.add(diskParticles);
+        }
+
+        function buildRelativisticJets() {
+            const jetMat = new THREE.MeshBasicMaterial({
+                color: 0x38bdf8,
+                transparent: true,
+                opacity: 0.26,
+                side: THREE.DoubleSide,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            jetTopCone = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 0.14, 11, 20, 1, true), jetMat);
+            jetTopCone.position.y = 6.5;
+            jetBotCone = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 1.05, 11, 20, 1, true), jetMat);
+            jetBotCone.position.y = -6.5;
+            scene.add(jetTopCone, jetBotCone);
+
+            const jCount = 160;
+            const jPos = new Float32Array(jCount * 3);
+            jetLife = new Float32Array(jCount);
+            for (let i = 0; i < jCount; i++) jetLife[i] = Math.random();
+            const jGeo = new THREE.BufferGeometry();
+            jGeo.setAttribute('position', new THREE.BufferAttribute(jPos, 3));
+            jetParticles = new THREE.Points(jGeo, new THREE.PointsMaterial({
+                color: 0xbae6fd,
+                size: 0.22,
+                transparent: true,
+                opacity: 0.85,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            }));
+            scene.add(jetParticles);
+        }
+
+        function buildFlammGrid() {
+            flammGridGeo = new THREE.PlaneGeometry(34, 34, 42, 42);
+            flammGridGeo.rotateX(-Math.PI / 2);
+            flammGridMesh = new THREE.Mesh(
+                flammGridGeo,
+                new THREE.MeshBasicMaterial({ color: 0x6366f1, wireframe: true, transparent: true, opacity: 0.28 })
+            );
+            flammGridMesh.position.y = -2.2;
+            scene.add(flammGridMesh);
+        }
+
+        function updateFlammGrid() {
+            const pos = flammGridGeo.attributes.position;
+            const rs = state.rsVisual;
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i);
+                const z = pos.getZ(i);
+                const r = Math.sqrt(x * x + z * z + rs * rs * 0.85);
+                const depth = -(5.8 * rs) / Math.pow(r, 0.72);
+                pos.setY(i, depth);
+            }
+            pos.needsUpdate = true;
+        }
+
+        function buildProbe() {
+            probeGroup = new THREE.Group();
+
+            // Spacecraft Body
+            const bus = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.22, 0.28, 0.55, 12),
+                new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.75, roughness: 0.25 })
+            );
+            probeGroup.add(bus);
+
+            // Solar Panels
+            const pMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.5, roughness: 0.3 });
+            const pL = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 0.35), pMat);
+            pL.position.x = -0.62;
+            const pR = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 0.35), pMat);
+            pR.position.x = 0.62;
+            probeGroup.add(pL, pR);
+
+            // Redshifting Optical Beacon Sphere
+            probeBeaconMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+            const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), probeBeaconMat);
+            beacon.position.y = 0.42;
+            probeGroup.add(beacon);
+
+            probeBeaconLight = new THREE.PointLight(0x10b981, 1.4, 5);
+            probeBeaconLight.position.y = 0.42;
+            probeGroup.add(probeBeaconLight);
+
+            scene.add(probeGroup);
+        }
+
+        // =========================================================================
+        // 3. INTERACTIVE GR PHOTON RAY TRACING (EXACT SCHWARZSCHILD GEODESIC)
+        // =========================================================================
+        function spawnPhoton(bRatio, colorHex = 0xfef08a) {
+            const rs = state.rsVisual;
+            const b = bRatio * rs;
+            const startX = -15.0;
+            const startZ = b;
+            const cSim = 14.0;
+
+            const maxPts = 220;
+            const trailGeo = new THREE.BufferGeometry();
+            trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(maxPts * 3), 3));
+            const line = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9 }));
+            scene.add(line);
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), new THREE.MeshBasicMaterial({ color: colorHex }));
+            head.position.set(startX, 0, startZ);
+            scene.add(head);
+
+            activePhotons.push({
+                pos: new THREE.Vector3(startX, 0, startZ),
+                vel: new THREE.Vector3(cSim, 0, 0),
+                L: b * cSim,
+                line,
+                head,
+                pts: [new THREE.Vector3(startX, 0, startZ)],
+                alive: true,
+                age: 0
+            });
+
+            // Keep max 16 photons in scene for 60 FPS performance
+            if (activePhotons.length > 16) {
+                const old = activePhotons.shift();
+                scene.remove(old.line, old.head);
+                old.line.geometry.dispose();
+            }
+        }
+
+        function updatePhotons(dt) {
+            const rs = state.rsVisual;
+            const subSteps = 6;
+            const h = dt / subSteps;
+
+            activePhotons.forEach(ph => {
+                ph.age += dt;
+                if (!ph.alive) return;
+
+                for (let s = 0; s < subSteps; s++) {
+                    const rSq = ph.pos.lengthSq();
+                    const r = Math.sqrt(rSq);
+                    if (r <= rs * 1.02) {
+                        // Captured by Event Horizon!
+                        ph.alive = false;
+                        ph.head.visible = false;
+                        break;
+                    }
+                    if (r > 24.0) {
+                        ph.alive = false;
+                        ph.head.visible = false;
+                        break;
+                    }
+
+                    // Exact Schwarzschild Null Geodesic Acceleration: a = -1.5 * r_s * L^2 / r^5 * r_vec
+                    const factor = -1.5 * rs * (ph.L * ph.L) / (rSq * rSq * r);
+                    ph.vel.x += ph.pos.x * factor * h;
+                    ph.vel.z += ph.pos.z * factor * h;
+                    ph.pos.x += ph.vel.x * h;
+                    ph.pos.z += ph.vel.z * h;
+                }
+
+                ph.head.position.copy(ph.pos);
+                ph.pts.push(ph.pos.clone());
+                if (ph.pts.length > 220) ph.pts.shift();
+
+                const attr = ph.line.geometry.attributes.position;
+                for (let i = 0; i < ph.pts.length; i++) {
+                    attr.setXYZ(i, ph.pts[i].x, ph.pts[i].y, ph.pts[i].z);
+                }
+                attr.needsUpdate = true;
+                ph.line.geometry.setDrawRange(0, ph.pts.length);
+            });
+        }
+
+        // =========================================================================
+        // 4. 3D HOTSPOTS
+        // =========================================================================
+        const hotspotElements = [];
+
+        function createHotspotsUI() {
+            const layer = document.getElementById('hotspots-layer');
+            layer.innerHTML = '';
+            hotspotElements.length = 0;
+            const t = i18n[state.lang];
+
+            tourStations.forEach((st, idx) => {
+                const el = document.createElement('div');
+                el.className = 'hotspot-label flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-900/85 border border-slate-500/50 text-[11px] font-semibold text-white shadow-md backdrop-blur-sm';
+                el.innerHTML = `<span class="hotspot-num">${idx + 1}</span><span class="hs-txt">${t.stations[idx].short}</span>`;
+                el.addEventListener('click', () => {
+                    document.getElementById('tour-bar').classList.remove('hidden');
+                    goToStation(idx);
+                });
+                layer.appendChild(el);
+                hotspotElements.push({ el, pos: new THREE.Vector3(...st.labelPos), idx });
+            });
+        }
+
+        function updateHotspots() {
+            const w = window.innerWidth, h = window.innerHeight;
+            hotspotElements.forEach(item => {
+                // Keep Probe hotspot attached to moving probe
+                if (item.idx === 5) {
+                    item.pos.set(probeGroup.position.x, probeGroup.position.y + 1.0, probeGroup.position.z);
+                }
+                const proj = item.pos.clone().project(camera);
+                if (proj.z > 1) {
+                    item.el.style.opacity = '0';
+                    item.el.style.pointerEvents = 'none';
+                } else {
+                    item.el.style.left = `${(proj.x * 0.5 + 0.5) * w}px`;
+                    item.el.style.top = `${(-proj.y * 0.5 + 0.5) * h}px`;
+                    item.el.style.opacity = '1';
+                    item.el.style.pointerEvents = 'auto';
+                    if (item.idx === state.activeStation) item.el.classList.add('hotspot-active');
+                    else item.el.classList.remove('hotspot-active');
+                }
+            });
+        }
+
+        // =========================================================================
+        // 5. RELATIVISTIC PHYSICS, TELEMETRY & LIVE 2D "TWO CLOCKS" WIDGET
+        // =========================================================================
+        function formatMassSolar(m) {
+            if (m >= 1e9) return `${(m / 1e9).toFixed(2)} млрд M☉`;
+            if (m >= 1e6) return `${(m / 1e6).toFixed(2)} млн M☉`;
+            return `${m.toFixed(1)} M☉`;
+        }
+
+        function updatePhysicsUI() {
+            const t = i18n[state.lang];
+            const pr = bhPresets[state.preset];
+            const realMass = pr.baseMass * state.massMult;
+
+            // Visual Schwarzschild radius scales with massMult
+            state.rsVisual = 1.65 * Math.pow(state.massMult, 0.55);
+            horizonMesh.scale.setScalar(state.rsVisual);
+            photonSphereMesh.scale.setScalar(state.rsVisual);
+            lensingGroup.scale.setScalar(state.rsVisual);
+            updateFlammGrid();
+
+            // 1. Real Schwarzschild Radius r_g = 2.953 km * (M / M_sun)
+            const rgKm = 2.953 * realMass;
+            let rgStr = '';
+            if (rgKm >= 1.496e8 * 0.05) {
+                rgStr = `${(rgKm / 1.496e8).toFixed(2)} ${t.unitAu}`;
+            } else if (rgKm >= 1e6) {
+                rgStr = `${(rgKm / 1e6).toFixed(2)}×10⁶ ${t.unitKm}`;
+            } else {
+                rgStr = `${rgKm.toFixed(1)} ${t.unitKm}`;
+            }
+
+            // 2. Hawking Temperature T_H ≈ 6.17e-8 K / (M / M_sun)
+            const thK = 6.17e-8 / realMass;
+            const thStr = thK >= 1e-9 ? `${(thK * 1e9).toFixed(1)} нК` : `${thK.toExponential(1)} K`;
+
+            // 3. Inner Disk Speed (% of c) increases with Kerr Spin a*
+            const vDiskPct = Math.min(96.0, 40.8 + state.spin * 52.0);
+
+            // 4. Time Dilation & Gravitational Redshift at Probe distance r
+            const dilation = Math.sqrt(Math.max(0.001, 1 - 1 / state.probeR));
+            const redshiftZ = (1 / dilation) - 1;
+
+            // Update DOM Telemetry
+            document.getElementById('tel-rg').textContent = rgStr;
+            document.getElementById('tel-th').textContent = thStr;
+            document.getElementById('tel-vdisk').textContent = vDiskPct.toFixed(1);
+            document.getElementById('tel-z').textContent = redshiftZ < 10 ? redshiftZ.toFixed(3) : redshiftZ.toFixed(1);
+            document.getElementById('tel-dilation').textContent = `dτ/dt = ${dilation.toFixed(3)}`;
+
+            document.getElementById('val-mass').textContent = formatMassSolar(realMass);
+            document.getElementById('val-spin').textContent = state.spin.toFixed(2);
+            document.getElementById('val-rprobe').textContent = state.probeR.toFixed(2);
+            document.getElementById('val-b').textContent = state.impactB.toFixed(2);
+
+            // Probe 3D position & Beacon Color (500 nm cyan-green -> red -> dark crimson)
+            const probeVisualR = state.probeR * state.rsVisual;
+            probeGroup.position.set(probeVisualR * 0.92, 0.35, probeVisualR * 0.38);
+            const shiftNorm = Math.min(1, redshiftZ / 2.2);
+            const beaconCol = new THREE.Color().setHSL(0.45 * (1 - shiftNorm), 0.95, 0.52 - shiftNorm * 0.28);
+            probeBeaconMat.color.copy(beaconCol);
+            probeBeaconLight.color.copy(beaconCol);
+
+            // Modal Live Parameters: Kerr Accretion Efficiency (5.7% at a*=0 -> 42% at a*=0.998)
+            const effPct = 5.7 + Math.pow(state.spin, 2.2) * 36.3;
+            document.getElementById('eco-val-eff').textContent = `${effPct.toFixed(1)}% mc²`;
+            const evapExp = Math.round(67 + 3 * Math.log10(realMass));
+            document.getElementById('eco-val-evap').textContent = `~2×10^${evapExp} ${t.unitYr}`;
+            document.getElementById('eco-val-dil').textContent = `${dilation.toFixed(3)}×`;
+        }
+
+        function drawTwoClocks() {
+            const canvas = document.getElementById('clocks-canvas');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+            const t = i18n[state.lang];
+
+            ctx.fillStyle = '#020617';
+            ctx.fillRect(0, 0, w, h);
+
+            const drawClock = (cx, cy, r, sec, label, color) => {
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+
+                // Tick marks
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = 1;
+                for (let i = 0; i < 12; i++) {
+                    const a = (i / 12) * Math.PI * 2;
+                    ctx.beginPath();
+                    ctx.moveTo(cx + Math.cos(a) * (r - 4), cy + Math.sin(a) * (r - 4));
+                    ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+                    ctx.stroke();
+                }
+
+                // Hand
+                const angle = (sec / 10) * Math.PI * 2 - Math.PI / 2;
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + Math.cos(angle) * (r - 6), cy + Math.sin(angle) * (r - 6));
+                ctx.stroke();
+
+                ctx.fillStyle = '#e2e8f0';
+                ctx.font = 'bold 9.5px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(label, cx, cy + r + 12);
+                ctx.fillStyle = color;
+                ctx.font = 'bold 10px Inter, monospace';
+                ctx.fillText(`${sec.toFixed(1)}s`, cx, cy + r + 23);
+            };
+
+            drawClock(68, 36, 26, state.tObs, t.clkObs, '#38bdf8');
+            drawClock(196, 36, 26, state.tProbe, t.clkProbe, '#10b981');
+
+            // Spectral Redshift Bar at bottom (500 nm -> shifted λ)
+            const dilation = Math.sqrt(Math.max(0.001, 1 - 1 / state.probeR));
+            const lambdaObs = Math.round(500 / dilation);
+            const grad = ctx.createLinearGradient(14, 0, w - 14, 0);
+            grad.addColorStop(0, '#06b6d4');
+            grad.addColorStop(0.35, '#10b981');
+            grad.addColorStop(0.65, '#f59e0b');
+            grad.addColorStop(1, '#dc2626');
+            ctx.fillStyle = grad;
+            ctx.fillRect(14, 96, w - 28, 7);
+
+            const posFrac = Math.min(1, (lambdaObs - 500) / 500);
+            const mx = 14 + posFrac * (w - 28);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(mx - 1.5, 93, 3, 13);
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '9px Inter, monospace';
+            ctx.textAlign = 'right';
+            ctx.fillText(`λ: 500 → ${lambdaObs} nm`, w - 14, 112);
+        }
+
+        // =========================================================================
+        // 6. PROCEDURAL WEB AUDIO API (DEEP COSMIC DRONE + PHOTON PING)
+        // =========================================================================
+        let audioCtx, droneOsc, droneGain;
+
+        function ensureAudio() {
+            if (audioCtx) return true;
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return false;
+                audioCtx = new AudioContext();
+
+                droneOsc = audioCtx.createOscillator();
+                droneOsc.type = 'sine';
+                droneOsc.frequency.value = 42;
+                droneGain = audioCtx.createGain();
+                droneGain.gain.value = 0;
+                droneOsc.connect(droneGain);
+                droneGain.connect(audioCtx.destination);
+                droneOsc.start();
+                return true;
+            } catch (e) {
+                audioCtx = null;
+                return false;
+            }
+        }
+
+        function updateAudio() {
+            if (!audioCtx || !droneGain) return;
+            try {
+                droneGain.gain.setTargetAtTime(state.soundOn ? 0.05 : 0, audioCtx.currentTime, 0.1);
+                droneOsc.frequency.setTargetAtTime(36 + state.spin * 18, audioCtx.currentTime, 0.1);
+            } catch (e) {}
+        }
+
+        function playPhotonPing() {
+            if (!state.soundOn || !ensureAudio()) return;
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(920, now);
+                osc.frequency.exponentialRampToValueAtTime(1480, now + 0.08);
+                gain.gain.setValueAtTime(0.06, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.11);
+            } catch (e) {}
+        }
+
+        // =========================================================================
+        // 7. LANGUAGE, TOUR & UI BINDINGS
+        // =========================================================================
+        function applyPreset(key) {
+            state.preset = key;
+            const pr = bhPresets[key];
+            state.massMult = 1.0;
+            state.spin = pr.spin;
+            document.getElementById('slider-mass').value = 1.0;
+            document.getElementById('slider-spin').value = pr.spin;
+
+            const nameKey = state.lang === 'ru' ? 'nameRu' : (state.lang === 'kk' ? 'nameKk' : 'nameEn');
+            document.getElementById('tel-preset-name').textContent = pr[nameKey];
+
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.className = btn.dataset.preset === key
+                    ? 'preset-btn py-1 px-1 rounded-md text-[10px] font-bold bg-amber-500 text-slate-950 transition'
+                    : 'preset-btn py-1 px-1 rounded-md text-[10px] font-semibold bg-slate-800/80 text-slate-200 hover:bg-slate-700 transition';
+            });
+            updatePhysicsUI();
+            updateAudio();
+        }
+
+        function setLanguage(lang) {
+            state.lang = lang;
+            const t = i18n[lang];
+            document.documentElement.lang = lang;
+            document.title = t.pageTitle;
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.className = btn.dataset.lang === lang
+                    ? 'lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 shadow-sm transition'
+                    : 'lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-700/70 transition';
+            });
+
+            document.getElementById('app-title').textContent = t.appTitle;
+            document.getElementById('app-subtitle').textContent = t.appSubtitle;
+            document.getElementById('label-tour-top').textContent = t.tourBtn;
+            document.getElementById('label-grid').textContent = t.gridBtn;
+            document.getElementById('label-theme').textContent = state.lightMode ? t.themeSpace : t.themeLight;
+            document.getElementById('label-sound').textContent = t.soundBtn;
+            document.getElementById('label-reset').textContent = t.resetBtn;
+            document.getElementById('label-eco').textContent = t.ecoBtn;
+
+            document.getElementById('hdr-tel').textContent = t.hdrTel;
+            document.getElementById('lbl-rg').textContent = t.lblRg;
+            document.getElementById('lbl-th').textContent = t.lblTh;
+            document.getElementById('lbl-vdisk').textContent = t.lblVdisk;
+            document.getElementById('lbl-z').textContent = t.lblZ;
+            document.getElementById('hdr-clocks').textContent = t.hdrClocks;
+
+            const nameKey = lang === 'ru' ? 'nameRu' : (lang === 'kk' ? 'nameKk' : 'nameEn');
+            document.getElementById('tel-preset-name').textContent = bhPresets[state.preset][nameKey];
+
+            document.getElementById('hdr-ctrl').textContent = t.hdrCtrl;
+            const ctrlHidden = document.getElementById('ctrl-body').classList.contains('hidden');
+            document.getElementById('toggle-ctrl-btn').textContent = ctrlHidden ? t.expand : t.collapse;
+
+            document.getElementById('lbl-mass').textContent = t.lblMass;
+            document.getElementById('lbl-spin').textContent = t.lblSpin;
+            document.getElementById('lbl-rprobe').textContent = t.lblRprobe;
+            document.getElementById('lbl-b').textContent = t.lblB;
+            document.getElementById('btn-photon').textContent = t.btnPhoton;
+            document.getElementById('btn-fan').textContent = t.btnFan;
+            document.getElementById('btn-fall').textContent = t.btnFall;
+            document.getElementById('btn-return').textContent = t.btnReturn;
+            document.getElementById('lbl-chk-ps').textContent = t.lblChkPs;
+            document.getElementById('lbl-chk-jets').textContent = t.lblChkJets;
+
+            document.getElementById('btn-tour-prev').textContent = t.prev;
+            document.getElementById('btn-tour-next').textContent = t.next;
+
+            hotspotElements.forEach(item => {
+                const span = item.el.querySelector('.hs-txt');
+                if (span) span.textContent = t.stations[item.idx].short;
+            });
+
+            // Modal text
+            const e = t.eco;
+            document.getElementById('eco-title').textContent = e.title;
+            document.getElementById('eco-subtitle').textContent = e.subtitle;
+            document.getElementById('eco-live-title').textContent = e.liveTitle;
+            document.getElementById('eco-lbl-eff').textContent = e.lblEff;
+            document.getElementById('eco-lbl-evap').textContent = e.lblEvap;
+            document.getElementById('eco-lbl-dil').textContent = e.lblDil;
+            document.getElementById('eco-gal-title').textContent = e.galTitle;
+            document.getElementById('eco-gal-desc').textContent = e.galDesc;
+            document.getElementById('eco-eng-title').textContent = e.engTitle;
+            document.getElementById('eco-eng-desc').textContent = e.engDesc;
+            document.getElementById('eco-eht-title').textContent = e.ehtTitle;
+            document.getElementById('eco-eht-desc').textContent = e.ehtDesc;
+
+            renderActiveStation();
+            updatePhysicsUI();
+        }
+
+        function renderActiveStation() {
+            const t = i18n[state.lang];
+            const st = t.stations[state.activeStation];
+            document.getElementById('tour-step-badge').textContent = t.stepOf(state.activeStation + 1, tourStations.length);
+            document.getElementById('tour-title').textContent = st.title;
+            document.getElementById('tour-desc').textContent = st.desc;
+        }
+
+        function goToStation(index) {
+            state.activeStation = (index + tourStations.length) % tourStations.length;
+            const st = tourStations[state.activeStation];
+            renderActiveStation();
+            camTransition.targetPos.set(...st.camPos);
+            camTransition.targetLook.set(...st.target);
+            camTransition.active = true;
+        }
+
+        function toggleTheme() {
+            state.lightMode = !state.lightMode;
+            document.body.classList.toggle('light-mode', state.lightMode);
+            const t = i18n[state.lang];
+            if (state.lightMode) {
+                scene.background.setHex(0x1e293b);
+                starsPoints.visible = false;
+                document.getElementById('icon-theme').textContent = '🌌';
+                document.getElementById('label-theme').textContent = t.themeSpace;
+            } else {
+                scene.background.setHex(0x03050c);
+                starsPoints.visible = true;
+                document.getElementById('icon-theme').textContent = '☀️';
+                document.getElementById('label-theme').textContent = t.themeLight;
+            }
+        }
+
+        function bindUI() {
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+            });
+
+            document.getElementById('btn-tour-top').addEventListener('click', () => document.getElementById('tour-bar').classList.toggle('hidden'));
+            document.getElementById('btn-tour-close').addEventListener('click', () => document.getElementById('tour-bar').classList.add('hidden'));
+            document.getElementById('btn-tour-prev').addEventListener('click', () => goToStation(state.activeStation - 1));
+            document.getElementById('btn-tour-next').addEventListener('click', () => goToStation(state.activeStation + 1));
+
+            // Modal
+            const modal = document.getElementById('eco-modal');
+            document.getElementById('btn-eco').addEventListener('click', () => modal.classList.remove('hidden'));
+            document.getElementById('btn-eco-close').addEventListener('click', () => modal.classList.add('hidden'));
+            modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
+            window.addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.add('hidden'); });
+
+            // Top toggles
+            document.getElementById('btn-grid-top').addEventListener('click', () => {
+                state.showGrid = !state.showGrid;
+                flammGridMesh.visible = state.showGrid;
+            });
+            document.getElementById('btn-theme').addEventListener('click', toggleTheme);
+            document.getElementById('btn-sound').addEventListener('click', () => {
+                ensureAudio();
+                state.soundOn = !state.soundOn;
+                if (state.soundOn && audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                document.getElementById('icon-sound').textContent = state.soundOn ? '🔊' : '🔇';
+                updateAudio();
+            });
+            document.getElementById('btn-reset-view').addEventListener('click', () => {
+                camTransition.targetPos.set(...defaultCam.pos);
+                camTransition.targetLook.set(...defaultCam.target);
+                camTransition.active = true;
+            });
+
+            // Presets
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+            });
+
+            // Sliders
+            document.getElementById('slider-mass').addEventListener('input', e => { state.massMult = Number(e.target.value); updatePhysicsUI(); });
+            document.getElementById('slider-spin').addEventListener('input', e => { state.spin = Number(e.target.value); updatePhysicsUI(); updateAudio(); });
+            document.getElementById('slider-rprobe').addEventListener('input', e => {
+                state.probeFalling = false;
+                state.probeR = Number(e.target.value);
+                updatePhysicsUI();
+            });
+            document.getElementById('slider-b').addEventListener('input', e => { state.impactB = Number(e.target.value); updatePhysicsUI(); });
+
+            // Actions
+            document.getElementById('btn-photon').addEventListener('click', () => {
+                spawnPhoton(state.impactB, 0xfef08a);
+                playPhotonPing();
+            });
+            document.getElementById('btn-fan').addEventListener('click', () => {
+                const fanB = [1.8, 2.35, 2.61, 3.05, 3.8, 4.8];
+                const fanCols = [0xf43f5e, 0xf97316, 0xfef08a, 0x34d399, 0x38bdf8, 0xa855f7];
+                fanB.forEach((b, i) => spawnPhoton(b, fanCols[i]));
+                playPhotonPing();
+            });
+            document.getElementById('btn-fall').addEventListener('click', () => {
+                state.probeFalling = true;
+            });
+            document.getElementById('btn-return').addEventListener('click', () => {
+                state.probeFalling = false;
+                state.probeR = 4.0;
+                document.getElementById('slider-rprobe').value = 4.0;
+                updatePhysicsUI();
+            });
+
+            // Checkboxes
+            document.getElementById('chk-ps').addEventListener('change', e => {
+                state.showPhotonSphere = e.target.checked;
+                photonSphereMesh.visible = state.showPhotonSphere;
+            });
+            document.getElementById('chk-jets').addEventListener('change', e => {
+                state.showJets = e.target.checked;
+            });
+
+            document.getElementById('toggle-ctrl-btn').addEventListener('click', e => {
+                const hidden = document.getElementById('ctrl-body').classList.toggle('hidden');
+                const t = i18n[state.lang];
+                e.target.textContent = hidden ? t.expand : t.collapse;
+            });
+        }
+
+        // =========================================================================
+        // 8. ANIMATION LOOP (60 FPS)
+        // =========================================================================
+        const clock = new THREE.Clock();
+        const tmpCol = new THREE.Color();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+
+            if (camTransition.active) {
+                camera.position.lerp(camTransition.targetPos, 0.06);
+                controls.target.lerp(camTransition.targetLook, 0.06);
+                if (camera.position.distanceTo(camTransition.targetPos) < 0.2) {
+                    camTransition.active = false;
+                }
+            }
+            controls.update();
+
+            // 1. Billboard Lensing Arches & Photon Ring to always face camera
+            lensingGroup.lookAt(camera.position);
+
+            // 2. Animate Accretion Disk Particles with Relativistic Doppler Beaming
+            const rs = state.rsVisual;
+            const rInner = rs * (2.25 - state.spin * 0.95); // ISCO shrinks with Kerr spin
+            const rOuter = rs * 5.6;
+            const dPos = diskParticles.geometry.attributes.position;
+            const dCol = diskParticles.geometry.attributes.color;
+
+            for (let i = 0; i < diskData.length; i++) {
+                const d = diskData[i];
+                const r = rInner + d.u * (rOuter - rInner);
+                // Keplerian angular speed + spin boost
+                const omega = (1.6 + state.spin * 1.4) / Math.pow(r / rs, 1.35);
+                d.angle += omega * dt;
+
+                const x = Math.cos(d.angle) * r;
+                const z = Math.sin(d.angle) * r;
+                dPos.setXYZ(i, x, d.yOff, z);
+
+                // Temperature gradient (blue-white inner -> yellow-orange -> crimson outer)
+                // Doppler beaming: approaching side (x < 0) is brighter
+                const doppler = 0.72 + Math.max(-0.35, Math.min(0.45, -x / (rOuter * 0.85)));
+                if (d.u < 0.22) tmpCol.setRGB(0.85 * doppler, 0.92 * doppler, 1.0 * doppler);
+                else if (d.u < 0.58) tmpCol.setRGB(1.0 * doppler, (0.72 - d.u * 0.45) * doppler, 0.18 * doppler);
+                else tmpCol.setRGB(0.85 * doppler, 0.18 * doppler, 0.08 * doppler);
+                dCol.setXYZ(i, Math.min(1, tmpCol.r), Math.min(1, tmpCol.g), Math.min(1, tmpCol.b));
+            }
+            dPos.needsUpdate = true;
+            dCol.needsUpdate = true;
+
+            // 3. Relativistic Polar Jets (scale with spin a*)
+            const jetsVisible = state.showJets && state.spin > 0.05;
+            jetTopCone.visible = jetsVisible;
+            jetBotCone.visible = jetsVisible;
+            jetParticles.visible = jetsVisible;
+            if (jetsVisible) {
+                const jScale = 0.35 + state.spin * 0.95;
+                jetTopCone.scale.set(0.6 + state.spin * 0.5, jScale, 0.6 + state.spin * 0.5);
+                jetBotCone.scale.set(0.6 + state.spin * 0.5, jScale, 0.6 + state.spin * 0.5);
+                jetTopCone.material.opacity = 0.08 + state.spin * 0.26;
+
+                const jPos = jetParticles.geometry.attributes.position;
+                for (let i = 0; i < jetLife.length; i++) {
+                    jetLife[i] = (jetLife[i] + dt * (0.65 + state.spin * 0.85)) % 1;
+                    const l = jetLife[i];
+                    const sign = i % 2 === 0 ? 1 : -1;
+                    const spread = 0.12 + l * 0.75;
+                    const a = i * 2.4;
+                    jPos.setXYZ(i, Math.cos(a) * spread, sign * (rs + l * 10.5 * jScale), Math.sin(a) * spread);
+                }
+                jPos.needsUpdate = true;
+            }
+
+            // 4. Probe Free-Fall Animation (freezes asymptotically at r -> 1.03 r_g for external observer!)
+            if (state.probeFalling) {
+                const dilation = Math.sqrt(Math.max(0.001, 1 - 1 / state.probeR));
+                state.probeR = Math.max(1.03, state.probeR - dt * 1.15 * dilation);
+                document.getElementById('slider-rprobe').value = state.probeR.toFixed(2);
+                updatePhysicsUI();
+                if (state.probeR <= 1.035) state.probeFalling = false;
+            }
+
+            // 5. Advance Clocks (Observer t∞ vs Probe τ)
+            const dilNow = Math.sqrt(Math.max(0.001, 1 - 1 / state.probeR));
+            state.tObs += dt;
+            state.tProbe += dt * dilNow;
+            drawTwoClocks();
+
+            // 6. Update GR Photon Geodesics
+            updatePhotons(dt);
+
+            updateHotspots();
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        window.onload = function () {
+            initThree();
+            bindUI();
+            setLanguage('ru');
+            applyPreset('stellar');
+            goToStation(0);
+            animate();
+        };
+    </script>
+</body>
+</html>

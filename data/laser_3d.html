@@ -1,0 +1,1860 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Лазер 3D — Квантовый генератор и оптика</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Three.js r128 & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #eef4f8;
+            color: #0f172a;
+            user-select: none;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        body.dark-lab {
+            background-color: #060b16;
+            color: #f8fafc;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        /* Light & Dark Optical Lab Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.42);
+            box-shadow: 0 8px 28px -6px rgba(15, 23, 42, 0.14);
+            transition: background-color 0.25s ease, border-color 0.25s ease;
+        }
+        body.dark-lab .glass-panel {
+            background: rgba(15, 23, 42, 0.84);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.65);
+        }
+        body.dark-lab .text-slate-900 { color: #f8fafc; }
+        body.dark-lab .text-slate-800 { color: #e2e8f0; }
+        body.dark-lab .text-slate-700 { color: #cbd5e1; }
+        body.dark-lab .text-slate-600 { color: #94a3b8; }
+        body.dark-lab .text-slate-500 { color: #94a3b8; }
+        body.dark-lab .bg-slate-50 { background-color: rgba(30, 41, 59, 0.7); }
+        body.dark-lab .bg-slate-50\/80 { background-color: rgba(30, 41, 59, 0.6); }
+        body.dark-lab .bg-slate-100 { background-color: rgba(30, 41, 59, 0.85); }
+        body.dark-lab .border-slate-200 { border-color: rgba(71, 85, 105, 0.55); }
+        body.dark-lab .border-slate-300 { border-color: rgba(71, 85, 105, 0.65); }
+
+        /* Custom Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #cbd5e1;
+            border-radius: 999px;
+            outline: none;
+        }
+        body.dark-lab input[type="range"] {
+            background: #334155;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #dc2626;
+            border: 2px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(220, 38, 38, 0.45);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type="range"].sky-slider::-webkit-slider-thumb {
+            background: #0284c7;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45);
+        }
+        input[type="range"].emerald-slider::-webkit-slider-thumb {
+            background: #059669;
+            box-shadow: 0 2px 6px rgba(5, 150, 105, 0.45);
+        }
+
+        /* 3D Hotspot Markers */
+        .hotspot-label {
+            position: absolute;
+            z-index: 10;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            transition: transform 0.18s ease, opacity 0.2s ease;
+        }
+        .hotspot-label:hover {
+            transform: translate(-50%, -50%) scale(1.08);
+            z-index: 20;
+        }
+        .hotspot-num {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #e11d48;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.22);
+        }
+        .hotspot-active .hotspot-num {
+            background: #0284c7;
+            box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.28);
+        }
+
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar { width: 5px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(148, 163, 184, 0.2); }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.65); border-radius: 999px; }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- 3D Projected Hotspots Layer -->
+    <div id="hotspots-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- UI Overlay -->
+    <div class="fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-2.5 sm:p-3.5">
+
+        <!-- TOP BAR: Title, Live Telemetry, Language Switcher & Quick Actions -->
+        <header class="flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+            <!-- Brand / Title -->
+            <div class="glass-panel rounded-xl px-3 py-2 flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-rose-100 border border-rose-300 flex items-center justify-center text-rose-600 shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="app-title" class="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-tight">Лазер 3D</h1>
+                    <p id="app-subtitle" class="text-[11px] text-slate-500 hidden sm:block">Квантовый генератор и оптика</p>
+                </div>
+            </div>
+
+            <!-- Live Telemetry Strip -->
+            <div class="glass-panel rounded-xl px-3 py-1.5 flex items-center gap-3 sm:gap-3.5 overflow-x-auto max-w-full">
+                <div class="flex flex-col">
+                    <span id="lbl-power" class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Мощность (P)</span>
+                    <span class="text-sm sm:text-base font-extrabold text-rose-600"><span id="tel-power">420</span> <span id="unit-mw" class="text-xs font-medium text-slate-500">мВт</span></span>
+                </div>
+                <div class="h-6 w-px bg-slate-300"></div>
+                <div class="flex flex-col">
+                    <span id="lbl-lambda" class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Волна (λ)</span>
+                    <span class="text-xs sm:text-sm font-bold text-slate-800"><span id="tel-lambda">694</span> <span id="unit-nm" class="text-[11px] font-medium text-slate-500">нм</span></span>
+                </div>
+                <div class="h-6 w-px bg-slate-300 hidden sm:block"></div>
+                <div class="hidden sm:flex flex-col">
+                    <span id="lbl-nu" class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Частота (ν)</span>
+                    <span class="text-xs sm:text-sm font-bold text-indigo-600"><span id="tel-nu">432</span> <span id="unit-thz" class="text-[11px] font-medium text-slate-500">ТГц</span></span>
+                </div>
+                <div class="h-6 w-px bg-slate-300 hidden md:block"></div>
+                <div class="hidden md:flex flex-col">
+                    <span id="lbl-energy" class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Энергия (E)</span>
+                    <span class="text-xs sm:text-sm font-bold text-sky-600"><span id="tel-energy">1.79</span> <span id="unit-ev" class="text-[11px] font-medium text-slate-500">эВ</span></span>
+                </div>
+                <div class="h-6 w-px bg-slate-300 hidden lg:block"></div>
+                <div class="hidden lg:flex flex-col">
+                    <span id="lbl-inv" class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Инверсия ΔN</span>
+                    <span class="text-xs sm:text-sm font-bold text-emerald-600"><span id="tel-inv">78</span>%</span>
+                </div>
+                <div id="tel-phi-wrap" class="hidden items-center gap-3">
+                    <div class="h-6 w-px bg-slate-300"></div>
+                    <div class="flex flex-col">
+                        <span id="lbl-phi" class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Угол φ₁ (k=1)</span>
+                        <span class="text-xs sm:text-sm font-bold text-amber-600"><span id="tel-phi">20.3</span>°</span>
+                    </div>
+                </div>
+                <div class="h-6 w-px bg-slate-300"></div>
+                <div class="flex flex-col">
+                    <span id="lbl-status" class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Режим</span>
+                    <span id="tel-status" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap">Генерация</span>
+                </div>
+            </div>
+
+            <!-- Language Switcher & Quick Toggles -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <!-- Segmented Language Switcher [РУС | ҚАЗ | ENG] -->
+                <div class="glass-panel rounded-xl p-1 flex items-center gap-0.5" role="group" aria-label="Language switcher">
+                    <button data-lang="ru" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white shadow-sm transition">РУС</button>
+                    <button data-lang="kk" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition">ҚАЗ</button>
+                    <button data-lang="en" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition">ENG</button>
+                </div>
+
+                <!-- Quick Toggles -->
+                <div class="glass-panel rounded-xl p-1 flex items-center gap-1">
+                    <button id="btn-tour-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-sky-100 hover:bg-sky-200 text-sky-800 border border-sky-300 transition flex items-center gap-1">
+                        <span>🧭</span>
+                        <span class="hidden xl:inline" id="label-tour-top">Экскурсия</span>
+                    </button>
+                    <button id="btn-safety" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 transition flex items-center gap-1">
+                        <span>🛡️</span>
+                        <span class="hidden sm:inline" id="label-safety">Безопасность</span>
+                    </button>
+                    <button id="btn-darklab" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span id="icon-darklab">🌙</span>
+                        <span class="hidden sm:inline" id="label-darklab">Тёмная оптика</span>
+                    </button>
+                    <button id="btn-xray-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-indigo-100 hover:bg-indigo-200 text-indigo-800 border border-indigo-300 transition flex items-center gap-1">
+                        <span>🔍</span>
+                        <span class="hidden md:inline" id="label-xray">Разрез</span>
+                    </button>
+                    <button id="btn-sound" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span id="icon-sound">🔇</span>
+                        <span class="hidden lg:inline" id="label-sound">Звук</span>
+                    </button>
+                    <button id="btn-reset-view" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span>↺</span>
+                        <span class="hidden xl:inline" id="label-reset">Сброс вида</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- MIDDLE ROW: Left Tour + 3-Level Quantum Diagram & Right Control Panel -->
+        <div class="flex-1 flex items-start justify-between gap-3 my-2 overflow-hidden">
+
+            <!-- LEFT COLUMN: Guided Tour + 2D 3-Level Quantum Energy Diagram -->
+            <div class="pointer-events-auto flex flex-col gap-2.5 max-h-full w-72 sm:w-80">
+                <!-- Guided Tour Panel -->
+                <aside id="tour-panel" class="glass-panel rounded-xl overflow-hidden flex flex-col max-h-[46vh]">
+                    <div class="px-3.5 py-2 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-rose-600"></span>
+                            <h2 id="hdr-tour" class="text-xs font-bold uppercase tracking-wider text-slate-700">Экскурсия по лазеру</h2>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button id="toggle-tour-btn" class="text-[11px] text-slate-500 hover:text-slate-900 px-1.5 py-0.5 rounded bg-slate-200/70">Свернуть</button>
+                            <button id="btn-tour-close" title="Close" class="text-[11px] text-slate-500 hover:text-rose-600 px-1.5 py-0.5 rounded bg-slate-200/70">✕</button>
+                        </div>
+                    </div>
+
+                    <div id="tour-body" class="p-3 overflow-y-auto custom-scroll space-y-2.5">
+                        <div id="station-pills" class="flex flex-wrap gap-1"></div>
+
+                        <div class="bg-slate-50 rounded-lg p-2.5 border border-slate-200">
+                            <div class="flex items-center justify-between mb-1">
+                                <span id="tour-step-badge" class="text-[10px] font-bold uppercase tracking-wider text-rose-600">Станция 1 из 7</span>
+                                <span id="tour-energy-tag" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-100 text-sky-700 border border-sky-200">Накачка</span>
+                            </div>
+                            <h3 id="tour-title" class="text-xs sm:text-sm font-bold text-slate-900 mb-1">1. Лампа накачки</h3>
+                            <p id="tour-desc" class="text-[11px] sm:text-xs text-slate-600 leading-relaxed"></p>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2">
+                            <button id="btn-tour-prev" class="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-semibold text-slate-700 transition">← Назад</button>
+                            <button id="btn-tour-next" class="flex-1 py-1.5 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-xs font-semibold text-white shadow-sm transition">Далее →</button>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Compact Live 2D 3-Level Quantum Energy Diagram -->
+                <section class="glass-panel rounded-xl overflow-hidden flex flex-col">
+                    <div class="px-3 py-1.5 border-b border-slate-200 flex items-center justify-between bg-slate-900 text-white">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+                            <h3 id="hdr-diagram" class="text-[11px] font-bold uppercase tracking-wider">Уровни энергии (E₁, E₂, E₃)</h3>
+                        </div>
+                        <span id="diag-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-300 border border-rose-400/40">ΔN = 78%</span>
+                    </div>
+                    <div class="p-2 bg-slate-950 flex justify-center">
+                        <canvas id="quantum-canvas" width="280" height="118" class="block w-full h-[112px] rounded"></canvas>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT PANEL: Laser & Optics Control Desk -->
+            <aside class="pointer-events-auto flex flex-col max-h-full w-72 sm:w-80 ml-auto">
+                <div class="glass-panel rounded-xl overflow-hidden flex flex-col max-h-[calc(100vh-165px)]">
+                    <div class="px-3.5 py-2 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-sky-600"></span>
+                            <h2 id="hdr-ctrl" class="text-xs font-bold uppercase tracking-wider text-slate-700">Пульт управления</h2>
+                        </div>
+                        <button id="toggle-ctrl-btn" class="text-[11px] text-slate-500 hover:text-slate-900 px-1.5 py-0.5 rounded bg-slate-200/70">Свернуть</button>
+                    </div>
+
+                    <div id="ctrl-body" class="p-3.5 overflow-y-auto custom-scroll space-y-3">
+
+                        <!-- Laser Type Selector -->
+                        <div>
+                            <div id="lbl-laser-type" class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Тип лазера</div>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <button data-laser="ruby" id="btn-laser-ruby" class="laser-btn py-1.5 px-1.5 rounded-lg text-[11px] font-bold bg-rose-600 text-white border border-rose-500 transition">Рубиновый</button>
+                                <button data-laser="hene" id="btn-laser-hene" class="laser-btn py-1.5 px-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition">He-Ne</button>
+                                <button data-laser="ndyag" id="btn-laser-ndyag" class="laser-btn py-1.5 px-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition">Nd:YAG</button>
+                            </div>
+                        </div>
+
+                        <!-- Pump Power Slider (0-100%) -->
+                        <div class="pt-2 border-t border-slate-200">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span id="lbl-pump" class="text-slate-700 font-semibold">Мощность накачки</span>
+                                <span class="font-bold text-rose-600"><span id="val-pump">75</span>%</span>
+                            </div>
+                            <input type="range" id="slider-pump" min="0" max="100" step="1" value="75">
+                            <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
+                                <span id="lbl-thresh">Порог генерации: <b id="val-thresh">35</b>%</span>
+                                <span id="val-inv-ctrl">ΔN: 78%</span>
+                            </div>
+                        </div>
+
+                        <!-- Resonator Reflectivity R2 (85-99%) -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span id="lbl-r2" class="text-slate-700 font-semibold">Отражение зеркала R₂</span>
+                                <span class="font-bold text-sky-600"><span id="val-r2">95</span>%</span>
+                            </div>
+                            <input type="range" id="slider-r2" class="sky-slider" min="85" max="99" step="1" value="95">
+                        </div>
+
+                        <!-- Optical Obstacle Selector -->
+                        <div class="pt-2 border-t border-slate-200">
+                            <div id="lbl-obstacle" class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Оптический элемент</div>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <button data-obs="target" id="btn-obs-target" class="obs-btn py-1.5 px-1.5 rounded-lg text-[11px] font-bold bg-sky-600 text-white border border-sky-500 transition">Мишень</button>
+                                <button data-obs="grating" id="btn-obs-grating" class="obs-btn py-1.5 px-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition">Решётка</button>
+                                <button data-obs="prism" id="btn-obs-prism" class="obs-btn py-1.5 px-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition">Призма</button>
+                            </div>
+                        </div>
+
+                        <!-- Grating Period d Slider (shown only when Grating is selected) -->
+                        <div id="grating-ctrl-wrap" class="hidden pt-1">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span id="lbl-period" class="text-slate-700 font-semibold">Период решётки (d)</span>
+                                <span class="font-bold text-emerald-600"><span id="val-period">2.0</span> <span id="unit-um">мкм</span></span>
+                            </div>
+                            <input type="range" id="slider-period" class="emerald-slider" min="1.5" max="4.0" step="0.1" value="2.0">
+                        </div>
+
+                        <!-- Quick Action Buttons -->
+                        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200">
+                            <button id="btn-optimal" class="py-2 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white shadow-sm transition">
+                                ⚡ Оптимальный
+                            </button>
+                            <button id="btn-shutter" class="py-2 px-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white shadow-sm transition">
+                                🛑 Затвор (Стоп)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- BOTTOM BAR: Clean Unicode Physics Formulas -->
+        <footer class="pointer-events-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="glass-panel rounded-xl px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-3 w-full">
+                <div class="flex flex-wrap items-center gap-2.5 text-xs">
+                    <span id="lbl-physics" class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold border border-rose-300">Физика</span>
+                    <span class="font-mono text-slate-800 font-semibold">E = hν = hc / λ</span>
+                    <span class="text-slate-400">|</span>
+                    <span class="font-mono text-indigo-700 font-semibold">ν = c / λ</span>
+                    <span class="text-slate-400 hidden sm:inline">|</span>
+                    <span class="font-mono text-emerald-700 font-semibold hidden sm:inline">d · sinφ = k · λ</span>
+                </div>
+                <div id="lbl-footer-note" class="text-[11px] text-slate-500 hidden lg:block">
+                    Вынужденное излучение • Когерентность • Монохроматичность
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- SAFETY & ECOLOGY MODAL WINDOW -->
+    <div id="safety-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/65 backdrop-blur-sm">
+        <div class="glass-panel rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-emerald-400/60 shadow-2xl">
+            <!-- Modal Header -->
+            <div class="px-5 py-3.5 border-b border-slate-200 bg-emerald-50/90 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-100 border border-emerald-300 flex items-center justify-center text-lg">🛡️</div>
+                    <div>
+                        <h2 id="safe-title" class="text-sm sm:text-base font-bold text-slate-900 leading-tight">Безопасность и экология лазеров</h2>
+                        <p id="safe-subtitle" class="text-[11px] text-emerald-700 font-medium">Классы опасности, защита глаз, медицина и экологический мониторинг</p>
+                    </div>
+                </div>
+                <button id="btn-safety-close" aria-label="Close" class="w-8 h-8 rounded-lg bg-white hover:bg-rose-100 hover:text-rose-700 text-slate-600 border border-slate-300 transition flex items-center justify-center text-sm font-bold">✕</button>
+            </div>
+
+            <!-- Modal Scrollable Content -->
+            <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4">
+                <!-- Live Laser Safety Class Indicator -->
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span id="safe-live-title" class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Текущий класс лазерной опасности</span>
+                        <span id="safe-class-badge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">Класс 3B (Опасно для глаз)</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                        <div class="p-2.5 rounded-lg bg-white/80 border border-slate-200">
+                            <div id="safe-lbl-p" class="text-[10px] uppercase text-slate-500 font-semibold">Выходная мощность</div>
+                            <div id="safe-val-p" class="text-sm font-extrabold text-rose-600 mt-0.5">420 мВт</div>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-white/80 border border-slate-200">
+                            <div id="safe-lbl-wl" class="text-[10px] uppercase text-slate-500 font-semibold">Длина волны λ</div>
+                            <div id="safe-val-wl" class="text-sm font-extrabold text-indigo-600 mt-0.5">694 нм</div>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-white/80 border border-slate-200">
+                            <div id="safe-lbl-goggles" class="text-[10px] uppercase text-slate-500 font-semibold">Защитные очки</div>
+                            <div id="safe-val-goggles" class="text-xs font-bold text-emerald-700 mt-1">Обязательны (OD 4+)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Two Columns: Safety Rules & Applications -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="rounded-xl bg-rose-50/75 border border-rose-200 p-3.5">
+                        <h3 id="safe-rules-title" class="text-xs font-bold uppercase tracking-wider text-rose-800 mb-2">⚠️ Правила лазерной безопасности</h3>
+                        <ul id="safe-rules-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                    </div>
+                    <div class="rounded-xl bg-sky-50/75 border border-sky-200 p-3.5">
+                        <h3 id="safe-apps-title" class="text-xs font-bold uppercase tracking-wider text-sky-800 mb-2">🔬 Медицина и наука</h3>
+                        <ul id="safe-apps-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                    </div>
+                </div>
+
+                <!-- Ecological Impact -->
+                <div class="rounded-xl bg-emerald-50/75 border border-emerald-200 p-3.5">
+                    <h3 id="safe-eco-title" class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2">🌿 Экология и лазерные технологии</h3>
+                    <ul id="safe-eco-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 0. CONSTANTS, LASER PRESETS & TRILINGUAL DICTIONARY (РУС | ҚАЗ | ENG)
+        // =========================================================================
+        const C_SPEED = 2.99792458e8; // m/s
+        const H_PLANCK_EV = 4.135667696e-15; // eV * s
+
+        const laserTypes = {
+            ruby: {
+                lambda: 694, // nm
+                color: 0xdc2626,
+                hex: '#dc2626',
+                rodColor: 0xbe123c,
+                rodOpacity: 0.72,
+                maxPower: 650, // mW
+                dispersionAngle: 0.22 // rad (red bends least)
+            },
+            hene: {
+                lambda: 633, // nm
+                color: 0xff3b1f,
+                hex: '#ff3b1f',
+                rodColor: 0xfb923c,
+                rodOpacity: 0.42,
+                maxPower: 350, // mW
+                dispersionAngle: 0.27 // rad
+            },
+            ndyag: {
+                lambda: 532, // nm
+                color: 0x10b981,
+                hex: '#10b981',
+                rodColor: 0x059669,
+                rodOpacity: 0.68,
+                maxPower: 850, // mW
+                dispersionAngle: 0.36 // rad (green bends most)
+            }
+        };
+
+        const i18n = {
+            ru: {
+                pageTitle: "Лазер 3D — Квантовый генератор и оптика",
+                appTitle: "Лазер 3D",
+                appSubtitle: "Квантовый генератор и оптика",
+                lblPower: "Мощность (P)",
+                lblLambda: "Волна (λ)",
+                lblNu: "Частота (ν)",
+                lblEnergy: "Энергия (E)",
+                lblInv: "Инверсия ΔN",
+                lblPhi: "Угол φ₁ (k=1)",
+                lblStatus: "Режим",
+                unitMW: "мВт",
+                unitNM: "нм",
+                unitTHz: "ТГц",
+                unitEV: "эВ",
+                unitUM: "мкм",
+                tourBtn: "Экскурсия",
+                safetyBtn: "Безопасность",
+                darkLabOn: "Светлая лаб.",
+                darkLabOff: "Тёмная оптика",
+                xrayBtn: "Разрез",
+                soundBtn: "Звук",
+                resetBtn: "Сброс вида",
+                hdrTour: "Экскурсия по лазеру",
+                hdrDiagram: "Уровни энергии (E₁, E₂, E₃)",
+                hdrCtrl: "Пульт управления",
+                collapse: "Свернуть",
+                expand: "Развернуть",
+                prev: "← Назад",
+                next: "Далее →",
+                stepOf: (a, b) => `Станция ${a} из ${b}`,
+                lblLaserType: "Тип лазера",
+                laserRuby: "Рубиновый",
+                laserHene: "He-Ne",
+                laserNdyag: "Nd:YAG",
+                lblPump: "Мощность накачки",
+                lblThresh: (v) => `Порог генерации: ${v}%`,
+                lblR2: "Отражение зеркала R₂",
+                lblObstacle: "Оптический элемент",
+                obsTarget: "Мишень",
+                obsGrating: "Решётка",
+                obsPrism: "Призма",
+                lblPeriod: "Период решётки (d)",
+                btnOptimal: "⚡ Оптимальный",
+                btnShutter: "🛑 Затвор (Стоп)",
+                lblPhysics: "Физика",
+                footerNote: "Вынужденное излучение • Когерентность • Монохроматичность",
+                statusOff: "Выключен",
+                statusSpont: "Спонтанное изл.",
+                statusLasing: "Генерация",
+                diagPump: "Накачка",
+                diagLaser: "Лазер hν",
+                safe: {
+                    title: "Безопасность и экология лазеров",
+                    subtitle: "Классы опасности, защита глаз, медицина и экологический мониторинг",
+                    liveTitle: "Текущий класс лазерной опасности",
+                    lblP: "Выходная мощность",
+                    lblWl: "Длина волны λ",
+                    lblGoggles: "Защитные очки",
+                    cls1: "Класс 1 (Безопасно)",
+                    cls2: "Класс 2 (Низкий риск)",
+                    cls3b: "Класс 3B (Опасно для глаз)",
+                    cls4: "Класс 4 (Высокая опасность!)",
+                    gogglesNo: "Не требуются",
+                    gogglesYes: "Обязательны (OD 4+)",
+                    rulesTitle: "⚠️ Правила лазерной безопасности",
+                    rules: [
+                        "Никогда не смотрите в прямой или зеркально отражённый луч — хрусталик фокусирует его на сетчатке.",
+                        "Используйте защитные очки, подобранные строго под длину волны λ (например, 532 нм или 694 нм).",
+                        "Лазеры класса 4 (>500 мВт) способны вызывать ожоги кожи и возгорание материалов."
+                    ],
+                    appsTitle: "🔬 Медицина и наука",
+                    apps: [
+                        "Офтальмология: лазерная коррекция зрения (LASIK) и коагуляция сетчатки.",
+                        "Спектроскопия и волоконно-оптическая связь — передача терабит данных по оптоволокну.",
+                        "Лазерная хирургия и прецизионная обработка микроэлектроники."
+                    ],
+                    ecoTitle: "🌿 Экология и лазерные технологии",
+                    eco: [
+                        "Лидары (LIDAR) на базе лазеров отслеживают загрязнение атмосферы, парниковые газы и состояние лесов.",
+                        "Лазерная резка потребляет меньше энергии и даёт меньше отходов, чем традиционная термическая резка.",
+                        "Требуется правильная утилизация ксеноновых ламп, полупроводниковых диодов и оптических кристаллов."
+                    ]
+                },
+                stations: [
+                    { short: "Лампа накачки", tag: "Накачка", title: "1. Лампа накачки", desc: "Спиральная ксеноновая лампа (или газовый разряд / диод) передаёт энергию атомам активной среды, переводя их с основного уровня E₁ на верхний уровень E₃." },
+                    { short: "Активная среда", tag: "Инверсия ΔN", title: "2. Активная среда и инверсия", desc: "Внутри кристалла рубина (или трубки He-Ne / Nd:YAG) атомы скапливаются на метастабильном уровне E₂. Когда их становится больше, чем на E₁, возникает инверсия населённостей (ΔN)." },
+                    { short: "Зеркало R₁", tag: "Резонатор", title: "3. Глухое зеркало R₁ (100%)", desc: "Заднее зеркало резонатора отражает 100% фотонов строго обратно вдоль оси кристалла, заставляя их многократно проходить сквозь активную среду и вызывать лавину вынужденного излучения." },
+                    { short: "Зеркало R₂", tag: "Выход луча", title: "4. Полупрозрачное зеркало R₂", desc: "Переднее зеркало (R₂ = 85–99%) возвращает большую часть фотонов внутрь для поддержания генерации, а оставшиеся 1–15% выпускает наружу в виде когерентного лазерного луча." },
+                    { short: "Выходной луч", tag: "Когерентность", title: "5. Выходной лазерный луч", desc: "Все фотоны в луче имеют одинаковую длину волны λ, фазу и направление. Благодаря этому луч почти не расходится и обладает высокой плотностью энергии." },
+                    { short: "Оптика", tag: "Волновая оптика", title: "6. Оптический элемент", desc: "Переключайте элементы на пути луча: тепловая мишень, дифракционная решётка (разложение на порядки k = 0, ±1, ±2) или стеклянная призма (преломление и дисперсия)." },
+                    { short: "Экран", tag: "Детектор", title: "7. Экран / Детектор", desc: "На экране наблюдаются дифракционные максимумы (d·sinφ = k·λ) или смещение луча после призмы. Меняйте тип лазера (λ) и период решётки (d), чтобы увидеть смещение пятен!" }
+                ]
+            },
+            kk: {
+                pageTitle: "Лазер 3D — Кванттық генератор және оптика",
+                appTitle: "Лазер 3D",
+                appSubtitle: "Кванттық генератор және оптика",
+                lblPower: "Қуат (P)",
+                lblLambda: "Толқын (λ)",
+                lblNu: "Жиілік (ν)",
+                lblEnergy: "Энергия (E)",
+                lblInv: "Инверсия ΔN",
+                lblPhi: "Бұрыш φ₁ (k=1)",
+                lblStatus: "Режим",
+                unitMW: "мВт",
+                unitNM: "нм",
+                unitTHz: "ТГц",
+                unitEV: "эВ",
+                unitUM: "мкм",
+                tourBtn: "Экскурсия",
+                safetyBtn: "Қауіпсіздік",
+                darkLabOn: "Жарық лаб.",
+                darkLabOff: "Қараңғы оптика",
+                xrayBtn: "Қима",
+                soundBtn: "Дыбыс",
+                resetBtn: "Көріністі қалпына келтіру",
+                hdrTour: "Лазер экскурсиясы",
+                hdrDiagram: "Энергия деңгейлері (E₁, E₂, E₃)",
+                hdrCtrl: "Басқару пульті",
+                collapse: "Жию",
+                expand: "Ашу",
+                prev: "← Артқа",
+                next: "Келесі →",
+                stepOf: (a, b) => `${b} ішінен ${a}-станция`,
+                lblLaserType: "Лазер түрі",
+                laserRuby: "Рубиндік",
+                laserHene: "He-Ne",
+                laserNdyag: "Nd:YAG",
+                lblPump: "Толтыру қуаты",
+                lblThresh: (v) => `Генерация шегі: ${v}%`,
+                lblR2: "R₂ айнасының шағылысуы",
+                lblObstacle: "Оптикалық элемент",
+                obsTarget: "Нысана",
+                obsGrating: "Тор",
+                obsPrism: "Призма",
+                lblPeriod: "Тор периоды (d)",
+                btnOptimal: "⚡ Оңтайлы",
+                btnShutter: "🛑 Жапқыш (Стоп)",
+                lblPhysics: "Физика",
+                footerNote: "Еріксіз сәулелену • Когеренттілік • Монохроматтылық",
+                statusOff: "Өшірулі",
+                statusSpont: "Спонтанды сәуле",
+                statusLasing: "Генерация",
+                diagPump: "Толтыру",
+                diagLaser: "Лазер hν",
+                safe: {
+                    title: "Лазер қауіпсіздігі және экологиясы",
+                    subtitle: "Қауіптілік кластары, көзді қорғау, медицина және экологиялық бақылау",
+                    liveTitle: "Ағымдағы лазерлік қауіптілік класы",
+                    lblP: "Шығыс қуаты",
+                    lblWl: "Толқын ұзындығы λ",
+                    lblGoggles: "Қорғаныс көзілдірігі",
+                    cls1: "1-класс (Қауіпсіз)",
+                    cls2: "2-класс (Төмен тәуекел)",
+                    cls3b: "3B-класс (Көзге қауіпті)",
+                    cls4: "4-класс (Жоғары қауіп!)",
+                    gogglesNo: "Қажет емес",
+                    gogglesYes: "Міндетті (OD 4+)",
+                    rulesTitle: "⚠️ Лазерлік қауіпсіздік ережелері",
+                    rules: [
+                        "Тікелей немесе айнадан шағылған сәулеге ешқашан қарамаңыз — көз бұршағы оны торқабыққа фокустайды.",
+                        "Толқын ұзындығына (λ) сәйкес арнайы қорғаныс көзілдірігін киіңіз.",
+                        "4-класс лазерлері (>500 мВт) теріні күйдіріп, материалдарды тұтандыра алады."
+                    ],
+                    appsTitle: "🔬 Медицина және ғылым",
+                    apps: [
+                        "Офтальмология: көруді лазерлік түзету (LASIK) және торқабықты емдеу.",
+                        "Спектроскопия және талшықты-оптикалық байланыс.",
+                        "Лазерлік хирургия және микроэлектрониканы дәл өңдеу."
+                    ],
+                    ecoTitle: "🌿 Экология және лазерлік технологиялар",
+                    eco: [
+                        "Лидарлар (LIDAR) атмосфераның ластануын, парниктік газдар мен орман жағдайын бақылайды.",
+                        "Лазерлік кесу дәстүрлі термиялық кесуге қарағанда энергияны аз жұмсайды.",
+                        "Ксенон шамдары мен диодтарды дұрыс кәдеге жарату маңызды."
+                    ]
+                },
+                stations: [
+                    { short: "Толтыру шамы", tag: "Толтыру", title: "1. Толтыру шамы", desc: "Спиральды ксенон шамы (немесе газ разряды / диод) белсенді орта атомдарына энергия беріп, оларды E₁ деңгейінен E₃ деңгейіне көтереді." },
+                    { short: "Белсенді орта", tag: "Инверсия ΔN", title: "2. Белсенді орта және инверсия", desc: "Рубин кристалы (немесе He-Ne / Nd:YAG) ішінде атомдар метатұрақты E₂ деңгейінде жиналып, қоныстану инверсиясын (ΔN) тудырады." },
+                    { short: "R₁ айнасы", tag: "Резонатор", title: "3. Тұтас R₁ айнасы (100%)", desc: "Артқы айна фотондардың 100%-ын ось бойымен кері шағылдырып, еріксіз сәулеленудің көшкінін тудырады." },
+                    { short: "R₂ айнасы", tag: "Сәуле шығуы", title: "4. Жартылай мөлдір R₂ айнасы", desc: "Алдыңғы айна (R₂ = 85–99%) фотондардың көбін ішке қайтарып, 1–15%-ын когерентті лазер сәулесі түрінде сыртқа шығарады." },
+                    { short: "Лазер сәулесі", tag: "Когеренттілік", title: "5. Шығыс лазер сәулесі", desc: "Сәуледегі барлық фотондардың толқын ұзындығы λ, фазасы және бағыты бірдей болады." },
+                    { short: "Оптика", tag: "Толқындық оптика", title: "6. Оптикалық элемент", desc: "Сәуле жолындағы элементтерді ауыстырыңыз: жылу нысанасы, дифракциялық тор (k = 0, ±1, ±2) немесе шыны призма (дисперсия)." },
+                    { short: "Экран", tag: "Детектор", title: "7. Экран / Детектор", desc: "Экранда дифракциялық максимумдар (d·sinφ = k·λ) немесе призмадан кейінгі ауытқу көрінеді. Лазер түрі мен тор периодын өзгертіп көріңіз!" }
+                ]
+            },
+            en: {
+                pageTitle: "Laser 3D — Quantum Generator & Optics Simulator",
+                appTitle: "Laser 3D",
+                appSubtitle: "Quantum Generator & Wave Optics",
+                lblPower: "Power (P)",
+                lblLambda: "Wavelength (λ)",
+                lblNu: "Frequency (ν)",
+                lblEnergy: "Photon (E)",
+                lblInv: "Inversion ΔN",
+                lblPhi: "Angle φ₁ (k=1)",
+                lblStatus: "Mode",
+                unitMW: "mW",
+                unitNM: "nm",
+                unitTHz: "THz",
+                unitEV: "eV",
+                unitUM: "μm",
+                tourBtn: "Tour",
+                safetyBtn: "Safety",
+                darkLabOn: "Light Lab",
+                darkLabOff: "Dark Lab",
+                xrayBtn: "Cutaway",
+                soundBtn: "Sound",
+                resetBtn: "Reset View",
+                hdrTour: "Laser Guided Tour",
+                hdrDiagram: "Energy Levels (E₁, E₂, E₃)",
+                hdrCtrl: "Control Panel",
+                collapse: "Hide",
+                expand: "Show",
+                prev: "← Prev",
+                next: "Next →",
+                stepOf: (a, b) => `Station ${a} of ${b}`,
+                lblLaserType: "Laser Type",
+                laserRuby: "Ruby",
+                laserHene: "He-Ne Gas",
+                laserNdyag: "Nd:YAG",
+                lblPump: "Pump Power",
+                lblThresh: (v) => `Lasing threshold: ${v}%`,
+                lblR2: "Mirror R₂ Reflectivity",
+                lblObstacle: "Optical Element",
+                obsTarget: "Target",
+                obsGrating: "Grating",
+                obsPrism: "Prism",
+                lblPeriod: "Grating Period (d)",
+                btnOptimal: "⚡ Optimal",
+                btnShutter: "🛑 Shutter Stop",
+                lblPhysics: "Physics",
+                footerNote: "Stimulated Emission • Coherence • Monochromaticity",
+                statusOff: "Off",
+                statusSpont: "Spontaneous",
+                statusLasing: "Lasing",
+                diagPump: "Pump",
+                diagLaser: "Laser hν",
+                safe: {
+                    title: "Laser Safety & Ecology",
+                    subtitle: "Hazard classes, eye protection, medical applications, and environmental monitoring",
+                    liveTitle: "Current Laser Safety Class",
+                    lblP: "Output Power",
+                    lblWl: "Wavelength λ",
+                    lblGoggles: "Safety Goggles",
+                    cls1: "Class 1 (Safe)",
+                    cls2: "Class 2 (Low Risk)",
+                    cls3b: "Class 3B (Eye Hazard)",
+                    cls4: "Class 4 (High Hazard!)",
+                    gogglesNo: "Not required",
+                    gogglesYes: "Required (OD 4+)",
+                    rulesTitle: "⚠️ Laser Safety Rules",
+                    rules: [
+                        "Never look into a direct or specularly reflected laser beam — the eye's lens focuses it onto the retina.",
+                        "Always wear laser safety goggles rated specifically for the active wavelength λ (e.g., 532 nm or 694 nm).",
+                        "Class 4 lasers (>500 mW) can cause skin burns and ignite flammable materials."
+                    ],
+                    appsTitle: "🔬 Medicine & Science",
+                    apps: [
+                        "Ophthalmology: LASIK vision correction and retinal photocoagulation.",
+                        "Spectroscopy and fiber-optic communications carrying terabits of data.",
+                        "Precision laser surgery and semiconductor micro-machining."
+                    ],
+                    ecoTitle: "🌿 Ecology & Laser Technologies",
+                    eco: [
+                        "Atmospheric LIDAR systems monitor greenhouse gases, air pollution, and forest health.",
+                        "Laser cutting uses less energy and creates less waste than traditional thermal cutting.",
+                        "Proper recycling is required for xenon flashlamps, laser diodes, and optical crystals."
+                    ]
+                },
+                stations: [
+                    { short: "Pump Lamp", tag: "Pumping", title: "1. Pumping Lamp", desc: "The spiral xenon flashlamp (or gas discharge / pump diode) excites atoms in the active medium from the ground state E₁ up to the pump band E₃." },
+                    { short: "Active Medium", tag: "Inversion ΔN", title: "2. Active Medium & Population Inversion", desc: "Inside the ruby crystal (or He-Ne tube / Nd:YAG crystal), atoms accumulate in the metastable level E₂. When more atoms occupy E₂ than E₁, Population Inversion (ΔN) is achieved." },
+                    { short: "Mirror R₁", tag: "Resonator", title: "3. 100% Rear Mirror R₁", desc: "The rear resonator mirror reflects 100% of photons back along the optical axis, multiplying them through a chain reaction of stimulated emission." },
+                    { short: "Mirror R₂", tag: "Output Coupler", title: "4. Semi-Transparent Mirror R₂", desc: "The front output coupler (R₂ = 85–99%) reflects most photons back to sustain lasing while transmitting 1–15% as the coherent output laser beam." },
+                    { short: "Laser Beam", tag: "Coherence", title: "5. Output Laser Beam", desc: "Every photon in the beam shares the exact same wavelength λ, phase, and direction, producing a tightly collimated, monochromatic beam." },
+                    { short: "Optics", tag: "Wave Optics", title: "6. Optical Element", desc: "Switch between a thermal Target, a Diffraction Grating (splitting into orders k = 0, ±1, ±2), or a triangular Glass Prism (wavelength-dependent refraction)." },
+                    { short: "Screen", tag: "Detector", title: "7. Observation Screen / Detector", desc: "Observe the diffraction maxima (d·sinφ = k·λ) or prism dispersion spot on the screen. Change laser wavelength λ and grating period d to see the pattern shift!" }
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 1. STATE & TOUR STATIONS
+        // =========================================================================
+        const defaultCam = { pos: [4.5, 4.4, 9.8], target: [1.5, 1.3, 0] };
+
+        const state = {
+            lang: 'ru',
+            laser: 'ruby',       // 'ruby' | 'hene' | 'ndyag'
+            pump: 75,            // 0 - 100%
+            r2: 95,              // 85 - 99%
+            obstacle: 'target',  // 'target' | 'grating' | 'prism'
+            gratingD: 2.0,       // 1.5 - 4.0 μm
+            xray: true,
+            darkLab: false,
+            soundOn: false,
+            activeStation: 0,
+
+            // Computed physics
+            threshold: 35,
+            inversion: 78,
+            powerMW: 420,
+            freqTHz: 432,
+            energyEV: 1.79,
+            phi1Deg: 20.3,
+            isLasing: true
+        };
+
+        const tourStations = [
+            { id: 0, camPos: [-2.8, 3.0, 4.8], target: [-2.6, 1.35, 0], labelPos: [-2.6, 2.35, 0] },
+            { id: 1, camPos: [-1.8, 2.3, 4.2], target: [-2.6, 1.35, 0], labelPos: [-2.6, 1.75, 0.5] },
+            { id: 2, camPos: [-6.4, 2.5, 3.6], target: [-4.6, 1.35, 0], labelPos: [-4.6, 2.15, 0] },
+            { id: 3, camPos: [0.4, 2.4, 3.8],  target: [-0.6, 1.35, 0], labelPos: [-0.6, 2.15, 0] },
+            { id: 4, camPos: [1.8, 2.5, 4.4],  target: [1.5, 1.35, 0],  labelPos: [1.5, 1.85, 0] },
+            { id: 5, camPos: [4.2, 2.6, 4.2],  target: [3.6, 1.35, 0],  labelPos: [3.6, 2.25, 0] },
+            { id: 6, camPos: [5.4, 2.8, 5.2],  target: [6.8, 1.35, 0],  labelPos: [6.8, 2.45, 0] }
+        ];
+
+        // =========================================================================
+        // 2. THREE.JS SCENE SETUP
+        // =========================================================================
+        let scene, camera, renderer, controls;
+        let hemiLight, dirLight, benchGrid;
+        let housingMesh, rodMesh, rodMat, flashlampMat, electrodeGroup;
+        let r2MirrorMat;
+        let atomMeshes = [], resPhotons, spontPhotons;
+        let mainBeamMesh, mainBeamGlow, mainBeamMat, mainGlowMat;
+        let targetGroup, targetSpotMesh, targetSpotMat;
+        let gratingGroup, prismGroup, screenGroup;
+        let diffRays = [], diffSpots = [];
+        let prismRayMesh, prismSpotMesh;
+
+        const camTransition = {
+            active: false,
+            targetPos: new THREE.Vector3(),
+            targetLook: new THREE.Vector3()
+        };
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xeef4f8);
+            scene.fog = new THREE.FogExp2(0xeef4f8, 0.016);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 160);
+            camera.position.set(...defaultCam.pos);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.maxPolarAngle = Math.PI / 2 - 0.02;
+            controls.minDistance = 2.2;
+            controls.maxDistance = 28;
+            controls.target.set(...defaultCam.target);
+
+            controls.addEventListener('start', () => {
+                camTransition.active = false;
+            });
+
+            setupLights();
+            buildOpticalBench();
+            buildLaserAssembly();
+            buildQuantumParticles();
+            buildOutputBeamAndOptics();
+            createHotspotsUI();
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function setupLights() {
+            hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.85);
+            scene.add(hemiLight);
+
+            dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+            dirLight.position.set(8, 14, 10);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            dirLight.shadow.bias = -0.0005;
+            scene.add(dirLight);
+        }
+
+        function buildOpticalBench() {
+            // Precision optical table top
+            const bench = new THREE.Mesh(
+                new THREE.BoxGeometry(15.5, 0.45, 5.2),
+                new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.4, roughness: 0.55 })
+            );
+            bench.position.set(1.2, 0.0, 0);
+            bench.receiveShadow = true;
+            scene.add(bench);
+
+            // Subtle optical table grid
+            benchGrid = new THREE.GridHelper(15, 30, 0x64748b, 0x475569);
+            benchGrid.scale.z = 5.0 / 15.0;
+            benchGrid.position.set(1.2, 0.235, 0);
+            scene.add(benchGrid);
+
+            // Heavy table legs
+            const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.4 });
+            [[-5.5, -2.0], [-5.5, 2.0], [7.8, -2.0], [7.8, 2.0]].forEach(([lx, lz]) => {
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 3.0, 12), legMat);
+                leg.position.set(lx, -1.7, lz);
+                scene.add(leg);
+            });
+        }
+
+        function buildLaserAssembly() {
+            const postMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.75, roughness: 0.3 });
+            const mountMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.4 });
+
+            // Mounting posts for laser housing & mirrors
+            [-4.6, -2.6, -0.6].forEach(px => {
+                const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.1, 10), postMat);
+                post.position.set(px, 0.75, 0);
+                scene.add(post);
+                const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.14, 12), mountMat);
+                foot.position.set(px, 0.28, 0);
+                scene.add(foot);
+            });
+
+            // 1. Cutaway Cylindrical Outer Laser Housing
+            const housingMat = new THREE.MeshStandardMaterial({
+                color: 0x475569,
+                metalness: 0.65,
+                roughness: 0.35,
+                transparent: true,
+                opacity: 0.22,
+                side: THREE.DoubleSide
+            });
+            housingMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 3.8, 32, 1, true), housingMat);
+            housingMesh.rotation.z = Math.PI / 2;
+            housingMesh.position.set(-2.6, 1.35, 0);
+            scene.add(housingMesh);
+
+            // 2. Active Medium Rod (Ruby / He-Ne glass tube / Nd:YAG crystal)
+            rodMat = new THREE.MeshStandardMaterial({
+                color: 0xbe123c,
+                emissive: 0xdc2626,
+                emissiveIntensity: 0.3,
+                roughness: 0.15,
+                metalness: 0.1,
+                transparent: true,
+                opacity: 0.72
+            });
+            rodMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 3.2, 24), rodMat);
+            rodMesh.rotation.z = Math.PI / 2;
+            rodMesh.position.set(-2.6, 1.35, 0);
+            scene.add(rodMesh);
+
+            // 3. Spiral Xenon Flashlamp coiled around Active Medium
+            const helixPts = [];
+            const turns = 7;
+            for (let i = 0; i <= 120; i++) {
+                const t = i / 120;
+                const x = -4.1 + t * 3.0;
+                const a = t * turns * Math.PI * 2;
+                helixPts.push(new THREE.Vector3(x, 1.35 + Math.cos(a) * 0.42, Math.sin(a) * 0.42));
+            }
+            const helixCurve = new THREE.CatmullRomCurve3(helixPts);
+            flashlampMat = new THREE.MeshStandardMaterial({
+                color: 0xf8fafc,
+                emissive: 0x38bdf8,
+                emissiveIntensity: 0.8,
+                roughness: 0.2
+            });
+            const flashlamp = new THREE.Mesh(new THREE.TubeGeometry(helixCurve, 120, 0.045, 8, false), flashlampMat);
+            scene.add(flashlamp);
+
+            // Gas Laser Electrodes (visible when He-Ne is selected)
+            electrodeGroup = new THREE.Group();
+            const elecMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.8, roughness: 0.2 });
+            [-4.1, -1.1].forEach(ex => {
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.04, 10, 20), elecMat);
+                ring.rotation.y = Math.PI / 2;
+                ring.position.set(ex, 1.35, 0);
+                electrodeGroup.add(ring);
+            });
+            electrodeGroup.visible = false;
+            scene.add(electrodeGroup);
+
+            // 4. Rear Mirror R1 (100% Reflective) at x = -4.6
+            const r1Frame = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.14, 24), mountMat);
+            r1Frame.rotation.z = Math.PI / 2;
+            r1Frame.position.set(-4.65, 1.35, 0);
+            scene.add(r1Frame);
+
+            const r1Glass = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.36, 0.36, 0.05, 24),
+                new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.95, roughness: 0.05 })
+            );
+            r1Glass.rotation.z = Math.PI / 2;
+            r1Glass.position.set(-4.56, 1.35, 0);
+            scene.add(r1Glass);
+
+            // 5. Front Output Coupler Mirror R2 (Semi-transparent) at x = -0.6
+            const r2Frame = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.06, 12, 24), mountMat);
+            r2Frame.rotation.y = Math.PI / 2;
+            r2Frame.position.set(-0.6, 1.35, 0);
+            scene.add(r2Frame);
+
+            r2MirrorMat = new THREE.MeshStandardMaterial({
+                color: 0x38bdf8,
+                metalness: 0.8,
+                roughness: 0.1,
+                transparent: true,
+                opacity: 0.55
+            });
+            const r2Glass = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.05, 24), r2MirrorMat);
+            r2Glass.rotation.z = Math.PI / 2;
+            r2Glass.position.set(-0.6, 1.35, 0);
+            scene.add(r2Glass);
+        }
+
+        function buildQuantumParticles() {
+            // 32 3D Atom Spheres inside Active Medium
+            const atomGeo = new THREE.SphereGeometry(0.048, 10, 10);
+            for (let i = 0; i < 32; i++) {
+                const mat = new THREE.MeshStandardMaterial({
+                    color: 0x64748b,
+                    emissive: 0x000000,
+                    emissiveIntensity: 0.5
+                });
+                const mesh = new THREE.Mesh(atomGeo, mat);
+                const x = -4.0 + (i / 31) * 2.8;
+                const a = i * 2.399;
+                const r = 0.05 + (i % 4) * 0.04;
+                mesh.position.set(x, 1.35 + Math.cos(a) * r, Math.sin(a) * r);
+                scene.add(mesh);
+                atomMeshes.push({ mesh, mat, thresholdIdx: (i * 37) % 100 });
+            }
+
+            // Resonator Photons bouncing horizontally between R1 (-4.5) and R2 (-0.65)
+            const rCount = 90;
+            const rPos = new Float32Array(rCount * 3);
+            const rDir = new Float32Array(rCount);
+            const rOffY = new Float32Array(rCount);
+            const rOffZ = new Float32Array(rCount);
+            for (let i = 0; i < rCount; i++) {
+                rPos[i * 3] = -4.5 + Math.random() * 3.85;
+                rOffY[i] = (Math.random() - 0.5) * 0.24;
+                rOffZ[i] = (Math.random() - 0.5) * 0.24;
+                rPos[i * 3 + 1] = 1.35 + rOffY[i];
+                rPos[i * 3 + 2] = rOffZ[i];
+                rDir[i] = i % 2 === 0 ? 1 : -1;
+            }
+            const rGeo = new THREE.BufferGeometry();
+            rGeo.setAttribute('position', new THREE.BufferAttribute(rPos, 3));
+            const rPts = new THREE.Points(rGeo, new THREE.PointsMaterial({ color: 0xff4444, size: 0.14, transparent: true, opacity: 0.95 }));
+            scene.add(rPts);
+            resPhotons = { points: rPts, dir: rDir, offY: rOffY, offZ: rOffZ };
+
+            // Spontaneous Emission Random Sparks (below threshold)
+            const sCount = 35;
+            const sPos = new Float32Array(sCount * 3);
+            const sVel = [];
+            const sLife = new Float32Array(sCount);
+            for (let i = 0; i < sCount; i++) {
+                sLife[i] = Math.random();
+                sVel.push(new THREE.Vector3((Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2).normalize());
+            }
+            const sGeo = new THREE.BufferGeometry();
+            sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+            const sPts = new THREE.Points(sGeo, new THREE.PointsMaterial({ color: 0xfef08a, size: 0.12, transparent: true, opacity: 0.75 }));
+            scene.add(sPts);
+            spontPhotons = { points: sPts, vel: sVel, life: sLife };
+        }
+
+        function buildOutputBeamAndOptics() {
+            const postMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.75, roughness: 0.3 });
+            const mountMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.4 });
+
+            // Main Output Laser Beam (from R2 at x=-0.6 to Obstacle at x=3.6, length = 4.2)
+            mainBeamMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+            mainGlowMat = new THREE.MeshBasicMaterial({ color: 0xdc2626, transparent: true, opacity: 0.32 });
+
+            mainBeamMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 4.2, 12), mainBeamMat);
+            mainBeamMesh.rotation.z = Math.PI / 2;
+            mainBeamMesh.position.set(1.5, 1.35, 0);
+            scene.add(mainBeamMesh);
+
+            mainBeamGlow = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 4.2, 12), mainGlowMat);
+            mainBeamGlow.rotation.z = Math.PI / 2;
+            mainBeamGlow.position.set(1.5, 1.35, 0);
+            scene.add(mainBeamGlow);
+
+            // --- OBSTACLE 1: Thermal Power-Meter Target (at x = 3.6) ---
+            targetGroup = new THREE.Group();
+            targetGroup.position.set(3.6, 0, 0);
+            const tPost = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.1, 10), postMat);
+            tPost.position.y = 0.75;
+            const tBody = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.2, 24), mountMat);
+            tBody.rotation.z = Math.PI / 2;
+            tBody.position.y = 1.35;
+            targetSpotMat = new THREE.MeshBasicMaterial({ color: 0xff6b6b, transparent: true, opacity: 0.9 });
+            targetSpotMesh = new THREE.Mesh(new THREE.CircleGeometry(0.18, 20), targetSpotMat);
+            targetSpotMesh.rotation.y = -Math.PI / 2;
+            targetSpotMesh.position.set(-0.11, 1.35, 0);
+            targetGroup.add(tPost, tBody, targetSpotMesh);
+            scene.add(targetGroup);
+
+            // --- OBSTACLE 2: Diffraction Grating (at x = 3.6) ---
+            gratingGroup = new THREE.Group();
+            gratingGroup.position.set(3.6, 0, 0);
+            const gPost = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.1, 10), postMat);
+            gPost.position.y = 0.75;
+            const gFrame = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.1, 1.1), mountMat);
+            gFrame.position.y = 1.35;
+            const gGlass = new THREE.Mesh(
+                new THREE.BoxGeometry(0.14, 0.85, 0.85),
+                new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.45, roughness: 0.1 })
+            );
+            gGlass.position.y = 1.35;
+            gratingGroup.add(gPost, gFrame, gGlass);
+            gratingGroup.visible = false;
+            scene.add(gratingGroup);
+
+            // --- OBSTACLE 3: Triangular Glass Prism (at x = 3.6) ---
+            prismGroup = new THREE.Group();
+            prismGroup.position.set(3.6, 0, 0);
+            const pPost = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.9, 10), postMat);
+            pPost.position.y = 0.65;
+            const pStand = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.08, 16), mountMat);
+            pStand.position.y = 1.05;
+            const prismMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.45, 0.45, 0.75, 3),
+                new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.52, roughness: 0.05, metalness: 0.1 })
+            );
+            prismMesh.position.y = 1.46;
+            prismMesh.rotation.y = Math.PI / 6;
+            prismGroup.add(pPost, pStand, prismMesh);
+            prismGroup.visible = false;
+            scene.add(prismGroup);
+
+            // --- OBSERVATION SCREEN (at x = 6.8, used by Grating & Prism) ---
+            screenGroup = new THREE.Group();
+            screenGroup.position.set(6.8, 0, 0);
+            const sPost = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.1, 10), postMat);
+            sPost.position.y = 0.75;
+            const sBoard = new THREE.Mesh(
+                new THREE.BoxGeometry(0.12, 1.8, 4.2),
+                new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 })
+            );
+            sBoard.position.y = 1.35;
+            sBoard.receiveShadow = true;
+            screenGroup.add(sPost, sBoard);
+            screenGroup.visible = false;
+            scene.add(screenGroup);
+
+            // 5 Diffraction Rays (k = -2, -1, 0, +1, +2) & Screen Spots
+            for (let k = -2; k <= 2; k++) {
+                const rayMat = new THREE.MeshBasicMaterial({ color: 0xdc2626, transparent: true, opacity: k === 0 ? 0.95 : (Math.abs(k) === 1 ? 0.75 : 0.45) });
+                const ray = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.0, 8), rayMat);
+                ray.visible = false;
+                scene.add(ray);
+                diffRays.push({ mesh: ray, mat: rayMat, k });
+
+                const spotMat = new THREE.MeshBasicMaterial({ color: 0xdc2626, transparent: true, opacity: k === 0 ? 1.0 : 0.8 });
+                const spot = new THREE.Mesh(new THREE.CircleGeometry(k === 0 ? 0.13 : 0.09, 16), spotMat);
+                spot.rotation.y = -Math.PI / 2;
+                spot.visible = false;
+                scene.add(spot);
+                diffSpots.push({ mesh: spot, mat: spotMat, k });
+            }
+
+            // Prism Refracted Ray & Spot
+            prismRayMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.0, 10), new THREE.MeshBasicMaterial({ color: 0xdc2626 }));
+            prismRayMesh.visible = false;
+            scene.add(prismRayMesh);
+
+            prismSpotMesh = new THREE.Mesh(new THREE.CircleGeometry(0.13, 16), new THREE.MeshBasicMaterial({ color: 0xdc2626 }));
+            prismSpotMesh.rotation.y = -Math.PI / 2;
+            prismSpotMesh.visible = false;
+            scene.add(prismSpotMesh);
+        }
+
+        // Helper to orient a cylinder mesh from point A to point B
+        function alignCylinder(mesh, pA, pB) {
+            const dir = new THREE.Vector3().subVectors(pB, pA);
+            const len = dir.length();
+            mesh.position.copy(pA).addScaledVector(dir, 0.5);
+            mesh.scale.set(1, len, 1);
+            mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+        }
+
+        // =========================================================================
+        // 3. 3D HOTSPOTS
+        // =========================================================================
+        const hotspotElements = [];
+
+        function createHotspotsUI() {
+            const layer = document.getElementById('hotspots-layer');
+            layer.innerHTML = '';
+            hotspotElements.length = 0;
+            const t = i18n[state.lang];
+
+            tourStations.forEach((st, idx) => {
+                const el = document.createElement('div');
+                el.className = 'hotspot-label flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/90 border border-slate-300 text-[11px] font-semibold text-slate-800 shadow-md backdrop-blur-sm';
+                el.innerHTML = `<span class="hotspot-num">${idx + 1}</span><span class="hs-txt">${t.stations[idx].short}</span>`;
+                el.addEventListener('click', () => {
+                    document.getElementById('tour-panel').classList.remove('hidden');
+                    goToStation(idx);
+                });
+                layer.appendChild(el);
+                hotspotElements.push({ el, pos: new THREE.Vector3(...st.labelPos), idx });
+            });
+        }
+
+        function updateHotspots() {
+            const w = window.innerWidth, h = window.innerHeight;
+            hotspotElements.forEach(item => {
+                const proj = item.pos.clone().project(camera);
+                if (proj.z > 1) {
+                    item.el.style.opacity = '0';
+                    item.el.style.pointerEvents = 'none';
+                } else {
+                    item.el.style.left = `${(proj.x * 0.5 + 0.5) * w}px`;
+                    item.el.style.top = `${(-proj.y * 0.5 + 0.5) * h}px`;
+                    item.el.style.opacity = '1';
+                    item.el.style.pointerEvents = 'auto';
+                    if (item.idx === state.activeStation) {
+                        item.el.classList.add('hotspot-active', 'border-sky-400');
+                    } else {
+                        item.el.classList.remove('hotspot-active', 'border-sky-400');
+                    }
+                }
+            });
+        }
+
+        // =========================================================================
+        // 4. LIVE 2D 3-LEVEL QUANTUM ENERGY DIAGRAM (E1, E2, E3)
+        // =========================================================================
+        function drawQuantumDiagram(elapsed = 0) {
+            const canvas = document.getElementById('quantum-canvas');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+            const t = i18n[state.lang];
+            const lt = laserTypes[state.laser];
+
+            ctx.fillStyle = '#020617';
+            ctx.fillRect(0, 0, w, h);
+
+            const yE3 = 22, yE2 = 54, yE1 = 98;
+            const xL = 34, xR = 195;
+
+            // Draw Energy Level Lines
+            const drawLevel = (y, label, color) => {
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(xL, y);
+                ctx.lineTo(xR, y);
+                ctx.stroke();
+                ctx.fillStyle = color;
+                ctx.font = 'bold 11px Inter, sans-serif';
+                ctx.fillText(label, 8, y + 4);
+            };
+            drawLevel(yE3, 'E₃', '#38bdf8');
+            drawLevel(yE2, 'E₂', lt.hex);
+            drawLevel(yE1, 'E₁', '#94a3b8');
+
+            // Population Bars on the right
+            const n2Frac = state.inversion / 100;
+            const n1Frac = Math.max(0.05, 1 - n2Frac * 0.85);
+            const n3Frac = (state.pump / 100) * 0.25;
+
+            const drawBar = (y, frac, color) => {
+                ctx.fillStyle = color;
+                ctx.fillRect(208, y - 5, Math.max(3, frac * 62), 10);
+            };
+            drawBar(yE3, n3Frac, '#38bdf8');
+            drawBar(yE2, n2Frac, lt.hex);
+            drawBar(yE1, n1Frac, '#64748b');
+
+            // Pump Arrow (E1 -> E3)
+            if (state.pump > 2) {
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(64, yE1 - 3);
+                ctx.lineTo(64, yE3 + 4);
+                ctx.stroke();
+                // Arrowhead
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.moveTo(64, yE3 + 2);
+                ctx.lineTo(59, yE3 + 10);
+                ctx.lineTo(69, yE3 + 10);
+                ctx.fill();
+                ctx.font = '10px Inter, sans-serif';
+                ctx.fillText(t.diagPump, 72, 66);
+            }
+
+            // Fast Non-radiative Decay (E3 -> E2)
+            if (state.pump > 2) {
+                ctx.strokeStyle = '#94a3b8';
+                ctx.setLineDash([3, 3]);
+                ctx.beginPath();
+                ctx.moveTo(125, yE3 + 3);
+                ctx.lineTo(125, yE2 - 3);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            // Stimulated Emission Arrow (E2 -> E1)
+            if (state.isLasing) {
+                const pulse = 0.65 + 0.35 * Math.sin(elapsed * 10);
+                ctx.strokeStyle = lt.hex;
+                ctx.lineWidth = 2.5;
+                ctx.globalAlpha = pulse;
+                ctx.beginPath();
+                ctx.moveTo(154, yE2 + 3);
+                ctx.lineTo(154, yE1 - 4);
+                ctx.stroke();
+                ctx.fillStyle = lt.hex;
+                ctx.beginPath();
+                ctx.moveTo(154, yE1 - 2);
+                ctx.lineTo(149, yE1 - 10);
+                ctx.lineTo(159, yE1 - 10);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+                ctx.font = 'bold 10px Inter, sans-serif';
+                ctx.fillText(t.diagLaser, 160, 80);
+            }
+        }
+
+        // =========================================================================
+        // 5. PHYSICS MODEL & TELEMETRY
+        // =========================================================================
+        function updatePhysics() {
+            const t = i18n[state.lang];
+            const lt = laserTypes[state.laser];
+
+            // Wavelength, Frequency (THz), Photon Energy (eV)
+            const lambdaM = lt.lambda * 1e-9;
+            state.freqTHz = Math.round((C_SPEED / lambdaM) / 1e12);
+            state.energyEV = Math.round(H_PLANCK_EV * (C_SPEED / lambdaM) * 100) / 100;
+
+            // Threshold depends on R2 reflectivity (higher R2 -> lower threshold)
+            state.threshold = Math.round(48 - ((state.r2 - 85) / 14) * 20); // 28%..48%
+
+            // Population Inversion ΔN (%)
+            state.inversion = Math.min(100, Math.round(state.pump * 1.05));
+
+            // Lasing check
+            state.isLasing = state.pump > state.threshold;
+            if (state.isLasing) {
+                const above = (state.pump - state.threshold) / Math.max(1, 100 - state.threshold);
+                // Output coupler factor peaks around R2 = 94%
+                const couplerEff = 1.0 - Math.abs(state.r2 - 94) * 0.035;
+                state.powerMW = Math.round(lt.maxPower * above * couplerEff);
+            } else {
+                state.powerMW = 0;
+            }
+
+            // Diffraction Angle φ1 for k = 1: d * sin(phi) = lambda
+            const sinPhi1 = Math.min(0.95, (lt.lambda / 1000) / state.gratingD);
+            const phi1Rad = Math.asin(sinPhi1);
+            state.phi1Deg = Math.round((phi1Rad * 180 / Math.PI) * 10) / 10;
+
+            // Update DOM Telemetry
+            document.getElementById('tel-power').textContent = state.powerMW;
+            document.getElementById('tel-lambda').textContent = lt.lambda;
+            document.getElementById('tel-nu').textContent = state.freqTHz;
+            document.getElementById('tel-energy').textContent = state.energyEV.toFixed(2);
+            document.getElementById('tel-inv').textContent = state.inversion;
+            document.getElementById('tel-phi').textContent = state.phi1Deg.toFixed(1);
+            document.getElementById('diag-badge').textContent = `ΔN = ${state.inversion}%`;
+
+            document.getElementById('val-pump').textContent = state.pump;
+            document.getElementById('lbl-thresh').textContent = t.lblThresh(state.threshold);
+            document.getElementById('val-inv-ctrl').textContent = `ΔN: ${state.inversion}%`;
+            document.getElementById('val-r2').textContent = state.r2;
+            document.getElementById('val-period').textContent = state.gratingD.toFixed(1);
+
+            const statusEl = document.getElementById('tel-status');
+            if (state.pump === 0) {
+                statusEl.textContent = t.statusOff;
+                statusEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 border border-slate-300 whitespace-nowrap';
+            } else if (!state.isLasing) {
+                statusEl.textContent = t.statusSpont;
+                statusEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 whitespace-nowrap';
+            } else {
+                statusEl.textContent = t.statusLasing;
+                statusEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap';
+            }
+
+            // Show/Hide Grating Telemetry & Slider
+            document.getElementById('tel-phi-wrap').className = state.obstacle === 'grating' ? 'flex items-center gap-3' : 'hidden';
+            document.getElementById('grating-ctrl-wrap').classList.toggle('hidden', state.obstacle !== 'grating');
+
+            // Update 3D Materials & Colors
+            rodMat.color.setHex(lt.rodColor);
+            rodMat.emissive.setHex(lt.color);
+            rodMat.emissiveIntensity = 0.1 + (state.pump / 100) * 0.65;
+            rodMat.opacity = lt.rodOpacity;
+            electrodeGroup.visible = state.laser === 'hene';
+            flashlampMat.emissiveIntensity = (state.pump / 100) * 2.2;
+            r2MirrorMat.opacity = 0.35 + ((state.r2 - 85) / 14) * 0.45;
+            resPhotons.points.material.color.setHex(lt.color);
+
+            // Output Beam & Obstacles
+            const beamActive = state.isLasing && state.powerMW > 0;
+            mainBeamMesh.visible = beamActive;
+            mainBeamGlow.visible = beamActive;
+            mainBeamMat.color.setHex(lt.color);
+            mainGlowMat.color.setHex(lt.color);
+            const pNorm = Math.min(1, state.powerMW / 600);
+            mainBeamGlow.scale.set(0.7 + pNorm * 0.9, 1, 0.7 + pNorm * 0.9);
+            mainGlowMat.opacity = 0.18 + pNorm * 0.35;
+
+            targetGroup.visible = state.obstacle === 'target';
+            gratingGroup.visible = state.obstacle === 'grating';
+            prismGroup.visible = state.obstacle === 'prism';
+            screenGroup.visible = state.obstacle === 'grating' || state.obstacle === 'prism';
+
+            // Target hot spot
+            targetSpotMesh.visible = beamActive && state.obstacle === 'target';
+            if (targetSpotMesh.visible) {
+                targetSpotMat.color.setHex(lt.color);
+                const s = 0.55 + pNorm * 1.1;
+                targetSpotMesh.scale.set(s, s, 1);
+            }
+
+            // Diffraction Grating Rays (k = -2, -1, 0, +1, +2)
+            const pStart = new THREE.Vector3(3.6, 1.35, 0);
+            const distToScreen = 3.12; // 6.8 - 3.6 - 0.08
+            diffRays.forEach((dr, idx) => {
+                const sp = diffSpots[idx];
+                const show = beamActive && state.obstacle === 'grating';
+                const sinPhi = (dr.k * (lt.lambda / 1000)) / state.gratingD;
+                if (show && Math.abs(sinPhi) < 0.85) {
+                    const angle = Math.asin(sinPhi);
+                    const zHit = Math.tan(angle) * distToScreen;
+                    if (Math.abs(zHit) <= 2.0) {
+                        const pEnd = new THREE.Vector3(6.72, 1.35, zHit);
+                        alignCylinder(dr.mesh, pStart, pEnd);
+                        dr.mat.color.setHex(lt.color);
+                        dr.mesh.visible = true;
+
+                        sp.mesh.position.set(6.72, 1.35, zHit);
+                        sp.mat.color.setHex(lt.color);
+                        sp.mesh.visible = true;
+                        return;
+                    }
+                }
+                dr.mesh.visible = false;
+                sp.mesh.visible = false;
+            });
+
+            // Prism Refracted Ray (dispersion angle depends on wavelength λ)
+            const showPrism = beamActive && state.obstacle === 'prism';
+            prismRayMesh.visible = showPrism;
+            prismSpotMesh.visible = showPrism;
+            if (showPrism) {
+                const zHit = Math.tan(lt.dispersionAngle) * distToScreen;
+                const pEnd = new THREE.Vector3(6.72, 1.35, zHit);
+                alignCylinder(prismRayMesh, pStart, pEnd);
+                prismRayMesh.material.color.setHex(lt.color);
+                prismSpotMesh.position.set(6.72, 1.35, zHit);
+                prismSpotMesh.material.color.setHex(lt.color);
+            }
+
+            // Update Safety Modal Live Laser Class
+            document.getElementById('safe-val-p').textContent = `${state.powerMW} ${t.unitMW}`;
+            document.getElementById('safe-val-wl').textContent = `${lt.lambda} ${t.unitNM}`;
+            const clsEl = document.getElementById('safe-class-badge');
+            const gogEl = document.getElementById('safe-val-goggles');
+            if (state.powerMW === 0) {
+                clsEl.textContent = t.safe.cls1;
+                clsEl.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+                gogEl.textContent = t.safe.gogglesNo;
+            } else if (state.powerMW < 5) {
+                clsEl.textContent = t.safe.cls2;
+                clsEl.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-300';
+                gogEl.textContent = t.safe.gogglesNo;
+            } else if (state.powerMW < 500) {
+                clsEl.textContent = t.safe.cls3b;
+                clsEl.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
+                gogEl.textContent = t.safe.gogglesYes;
+            } else {
+                clsEl.textContent = t.safe.cls4;
+                clsEl.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300';
+                gogEl.textContent = t.safe.gogglesYes;
+            }
+
+            updateAudio();
+        }
+
+        // =========================================================================
+        // 6. PROCEDURAL WEB AUDIO API (HUM / CHARGE SOUND)
+        // =========================================================================
+        let audioCtx, humOsc, humGain;
+
+        function initAudio() {
+            if (audioCtx) return;
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                audioCtx = new AudioContext();
+                humOsc = audioCtx.createOscillator();
+                humOsc.type = 'sine';
+                humOsc.frequency.value = 110;
+                humGain = audioCtx.createGain();
+                humGain.gain.value = 0;
+                humOsc.connect(humGain);
+                humGain.connect(audioCtx.destination);
+                humOsc.start();
+            } catch (e) {
+                audioCtx = null;
+            }
+        }
+
+        function updateAudio() {
+            if (!audioCtx || !humGain) return;
+            try {
+                const now = audioCtx.currentTime;
+                const vol = state.soundOn ? (state.pump / 100) * 0.045 : 0;
+                humGain.gain.setTargetAtTime(vol, now, 0.08);
+                humOsc.frequency.setTargetAtTime(90 + (state.pump / 100) * 180 + (state.isLasing ? 60 : 0), now, 0.08);
+            } catch (e) {}
+        }
+
+        // =========================================================================
+        // 7. LANGUAGE, TOUR & UI BINDINGS
+        // =========================================================================
+        function setLanguage(lang) {
+            state.lang = lang;
+            const t = i18n[lang];
+            document.documentElement.lang = lang;
+            document.title = t.pageTitle;
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.className = btn.dataset.lang === lang
+                    ? 'lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white shadow-sm transition'
+                    : 'lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition';
+            });
+
+            document.getElementById('app-title').textContent = t.appTitle;
+            document.getElementById('app-subtitle').textContent = t.appSubtitle;
+            document.getElementById('lbl-power').textContent = t.lblPower;
+            document.getElementById('lbl-lambda').textContent = t.lblLambda;
+            document.getElementById('lbl-nu').textContent = t.lblNu;
+            document.getElementById('lbl-energy').textContent = t.lblEnergy;
+            document.getElementById('lbl-inv').textContent = t.lblInv;
+            document.getElementById('lbl-phi').textContent = t.lblPhi;
+            document.getElementById('lbl-status').textContent = t.lblStatus;
+
+            document.getElementById('unit-mw').textContent = t.unitMW;
+            document.getElementById('unit-nm').textContent = t.unitNM;
+            document.getElementById('unit-thz').textContent = t.unitTHz;
+            document.getElementById('unit-ev').textContent = t.unitEV;
+            document.getElementById('unit-um').textContent = t.unitUM;
+
+            document.getElementById('label-tour-top').textContent = t.tourBtn;
+            document.getElementById('label-safety').textContent = t.safetyBtn;
+            document.getElementById('label-darklab').textContent = state.darkLab ? t.darkLabOn : t.darkLabOff;
+            document.getElementById('label-xray').textContent = t.xrayBtn;
+            document.getElementById('label-sound').textContent = t.soundBtn;
+            document.getElementById('label-reset').textContent = t.resetBtn;
+
+            document.getElementById('hdr-tour').textContent = t.hdrTour;
+            document.getElementById('hdr-diagram').textContent = t.hdrDiagram;
+            document.getElementById('hdr-ctrl').textContent = t.hdrCtrl;
+
+            const tourHidden = document.getElementById('tour-body').classList.contains('hidden');
+            const ctrlHidden = document.getElementById('ctrl-body').classList.contains('hidden');
+            document.getElementById('toggle-tour-btn').textContent = tourHidden ? t.expand : t.collapse;
+            document.getElementById('toggle-ctrl-btn').textContent = ctrlHidden ? t.expand : t.collapse;
+
+            document.getElementById('btn-tour-prev').textContent = t.prev;
+            document.getElementById('btn-tour-next').textContent = t.next;
+
+            document.getElementById('lbl-laser-type').textContent = t.lblLaserType;
+            document.getElementById('btn-laser-ruby').textContent = t.laserRuby;
+            document.getElementById('btn-laser-hene').textContent = t.laserHene;
+            document.getElementById('btn-laser-ndyag').textContent = t.laserNdyag;
+            document.getElementById('lbl-pump').textContent = t.lblPump;
+            document.getElementById('lbl-r2').textContent = t.lblR2;
+            document.getElementById('lbl-obstacle').textContent = t.lblObstacle;
+            document.getElementById('btn-obs-target').textContent = t.obsTarget;
+            document.getElementById('btn-obs-grating').textContent = t.obsGrating;
+            document.getElementById('btn-obs-prism').textContent = t.obsPrism;
+            document.getElementById('lbl-period').textContent = t.lblPeriod;
+            document.getElementById('btn-optimal').textContent = t.btnOptimal;
+            document.getElementById('btn-shutter').textContent = t.btnShutter;
+
+            document.getElementById('lbl-physics').textContent = t.lblPhysics;
+            document.getElementById('lbl-footer-note').textContent = t.footerNote;
+
+            hotspotElements.forEach(item => {
+                const span = item.el.querySelector('.hs-txt');
+                if (span) span.textContent = t.stations[item.idx].short;
+            });
+
+            // Safety modal text
+            const s = t.safe;
+            document.getElementById('safe-title').textContent = s.title;
+            document.getElementById('safe-subtitle').textContent = s.subtitle;
+            document.getElementById('safe-live-title').textContent = s.liveTitle;
+            document.getElementById('safe-lbl-p').textContent = s.lblP;
+            document.getElementById('safe-lbl-wl').textContent = s.lblWl;
+            document.getElementById('safe-lbl-goggles').textContent = s.lblGoggles;
+            document.getElementById('safe-rules-title').textContent = s.rulesTitle;
+            document.getElementById('safe-apps-title').textContent = s.appsTitle;
+            document.getElementById('safe-eco-title').textContent = s.ecoTitle;
+            document.getElementById('safe-rules-list').innerHTML = s.rules.map(x => `<li>${x}</li>`).join('');
+            document.getElementById('safe-apps-list').innerHTML = s.apps.map(x => `<li>${x}</li>`).join('');
+            document.getElementById('safe-eco-list').innerHTML = s.eco.map(x => `<li>${x}</li>`).join('');
+
+            renderActiveStation();
+            updatePhysics();
+        }
+
+        function renderActiveStation() {
+            const t = i18n[state.lang];
+            const st = t.stations[state.activeStation];
+            document.getElementById('tour-step-badge').textContent = t.stepOf(state.activeStation + 1, tourStations.length);
+            document.getElementById('tour-energy-tag').textContent = st.tag;
+            document.getElementById('tour-title').textContent = st.title;
+            document.getElementById('tour-desc').textContent = st.desc;
+        }
+
+        function goToStation(index) {
+            state.activeStation = (index + tourStations.length) % tourStations.length;
+            const st = tourStations[state.activeStation];
+            renderActiveStation();
+
+            document.querySelectorAll('.station-pill').forEach((btn, i) => {
+                btn.className = i === state.activeStation
+                    ? 'station-pill px-2 py-0.5 rounded text-[11px] font-bold bg-rose-600 text-white shadow-sm'
+                    : 'station-pill px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-300';
+            });
+
+            camTransition.targetPos.set(...st.camPos);
+            camTransition.targetLook.set(...st.target);
+            camTransition.active = true;
+        }
+
+        function toggleDarkLab() {
+            state.darkLab = !state.darkLab;
+            document.body.classList.toggle('dark-lab', state.darkLab);
+            const t = i18n[state.lang];
+            if (state.darkLab) {
+                scene.background.setHex(0x060b16);
+                scene.fog.color.setHex(0x060b16);
+                hemiLight.intensity = 0.25;
+                dirLight.intensity = 0.35;
+                document.getElementById('icon-darklab').textContent = '☀️';
+                document.getElementById('label-darklab').textContent = t.darkLabOn;
+            } else {
+                scene.background.setHex(0xeef4f8);
+                scene.fog.color.setHex(0xeef4f8);
+                hemiLight.intensity = 0.85;
+                dirLight.intensity = 0.85;
+                document.getElementById('icon-darklab').textContent = '🌙';
+                document.getElementById('label-darklab').textContent = t.darkLabOff;
+            }
+        }
+
+        function bindUI() {
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+            });
+
+            const pills = document.getElementById('station-pills');
+            tourStations.forEach((st, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'station-pill';
+                btn.textContent = `${idx + 1}`;
+                btn.addEventListener('click', () => goToStation(idx));
+                pills.appendChild(btn);
+            });
+
+            document.getElementById('btn-tour-prev').addEventListener('click', () => goToStation(state.activeStation - 1));
+            document.getElementById('btn-tour-next').addEventListener('click', () => goToStation(state.activeStation + 1));
+            document.getElementById('btn-tour-close').addEventListener('click', () => document.getElementById('tour-panel').classList.add('hidden'));
+            document.getElementById('btn-tour-top').addEventListener('click', () => document.getElementById('tour-panel').classList.toggle('hidden'));
+
+            // Safety Modal
+            const modal = document.getElementById('safety-modal');
+            document.getElementById('btn-safety').addEventListener('click', () => modal.classList.remove('hidden'));
+            document.getElementById('btn-safety-close').addEventListener('click', () => modal.classList.add('hidden'));
+            modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
+            window.addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.add('hidden'); });
+
+            // Top toggles
+            document.getElementById('btn-darklab').addEventListener('click', toggleDarkLab);
+            document.getElementById('btn-xray-top').addEventListener('click', () => {
+                state.xray = !state.xray;
+                housingMesh.material.opacity = state.xray ? 0.22 : 0.96;
+            });
+            document.getElementById('btn-sound').addEventListener('click', () => {
+                initAudio();
+                state.soundOn = !state.soundOn;
+                if (state.soundOn && audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                document.getElementById('icon-sound').textContent = state.soundOn ? '🔊' : '🔇';
+                updateAudio();
+            });
+            document.getElementById('btn-reset-view').addEventListener('click', () => {
+                camTransition.targetPos.set(...defaultCam.pos);
+                camTransition.targetLook.set(...defaultCam.target);
+                camTransition.active = true;
+            });
+
+            // Laser Type buttons
+            document.querySelectorAll('.laser-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.laser = btn.dataset.laser;
+                    document.querySelectorAll('.laser-btn').forEach(b => {
+                        b.className = b.dataset.laser === state.laser
+                            ? 'laser-btn py-1.5 px-1.5 rounded-lg text-[11px] font-bold bg-rose-600 text-white border border-rose-500 transition'
+                            : 'laser-btn py-1.5 px-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition';
+                    });
+                    updatePhysics();
+                });
+            });
+
+            // Obstacle buttons
+            document.querySelectorAll('.obs-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.obstacle = btn.dataset.obs;
+                    document.querySelectorAll('.obs-btn').forEach(b => {
+                        b.className = b.dataset.obs === state.obstacle
+                            ? 'obs-btn py-1.5 px-1.5 rounded-lg text-[11px] font-bold bg-sky-600 text-white border border-sky-500 transition'
+                            : 'obs-btn py-1.5 px-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition';
+                    });
+                    updatePhysics();
+                });
+            });
+
+            // Sliders
+            document.getElementById('slider-pump').addEventListener('input', e => {
+                state.pump = Number(e.target.value);
+                updatePhysics();
+            });
+            document.getElementById('slider-r2').addEventListener('input', e => {
+                state.r2 = Number(e.target.value);
+                updatePhysics();
+            });
+            document.getElementById('slider-period').addEventListener('input', e => {
+                state.gratingD = Number(e.target.value);
+                updatePhysics();
+            });
+
+            // Quick Action Buttons
+            document.getElementById('btn-optimal').addEventListener('click', () => {
+                state.pump = 85;
+                state.r2 = 94;
+                document.getElementById('slider-pump').value = 85;
+                document.getElementById('slider-r2').value = 94;
+                updatePhysics();
+            });
+            document.getElementById('btn-shutter').addEventListener('click', () => {
+                state.pump = 0;
+                document.getElementById('slider-pump').value = 0;
+                updatePhysics();
+            });
+
+            // Collapse buttons
+            document.getElementById('toggle-tour-btn').addEventListener('click', e => {
+                const hidden = document.getElementById('tour-body').classList.toggle('hidden');
+                const t = i18n[state.lang];
+                e.target.textContent = hidden ? t.expand : t.collapse;
+            });
+            document.getElementById('toggle-ctrl-btn').addEventListener('click', e => {
+                const hidden = document.getElementById('ctrl-body').classList.toggle('hidden');
+                const t = i18n[state.lang];
+                e.target.textContent = hidden ? t.expand : t.collapse;
+            });
+        }
+
+        // =========================================================================
+        // 8. ANIMATION LOOP (60 FPS)
+        // =========================================================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+            const lt = laserTypes[state.laser];
+
+            if (camTransition.active) {
+                camera.position.lerp(camTransition.targetPos, 0.06);
+                controls.target.lerp(camTransition.targetLook, 0.06);
+                if (camera.position.distanceTo(camTransition.targetPos) < 0.15) {
+                    camTransition.active = false;
+                }
+            }
+            controls.update();
+
+            // 1. Animate 3D Excited Atoms inside Active Medium
+            atomMeshes.forEach((a, idx) => {
+                const excited = a.thresholdIdx < state.inversion;
+                if (excited) {
+                    const pulse = 0.6 + 0.4 * Math.sin(elapsed * 8 + idx);
+                    a.mat.color.setHex(lt.color);
+                    a.mat.emissive.setHex(lt.color);
+                    a.mat.emissiveIntensity = 0.6 + pulse * 0.8;
+                } else {
+                    a.mat.color.setHex(0x64748b);
+                    a.mat.emissive.setHex(0x000000);
+                    a.mat.emissiveIntensity = 0;
+                }
+            });
+
+            // 2. Resonator Photons bouncing horizontally between R1 and R2
+            resPhotons.points.visible = state.isLasing;
+            if (state.isLasing) {
+                const rPos = resPhotons.points.geometry.attributes.position;
+                const speed = 6.5 + (state.powerMW / 600) * 6.0;
+                for (let i = 0; i < resPhotons.dir.length; i++) {
+                    let x = rPos.getX(i) + resPhotons.dir[i] * speed * dt;
+                    if (x > -0.65) { x = -0.65; resPhotons.dir[i] = -1; }
+                    if (x < -4.5)  { x = -4.5;  resPhotons.dir[i] = 1; }
+                    rPos.setXYZ(i, x, 1.35 + resPhotons.offY[i], resPhotons.offZ[i]);
+                }
+                rPos.needsUpdate = true;
+            }
+
+            // 3. Spontaneous Emission Random Sparks (when pump > 0 but below threshold)
+            const showSpont = state.pump > 2 && !state.isLasing;
+            spontPhotons.points.visible = showSpont;
+            if (showSpont) {
+                const sPos = spontPhotons.points.geometry.attributes.position;
+                for (let i = 0; i < spontPhotons.life.length; i++) {
+                    spontPhotons.life[i] = (spontPhotons.life[i] + dt * 1.4) % 1;
+                    const l = spontPhotons.life[i];
+                    const sx = -4.0 + ((i * 29) % 28) * 0.1;
+                    const v = spontPhotons.vel[i];
+                    sPos.setXYZ(i, sx + v.x * l * 0.8, 1.35 + v.y * l * 0.8, v.z * l * 0.8);
+                }
+                sPos.needsUpdate = true;
+            }
+
+            // 4. Update 2D 3-Level Quantum Diagram
+            drawQuantumDiagram(elapsed);
+
+            updateHotspots();
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        window.onload = function () {
+            initThree();
+            bindUI();
+            setLanguage('ru');
+            goToStation(0);
+            updatePhysics();
+            animate();
+        };
+    </script>
+</body>
+</html>

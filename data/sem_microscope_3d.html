@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Электронный микроскоп (РЭМ) 3D</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Three.js r128 & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #eef2f7;
+            color: #0f172a;
+            user-select: none;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        body.dark-mode {
+            background-color: #070b14;
+            color: #f8fafc;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        /* Light & Dark Laboratory Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.42);
+            box-shadow: 0 8px 28px -6px rgba(15, 23, 42, 0.14);
+            transition: background-color 0.25s ease, border-color 0.25s ease;
+        }
+        body.dark-mode .glass-panel {
+            background: rgba(11, 18, 34, 0.86);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.72);
+        }
+        body.dark-mode .text-slate-900 { color: #f8fafc; }
+        body.dark-mode .text-slate-800 { color: #e2e8f0; }
+        body.dark-mode .text-slate-700 { color: #cbd5e1; }
+        body.dark-mode .text-slate-600 { color: #94a3b8; }
+        body.dark-mode .text-slate-500 { color: #94a3b8; }
+        body.dark-mode .bg-slate-50 { background-color: rgba(30, 41, 59, 0.7); }
+        body.dark-mode .bg-slate-50\/80 { background-color: rgba(30, 41, 59, 0.6); }
+        body.dark-mode .bg-slate-100 { background-color: rgba(30, 41, 59, 0.85); }
+        body.dark-mode .bg-white\/90 { background-color: rgba(15, 23, 42, 0.88); }
+        body.dark-mode .border-slate-200 { border-color: rgba(71, 85, 105, 0.55); }
+        body.dark-mode .border-slate-300 { border-color: rgba(71, 85, 105, 0.65); }
+
+        /* Custom Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #cbd5e1;
+            border-radius: 999px;
+            outline: none;
+        }
+        body.dark-mode input[type="range"] {
+            background: #334155;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #0284c7;
+            border: 2px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type="range"].emerald-slider::-webkit-slider-thumb {
+            background: #059669;
+            box-shadow: 0 2px 6px rgba(5, 150, 105, 0.45);
+        }
+        input[type="range"].indigo-slider::-webkit-slider-thumb {
+            background: #4f46e5;
+            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.45);
+        }
+        input[type="range"].amber-slider::-webkit-slider-thumb {
+            background: #d97706;
+            box-shadow: 0 2px 6px rgba(217, 119, 6, 0.45);
+        }
+
+        /* 3D Hotspot Markers */
+        .hotspot-label {
+            position: absolute;
+            z-index: 10;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            transition: transform 0.18s ease, opacity 0.2s ease;
+        }
+        .hotspot-label:hover {
+            transform: translate(-50%, -50%) scale(1.08);
+            z-index: 20;
+        }
+        .hotspot-num {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #0284c7;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.22);
+        }
+        .hotspot-active .hotspot-num {
+            background: #059669;
+            box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.28);
+        }
+
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar { width: 5px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(148, 163, 184, 0.2); }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.65); border-radius: 999px; }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- 3D Projected Hotspots Layer -->
+    <div id="hotspots-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- UI Overlay -->
+    <div class="fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-2.5 sm:p-3.5">
+
+        <!-- TOP BAR: Title, Language Switcher & Quick Actions -->
+        <header class="flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+            <!-- Brand / Title -->
+            <div class="glass-panel rounded-xl px-3 py-2 flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-sky-100 border border-sky-300 flex items-center justify-center text-sky-700 shrink-0">
+                    <!-- Electron Microscope Icon -->
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v6m-3 0h6m-5 0v5l-2 4h8l-2-4V9M6 21h12"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="app-title" class="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-tight">Электронный микроскоп (РЭМ) 3D</h1>
+                    <p id="app-subtitle" class="text-[11px] text-slate-500 hidden sm:block">Растровая электронная микроскопия и волны де Бройля</p>
+                </div>
+            </div>
+
+            <!-- Language Switcher & Quick Toggles -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <!-- Segmented Language Switcher [РУС | ҚАЗ | ENG] -->
+                <div class="glass-panel rounded-xl p-1 flex items-center gap-0.5" role="group" aria-label="Language switcher">
+                    <button data-lang="ru" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white shadow-sm transition">РУС</button>
+                    <button data-lang="kk" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition">ҚАЗ</button>
+                    <button data-lang="en" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition">ENG</button>
+                </div>
+
+                <!-- Quick Toggles -->
+                <div class="glass-panel rounded-xl p-1 flex flex-wrap items-center gap-1">
+                    <button id="btn-tour-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-sky-100 hover:bg-sky-200 text-sky-800 border border-sky-300 transition flex items-center gap-1">
+                        <span>🧭</span>
+                        <span class="hidden md:inline" id="label-tour-top">Экскурсия</span>
+                    </button>
+                    <button id="btn-xray-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-indigo-100 hover:bg-indigo-200 text-indigo-800 border border-indigo-300 transition flex items-center gap-1">
+                        <span>✂️</span>
+                        <span class="hidden sm:inline" id="label-xray">Разрез</span>
+                    </button>
+                    <button id="btn-darkmode" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span id="icon-darkmode">🌙</span>
+                        <span class="hidden sm:inline" id="label-darkmode">Тёмная лаборатория</span>
+                    </button>
+                    <button id="btn-sound" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span id="icon-sound">🔇</span>
+                        <span class="hidden lg:inline" id="label-sound">Звук</span>
+                    </button>
+                    <button id="btn-eco" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 transition flex items-center gap-1">
+                        <span>🛡️</span>
+                        <span class="hidden sm:inline" id="label-eco">Безопасность и экология</span>
+                    </button>
+                    <button id="btn-reset-view" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span>↺</span>
+                        <span class="hidden xl:inline" id="label-reset">Сброс вида</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- MIDDLE ROW: Left Telemetry + 2D SEM Monitor & Right Control Panel -->
+        <div class="flex-1 flex items-start justify-between gap-3 my-2 overflow-hidden">
+
+            <!-- LEFT COLUMN: Compact Telemetry + Live 2D SEM Micrograph Monitor -->
+            <div class="pointer-events-auto flex flex-col gap-2 w-64 sm:w-[276px]">
+                <!-- Telemetry Panel -->
+                <aside class="glass-panel rounded-xl overflow-hidden">
+                    <div class="px-3 py-1.5 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                        <div class="flex items-center gap-2">
+                            <span id="tel-led" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <h2 id="hdr-tel" class="text-[11px] font-bold uppercase tracking-wider text-slate-700">Телеметрия РЭМ</h2>
+                        </div>
+                        <span id="tel-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">Оптимально</span>
+                    </div>
+
+                    <div class="p-2.5 space-y-2 text-xs">
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-u" class="text-[9.5px] uppercase text-slate-500 font-semibold">Напряжение U</div>
+                                <div class="font-mono font-extrabold text-sky-600 text-sm"><span id="tel-u">15.0</span> <span id="unit-kv" class="text-[10px] font-normal">кВ</span></div>
+                            </div>
+                            <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-lambda" class="text-[9.5px] uppercase text-slate-500 font-semibold">Волна де Бройля λ</div>
+                                <div class="font-mono font-extrabold text-indigo-600 text-sm"><span id="tel-lambda">9.93</span> <span id="unit-pm" class="text-[10px] font-normal">пм</span></div>
+                            </div>
+                            <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-v" class="text-[9.5px] uppercase text-slate-500 font-semibold">Скорость v</div>
+                                <div class="font-mono font-bold text-emerald-600 text-xs"><span id="tel-v">23.7</span>% c</div>
+                            </div>
+                            <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-vac" class="text-[9.5px] uppercase text-slate-500 font-semibold">Вакуум (P)</div>
+                                <div id="tel-vac" class="font-mono font-bold text-cyan-600 text-xs">1.0×10⁻⁴ Па</div>
+                            </div>
+                        </div>
+
+                        <!-- Clean de Broglie Formula -->
+                        <div class="pt-1.5 border-t border-slate-200 font-mono text-[10.5px] text-slate-700 text-center">
+                            λ = h / √(2·mₑ·e·U)
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Live 2D SEM Micrograph Monitor -->
+                <section class="glass-panel rounded-xl overflow-hidden">
+                    <div class="px-3 py-1.5 bg-slate-900 text-white flex items-center justify-between text-[10.5px]">
+                        <span id="hdr-monitor" class="font-bold uppercase tracking-wider">Микрофотография (SE)</span>
+                        <span id="mon-sample-name" class="font-mono text-cyan-300">Микрочип</span>
+                    </div>
+                    <div class="p-2 bg-slate-950 flex flex-col items-center">
+                        <div class="relative w-[240px] h-[180px] rounded-lg overflow-hidden border border-slate-800 bg-black">
+                            <canvas id="sem-canvas" width="240" height="180" class="block w-full h-full"></canvas>
+                            <!-- SEM Monitor HUD Overlay -->
+                            <div class="absolute bottom-0 inset-x-0 px-2 py-1 bg-black/75 text-[9.5px] font-mono text-slate-200 flex items-center justify-between border-t border-slate-800/80">
+                                <span>HV <b id="mon-hv">15</b>kV</span>
+                                <span>Mag <b id="mon-mag">1000×</b></span>
+                                <span>WD 10mm</span>
+                                <span class="flex items-center gap-1">
+                                    <span class="inline-block w-6 h-0.5 bg-white"></span>
+                                    <b id="mon-scale">10 µm</b>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN: Collapsible Control Panel -->
+            <aside class="pointer-events-auto flex flex-col max-h-full w-72 sm:w-80 ml-auto">
+                <div class="glass-panel rounded-xl overflow-hidden flex flex-col max-h-[calc(100vh-190px)]">
+                    <div class="px-3.5 py-2 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-sky-600"></span>
+                            <h2 id="hdr-ctrl" class="text-xs font-bold uppercase tracking-wider text-slate-700">Пульт управления</h2>
+                        </div>
+                        <button id="toggle-ctrl-btn" class="text-[11px] text-slate-500 hover:text-slate-900 px-1.5 py-0.5 rounded bg-slate-200/70">Свернуть</button>
+                    </div>
+
+                    <div id="ctrl-body" class="p-3.5 overflow-y-auto custom-scroll space-y-3">
+
+                        <!-- Specimen Selector -->
+                        <div>
+                            <div id="lbl-specimen" class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Образец в камере</div>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <button data-sample="chip" id="btn-s-chip" class="sample-btn py-1.5 px-1 rounded-lg text-[11px] font-bold bg-sky-600 text-white border border-sky-500 transition">Микрочип</button>
+                                <button data-sample="pollen" id="btn-s-pollen" class="sample-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition">Пыльца</button>
+                                <button data-sample="nacl" id="btn-s-nacl" class="sample-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition">NaCl</button>
+                            </div>
+                        </div>
+
+                        <!-- Accelerating Voltage U (1-30 kV) -->
+                        <div class="pt-2 border-t border-slate-200">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span id="lbl-ctrl-u" class="text-slate-700 font-semibold">Ускоряющее напр. (U)</span>
+                                <span class="font-mono font-bold text-sky-600"><span id="val-u">15.0</span> <span id="unit-kv-ctrl">кВ</span></span>
+                            </div>
+                            <input type="range" id="slider-u" min="1" max="30" step="0.5" value="15">
+                        </div>
+
+                        <!-- Objective Lens Current / Focus (0-100%) -->
+                        <div>
+                            <div class="flex justify-between items-center text-xs mb-1">
+                                <span id="lbl-ctrl-focus" class="text-slate-700 font-semibold">Ток линзы (Фокус)</span>
+                                <span id="val-focus-badge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300">Резко</span>
+                            </div>
+                            <input type="range" id="slider-focus" class="emerald-slider" min="0" max="100" step="0.5" value="55">
+                            <button id="btn-autofocus" class="w-full mt-1.5 py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-xs font-bold text-white shadow-sm transition">
+                                🎯 Автофокус
+                            </button>
+                        </div>
+
+                        <!-- Magnification (100x to 100,000x, log slider 0..100) -->
+                        <div class="pt-2 border-t border-slate-200">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span id="lbl-ctrl-mag" class="text-slate-700 font-semibold">Увеличение (Mag)</span>
+                                <span id="val-mag" class="font-mono font-bold text-indigo-600">1 000×</span>
+                            </div>
+                            <input type="range" id="slider-mag" class="indigo-slider" min="0" max="100" step="1" value="33">
+                        </div>
+
+                        <!-- Vacuum Level (0 = Poor 10 Pa -> 100 = High 10^-4 Pa) -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span id="lbl-ctrl-vac" class="text-slate-700 font-semibold">Уровень вакуума</span>
+                                <span id="val-vac-txt" class="font-mono font-bold text-amber-600">10⁻⁴ Па</span>
+                            </div>
+                            <input type="range" id="slider-vac" class="amber-slider" min="0" max="100" step="1" value="100">
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- BOTTOM-CENTER: Interactive Guided Tour Bar (7 Stations) -->
+        <section id="tour-bar" class="pointer-events-auto glass-panel rounded-xl p-3 w-full max-w-3xl mx-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-2">
+                    <span id="tour-step-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-300">Станция 1 из 7</span>
+                    <h3 id="tour-title" class="text-xs sm:text-sm font-bold text-slate-900">1. Электронная пушка (Катод и анод)</h3>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-tour-prev" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-semibold text-slate-700 transition">← Назад</button>
+                    <button id="btn-tour-next" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-xs font-semibold text-white shadow-sm transition">Далее →</button>
+                    <button id="btn-tour-close" title="Close" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 hover:text-rose-700 border border-slate-300 text-xs font-bold text-slate-500 transition">✕</button>
+                </div>
+            </div>
+            <p id="tour-desc" class="text-xs text-slate-600 leading-relaxed"></p>
+        </section>
+    </div>
+
+    <!-- MODAL WINDOW: "🛡️ Безопасность и экология" -->
+    <div id="eco-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 backdrop-blur-sm">
+        <div class="glass-panel rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-emerald-400/60 shadow-2xl">
+            <!-- Modal Header -->
+            <div class="px-5 py-3.5 border-b border-slate-200 bg-emerald-50/90 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-100 border border-emerald-300 flex items-center justify-center text-lg">🛡️</div>
+                    <div>
+                        <h2 id="eco-title" class="text-sm sm:text-base font-bold text-slate-900 leading-tight">Безопасность и экология РЭМ</h2>
+                        <p id="eco-subtitle" class="text-[11px] text-emerald-700 font-medium">Радиационная защита, вакуумная техника и вклад в зелёные технологии</p>
+                    </div>
+                </div>
+                <button id="btn-eco-close" aria-label="Close" class="w-8 h-8 rounded-lg bg-white hover:bg-rose-100 hover:text-rose-700 text-slate-600 border border-slate-300 transition flex items-center justify-center text-sm font-bold">✕</button>
+            </div>
+
+            <!-- Modal Scrollable Content -->
+            <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4">
+                <!-- Live Safety Status Block -->
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span id="eco-live-title" class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Живой мониторинг безопасности РЭМ</span>
+                        <span id="eco-shield-badge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">Безопасно: 100% экранирование</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                        <div class="p-2.5 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="eco-lbl-xray" class="text-[10px] uppercase text-slate-500 font-semibold">Тормозной рентген (внутри)</div>
+                            <div id="eco-val-xray" class="text-sm font-extrabold text-amber-600 mt-0.5">Умеренный (15 кВ)</div>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="eco-lbl-out" class="text-[10px] uppercase text-slate-500 font-semibold">Доза снаружи корпуса</div>
+                            <div class="text-sm font-extrabold text-emerald-600 mt-0.5">&lt; 0.1 мкЗв/ч (Фон)</div>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="eco-lbl-pump" class="text-[10px] uppercase text-slate-500 font-semibold">Турбомолекулярный насос</div>
+                            <div id="eco-val-pump" class="text-xs font-bold text-sky-700 mt-1">Норма (10⁻⁴ Па)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Educational Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="rounded-xl bg-rose-50/75 border border-rose-200 p-3.5">
+                        <h3 id="eco-rad-title" class="text-xs font-bold uppercase tracking-wider text-rose-800 mb-2">⚠️ Радиация и электробезопасность</h3>
+                        <ul id="eco-rad-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                    </div>
+                    <div class="rounded-xl bg-emerald-50/75 border border-emerald-200 p-3.5">
+                        <h3 id="eco-green-title" class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2">🌿 Польза для экологии и науки</h3>
+                        <ul id="eco-green-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 0. CONSTANTS & TRILINGUAL LOCALIZATION (РУС | ҚАЗ | ENG)
+        // =========================================================================
+        const H_PLANCK = 6.62607015e-34; // J·s
+        const M_ELECTRON = 9.1093837e-31; // kg
+        const E_CHARGE = 1.60217663e-19;  // C
+        const C_SPEED = 2.99792458e8;     // m/s
+
+        const i18n = {
+            ru: {
+                pageTitle: "Электронный микроскоп (РЭМ) 3D",
+                appTitle: "Электронный микроскоп (РЭМ) 3D",
+                appSubtitle: "Растровая электронная микроскопия и волны де Бройля",
+                tourBtn: "Экскурсия",
+                xrayBtn: "Разрез",
+                darkOn: "Светлая тема",
+                darkOff: "Тёмная лаборатория",
+                soundBtn: "Звук",
+                ecoBtn: "Безопасность и экология",
+                resetBtn: "Сброс вида",
+                hdrTel: "Телеметрия РЭМ",
+                lblU: "Напряжение U",
+                lblLambda: "Волна де Бройля λ",
+                lblV: "Скорость v",
+                lblVac: "Вакуум (P)",
+                unitKv: "кВ",
+                unitPm: "пм",
+                unitPa: "Па",
+                stOpt: "Оптимально",
+                stDefocus: "Расфокус",
+                stVacAlert: "Нет вакуума!",
+                hdrMonitor: "Микрофотография (SE)",
+                hdrCtrl: "Пульт управления",
+                collapse: "Свернуть",
+                expand: "Развернуть",
+                lblSpecimen: "Образец в камере",
+                sChip: "Микрочип",
+                sPollen: "Пыльца",
+                sNacl: "Кристалл NaCl",
+                lblCtrlU: "Ускоряющее напр. (U)",
+                lblCtrlFocus: "Ток линзы (Фокус)",
+                focusSharp: "Резко",
+                focusBlur: "Размыто",
+                btnAutofocus: "🎯 Автофокус",
+                lblCtrlMag: "Увеличение (Mag)",
+                lblCtrlVac: "Уровень вакуума",
+                prev: "← Назад",
+                next: "Далее →",
+                stepOf: (a, b) => `Станция ${a} из ${b}`,
+                eco: {
+                    title: "Безопасность и экология РЭМ",
+                    subtitle: "Радиационная защита, вакуумная техника и вклад в зелёные технологии",
+                    liveTitle: "Живой мониторинг безопасности РЭМ",
+                    shieldBadge: "Безопасно: 100% экранирование",
+                    lblXray: "Тормозной рентген (внутри)",
+                    lblOut: "Доза снаружи корпуса",
+                    lblPump: "Турбомолекулярный насос",
+                    xrayLow: (u) => `Слабый (${u} кВ)`,
+                    xrayMed: (u) => `Умеренный (${u} кВ)`,
+                    xrayHigh: (u) => `Высокий (${u} кВ)`,
+                    pumpOk: "Норма (высокий вакуум)",
+                    pumpWarn: "Нагрузка (низкий вакуум)",
+                    radTitle: "⚠️ Радиация и электробезопасность",
+                    radList: [
+                        "При торможении быстрых электронов об образец возникает тормозное рентгеновское излучение.",
+                        "Толстые стальные стенки камеры и свинцовое стекло смотрового окна полностью экранируют излучение.",
+                        "Высокое напряжение до 30 кВ и глубокий вакуум защищены блокировками открытия камеры."
+                    ],
+                    greenTitle: "🌿 Польза для экологии и науки",
+                    greenList: [
+                        "Обнаружение и анализ частиц микропластика в океане, почве и питьевой воде.",
+                        "Разработка нанофильтров для очистки воды, солнечных батарей и катализаторов.",
+                        "Безмасляные турбомолекулярные насосы снижают энергопотребление и исключают загрязнение маслами."
+                    ]
+                },
+                stations: [
+                    { short: "Пушка", title: "1. Электронная пушка (Катод и анод)", desc: "Раскалённый вольфрамовый катод испускает электроны (термоэлектронная эмиссия). Высокое напряжение U (1–30 кВ) между катодом и анодом разгоняет их до десятков процентов скорости света!" },
+                    { short: "Конденсор", title: "2. Конденсорная магнитная линза", desc: "Электромагнитная катушка создаёт аксиально-симметричное магнитное поле. Сила Лоренца сжимает расходящийся поток электронов в тонкий параллельный пучок." },
+                    { short: "Катушки X/Y", title: "3. Отклоняющие (сканирующие) катушки", desc: "Четыре медные катушки быстро отклоняют электронный луч по осям X и Y, заставляя его построчно (растром) пробегать по поверхности образца." },
+                    { short: "Объектив", title: "4. Объективная линза (Фокусировка)", desc: "Нижняя магнитная линза фокусирует пучок в точку диаметром несколько нанометров точно на поверхности образца. Попробуйте подвигать ползунок «Фокус» или нажать «Автофокус»!" },
+                    { short: "Вакуум", title: "5. Вакуумная камера и насос", desc: "Турбомолекулярный насос откачивает воздух до 10⁻⁴ Па. Если ухудшить вакуум ползунком, электроны начнут сталкиваться с молекулами воздуха и рассеиваться, а картинка зашумится." },
+                    { short: "Детектор SE", title: "6. Детектор вторичных электронов", desc: "Выбитые из образца вторичные электроны притягиваются к детектору Эверхарта — Торнли с зелёным сцинтиллятором. Яркость каждой точки создаёт объёмное 3D-изображение микрорельефа." },
+                    { short: "де Бройль", title: "7. Длина волны де Бройля (λ)", desc: "Согласно формуле λ = h / √(2mₑeU), при 15 кВ длина волны электрона составляет всего ~10 пикометров — в 50 000 раз меньше длины волны видимого света! Поэтому РЭМ видит наномасштаб." }
+                ]
+            },
+            kk: {
+                pageTitle: "Электрондық микроскоп (РЭМ) 3D",
+                appTitle: "Электрондық микроскоп (РЭМ) 3D",
+                appSubtitle: "Растрлық электрондық микроскопия және де Бройль толқындары",
+                tourBtn: "Экскурсия",
+                xrayBtn: "Қима",
+                darkOn: "Жарық тақырып",
+                darkOff: "Қараңғы зертхана",
+                soundBtn: "Дыбыс",
+                ecoBtn: "Қауіпсіздік және экология",
+                resetBtn: "Көріністі қалпына келтіру",
+                hdrTel: "РЭМ телеметриясы",
+                lblU: "Кернеу U",
+                lblLambda: "де Бройль толқыны λ",
+                lblV: "Жылдамдық v",
+                lblVac: "Вакуум (P)",
+                unitKv: "кВ",
+                unitPm: "пм",
+                unitPa: "Па",
+                stOpt: "Оңтайлы",
+                stDefocus: "Фокус жоқ",
+                stVacAlert: "Вакуум төмен!",
+                hdrMonitor: "Микрофотосурет (SE)",
+                hdrCtrl: "Басқару пульті",
+                collapse: "Жию",
+                expand: "Ашу",
+                lblSpecimen: "Камерадағы үлгі",
+                sChip: "Микрочип",
+                sPollen: "Өсімдік тозаңы",
+                sNacl: "Тұз кристалдары",
+                lblCtrlU: "Үдеткіш кернеу (U)",
+                lblCtrlFocus: "Линза тогы (Фокус)",
+                focusSharp: "Анық",
+                focusBlur: "Бұлыңғыр",
+                btnAutofocus: "🎯 Автофокус",
+                lblCtrlMag: "Үлкейту (Mag)",
+                lblCtrlVac: "Вакуум деңгейі",
+                prev: "← Артқа",
+                next: "Келесі →",
+                stepOf: (a, b) => `${b} ішінен ${a}-станция`,
+                eco: {
+                    title: "РЭМ қауіпсіздігі және экологиясы",
+                    subtitle: "Радиациялық қорғаныс, вакуумдық техника және жасыл технологиялар",
+                    liveTitle: "РЭМ қауіпсіздігінің тікелей мониторингі",
+                    shieldBadge: "Қауіпсіз: 100% экрандалған",
+                    lblXray: "Тежеуіш рентген (ішінде)",
+                    lblOut: "Корпус сыртындағы доза",
+                    lblPump: "Турбомолекулалық сорғы",
+                    xrayLow: (u) => `Әлсіз (${u} кВ)`,
+                    xrayMed: (u) => `Орташа (${u} кВ)`,
+                    xrayHigh: (u) => `Жоғары (${u} кВ)`,
+                    pumpOk: "Қалыпты (жоғары вакуум)",
+                    pumpWarn: "Жүктеме (төмен вакуум)",
+                    radTitle: "⚠️ Радиация және электр қауіпсіздігі",
+                    radList: [
+                        "Жылдам электрондар үлгіге соғылғанда тежеуіш рентген сәулесі пайда болады.",
+                        "Камераның қалың болат қабырғалары мен қорғасын әйнегі сәулені 100% ұстап қалады.",
+                        "30 кВ-қа дейінгі кернеу мен терең вакуум арнайы бұғаттағыштармен қорғалған."
+                    ],
+                    greenTitle: "🌿 Экология мен ғылымға пайдасы",
+                    greenList: [
+                        "Мұхиттағы, топырақтағы және ауыз судағы микропластик бөлшектерін зерттеу.",
+                        "Суды тазартатын наносүзгілер, күн батареялары мен катализаторлар жасау.",
+                        "Майсыз турбомолекулалық сорғылар энергияны үнемдеп, қоршаған ортаны ластамайды."
+                    ]
+                },
+                stations: [
+                    { short: "Зеңбірек", title: "1. Электрондық зеңбірек (Катод және анод)", desc: "Қызған вольфрам катоды электрондарды бөліп шығарады. Катод пен анод арасындағы U (1–30 кВ) кернеу оларды жарық жылдамдығының ондаған пайызына дейін үдетеді!" },
+                    { short: "Конденсор", title: "2. Конденсорлық магниттік линза", desc: "Электромагниттік катушка Лоренц күші арқылы электрондар ағынын жіңішке параллель шоққа жинайды." },
+                    { short: "X/Y катушка", title: "3. Ауытқытқыш (сканерлеуші) катушкалар", desc: "Төрт мыс катушка электрон сәулесін X және Y осьтері бойынша жылдам жылжытып, үлгі бетін жолма-жол сканерлейді." },
+                    { short: "Объектив", title: "4. Объективтік линза (Фокустау)", desc: "Төменгі магниттік линза сәулені үлгі бетінде нанометрлік нүктеге дәл фокустайды. «Фокус» сырғытпасын немесе «Автофокус» батырмасын сынап көріңіз!" },
+                    { short: "Вакуум", title: "5. Вакуумдық камера және сорғы", desc: "Турбомолекулалық сорғы ауаны 10⁻⁴ Па дейін сорады. Вакуум нашарласа, электрондар ауа молекулаларына соғылып шашырайды." },
+                    { short: "SE детектор", title: "6. Екіншілік электрондар детекторы", desc: "Үлгіден ұшып шыққан екіншілік электрондар жасыл сцинтилляторы бар детекторға түсіп, көлемді микрорельеф кескінін құрайды." },
+                    { short: "де Бройль", title: "7. де Бройль толқын ұзындығы (λ)", desc: "λ = h / √(2mₑeU) формуласы бойынша 15 кВ-та электрон толқыны небәрі ~10 пм — көрінетін жарықтан 50 000 есе қысқа! Сондықтан РЭМ наноәлемді көреді." }
+                ]
+            },
+            en: {
+                pageTitle: "Scanning Electron Microscope (SEM) 3D",
+                appTitle: "Scanning Electron Microscope (SEM) 3D",
+                appSubtitle: "Electron Optics & de Broglie Wavelength Simulator",
+                tourBtn: "Tour",
+                xrayBtn: "Cutaway",
+                darkOn: "Light Theme",
+                darkOff: "Dark Lab",
+                soundBtn: "Sound",
+                ecoBtn: "Safety & Ecology",
+                resetBtn: "Reset View",
+                hdrTel: "SEM Telemetry",
+                lblU: "Voltage U",
+                lblLambda: "de Broglie λ",
+                lblV: "Speed v",
+                lblVac: "Vacuum (P)",
+                unitKv: "kV",
+                unitPm: "pm",
+                unitPa: "Pa",
+                stOpt: "Optimal",
+                stDefocus: "Defocused",
+                stVacAlert: "Vacuum Alert!",
+                hdrMonitor: "SEM Micrograph (SE)",
+                hdrCtrl: "Control Panel",
+                collapse: "Hide",
+                expand: "Show",
+                lblSpecimen: "Specimen in Chamber",
+                sChip: "Microchip",
+                sPollen: "Pollen Grain",
+                sNacl: "Salt NaCl",
+                lblCtrlU: "Accelerating Voltage (U)",
+                lblCtrlFocus: "Objective Lens (Focus)",
+                focusSharp: "Sharp",
+                focusBlur: "Defocused",
+                btnAutofocus: "🎯 Auto-Focus",
+                lblCtrlMag: "Magnification (Mag)",
+                lblCtrlVac: "Vacuum Level",
+                prev: "← Prev",
+                next: "Next →",
+                stepOf: (a, b) => `Station ${a} of ${b}`,
+                eco: {
+                    title: "SEM Safety & Ecology",
+                    subtitle: "X-ray shielding, high-vacuum engineering, and green nanotechnology",
+                    liveTitle: "Live SEM Safety Monitoring",
+                    shieldBadge: "Safe: 100% Shielded",
+                    lblXray: "Bremsstrahlung X-Ray (Inside)",
+                    lblOut: "External Dose Rate",
+                    lblPump: "Turbomolecular Pump",
+                    xrayLow: (u) => `Low (${u} kV)`,
+                    xrayMed: (u) => `Moderate (${u} kV)`,
+                    xrayHigh: (u) => `High (${u} kV)`,
+                    pumpOk: "Normal (High Vacuum)",
+                    pumpWarn: "High Load (Poor Vacuum)",
+                    radTitle: "⚠️ Radiation & Electrical Safety",
+                    radList: [
+                        "Fast electrons decelerating in the specimen generate Bremsstrahlung X-rays inside the chamber.",
+                        "Thick steel chamber walls and leaded viewing glass block 100% of internal X-rays.",
+                        "Up to 30 kV high voltage and deep vacuum are protected by hardware interlocks."
+                    ],
+                    greenTitle: "🌿 Green Tech & Ecological Impact",
+                    greenList: [
+                        "Detecting and characterizing microplastics in oceans, soil, and drinking water.",
+                        "Developing nanofilters for water purification, solar cells, and clean catalysts.",
+                        "Oil-free turbomolecular pumps reduce energy draw and eliminate hydrocarbon contamination."
+                    ]
+                },
+                stations: [
+                    { short: "Electron Gun", title: "1. Electron Gun (Cathode & Anode)", desc: "A heated tungsten hairpin filament emits electrons via thermionic emission. High voltage U (1–30 kV) accelerates them to a significant fraction of the speed of light!" },
+                    { short: "Condenser", title: "2. Condenser Magnetic Lens", desc: "Copper coil windings generate an axial magnetic field. The Lorentz force narrows the diverging electron stream into a tight, coherent beam." },
+                    { short: "Scan Coils", title: "3. Deflection / Scanning Coils (X/Y)", desc: "Quadrupole copper coils rapidly deflect the electron beam in X and Y, sweeping it line-by-line (raster scan) across the specimen surface." },
+                    { short: "Objective", title: "4. Objective Lens (Final Focus)", desc: "The final electromagnetic lens focuses the beam to a nanometer-scale spot right on the specimen. Try adjusting the Focus slider or clicking Auto-Focus!" },
+                    { short: "Vacuum", title: "5. Vacuum Chamber & Turbo Pump", desc: "A turbomolecular pump evacuates the column to 10⁻⁴ Pa. Lowering the Vacuum slider lets air molecules scatter the beam, adding heavy noise to the micrograph." },
+                    { short: "SE Detector", title: "6. Secondary Electron (SE) Detector", desc: "Low-energy secondary electrons ejected from the specimen curve into the Everhart-Thornley detector's glowing scintillator, forming a 3D-like topographic image." },
+                    { short: "de Broglie", title: "7. de Broglie Wavelength (λ)", desc: "By λ = h / √(2mₑeU), a 15 kV electron has λ ≈ 10 picometers — 50,000× shorter than visible light! That's why an SEM resolves nanoscale structures." }
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 1. STATE & TOUR STATIONS
+        // =========================================================================
+        const defaultCam = { pos: [7.2, 5.2, 9.8], target: [0, 3.0, 0] };
+
+        const state = {
+            lang: 'ru',
+            sample: 'chip',     // 'chip' | 'pollen' | 'nacl'
+            voltage: 15.0,      // kV (1 - 30)
+            focus: 55.0,        // 0 - 100% (optimal = 25 + U * 2.0)
+            magSlider: 33,      // 0..100 -> 100x to 100,000x
+            vacSlider: 100,     // 0 (10 Pa) -> 100 (1e-4 Pa)
+            xray: true,
+            darkMode: false,
+            soundOn: false,
+            activeStation: 0,
+
+            // Computed physics
+            lambdaPm: 9.93,
+            speedPctC: 23.7,
+            pressurePa: 1e-4,
+            magnification: 1000,
+            optimalFocus: 55.0,
+            focusError: 0,      // |focus - optimalFocus|
+            rasterX: 0,         // -1..+1
+            rasterY: 0          // -1..+1
+        };
+
+        const tourStations = [
+            { id: 0, camPos: [3.2, 6.2, 4.2], target: [0, 5.8, 0],    labelPos: [0, 6.1, 0.7] },
+            { id: 1, camPos: [3.2, 4.8, 4.0], target: [0, 4.5, 0],    labelPos: [0.9, 4.5, 0.4] },
+            { id: 2, camPos: [3.0, 3.6, 3.8], target: [0, 3.4, 0],    labelPos: [-0.9, 3.4, 0.4] },
+            { id: 3, camPos: [3.0, 2.5, 3.8], target: [0, 2.3, 0],    labelPos: [0.9, 2.3, 0.4] },
+            { id: 4, camPos: [-4.8, 2.2, 4.8],target: [-1.4, 1.1, 0], labelPos: [-2.1, 1.5, 0] },
+            { id: 5, camPos: [3.8, 1.8, 3.6], target: [0.7, 1.0, 0.2],labelPos: [1.5, 1.35, 0.4] },
+            { id: 6, camPos: [6.8, 4.8, 9.2], target: [0, 3.0, 0],    labelPos: [0, 1.0, 0.9] }
+        ];
+
+        // =========================================================================
+        // 2. THREE.JS SCENE SETUP
+        // =========================================================================
+        let scene, camera, renderer, controls;
+        let hemiLight, dirLight, filamentLight, scintLight;
+        let cutawayMeshes = [];
+        let filamentMat, scanCoilMats = [];
+        let sampleChipGroup, samplePollenGroup, sampleNaclGroup;
+        let beamUpperMesh, beamLowerMesh, beamMat;
+        let primaryParticles, seParticles, airMolecules;
+
+        const SPECIMEN_Y = 0.88;
+        const CATHODE_Y = 5.95;
+        const OBJ_LENS_Y = 2.25;
+        const DETECTOR_TIP = new THREE.Vector3(1.15, 1.22, 0.25);
+
+        const camTransition = {
+            active: false,
+            targetPos: new THREE.Vector3(),
+            targetLook: new THREE.Vector3()
+        };
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xeef2f7);
+            scene.fog = new THREE.FogExp2(0xeef2f7, 0.015);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 180);
+            camera.position.set(...defaultCam.pos);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.maxPolarAngle = Math.PI / 2 - 0.02;
+            controls.minDistance = 2.0;
+            controls.maxDistance = 30;
+            controls.target.set(...defaultCam.target);
+
+            controls.addEventListener('start', () => {
+                camTransition.active = false;
+            });
+
+            setupLights();
+            buildLabTable();
+            buildSEMColumn();
+            buildSpecimens();
+            buildElectronBeamAndParticles();
+            createHotspotsUI();
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function setupLights() {
+            hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.9);
+            scene.add(hemiLight);
+
+            dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+            dirLight.position.set(10, 16, 12);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            scene.add(dirLight);
+
+            filamentLight = new THREE.PointLight(0xffedd5, 1.5, 4);
+            filamentLight.position.set(0, CATHODE_Y, 0);
+            scene.add(filamentLight);
+
+            scintLight = new THREE.PointLight(0x10b981, 1.2, 3.5);
+            scintLight.position.copy(DETECTOR_TIP);
+            scene.add(scintLight);
+        }
+
+        function buildLabTable() {
+            const tableTop = new THREE.Mesh(
+                new THREE.BoxGeometry(10.5, 0.35, 7.2),
+                new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.35, roughness: 0.6 })
+            );
+            tableTop.position.set(0, -0.18, 0);
+            tableTop.receiveShadow = true;
+            scene.add(tableTop);
+
+            const grid = new THREE.GridHelper(10, 20, 0x64748b, 0x475569);
+            grid.scale.z = 7.0 / 10.0;
+            grid.position.y = 0.005;
+            scene.add(grid);
+
+            // Anti-vibration pneumatic legs
+            const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.4 });
+            [[-4.4, -2.8], [-4.4, 2.8], [4.4, -2.8], [4.4, 2.8]].forEach(([lx, lz]) => {
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 2.4, 14), legMat);
+                leg.position.set(lx, -1.5, lz);
+                scene.add(leg);
+            });
+        }
+
+        function buildSEMColumn() {
+            const steelMat = new THREE.MeshStandardMaterial({
+                color: 0xcbd5e1,
+                metalness: 0.72,
+                roughness: 0.28,
+                transparent: true,
+                opacity: 0.22,
+                side: THREE.DoubleSide
+            });
+            const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.75, roughness: 0.32 });
+            const copperMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.25 });
+
+            // 1. Cutaway Vertical High-Vacuum Column Shell (y = 1.85 to 6.45)
+            const colShell = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.88, 0.88, 4.6, 36, 1, true),
+                steelMat.clone()
+            );
+            colShell.position.y = 4.15;
+            scene.add(colShell);
+            cutawayMeshes.push(colShell);
+
+            // Top Cap of Electron Gun
+            const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.22, 32), darkMetalMat);
+            topCap.position.y = 6.52;
+            scene.add(topCap);
+
+            // 2. Specimen Chamber (Wide Cylindrical Chamber at Base: y = 0.0 to 1.85)
+            const chamberShell = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.75, 1.75, 1.85, 36, 1, true),
+                steelMat.clone()
+            );
+            chamberShell.position.y = 0.925;
+            scene.add(chamberShell);
+            cutawayMeshes.push(chamberShell);
+
+            const chamberTop = new THREE.Mesh(new THREE.RingGeometry(0.86, 1.76, 36), darkMetalMat);
+            chamberTop.rotation.x = -Math.PI / 2;
+            chamberTop.position.y = 1.85;
+            scene.add(chamberTop);
+
+            const chamberFloor = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.82, 0.16, 36), darkMetalMat);
+            chamberFloor.position.y = 0.08;
+            scene.add(chamberFloor);
+
+            // 3. Turbomolecular Vacuum Pump attached on the Left (-X)
+            const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.1, 16), darkMetalMat);
+            pipe.rotation.z = Math.PI / 2;
+            pipe.position.set(-2.0, 0.95, 0);
+            scene.add(pipe);
+
+            const pumpBody = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.45, 0.45, 1.35, 20),
+                new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.25 })
+            );
+            pumpBody.position.set(-2.55, 0.72, 0);
+            pumpBody.castShadow = true;
+            scene.add(pumpBody);
+
+            // Cooling fins on turbo pump
+            for (let f = 0; f < 5; f++) {
+                const fin = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.05, 20), darkMetalMat);
+                fin.position.set(-2.55, 0.35 + f * 0.18, 0);
+                scene.add(fin);
+            }
+
+            // 4. Electron Gun: Tungsten Hairpin Cathode + Wehnelt Cylinder + Anode
+            filamentMat = new THREE.MeshStandardMaterial({
+                color: 0xfef3c7,
+                emissive: 0xf59e0b,
+                emissiveIntensity: 1.8
+            });
+            const hairpinCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-0.14, 6.3, 0),
+                new THREE.Vector3(-0.06, 6.0, 0),
+                new THREE.Vector3(0, CATHODE_Y - 0.06, 0),
+                new THREE.Vector3(0.06, 6.0, 0),
+                new THREE.Vector3(0.14, 6.3, 0)
+            ]);
+            scene.add(new THREE.Mesh(new THREE.TubeGeometry(hairpinCurve, 20, 0.025, 8, false), filamentMat));
+
+            // Wehnelt Cylinder
+            const wehnelt = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.26, 0.42, 20, 1, true), darkMetalMat);
+            wehnelt.position.y = 5.92;
+            scene.add(wehnelt);
+
+            // Grounded Anode Plate with central aperture
+            const anode = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.16, 12, 28), darkMetalMat);
+            anode.rotation.x = Math.PI / 2;
+            anode.position.y = 5.32;
+            scene.add(anode);
+
+            // 5. Condenser Electromagnetic Lens (y = 4.5)
+            const condCoil = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.18, 16, 32), copperMat);
+            condCoil.rotation.x = Math.PI / 2;
+            condCoil.position.y = 4.5;
+            scene.add(condCoil);
+
+            const condPole = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.08, 12, 28), darkMetalMat);
+            condPole.rotation.x = Math.PI / 2;
+            condPole.position.y = 4.5;
+            scene.add(condPole);
+
+            // 6. Deflection / Scanning Coils (X/Y Quadrupole Copper Coils at y = 3.4)
+            for (let i = 0; i < 4; i++) {
+                const a = (i / 4) * Math.PI * 2;
+                const sMat = new THREE.MeshStandardMaterial({
+                    color: 0xea580c,
+                    emissive: 0xf97316,
+                    emissiveIntensity: 0.15,
+                    metalness: 0.75,
+                    roughness: 0.28
+                });
+                scanCoilMats.push(sMat);
+                const coil = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.48, 0.26), sMat);
+                coil.position.set(Math.cos(a) * 0.46, 3.4, Math.sin(a) * 0.46);
+                coil.rotation.y = -a;
+                scene.add(coil);
+            }
+
+            // 7. Objective Electromagnetic Lens (Final Focusing Lens at y = 2.25)
+            const objCoil = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.19, 16, 32), copperMat);
+            objCoil.rotation.x = Math.PI / 2;
+            objCoil.position.y = OBJ_LENS_Y;
+            scene.add(objCoil);
+
+            const objPole = new THREE.Mesh(new THREE.ConeGeometry(0.52, 0.35, 24, 1, true), darkMetalMat);
+            objPole.rotation.x = Math.PI;
+            objPole.position.y = 2.02;
+            scene.add(objPole);
+
+            // 8. Everhart-Thornley Secondary Electron (SE) Detector angled toward specimen
+            const detGroup = new THREE.Group();
+            detGroup.position.copy(DETECTOR_TIP);
+            detGroup.lookAt(0, SPECIMEN_Y, 0);
+
+            const detBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.95, 18), darkMetalMat);
+            detBody.rotation.x = Math.PI / 2;
+            detBody.position.z = -0.45;
+            detGroup.add(detBody);
+
+            const scint = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.18, 0.18, 0.12, 18),
+                new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 1.4 })
+            );
+            scint.rotation.x = Math.PI / 2;
+            scint.position.z = 0.04;
+            detGroup.add(scint);
+
+            scene.add(detGroup);
+
+            // 9. Motorized Specimen Stage / Stub inside Chamber
+            const stage = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.72, 0.38, 24), darkMetalMat);
+            stage.position.y = 0.35;
+            scene.add(stage);
+
+            const stub = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.45, 0.45, 0.18, 24),
+                new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 })
+            );
+            stub.position.y = 0.63;
+            scene.add(stub);
+        }
+
+        function buildSpecimens() {
+            // Sample 1: Silicon Microchip (Gold/Silicon Circuit Traces & Vias)
+            sampleChipGroup = new THREE.Group();
+            sampleChipGroup.position.set(0, 0.74, 0);
+            const die = new THREE.Mesh(
+                new THREE.BoxGeometry(0.56, 0.1, 0.56),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.25 })
+            );
+            sampleChipGroup.add(die);
+            const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.9, roughness: 0.2 });
+            for (let i = -2; i <= 2; i++) {
+                const trace = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.03, 0.035), goldMat);
+                trace.position.set(0, 0.06, i * 0.095);
+                sampleChipGroup.add(trace);
+            }
+            const corePad = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, 0.18), goldMat);
+            corePad.position.y = 0.07;
+            sampleChipGroup.add(corePad);
+            scene.add(sampleChipGroup);
+
+            // Sample 2: Pollen Grain (Spiked Biological Sphere)
+            samplePollenGroup = new THREE.Group();
+            samplePollenGroup.position.set(0, 0.92, 0);
+            const pollenMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.75 });
+            samplePollenGroup.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 2), pollenMat));
+            for (let i = 0; i < 24; i++) {
+                const phi = Math.acos(1 - 2 * (i + 0.5) / 24);
+                const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+                const dir = new THREE.Vector3(Math.sin(phi) * Math.cos(theta), Math.cos(phi), Math.sin(phi) * Math.sin(theta));
+                const spike = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.11, 6), pollenMat);
+                spike.position.copy(dir).multiplyScalar(0.24);
+                spike.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+                samplePollenGroup.add(spike);
+            }
+            samplePollenGroup.visible = false;
+            scene.add(samplePollenGroup);
+
+            // Sample 3: Salt Crystals (NaCl Cubic Lattices)
+            sampleNaclGroup = new THREE.Group();
+            sampleNaclGroup.position.set(0, 0.75, 0);
+            const saltMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.9 });
+            [
+                { p: [0, 0.14, 0], s: 0.28, r: 0.2 },
+                { p: [0.18, 0.10, 0.12], s: 0.20, r: -0.4 },
+                { p: [-0.16, 0.11, -0.10], s: 0.22, r: 0.5 },
+                { p: [-0.10, 0.08, 0.18], s: 0.16, r: 0.1 }
+            ].forEach(c => {
+                const cube = new THREE.Mesh(new THREE.BoxGeometry(c.s, c.s, c.s), saltMat);
+                cube.position.set(...c.p);
+                cube.rotation.y = c.r;
+                sampleNaclGroup.add(cube);
+            });
+            sampleNaclGroup.visible = false;
+            scene.add(sampleNaclGroup);
+        }
+
+        function buildElectronBeamAndParticles() {
+            // Dynamic Glowing Primary Electron Beam Cones (Upper: Cathode -> ObjLens, Lower: ObjLens -> Specimen)
+            beamMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.45 });
+
+            beamUpperMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.09, CATHODE_Y - OBJ_LENS_Y, 14), beamMat);
+            beamUpperMesh.position.y = (CATHODE_Y + OBJ_LENS_Y) / 2;
+            scene.add(beamUpperMesh);
+
+            beamLowerMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.015, OBJ_LENS_Y - SPECIMEN_Y, 14), beamMat);
+            beamLowerMesh.position.y = (OBJ_LENS_Y + SPECIMEN_Y) / 2;
+            scene.add(beamLowerMesh);
+
+            // 1. Primary Electron Particles traveling down the column
+            const pCount = 80;
+            const pPos = new Float32Array(pCount * 3);
+            const pProg = new Float32Array(pCount);
+            const pScatter = new Float32Array(pCount * 2);
+            for (let i = 0; i < pCount; i++) {
+                pProg[i] = Math.random();
+                pScatter[i * 2] = (Math.random() - 0.5) * 2;
+                pScatter[i * 2 + 1] = (Math.random() - 0.5) * 2;
+            }
+            const pGeo = new THREE.BufferGeometry();
+            pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+            primaryParticles = {
+                points: new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x38bdf8, size: 0.12, transparent: true, opacity: 0.95 })),
+                prog: pProg,
+                scatter: pScatter
+            };
+            scene.add(primaryParticles.points);
+
+            // 2. Secondary Electrons (SE) curving from specimen impact spot to Detector
+            const seCount = 45;
+            const sePos = new Float32Array(seCount * 3);
+            const seProg = new Float32Array(seCount);
+            for (let i = 0; i < seCount; i++) seProg[i] = Math.random();
+            const seGeo = new THREE.BufferGeometry();
+            seGeo.setAttribute('position', new THREE.BufferAttribute(sePos, 3));
+            seParticles = {
+                points: new THREE.Points(seGeo, new THREE.PointsMaterial({ color: 0x34d399, size: 0.11, transparent: true, opacity: 0.9 })),
+                prog: seProg
+            };
+            scene.add(seParticles.points);
+
+            // 3. Air Molecule Dots inside Column (visible when Vacuum is poor)
+            const aCount = 70;
+            const aPos = new Float32Array(aCount * 3);
+            for (let i = 0; i < aCount; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const r = Math.random() * 0.65;
+                aPos[i * 3] = Math.cos(a) * r;
+                aPos[i * 3 + 1] = 1.0 + Math.random() * 4.8;
+                aPos[i * 3 + 2] = Math.sin(a) * r;
+            }
+            const aGeo = new THREE.BufferGeometry();
+            aGeo.setAttribute('position', new THREE.BufferAttribute(aPos, 3));
+            airMolecules = new THREE.Points(aGeo, new THREE.PointsMaterial({ color: 0xf59e0b, size: 0.13, transparent: true, opacity: 0 }));
+            scene.add(airMolecules);
+        }
+
+        // =========================================================================
+        // 3. 3D HOTSPOTS
+        // =========================================================================
+        const hotspotElements = [];
+
+        function createHotspotsUI() {
+            const layer = document.getElementById('hotspots-layer');
+            layer.innerHTML = '';
+            hotspotElements.length = 0;
+            const t = i18n[state.lang];
+
+            tourStations.forEach((st, idx) => {
+                const el = document.createElement('div');
+                el.className = 'hotspot-label flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/90 border border-slate-300 text-[11px] font-semibold text-slate-800 shadow-md backdrop-blur-sm';
+                el.innerHTML = `<span class="hotspot-num">${idx + 1}</span><span class="hs-txt">${t.stations[idx].short}</span>`;
+                el.addEventListener('click', () => {
+                    document.getElementById('tour-bar').classList.remove('hidden');
+                    goToStation(idx);
+                });
+                layer.appendChild(el);
+                hotspotElements.push({ el, pos: new THREE.Vector3(...st.labelPos), idx });
+            });
+        }
+
+        function updateHotspots() {
+            const w = window.innerWidth, h = window.innerHeight;
+            hotspotElements.forEach(item => {
+                const proj = item.pos.clone().project(camera);
+                if (proj.z > 1) {
+                    item.el.style.opacity = '0';
+                    item.el.style.pointerEvents = 'none';
+                } else {
+                    item.el.style.left = `${(proj.x * 0.5 + 0.5) * w}px`;
+                    item.el.style.top = `${(-proj.y * 0.5 + 0.5) * h}px`;
+                    item.el.style.opacity = '1';
+                    item.el.style.pointerEvents = 'auto';
+                    if (item.idx === state.activeStation) item.el.classList.add('hotspot-active');
+                    else item.el.classList.remove('hotspot-active');
+                }
+            });
+        }
+
+        // =========================================================================
+        // 4. LIVE 2D SEM MICROGRAPH MONITOR
+        // =========================================================================
+        function drawSEMMicrograph() {
+            const canvas = document.getElementById('sem-canvas');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+
+            // Real-time CSS Gaussian blur proportional to Focus Error
+            const blurPx = Math.min(8, state.focusError * 0.18);
+            canvas.style.filter = blurPx > 0.35 ? `blur(${blurPx.toFixed(1)}px)` : 'none';
+
+            ctx.fillStyle = '#090b0f';
+            ctx.fillRect(0, 0, w, h);
+
+            // Zoom factor based on Magnification (100x -> 0.55, 100,000x -> 2.4)
+            const zoom = 0.55 + (state.magSlider / 100) * 1.85;
+            const cx = w / 2, cy = h / 2 - 6;
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(zoom, zoom);
+
+            if (state.sample === 'chip') {
+                // Silicon Microchip SEM Topography (bright edges = SE edge effect!)
+                ctx.fillStyle = '#1e242b';
+                ctx.fillRect(-110, -80, 220, 160);
+                for (let row = -3; row <= 3; row++) {
+                    const y = row * 22;
+                    ctx.fillStyle = '#64748b';
+                    ctx.fillRect(-95, y - 5, 190, 10);
+                    ctx.strokeStyle = '#f8fafc';
+                    ctx.lineWidth = 1.2;
+                    ctx.strokeRect(-95, y - 5, 190, 10);
+                    // Micro-vias
+                    for (let col = -3; col <= 3; col++) {
+                        ctx.fillStyle = '#0f172a';
+                        ctx.beginPath();
+                        ctx.arc(col * 28, y, 3.2, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.strokeStyle = '#e2e8f0';
+                        ctx.stroke();
+                    }
+                }
+                // Central processor pad
+                ctx.fillStyle = '#94a3b8';
+                ctx.fillRect(-26, -26, 52, 52);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.8;
+                ctx.strokeRect(-26, -26, 52, 52);
+            } else if (state.sample === 'pollen') {
+                // Spiked Biological Pollen Grain with 3D spherical shading
+                const grad = ctx.createRadialGradient(-12, -12, 6, 0, 0, 44);
+                grad.addColorStop(0, '#f8fafc');
+                grad.addColorStop(0.55, '#94a3b8');
+                grad.addColorStop(1, '#1e293b');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(0, 0, 42, 0, Math.PI * 2);
+                ctx.fill();
+                // Bright edge spikes
+                for (let i = 0; i < 18; i++) {
+                    const a = (i / 18) * Math.PI * 2;
+                    ctx.fillStyle = '#e2e8f0';
+                    ctx.beginPath();
+                    ctx.moveTo(Math.cos(a - 0.1) * 39, Math.sin(a - 0.1) * 39);
+                    ctx.lineTo(Math.cos(a) * 54, Math.sin(a) * 54);
+                    ctx.lineTo(Math.cos(a + 0.1) * 39, Math.sin(a + 0.1) * 39);
+                    ctx.fill();
+                }
+                // Surface pores
+                for (let i = 0; i < 12; i++) {
+                    const a = i * 1.1;
+                    const r = 10 + (i % 3) * 9;
+                    ctx.fillStyle = '#334155';
+                    ctx.beginPath();
+                    ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 3.2, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#f1f5f9';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+            } else {
+                // NaCl Cubic Salt Crystals with bright crystal facets
+                const drawCube = (x, y, s) => {
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.fillRect(x, y, s, s);
+                    ctx.fillStyle = '#e2e8f0';
+                    ctx.beginPath();
+                    ctx.moveTo(x, y); ctx.lineTo(x + s * 0.3, y - s * 0.25);
+                    ctx.lineTo(x + s * 1.3, y - s * 0.25); ctx.lineTo(x + s, y);
+                    ctx.closePath(); ctx.fill();
+                    ctx.fillStyle = '#475569';
+                    ctx.beginPath();
+                    ctx.moveTo(x + s, y); ctx.lineTo(x + s * 1.3, y - s * 0.25);
+                    ctx.lineTo(x + s * 1.3, y + s * 0.75); ctx.lineTo(x + s, y + s);
+                    ctx.closePath(); ctx.fill();
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 1.2;
+                    ctx.strokeRect(x, y, s, s);
+                };
+                drawCube(-38, -16, 48);
+                drawCube(12, -4, 34);
+                drawCube(-16, 14, 28);
+            }
+            ctx.restore();
+
+            // Dimming & Noise if Vacuum is poor or Voltage is very low
+            const vacQuality = state.vacSlider / 100; // 1 = High Vac, 0 = Poor
+            const voltQuality = Math.min(1, state.voltage / 8);
+            const signalQuality = vacQuality * (0.45 + 0.55 * voltQuality);
+
+            if (signalQuality < 0.98) {
+                ctx.fillStyle = `rgba(0, 0, 0, ${(1 - signalQuality) * 0.72})`;
+                ctx.fillRect(0, 0, w, h);
+            }
+
+            // Signal noise speckles
+            const noiseCount = Math.round(60 + (1 - signalQuality) * 1400);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+            for (let i = 0; i < noiseCount; i++) {
+                ctx.fillRect(Math.random() * w, Math.random() * (h - 20), 1.5, 1.5);
+            }
+
+            // Bright Horizontal Raster Scan Line synced with 3D beam!
+            const scanY = ((state.rasterY + 1) / 2) * (h - 22);
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
+            ctx.fillRect(0, scanY - 1.5, w, 3);
+        }
+
+        // =========================================================================
+        // 5. PHYSICS MODEL & TELEMETRY
+        // =========================================================================
+        function updatePhysics() {
+            const t = i18n[state.lang];
+            const U_volts = state.voltage * 1000;
+
+            // 1. Relativistic Electron Speed (% of c) & de Broglie Wavelength (pm)
+            const eU = E_CHARGE * U_volts;
+            const mc2 = M_ELECTRON * C_SPEED * C_SPEED;
+            const gamma = 1 + eU / mc2;
+            const beta = Math.sqrt(Math.max(0, 1 - 1 / (gamma * gamma)));
+            state.speedPctC = beta * 100;
+
+            const lambdaM = H_PLANCK / Math.sqrt(2 * M_ELECTRON * eU * (1 + eU / (2 * mc2)));
+            state.lambdaPm = lambdaM * 1e12;
+
+            // 2. Optimal Objective Focus depends on Accelerating Voltage U
+            state.optimalFocus = 25 + state.voltage * 2.0; // e.g., 55% at 15 kV
+            state.focusError = Math.abs(state.focus - state.optimalFocus);
+
+            // 3. Magnification (100x to 100,000x logarithmic)
+            state.magnification = Math.round(100 * Math.pow(1000, state.magSlider / 100));
+
+            // 4. Vacuum Pressure (100 -> 1e-4 Pa, 0 -> 10 Pa)
+            state.pressurePa = 10 * Math.pow(1e-5, state.vacSlider / 100);
+            const vacPoor = state.vacSlider < 55;
+
+            // Update DOM Telemetry
+            document.getElementById('tel-u').textContent = state.voltage.toFixed(1);
+            document.getElementById('tel-lambda').textContent = state.lambdaPm.toFixed(2);
+            document.getElementById('tel-v').textContent = state.speedPctC.toFixed(1);
+            const pStr = state.pressurePa < 0.01 ? state.pressurePa.toExponential(1).replace('e-', '×10⁻') : state.pressurePa.toFixed(1);
+            document.getElementById('tel-vac').textContent = `${pStr} ${t.unitPa}`;
+            document.getElementById('val-vac-txt').textContent = `${pStr} ${t.unitPa}`;
+
+            document.getElementById('val-u').textContent = state.voltage.toFixed(1);
+            document.getElementById('val-mag').textContent = `${state.magnification.toLocaleString('ru-RU')}×`;
+
+            // Focus Badge
+            const fBadge = document.getElementById('val-focus-badge');
+            const isSharp = state.focusError <= 2.5;
+            fBadge.textContent = isSharp ? t.focusSharp : t.focusBlur;
+            fBadge.className = isSharp
+                ? 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300'
+                : 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300';
+
+            // Overall Status Badge
+            const stEl = document.getElementById('tel-status');
+            const ledEl = document.getElementById('tel-led');
+            if (vacPoor) {
+                stEl.textContent = t.stVacAlert;
+                stEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-rose-500 animate-ping';
+            } else if (!isSharp) {
+                stEl.textContent = t.stDefocus;
+                stEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-amber-500';
+            } else {
+                stEl.textContent = t.stOpt;
+                stEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-emerald-500';
+            }
+
+            // Monitor HUD Overlay
+            document.getElementById('mon-hv').textContent = state.voltage.toFixed(0);
+            document.getElementById('mon-mag').textContent = state.magnification >= 10000
+                ? `${Math.round(state.magnification / 1000)}k×`
+                : `${state.magnification}×`;
+            const scaleUm = 10000 / state.magnification;
+            document.getElementById('mon-scale').textContent = scaleUm >= 1
+                ? `${Math.round(scaleUm)} µm`
+                : `${Math.round(scaleUm * 1000)} nm`;
+
+            // 3D Filament Brightness & Air Molecules Visibility
+            filamentMat.emissiveIntensity = 0.7 + (state.voltage / 30) * 2.2;
+            filamentLight.intensity = 0.6 + (state.voltage / 30) * 1.8;
+            airMolecules.material.opacity = (1 - state.vacSlider / 100) * 0.85;
+
+            // Specimen Visibility
+            sampleChipGroup.visible = state.sample === 'chip';
+            samplePollenGroup.visible = state.sample === 'pollen';
+            sampleNaclGroup.visible = state.sample === 'nacl';
+
+            // Safety Modal Live Updates
+            const xrayEl = document.getElementById('eco-val-xray');
+            if (state.voltage < 10) xrayEl.textContent = t.eco.xrayLow(state.voltage.toFixed(0));
+            else if (state.voltage < 22) xrayEl.textContent = t.eco.xrayMed(state.voltage.toFixed(0));
+            else xrayEl.textContent = t.eco.xrayHigh(state.voltage.toFixed(0));
+            document.getElementById('eco-val-pump').textContent = vacPoor ? t.eco.pumpWarn : t.eco.pumpOk;
+
+            updateAudio();
+        }
+
+        // =========================================================================
+        // 6. PROCEDURAL WEB AUDIO API (TURBO PUMP HUM, SAFE TRY/CATCH)
+        // =========================================================================
+        let audioCtx, pumpOsc, pumpGain;
+
+        function ensureAudio() {
+            if (audioCtx) return true;
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return false;
+                audioCtx = new AudioContext();
+
+                pumpOsc = audioCtx.createOscillator();
+                pumpOsc.type = 'sine';
+                pumpOsc.frequency.value = 185;
+                pumpGain = audioCtx.createGain();
+                pumpGain.gain.value = 0;
+                pumpOsc.connect(pumpGain);
+                pumpGain.connect(audioCtx.destination);
+                pumpOsc.start();
+                return true;
+            } catch (e) {
+                audioCtx = null;
+                return false;
+            }
+        }
+
+        function updateAudio() {
+            if (!audioCtx || !pumpGain) return;
+            try {
+                const now = audioCtx.currentTime;
+                pumpGain.gain.setTargetAtTime(state.soundOn ? 0.03 : 0, now, 0.08);
+                pumpOsc.frequency.setTargetAtTime(140 + (state.vacSlider / 100) * 120, now, 0.08);
+            } catch (e) {}
+        }
+
+        // =========================================================================
+        // 7. LANGUAGE, TOUR & UI BINDINGS
+        // =========================================================================
+        function setLanguage(lang) {
+            state.lang = lang;
+            const t = i18n[lang];
+            document.documentElement.lang = lang;
+            document.title = t.pageTitle;
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.className = btn.dataset.lang === lang
+                    ? 'lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white shadow-sm transition'
+                    : 'lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition';
+            });
+
+            document.getElementById('app-title').textContent = t.appTitle;
+            document.getElementById('app-subtitle').textContent = t.appSubtitle;
+            document.getElementById('label-tour-top').textContent = t.tourBtn;
+            document.getElementById('label-xray').textContent = t.xrayBtn;
+            document.getElementById('label-darkmode').textContent = state.darkMode ? t.darkOn : t.darkOff;
+            document.getElementById('label-sound').textContent = t.soundBtn;
+            document.getElementById('label-eco').textContent = t.ecoBtn;
+            document.getElementById('label-reset').textContent = t.resetBtn;
+
+            document.getElementById('hdr-tel').textContent = t.hdrTel;
+            document.getElementById('lbl-u').textContent = t.lblU;
+            document.getElementById('lbl-lambda').textContent = t.lblLambda;
+            document.getElementById('lbl-v').textContent = t.lblV;
+            document.getElementById('lbl-vac').textContent = t.lblVac;
+            document.getElementById('unit-kv').textContent = t.unitKv;
+            document.getElementById('unit-kv-ctrl').textContent = t.unitKv;
+            document.getElementById('unit-pm').textContent = t.unitPm;
+
+            document.getElementById('hdr-monitor').textContent = t.hdrMonitor;
+            document.getElementById('mon-sample-name').textContent =
+                state.sample === 'chip' ? t.sChip : (state.sample === 'pollen' ? t.sPollen : t.sNacl);
+
+            document.getElementById('hdr-ctrl').textContent = t.hdrCtrl;
+            const ctrlHidden = document.getElementById('ctrl-body').classList.contains('hidden');
+            document.getElementById('toggle-ctrl-btn').textContent = ctrlHidden ? t.expand : t.collapse;
+
+            document.getElementById('lbl-specimen').textContent = t.lblSpecimen;
+            document.getElementById('btn-s-chip').textContent = t.sChip;
+            document.getElementById('btn-s-pollen').textContent = t.sPollen;
+            document.getElementById('btn-s-nacl').textContent = t.sNacl;
+            document.getElementById('lbl-ctrl-u').textContent = t.lblCtrlU;
+            document.getElementById('lbl-ctrl-focus').textContent = t.lblCtrlFocus;
+            document.getElementById('btn-autofocus').textContent = t.btnAutofocus;
+            document.getElementById('lbl-ctrl-mag').textContent = t.lblCtrlMag;
+            document.getElementById('lbl-ctrl-vac').textContent = t.lblCtrlVac;
+
+            document.getElementById('btn-tour-prev').textContent = t.prev;
+            document.getElementById('btn-tour-next').textContent = t.next;
+
+            hotspotElements.forEach(item => {
+                const span = item.el.querySelector('.hs-txt');
+                if (span) span.textContent = t.stations[item.idx].short;
+            });
+
+            // Ecology Modal text
+            const e = t.eco;
+            document.getElementById('eco-title').textContent = e.title;
+            document.getElementById('eco-subtitle').textContent = e.subtitle;
+            document.getElementById('eco-live-title').textContent = e.liveTitle;
+            document.getElementById('eco-shield-badge').textContent = e.shieldBadge;
+            document.getElementById('eco-lbl-xray').textContent = e.lblXray;
+            document.getElementById('eco-lbl-out').textContent = e.lblOut;
+            document.getElementById('eco-lbl-pump').textContent = e.lblPump;
+            document.getElementById('eco-rad-title').textContent = e.radTitle;
+            document.getElementById('eco-green-title').textContent = e.greenTitle;
+            document.getElementById('eco-rad-list').innerHTML = e.radList.map(x => `<li>${x}</li>`).join('');
+            document.getElementById('eco-green-list').innerHTML = e.greenList.map(x => `<li>${x}</li>`).join('');
+
+            renderActiveStation();
+            updatePhysics();
+        }
+
+        function renderActiveStation() {
+            const t = i18n[state.lang];
+            const st = t.stations[state.activeStation];
+            document.getElementById('tour-step-badge').textContent = t.stepOf(state.activeStation + 1, tourStations.length);
+            document.getElementById('tour-title').textContent = st.title;
+            document.getElementById('tour-desc').textContent = st.desc;
+        }
+
+        function goToStation(index) {
+            state.activeStation = (index + tourStations.length) % tourStations.length;
+            const st = tourStations[state.activeStation];
+            renderActiveStation();
+            camTransition.targetPos.set(...st.camPos);
+            camTransition.targetLook.set(...st.target);
+            camTransition.active = true;
+        }
+
+        function toggleDarkMode() {
+            state.darkMode = !state.darkMode;
+            document.body.classList.toggle('dark-mode', state.darkMode);
+            const t = i18n[state.lang];
+            if (state.darkMode) {
+                scene.background.setHex(0x070b14);
+                scene.fog.color.setHex(0x070b14);
+                hemiLight.intensity = 0.28;
+                dirLight.intensity = 0.45;
+                document.getElementById('icon-darkmode').textContent = '☀️';
+                document.getElementById('label-darkmode').textContent = t.darkOn;
+            } else {
+                scene.background.setHex(0xeef2f7);
+                scene.fog.color.setHex(0xeef2f7);
+                hemiLight.intensity = 0.9;
+                dirLight.intensity = 0.9;
+                document.getElementById('icon-darkmode').textContent = '🌙';
+                document.getElementById('label-darkmode').textContent = t.darkOff;
+            }
+        }
+
+        function bindUI() {
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+            });
+
+            document.getElementById('btn-tour-top').addEventListener('click', () => document.getElementById('tour-bar').classList.toggle('hidden'));
+            document.getElementById('btn-tour-close').addEventListener('click', () => document.getElementById('tour-bar').classList.add('hidden'));
+            document.getElementById('btn-tour-prev').addEventListener('click', () => goToStation(state.activeStation - 1));
+            document.getElementById('btn-tour-next').addEventListener('click', () => goToStation(state.activeStation + 1));
+
+            // Safety Modal
+            const modal = document.getElementById('eco-modal');
+            document.getElementById('btn-eco').addEventListener('click', () => modal.classList.remove('hidden'));
+            document.getElementById('btn-eco-close').addEventListener('click', () => modal.classList.add('hidden'));
+            modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
+            window.addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.add('hidden'); });
+
+            // Top toggles
+            document.getElementById('btn-xray-top').addEventListener('click', () => {
+                state.xray = !state.xray;
+                cutawayMeshes.forEach(m => { m.material.opacity = state.xray ? 0.22 : 0.95; });
+            });
+            document.getElementById('btn-darkmode').addEventListener('click', toggleDarkMode);
+            document.getElementById('btn-sound').addEventListener('click', () => {
+                ensureAudio();
+                state.soundOn = !state.soundOn;
+                if (state.soundOn && audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                document.getElementById('icon-sound').textContent = state.soundOn ? '🔊' : '🔇';
+                updateAudio();
+            });
+            document.getElementById('btn-reset-view').addEventListener('click', () => {
+                camTransition.targetPos.set(...defaultCam.pos);
+                camTransition.targetLook.set(...defaultCam.target);
+                camTransition.active = true;
+            });
+
+            // Specimen Buttons
+            document.querySelectorAll('.sample-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.sample = btn.dataset.sample;
+                    const t = i18n[state.lang];
+                    document.getElementById('mon-sample-name').textContent =
+                        state.sample === 'chip' ? t.sChip : (state.sample === 'pollen' ? t.sPollen : t.sNacl);
+                    document.querySelectorAll('.sample-btn').forEach(b => {
+                        b.className = b.dataset.sample === state.sample
+                            ? 'sample-btn py-1.5 px-1 rounded-lg text-[11px] font-bold bg-sky-600 text-white border border-sky-500 transition'
+                            : 'sample-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition';
+                    });
+                    updatePhysics();
+                });
+            });
+
+            // Sliders
+            document.getElementById('slider-u').addEventListener('input', e => { state.voltage = Number(e.target.value); updatePhysics(); });
+            document.getElementById('slider-focus').addEventListener('input', e => { state.focus = Number(e.target.value); updatePhysics(); });
+            document.getElementById('slider-mag').addEventListener('input', e => { state.magSlider = Number(e.target.value); updatePhysics(); });
+            document.getElementById('slider-vac').addEventListener('input', e => { state.vacSlider = Number(e.target.value); updatePhysics(); });
+
+            // Auto-Focus button
+            document.getElementById('btn-autofocus').addEventListener('click', () => {
+                state.focus = Math.max(0, Math.min(100, 25 + state.voltage * 2.0));
+                document.getElementById('slider-focus').value = state.focus;
+                updatePhysics();
+            });
+
+            document.getElementById('toggle-ctrl-btn').addEventListener('click', e => {
+                const hidden = document.getElementById('ctrl-body').classList.toggle('hidden');
+                const t = i18n[state.lang];
+                e.target.textContent = hidden ? t.expand : t.collapse;
+            });
+        }
+
+        // =========================================================================
+        // 8. ANIMATION LOOP (60 FPS)
+        // =========================================================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+
+            if (camTransition.active) {
+                camera.position.lerp(camTransition.targetPos, 0.06);
+                controls.target.lerp(camTransition.targetLook, 0.06);
+                if (camera.position.distanceTo(camTransition.targetPos) < 0.15) {
+                    camTransition.active = false;
+                }
+            }
+            controls.update();
+
+            // 1. 2D Raster Scan Coordinates (-1..+1)
+            state.rasterX = ((elapsed * 3.2) % 2) - 1;
+            state.rasterY = ((elapsed * 0.35) % 2) - 1;
+
+            // Scan amplitude on 3D specimen shrinks as Magnification increases
+            const scanAmp = 0.24 * (1.0 - (state.magSlider / 100) * 0.85);
+            const hitX = state.rasterX * scanAmp;
+            const hitZ = state.rasterY * scanAmp;
+
+            // Pulse deflection coils subtly during raster scan
+            scanCoilMats.forEach((m, i) => {
+                m.emissiveIntensity = 0.12 + 0.35 * Math.abs(i % 2 === 0 ? state.rasterX : state.rasterY);
+            });
+
+            // 2. Dynamic Focal Waist & Lower Beam Cone
+            const focusScale = 1.0 + state.focusError * 0.06;
+            beamLowerMesh.scale.set(focusScale, 1, focusScale);
+            beamLowerMesh.position.set(hitX * 0.5, (OBJ_LENS_Y + SPECIMEN_Y) / 2, hitZ * 0.5);
+            beamLowerMesh.rotation.z = Math.atan2(hitX, OBJ_LENS_Y - SPECIMEN_Y);
+            beamLowerMesh.rotation.x = -Math.atan2(hitZ, OBJ_LENS_Y - SPECIMEN_Y);
+
+            // 3. Animate Primary Electron Particles (+ Vacuum Scattering)
+            const pPos = primaryParticles.points.geometry.attributes.position;
+            const scatterAmp = (1 - state.vacSlider / 100) * 0.65;
+            const beamSpeed = 0.75 + (state.voltage / 30) * 1.1;
+
+            for (let i = 0; i < primaryParticles.prog.length; i++) {
+                primaryParticles.prog[i] = (primaryParticles.prog[i] + dt * beamSpeed) % 1;
+                const t = primaryParticles.prog[i];
+                const y = CATHODE_Y - t * (CATHODE_Y - SPECIMEN_Y);
+                const lowerT = Math.max(0, (OBJ_LENS_Y - y) / (OBJ_LENS_Y - SPECIMEN_Y));
+                const spread = (y > OBJ_LENS_Y ? 0.04 : 0.02 * focusScale) + scatterAmp * t;
+                const x = hitX * lowerT + primaryParticles.scatter[i * 2] * spread;
+                const z = hitZ * lowerT + primaryParticles.scatter[i * 2 + 1] * spread;
+                pPos.setXYZ(i, x, y, z);
+            }
+            pPos.needsUpdate = true;
+
+            // 4. Animate Secondary Electrons (SE) curving into Everhart-Thornley Detector
+            const sePos = seParticles.points.geometry.attributes.position;
+            const seActive = state.vacSlider > 20;
+            seParticles.points.visible = seActive;
+            if (seActive) {
+                for (let i = 0; i < seParticles.prog.length; i++) {
+                    seParticles.prog[i] = (seParticles.prog[i] + dt * 1.35) % 1;
+                    const t = seParticles.prog[i];
+                    const x = hitX + (DETECTOR_TIP.x - hitX) * t;
+                    const y = SPECIMEN_Y + (DETECTOR_TIP.y - SPECIMEN_Y) * t + Math.sin(t * Math.PI) * 0.32;
+                    const z = hitZ + (DETECTOR_TIP.z - hitZ) * t;
+                    sePos.setXYZ(i, x, y, z);
+                }
+                sePos.needsUpdate = true;
+            }
+
+            // 5. Redraw Live 2D SEM Micrograph
+            drawSEMMicrograph();
+
+            updateHotspots();
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        window.onload = function () {
+            initThree();
+            bindUI();
+            setLanguage('ru');
+            updatePhysics();
+            goToStation(0);
+            animate();
+        };
+    </script>
+</body>
+</html>

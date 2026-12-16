@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Рентгеновский аппарат и КТ-сканер 3D — Компьютерная томография</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Three.js r128 & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #eef2f6;
+            color: #0f172a;
+            user-select: none;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        body.dark-mode {
+            background-color: #070d19;
+            color: #f8fafc;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        /* Crisp Clinical Light & Dark Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.89);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.42);
+            box-shadow: 0 8px 28px -6px rgba(15, 23, 42, 0.14);
+            transition: background-color 0.25s ease, border-color 0.25s ease;
+        }
+        body.dark-mode .glass-panel {
+            background: rgba(11, 18, 34, 0.86);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.72);
+        }
+        body.dark-mode .text-slate-900 { color: #f8fafc; }
+        body.dark-mode .text-slate-800 { color: #e2e8f0; }
+        body.dark-mode .text-slate-700 { color: #cbd5e1; }
+        body.dark-mode .text-slate-600 { color: #94a3b8; }
+        body.dark-mode .text-slate-500 { color: #94a3b8; }
+        body.dark-mode .bg-slate-50 { background-color: rgba(30, 41, 59, 0.7); }
+        body.dark-mode .bg-slate-50\/80 { background-color: rgba(30, 41, 59, 0.6); }
+        body.dark-mode .bg-slate-100 { background-color: rgba(30, 41, 59, 0.85); }
+        body.dark-mode .bg-white\/90 { background-color: rgba(15, 23, 42, 0.88); }
+        body.dark-mode .border-slate-200 { border-color: rgba(71, 85, 105, 0.55); }
+        body.dark-mode .border-slate-300 { border-color: rgba(71, 85, 105, 0.65); }
+
+        /* Custom Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #cbd5e1;
+            border-radius: 999px;
+            outline: none;
+        }
+        body.dark-mode input[type="range"] { background: #334155; }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #0284c7;
+            border: 2px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+        input[type="range"].amber-slider::-webkit-slider-thumb { background: #d97706; }
+        input[type="range"].teal-slider::-webkit-slider-thumb { background: #0d9488; }
+        input[type="range"].indigo-slider::-webkit-slider-thumb { background: #4f46e5; }
+
+        /* 3D Hotspot Markers */
+        .hotspot-label {
+            position: absolute;
+            z-index: 10;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            transition: transform 0.18s ease, opacity 0.2s ease;
+        }
+        .hotspot-label:hover {
+            transform: translate(-50%, -50%) scale(1.08);
+            z-index: 20;
+        }
+        .hotspot-num {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #0284c7;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.22);
+        }
+        .hotspot-active .hotspot-num {
+            background: #0d9488;
+            box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.28);
+        }
+
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar { width: 5px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(148, 163, 184, 0.2); }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.65); border-radius: 999px; }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- 3D Projected Hotspots Layer -->
+    <div id="hotspots-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- UI Overlay -->
+    <div class="fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-2.5 sm:p-3.5">
+
+        <!-- TOP BAR: Title, Language Switcher & Quick Toggles -->
+        <header class="flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+            <!-- Brand / Title -->
+            <div class="glass-panel rounded-xl px-3 py-2 flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-cyan-100 border border-cyan-300 flex items-center justify-center text-cyan-700 shrink-0">
+                    <!-- CT Gantry Icon -->
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="8.5" stroke-width="2"/>
+                        <circle cx="12" cy="12" r="4" stroke-width="2"/>
+                        <path stroke-linecap="round" stroke-width="1.8" d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="app-title" class="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-tight">КТ-сканер 3D</h1>
+                    <p id="app-subtitle" class="text-[11px] text-slate-500 hidden sm:block">Рентгеновский аппарат и компьютерная томография</p>
+                </div>
+            </div>
+
+            <!-- Language Switcher & Quick Toggles -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <!-- Segmented Language Switcher [РУС | ҚАЗ | ENG] -->
+                <div class="glass-panel rounded-xl p-1 flex items-center gap-0.5" role="group" aria-label="Language switcher">
+                    <button data-lang="ru" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white shadow-sm transition">РУС</button>
+                    <button data-lang="kk" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition">ҚАЗ</button>
+                    <button data-lang="en" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition">ENG</button>
+                </div>
+
+                <!-- Quick Toggles -->
+                <div class="glass-panel rounded-xl p-1 flex flex-wrap items-center gap-1">
+                    <button id="btn-tour-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-sky-100 hover:bg-sky-200 text-sky-800 border border-sky-300 transition flex items-center gap-1">
+                        <span>🎓</span>
+                        <span class="hidden md:inline" id="label-tour-top">Экскурсия</span>
+                    </button>
+                    <button id="btn-xray-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-cyan-100 hover:bg-cyan-200 text-cyan-800 border border-cyan-300 transition flex items-center gap-1">
+                        <span>🔍</span>
+                        <span class="hidden sm:inline" id="label-xray">Разрез</span>
+                    </button>
+                    <button id="btn-theme" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span id="icon-theme">🌙</span>
+                        <span class="hidden sm:inline" id="label-theme">Тёмный режим</span>
+                    </button>
+                    <button id="btn-reset-view" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span>🔄</span>
+                        <span class="hidden xl:inline" id="label-reset">Сброс вида</span>
+                    </button>
+                    <button id="btn-sound" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span id="icon-sound">🔇</span>
+                        <span class="hidden lg:inline" id="label-sound">Звук</span>
+                    </button>
+                    <button id="btn-safety" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 transition flex items-center gap-1">
+                        <span>🛡️</span>
+                        <span class="hidden sm:inline" id="label-safety">Безопасность</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- THERMAL INTERLOCK WARNING BANNER -->
+        <div id="thermal-banner" class="hidden pointer-events-auto self-center mt-1.5 px-4 py-1.5 rounded-full bg-rose-600 text-white text-xs font-bold shadow-lg animate-pulse">
+            🔥 ПЕРЕГРЕВ АНОДА (&gt;95%)! Сработала тепловая защита — рентген отключён для охлаждения.
+        </div>
+
+        <!-- MIDDLE ROW: Left Telemetry + Live 2D CT Monitor & Right Control Panel -->
+        <div class="flex-1 flex items-start justify-between gap-3 my-2 overflow-hidden">
+
+            <!-- LEFT COLUMN: Telemetry + Live 2D CT Monitor -->
+            <div class="pointer-events-auto flex flex-col gap-2 w-64 sm:w-[278px]">
+                <!-- Telemetry Panel -->
+                <aside class="glass-panel rounded-xl overflow-hidden">
+                    <div class="px-3 py-1.5 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                        <div class="flex items-center gap-2">
+                            <span id="tel-led" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                            <h2 id="hdr-tel" class="text-[11px] font-bold uppercase tracking-wider text-slate-700">Телеметрия КТ</h2>
+                        </div>
+                        <span id="tel-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 border border-slate-300">Лучи ВЫКЛ</span>
+                    </div>
+
+                    <div class="p-2.5 space-y-1.5 text-xs">
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-emax" class="text-[9.5px] uppercase text-slate-500 font-semibold">Энергия E_max</div>
+                                <div class="font-mono font-extrabold text-sky-600 text-sm"><span id="tel-emax">120</span> <span id="unit-kev" class="text-[10px] font-normal">кэВ</span></div>
+                            </div>
+                            <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-lmin" class="text-[9.5px] uppercase text-slate-500 font-semibold">Волна λ_min</div>
+                                <div class="font-mono font-extrabold text-indigo-600 text-sm"><span id="tel-lmin">10.3</span> <span id="unit-pm" class="text-[10px] font-normal">пм</span></div>
+                            </div>
+                            <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-dose" class="text-[9.5px] uppercase text-slate-500 font-semibold">Эфф. доза</div>
+                                <div class="font-mono font-bold text-amber-600 text-xs"><span id="tel-dose">2.40</span> <span id="unit-msv" class="text-[10px] font-normal">мЗв</span></div>
+                            </div>
+                            <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-anode" class="text-[9.5px] uppercase text-slate-500 font-semibold">Т° анода</div>
+                                <div class="font-mono font-bold text-rose-600 text-xs"><span id="tel-anode">120</span>°C (<span id="tel-anode-pct">5</span>%)</div>
+                            </div>
+                        </div>
+
+                        <!-- Clean Unicode Physics Formulas -->
+                        <div class="pt-1 border-t border-slate-200 font-mono text-[9.5px] text-slate-700 space-y-0.5 leading-snug">
+                            <div>λ_min = h·c / (e·U)  •  ν_max = e·U / h</div>
+                            <div>I = I₀·e^(−μ·x)  •  HU = 1000·(μ−μ_в)/μ_в</div>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Live 2D CT Axial Slice & Detector Attenuation Profile -->
+                <section class="glass-panel rounded-xl overflow-hidden">
+                    <div class="px-3 py-1 bg-slate-900 text-white flex items-center justify-between text-[10.5px]">
+                        <span id="hdr-monitor" class="font-bold uppercase tracking-wider">Аксиальный срез КТ</span>
+                        <span id="mon-badge" class="font-mono text-cyan-300 text-[9.5px]">120 kV • Ткани</span>
+                    </div>
+                    <div class="p-2 bg-slate-950 flex flex-col items-center gap-1.5">
+                        <div class="relative w-[176px] h-[156px] rounded-lg overflow-hidden border border-slate-800 bg-black">
+                            <canvas id="ct-canvas" width="176" height="156" class="block w-full h-full"></canvas>
+                            <div class="absolute top-1 left-1.5 text-[9px] font-mono text-cyan-300/90">Z: <b id="mon-z">0</b> мм</div>
+                            <div class="absolute bottom-1 right-1.5 text-[9px] font-mono text-slate-300/90" id="mon-wl">W:400 L:40</div>
+                        </div>
+                        <!-- Detector Attenuation Profile -->
+                        <div class="w-full">
+                            <canvas id="profile-canvas" width="254" height="36" class="block w-full h-[36px] rounded border border-slate-800 bg-black"></canvas>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN: Collapsible Control Panel -->
+            <aside class="pointer-events-auto flex flex-col max-h-full w-72 sm:w-80 ml-auto">
+                <div class="glass-panel rounded-xl overflow-hidden flex flex-col max-h-[calc(100vh-190px)]">
+                    <div class="px-3.5 py-2 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-cyan-600"></span>
+                            <h2 id="hdr-ctrl" class="text-xs font-bold uppercase tracking-wider text-slate-700">Пульт управления КТ</h2>
+                        </div>
+                        <button id="toggle-ctrl-btn" class="text-[11px] text-slate-500 hover:text-slate-900 px-1.5 py-0.5 rounded bg-slate-200/70">Свернуть</button>
+                    </div>
+
+                    <div id="ctrl-body" class="p-3 overflow-y-auto custom-scroll space-y-2.5">
+
+                        <!-- Scan Presets -->
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button id="btn-p-spiral" class="py-1.5 px-2 rounded-lg bg-cyan-600 hover:bg-cyan-700 active:scale-95 text-[11px] font-bold text-white shadow-sm transition">
+                                ⚡ Старт КТ (Спираль)
+                            </button>
+                            <button id="btn-p-stop" class="py-1.5 px-2 rounded-lg bg-rose-600 hover:bg-rose-700 active:scale-95 text-[11px] font-bold text-white shadow-sm transition">
+                                ⏹️ Стоп (Лучи выкл)
+                            </button>
+                            <button id="btn-p-lung" class="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-[10.5px] font-semibold transition">
+                                🫁 Низкодоз. (Лёгкие)
+                            </button>
+                            <button id="btn-p-bone" class="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-[10.5px] font-semibold transition">
+                                🦴 Выс. разр. (Кости)
+                            </button>
+                        </div>
+
+                        <!-- Phantom & HU Window Selectors -->
+                        <div class="space-y-1.5 pt-2 border-t border-slate-200">
+                            <div id="lbl-phantom" class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Объект / Фантом</div>
+                            <div class="grid grid-cols-3 gap-1">
+                                <button data-phantom="head" id="btn-ph-head" class="ph-btn py-1 rounded-md text-[11px] font-bold bg-sky-600 text-white transition">Череп</button>
+                                <button data-phantom="chest" id="btn-ph-chest" class="ph-btn py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition">Грудь</button>
+                                <button data-phantom="cal" id="btn-ph-cal" class="ph-btn py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition">Фантом HU</button>
+                            </div>
+
+                            <div id="lbl-window" class="text-[10px] font-bold uppercase tracking-wider text-slate-500 pt-1">Окно Хаунсфилда (HU)</div>
+                            <div class="grid grid-cols-3 gap-1">
+                                <button data-win="soft" id="btn-w-soft" class="win-btn py-1 rounded-md text-[11px] font-bold bg-teal-600 text-white transition">Ткани</button>
+                                <button data-win="bone" id="btn-w-bone" class="win-btn py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition">Кости</button>
+                                <button data-win="lung" id="btn-w-lung" class="win-btn py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition">Лёгкие</button>
+                            </div>
+                        </div>
+
+                        <!-- Sliders -->
+                        <div class="space-y-2 pt-2 border-t border-slate-200">
+                            <div>
+                                <div class="flex justify-between text-xs mb-0.5">
+                                    <span id="lbl-u" class="text-slate-700 font-semibold">Напряжение трубки (U)</span>
+                                    <span class="font-mono font-bold text-sky-600"><span id="val-u">120</span> <span id="unit-kv">кВ</span></span>
+                                </div>
+                                <input type="range" id="slider-u" min="80" max="140" step="5" value="120">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs mb-0.5">
+                                    <span id="lbl-i" class="text-slate-700 font-semibold">Ток трубки (I)</span>
+                                    <span class="font-mono font-bold text-amber-600"><span id="val-i">200</span> <span id="unit-ma">мА</span></span>
+                                </div>
+                                <input type="range" id="slider-i" class="amber-slider" min="50" max="500" step="10" value="200">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs mb-0.5">
+                                    <span id="lbl-rpm" class="text-slate-700 font-semibold">Вращение гентри</span>
+                                    <span class="font-mono font-bold text-indigo-600"><span id="val-rpm">90</span> <span id="unit-rpm">об/м</span></span>
+                                </div>
+                                <input type="range" id="slider-rpm" class="indigo-slider" min="0" max="180" step="5" value="90">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs mb-0.5">
+                                    <span id="lbl-z" class="text-slate-700 font-semibold">Положение стола (Z)</span>
+                                    <span class="font-mono font-bold text-teal-600"><span id="val-z">0</span>%</span>
+                                </div>
+                                <input type="range" id="slider-z" class="teal-slider" min="-100" max="100" step="2" value="0">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- BOTTOM-CENTER: Interactive Guided Tour Bar (7 Stations) -->
+        <section id="tour-bar" class="pointer-events-auto glass-panel rounded-xl p-3 w-full max-w-3xl mx-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-2">
+                    <span id="tour-step-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-300">Станция 1 из 7</span>
+                    <h3 id="tour-title" class="text-xs sm:text-sm font-bold text-slate-900">1. Гентри и контактное кольцо (Slip-Ring)</h3>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-tour-prev" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-semibold text-slate-700 transition">← Назад</button>
+                    <button id="btn-tour-next" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-xs font-semibold text-white shadow-sm transition">Далее →</button>
+                    <button id="btn-tour-close" title="Close" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 hover:text-rose-700 border border-slate-300 text-xs font-bold text-slate-500 transition">✕</button>
+                </div>
+            </div>
+            <p id="tour-desc" class="text-xs text-slate-600 leading-relaxed"></p>
+        </section>
+    </div>
+
+    <!-- MODAL WINDOW: "🛡️ Безопасность и экология" -->
+    <div id="safety-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 backdrop-blur-sm">
+        <div class="glass-panel rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-emerald-400/60 shadow-2xl">
+            <!-- Modal Header -->
+            <div class="px-5 py-3.5 border-b border-slate-200 bg-emerald-50/90 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-100 border border-emerald-300 flex items-center justify-center text-lg">🛡️</div>
+                    <div>
+                        <h2 id="safe-title" class="text-sm sm:text-base font-bold text-slate-900 leading-tight">Радиационная безопасность и экология КТ</h2>
+                        <p id="safe-subtitle" class="text-[11px] text-emerald-700 font-medium">Принцип ALARA, сравнение доз, свинцовая защита и переработка</p>
+                    </div>
+                </div>
+                <button id="btn-safety-close" aria-label="Close" class="w-8 h-8 rounded-lg bg-white hover:bg-rose-100 hover:text-rose-700 text-slate-600 border border-slate-300 transition flex items-center justify-center text-sm font-bold">✕</button>
+            </div>
+
+            <!-- Modal Scrollable Content -->
+            <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4">
+                <!-- Block 1: Live Radiation & Equipment Telemetry -->
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span id="safe-live-title" class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Живая радиационная и тепловая телеметрия</span>
+                        <span id="safe-xray-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 border border-slate-300">Рентген ВЫКЛ</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                        <div class="p-2 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="safe-lbl-dose" class="text-[10px] uppercase text-slate-500 font-semibold">Доза скана</div>
+                            <div id="safe-val-dose" class="text-sm font-extrabold text-amber-600 mt-0.5">2.40 мЗв</div>
+                        </div>
+                        <div class="p-2 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="safe-lbl-bg" class="text-[10px] uppercase text-slate-500 font-semibold">Экв. природн. фона</div>
+                            <div id="safe-val-bg" class="text-xs font-bold text-sky-700 mt-1">~12 мес. фона</div>
+                        </div>
+                        <div class="p-2 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="safe-lbl-therm" class="text-[10px] uppercase text-slate-500 font-semibold">Нагрузка анода</div>
+                            <div id="safe-val-therm" class="text-sm font-extrabold text-rose-600 mt-0.5">5%</div>
+                        </div>
+                        <div class="p-2 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="safe-lbl-pb" class="text-[10px] uppercase text-slate-500 font-semibold">Защита комнаты</div>
+                            <div class="text-xs font-bold text-emerald-700 mt-1">2 мм Pb (Свинец)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Block 2: Visual Radiation Dose Comparison Scale -->
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5">
+                    <div id="safe-scale-title" class="text-xs font-bold text-slate-800 mb-1">📊 Шкала сравнения доз излучения (мЗв)</div>
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span id="sc-ban" class="w-36 text-slate-600 shrink-0">🍌 Банан (Калий-40)</span>
+                        <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-emerald-400 rounded-full" style="width: 1%"></div></div>
+                        <span class="w-20 text-right font-mono text-slate-600">0.0001 мЗв</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span id="sc-dent" class="w-36 text-slate-600 shrink-0">🦷 Рентген зуба</span>
+                        <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width: 2%"></div></div>
+                        <span class="w-20 text-right font-mono text-slate-600">0.005 мЗв</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span id="sc-cxr" class="w-36 text-slate-600 shrink-0">🫁 Флюорография</span>
+                        <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-sky-500 rounded-full" style="width: 4%"></div></div>
+                        <span class="w-20 text-right font-mono text-slate-600">0.1 мЗв</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span id="sc-bg" class="w-36 text-slate-600 shrink-0">🌍 Природный фон (год)</span>
+                        <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-indigo-500 rounded-full" style="width: 34%"></div></div>
+                        <span class="w-20 text-right font-mono text-indigo-700">2.4 мЗв</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs p-1.5 -mx-1.5 rounded-lg bg-amber-100/80 border border-amber-300">
+                        <span id="sc-cur" class="w-36 font-bold text-amber-900 shrink-0">⚡ Текущий КТ-скан</span>
+                        <div class="flex-1 h-2.5 bg-slate-200 rounded-full overflow-hidden"><div id="sc-cur-bar" class="h-full bg-amber-500 rounded-full transition-all duration-200" style="width: 34%"></div></div>
+                        <span id="sc-cur-val" class="w-20 text-right font-mono font-bold text-amber-900">2.40 мЗв</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span id="sc-chestct" class="w-36 text-slate-600 shrink-0">🏥 КТ грудной клетки</span>
+                        <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-rose-500 rounded-full" style="width: 100%"></div></div>
+                        <span class="w-20 text-right font-mono text-rose-700">~7.0 мЗв</span>
+                    </div>
+                </div>
+
+                <!-- Block 3: Clinical Benefits vs Risks & ALARA -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="rounded-xl bg-emerald-50/75 border border-emerald-200 p-3.5">
+                        <h3 id="safe-pros-title" class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2">✅ Клиническая польза</h3>
+                        <ul id="safe-pros-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                    </div>
+                    <div class="rounded-xl bg-rose-50/75 border border-rose-200 p-3.5">
+                        <h3 id="safe-risks-title" class="text-xs font-bold uppercase tracking-wider text-rose-800 mb-2">⚠️ Риски и принцип ALARA</h3>
+                        <ul id="safe-risks-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                    </div>
+                </div>
+
+                <!-- Block 4: Modern Protection & Ecology -->
+                <div class="rounded-xl bg-sky-50/75 border border-sky-200 p-3.5">
+                    <h3 id="safe-eco-title" class="text-xs font-bold uppercase tracking-wider text-sky-800 mb-2">🌿 Современная защита и экология</h3>
+                    <ul id="safe-eco-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 0. CONSTANTS & TRILINGUAL LOCALIZATION (РУС | ҚАЗ | ENG)
+        // =========================================================================
+        const HC_KEV_PM = 1239.84; // h*c in keV·pm (λ_min = 1239.84 / U_kV)
+
+        const i18n = {
+            ru: {
+                pageTitle: "Рентгеновский аппарат и КТ-сканер 3D — Компьютерная томография",
+                appTitle: "КТ-сканер 3D",
+                appSubtitle: "Рентгеновский аппарат и компьютерная томография",
+                tourBtn: "Экскурсия",
+                xrayBtn: "Разрез",
+                themeDark: "Тёмный режим",
+                themeLight: "Светлый режим",
+                resetBtn: "Сброс вида",
+                soundBtn: "Звук",
+                safetyBtn: "Безопасность",
+                thermalBanner: "🔥 ПЕРЕГРЕВ АНОДА (>95%)! Сработала тепловая защита — рентген отключён для охлаждения.",
+                hdrTel: "Телеметрия КТ",
+                stOff: "Лучи ВЫКЛ",
+                stOn: "РЕНТГЕН ВКЛ",
+                stHot: "Перегрев!",
+                lblEmax: "Энергия E_max",
+                unitKev: "кэВ",
+                lblLmin: "Волна λ_min",
+                unitPm: "пм",
+                lblDose: "Эфф. доза",
+                unitMsv: "мЗв",
+                lblAnode: "Т° анода",
+                hdrMonitor: "Аксиальный срез КТ",
+                hdrCtrl: "Пульт управления КТ",
+                collapse: "Свернуть",
+                expand: "Развернуть",
+                pSpiral: "⚡ Старт КТ (Спираль)",
+                pStop: "⏹️ Стоп (Лучи выкл)",
+                pLung: "🫁 Низкодоз. (Лёгкие)",
+                pBone: "🦴 Выс. разр. (Кости)",
+                lblPhantom: "Объект / Фантом",
+                phHead: "Череп",
+                phChest: "Грудь",
+                phCal: "Фантом HU",
+                lblWindow: "Окно Хаунсфилда (HU)",
+                wSoft: "Ткани",
+                wBone: "Кости",
+                wLung: "Лёгкие",
+                lblU: "Напряжение трубки (U)",
+                unitKv: "кВ",
+                lblI: "Ток трубки (I)",
+                unitMa: "мА",
+                lblRpm: "Вращение гентри",
+                unitRpm: "об/м",
+                lblZ: "Положение стола (Z)",
+                prev: "← Назад",
+                next: "Далее →",
+                stepOf: (a, b) => `Станция ${a} из ${b}`,
+                safe: {
+                    title: "Радиационная безопасность и экология КТ",
+                    subtitle: "Принцип ALARA, сравнение доз, свинцовая защита и переработка",
+                    liveTitle: "Живая радиационная и тепловая телеметрия",
+                    badgeOn: "⚡ Рентген ВКЛ",
+                    badgeOff: "Рентген ВЫКЛ",
+                    lblDose: "Доза скана",
+                    lblBg: "Экв. природн. фона",
+                    bgMonths: (m) => `~${m} мес. фона`,
+                    lblTherm: "Нагрузка анода",
+                    lblPb: "Защита комнаты",
+                    scaleTitle: "📊 Шкала сравнения доз излучения (мЗв)",
+                    scBan: "🍌 Банан (Калий-40)",
+                    scDent: "🦷 Рентген зуба",
+                    scCxr: "🫁 Флюорография",
+                    scBg: "🌍 Природный фон (год)",
+                    scCur: "⚡ Текущий КТ-скан",
+                    scChestCt: "🏥 КТ грудной клетки",
+                    prosTitle: "✅ Клиническая польза",
+                    pros: [
+                        "Сверхбыстрая 3D-диагностика травм, инсультов, опухолей и лёгких за считанные секунды.",
+                        "Высочайшая точность визуализации костей, сосудов (КТ-ангиография) и внутренних органов.",
+                        "Незаменимо в экстренной медицине, когда каждая минута спасает жизнь."
+                    ],
+                    risksTitle: "⚠️ Риски и принцип ALARA",
+                    risks: [
+                        "Используется ионизирующее рентгеновское излучение — доза выше, чем при обычном снимке.",
+                        "Принцип ALARA (As Low As Reasonably Achievable): минимально возможная доза для точного диагноза.",
+                        "Строгие показания для детей и беременных (при возможности заменяют на УЗИ или МРТ)."
+                    ],
+                    ecoTitle: "🌿 Современная защита и экология",
+                    eco: [
+                        "Итеративная ИИ-реконструкция снижает дозу облучения на 50–80% при сохранении резкости.",
+                        "Автоматическая модуляция тока трубки (AEC) снижает мА на тонких участках тела.",
+                        "Утилизация и переработка вольфрамовых анодов, свинцовых экранов и диэлектрического масла."
+                    ]
+                },
+                stations: [
+                    { short: "Гентри", title: "1. Гентри и контактное кольцо (Slip-Ring)", desc: "Внутри кольцевого корпуса (гентри) на контактном кольце (Slip-Ring) непрерывно вращаются рентгеновская трубка и детекторы со скоростью до 180 об/мин без скручивания кабелей." },
+                    { short: "Трубка", title: "2. Рентгеновская трубка (Катод и анод)", desc: "Раскалённый катод испускает электроны, которые разгоняются напряжением U (80–140 кВ) и ударяют во вращающийся вольфрамовый анод, рождая тормозное рентгеновское излучение (λ_min = hc / eU)." },
+                    { short: "Коллиматор", title: "3. Коллиматор и веер лучей", desc: "Свинцовый коллиматор формирует узкий плоский веер рентгеновских лучей, ограничивая зону облучения строго толщиной одного среза и защищая соседние ткани." },
+                    { short: "Детекторы", title: "4. Дуга сцинтилляционных детекторов", desc: "Напротив трубки расположена дуга из сотен сцинтилляционных детекторов. Они измеряют интенсивность ослабленного излучения I = I₀·e^(−μ·x) под сотнями углов." },
+                    { short: "Стол (Z)", title: "5. Моторизованный стол пациента", desc: "При спиральной КТ стол плавно движется сквозь гентри одновременно с вращением трубки — траектория луча образует спираль, сканируя весь орган за секунды." },
+                    { short: "Фантом HU", title: "6. Объект / Фантом в изоцентре", desc: "Разные ткани по-разному ослабляют рентген: воздух (−1000 HU), вода (0 HU), мягкие ткани (+40 HU), кости (+1000 HU). Переключайте фантомы и окна HU!" },
+                    { short: "Защита", title: "7. Система реконструкции и свинцовая защита", desc: "Компьютер методом обратных проекций строит 2D/3D-срезы на мониторе слева. Персонал защищён стенами со свинцовым эквивалентом 2 мм Pb и свинцовым стеклом." }
+                ]
+            },
+            kk: {
+                pageTitle: "Рентген аппараты және КТ-сканер 3D — Компьютерлік томография",
+                appTitle: "КТ-сканер 3D",
+                appSubtitle: "Рентген аппараты және компьютерлік томография",
+                tourBtn: "Экскурсия",
+                xrayBtn: "Қима",
+                themeDark: "Қараңғы режим",
+                themeLight: "Жарық режим",
+                resetBtn: "Көріністі қалпына",
+                soundBtn: "Дыбыс",
+                safetyBtn: "Қауіпсіздік",
+                thermalBanner: "🔥 АНОД ҚЫЗЫП КЕТТІ (>95%)! Жылу қорғанысы іске қосылып, рентген сөндірілді.",
+                hdrTel: "КТ телеметриясы",
+                stOff: "Сәуле ӨШІР.",
+                stOn: "РЕНТГЕН ҚОС.",
+                stHot: "Қызып кету!",
+                lblEmax: "Энергия E_max",
+                unitKev: "кэВ",
+                lblLmin: "Толқын λ_min",
+                unitPm: "пм",
+                lblDose: "Тиімді доза",
+                unitMsv: "мЗв",
+                lblAnode: "Анод Т°",
+                hdrMonitor: "Аксиалды КТ қимасы",
+                hdrCtrl: "КТ басқару пульті",
+                collapse: "Жию",
+                expand: "Ашу",
+                pSpiral: "⚡ КТ бастау (Спираль)",
+                pStop: "⏹️ Тоқтату (Сәуле өш.)",
+                pLung: "🫁 Төмен доза (Өкпе)",
+                pBone: "🦴 Жоғары сапа (Сүйек)",
+                lblPhantom: "Нысан / Фантом",
+                phHead: "Бас сүйек",
+                phChest: "Кеуде",
+                phCal: "HU фантомы",
+                lblWindow: "Хаунсфилд терезесі (HU)",
+                wSoft: "Тіндер",
+                wBone: "Сүйек",
+                wLung: "Өкпе",
+                lblU: "Түтік кернеуі (U)",
+                unitKv: "кВ",
+                lblI: "Түтік тогы (I)",
+                unitMa: "мА",
+                lblRpm: "Гентри айналуы",
+                unitRpm: "айн/м",
+                lblZ: "Үстел орны (Z)",
+                prev: "← Артқа",
+                next: "Келесі →",
+                stepOf: (a, b) => `${b} ішінен ${a}-станция`,
+                safe: {
+                    title: "КТ радиациялық қауіпсіздігі және экологиясы",
+                    subtitle: "ALARA қағидасы, дозаларды салыстыру, қорғасын қорғанысы",
+                    liveTitle: "Тікелей радиациялық және жылу телеметриясы",
+                    badgeOn: "⚡ Рентген ҚОСУЛЫ",
+                    badgeOff: "Рентген ӨШІРУЛІ",
+                    lblDose: "Скан дозасы",
+                    lblBg: "Табиғи фон баламасы",
+                    bgMonths: (m) => `~${m} ай фон`,
+                    lblTherm: "Анод жүктемесі",
+                    lblPb: "Бөлме қорғанысы",
+                    scaleTitle: "📊 Сәулелену дозаларын салыстыру шкаласы (мЗв)",
+                    scBan: "🍌 Банан (Калий-40)",
+                    scDent: "🦷 Тіс рентгені",
+                    scCxr: "🫁 Флюорография",
+                    scBg: "🌍 Табиғи фон (жыл)",
+                    scCur: "⚡ Ағымдағы КТ-скан",
+                    scChestCt: "🏥 Кеуде КТ-сы",
+                    prosTitle: "✅ Клиникалық пайдасы",
+                    pros: [
+                        "Жарақаттарды, инсульт пен ісіктерді санаулы секундта дәл 3D-диагностикалау.",
+                        "Сүйектерді, қан тамырларын және ішкі мүшелерді жоғары дәлдікпен көру.",
+                        "Шұғыл медицинада өмірді құтқару үшін таптырмас әдіс."
+                    ],
+                    risksTitle: "⚠️ Тәуекелдер және ALARA",
+                    risks: [
+                        "Иондаушы рентген сәулесі қолданылады — дозасы кәдімгі рентгеннен жоғары.",
+                        "ALARA қағидасы: дәл диагноз қою үшін мүмкін болатын ең төменгі доза.",
+                        "Балалар мен жүкті әйелдерге тек қатаң көрсеткіштер бойынша тағайындалады."
+                    ],
+                    ecoTitle: "🌿 Заманауи қорғаныс және экология",
+                    eco: [
+                        "ЖИ негізіндегі итеративті реконструкция сәуле дозасын 50–80%-ға азайтады.",
+                        "Автоматты ток модуляциясы (AEC) дененің жұқа бөліктерінде мА-ны төмендетеді.",
+                        "Вольфрам анодтарын, қорғасын экрандарды және майды дұрыс қайта өңдеу."
+                    ]
+                },
+                stations: [
+                    { short: "Гентри", title: "1. Гентри және контактілі сақина (Slip-Ring)", desc: "Гентри ішінде рентген түтігі мен детекторлар минутына 180 айналымға дейін кабельдерді бұрамай үздіксіз айналады." },
+                    { short: "Түтік", title: "2. Рентген түтігі (Катод және анод)", desc: "Қызған катодтан ұшқан электрондар U (80–140 кВ) кернеуімен үдеп, вольфрам анодына соғылып рентген сәулесін (λ_min = hc / eU) тудырады." },
+                    { short: "Коллиматор", title: "3. Коллиматор және сәуле желпуіші", desc: "Қорғасын коллиматор рентген сәулесін жіңішке жазық желпуішке жинап, тек қажетті қиманы сәулелендіреді." },
+                    { short: "Детектор", title: "4. Сцинтилляциялық детекторлар доғасы", desc: "Түтікке қарама-қарсы орналасқан жүздеген детекторлар I = I₀·e^(−μ·x) заңы бойынша өткен сәуле қарқындылығын өлшейді." },
+                    { short: "Үстел (Z)", title: "5. Моторлы науқас үстелі", desc: "Спиральды КТ кезінде үстел гентри арқылы бірқалыпты жылжып, бүкіл мүшені бірнеше секундта сканерлейді." },
+                    { short: "HU фантомы", title: "6. Изоорталықтағы фантом", desc: "Әр тін рентгенді әрқалай әлсіретеді: ауа (−1000 HU), су (0 HU), тіндер (+40 HU), сүйек (+1000 HU)." },
+                    { short: "Қорғаныс", title: "7. Реконструкция және қорғасын қорғанысы", desc: "Компьютер 2D/3D қималарды құрастырады. Персонал 2 мм Pb қорғасын қабырғаларымен және арнайы әйнекпен қорғалған." }
+                ]
+            },
+            en: {
+                pageTitle: "X-Ray & CT Scanner 3D — Computed Tomography Simulator",
+                appTitle: "CT Scanner 3D",
+                appSubtitle: "X-Ray Tube & Computed Tomography",
+                tourBtn: "Tour",
+                xrayBtn: "Cutaway",
+                themeDark: "Dark Mode",
+                themeLight: "Light Mode",
+                resetBtn: "Reset View",
+                soundBtn: "Sound",
+                safetyBtn: "Safety",
+                thermalBanner: "🔥 ANODE OVERHEAT (>95%)! Thermal interlock tripped — X-rays disabled for cooling.",
+                hdrTel: "CT Telemetry",
+                stOff: "X-Ray OFF",
+                stOn: "X-RAY ON",
+                stHot: "Overheat!",
+                lblEmax: "Max Energy E_max",
+                unitKev: "keV",
+                lblLmin: "Min Wave λ_min",
+                unitPm: "pm",
+                lblDose: "Eff. Dose",
+                unitMsv: "mSv",
+                lblAnode: "Anode Temp",
+                hdrMonitor: "Axial CT Slice",
+                hdrCtrl: "CT Control Desk",
+                collapse: "Hide",
+                expand: "Show",
+                pSpiral: "⚡ Start Spiral CT",
+                pStop: "⏹️ Stop (Beam Off)",
+                pLung: "🫁 Low-Dose (Lung)",
+                pBone: "🦴 High-Res (Bone)",
+                lblPhantom: "Object / Phantom",
+                phHead: "Head",
+                phChest: "Chest",
+                phCal: "HU Phantom",
+                lblWindow: "Hounsfield Window (HU)",
+                wSoft: "Soft Tissue",
+                wBone: "Bone",
+                wLung: "Lung",
+                lblU: "Tube Voltage (U)",
+                unitKv: "kV",
+                lblI: "Tube Current (I)",
+                unitMa: "mA",
+                lblRpm: "Gantry Speed",
+                unitRpm: "RPM",
+                lblZ: "Table Position (Z)",
+                prev: "← Prev",
+                next: "Next →",
+                stepOf: (a, b) => `Station ${a} of ${b}`,
+                safe: {
+                    title: "CT Radiation Safety & Ecology",
+                    subtitle: "ALARA principle, dose comparison, lead shielding, and recycling",
+                    liveTitle: "Live Radiation & Thermal Telemetry",
+                    badgeOn: "⚡ X-Ray ACTIVE",
+                    badgeOff: "X-Ray OFF",
+                    lblDose: "Scan Dose",
+                    lblBg: "Natural Bg Equiv.",
+                    bgMonths: (m) => `~${m} mos bg`,
+                    lblTherm: "Anode Load",
+                    lblPb: "Room Shielding",
+                    scaleTitle: "📊 Radiation Dose Comparison Scale (mSv)",
+                    scBan: "🍌 Banana (K-40)",
+                    scDent: "🦷 Dental X-Ray",
+                    scCxr: "🫁 Chest X-Ray",
+                    scBg: "🌍 Annual Natural Bg",
+                    scCur: "⚡ Current CT Scan",
+                    scChestCt: "🏥 Standard Chest CT",
+                    prosTitle: "✅ Clinical Benefits",
+                    pros: [
+                        "Rapid 3D imaging of trauma, stroke, tumors, and lungs in just seconds.",
+                        "Exceptional spatial precision for bones, vessels (CT angiography), and organs.",
+                        "Indispensable in emergency medicine where every minute saves lives."
+                    ],
+                    risksTitle: "⚠️ Risks & ALARA Principle",
+                    risks: [
+                        "Uses ionizing X-ray radiation — higher dose than a single 2D radiograph.",
+                        "ALARA (As Low As Reasonably Achievable): minimum dose needed for diagnostic clarity.",
+                        "Carefully justified for children and pregnant patients (MRI/ultrasound preferred if suitable)."
+                    ],
+                    ecoTitle: "🌿 Modern Protection & Ecology",
+                    eco: [
+                        "AI iterative reconstruction cuts patient radiation dose by 50–80% while keeping sharpness.",
+                        "Automatic Exposure Control (AEC) modulates tube mA across thinner body regions.",
+                        "Proper recycling of tungsten anode targets, lead shielding, and dielectric cooling oil."
+                    ]
+                },
+                stations: [
+                    { short: "Gantry", title: "1. Gantry & Slip-Ring Assembly", desc: "Inside the ring-shaped gantry, the X-ray tube and detector arc spin continuously up to 180 RPM via a slip-ring electrical interface without tangling cables." },
+                    { short: "X-Ray Tube", title: "2. X-Ray Tube (Cathode & Tungsten Anode)", desc: "A hot tungsten cathode emits electrons accelerated by voltage U (80–140 kV) into a spinning beveled tungsten anode, producing Bremsstrahlung X-rays (λ_min = hc / eU)." },
+                    { short: "Collimator", title: "3. Lead Collimator & Fan Beam", desc: "The lead collimator shapes X-rays into a thin fan beam, restricting exposure strictly to the target slice thickness." },
+                    { short: "Detectors", title: "4. Scintillation Detector Arc", desc: "Opposite the tube, hundreds of scintillation detectors measure attenuated X-ray intensity I = I₀·e^(−μ·x) across hundreds of projection angles." },
+                    { short: "Table (Z)", title: "5. Motorized Patient Table", desc: "During Spiral/Helical CT, the table translates smoothly through the bore while the gantry rotates, tracing a helix to scan entire organs in seconds." },
+                    { short: "HU Phantom", title: "6. Phantom at Isocenter", desc: "Tissues attenuate X-rays differently: air (−1000 HU), water (0 HU), soft tissue (+40 HU), bone (+1000 HU). Switch phantoms and HU windows to inspect!" },
+                    { short: "Shielding", title: "7. Reconstruction & Lead Shielding", desc: "Filtered back-projection reconstructs the live axial CT slice on the left monitor. Staff are protected by 2 mm lead-lined walls and lead-glass windows." }
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 1. STATE & TOUR STATIONS
+        // =========================================================================
+        const defaultCam = { pos: [5.8, 3.6, 7.2], target: [0, 1.4, 0.3] };
+
+        const state = {
+            lang: 'ru',
+            xrayOn: false,
+            spiralMode: false,
+            phantom: 'head',     // 'head' | 'chest' | 'cal'
+            winMode: 'soft',     // 'soft' | 'bone' | 'lung'
+            voltageKv: 120,      // 80 - 140 kV
+            currentMa: 200,      // 50 - 500 mA
+            gantryRpm: 90,       // 0 - 180 RPM
+            tableZ: 0,           // -100 to +100 %
+            xrayCutaway: true,
+            darkMode: false,
+            soundOn: false,
+            activeStation: 0,
+
+            // Thermal & physics state
+            anodeTempC: 120,     // 80°C ambient to 2200°C limit
+            anodePct: 5,         // 0 - 100%
+            thermalTrip: false,
+            gantryAngle: 0,
+            doseMsv: 2.40,
+            tableDir: 1
+        };
+
+        const tourStations = [
+            { id: 0, camPos: [5.8, 3.6, 7.2],  target: [0, 1.4, 0.3],  labelPos: [0, 3.0, -0.3] },
+            { id: 1, camPos: [2.8, 2.8, 3.2],  target: [0, 2.1, -0.4], labelPos: [0, 2.45, -0.4] },
+            { id: 2, camPos: [2.5, 2.0, 3.6],  target: [0, 1.6, -0.4], labelPos: [0.6, 1.9, -0.4] },
+            { id: 3, camPos: [-2.8, 1.6, 3.8], target: [0, 0.9, -0.4], labelPos: [0, 0.55, -0.4] },
+            { id: 4, camPos: [4.2, 2.2, 4.8],  target: [0, 1.1, 1.8],  labelPos: [0, 1.2, 2.3] },
+            { id: 5, camPos: [2.4, 2.2, 2.8],  target: [0, 1.45, -0.3],labelPos: [-0.5, 1.5, 0.1] },
+            { id: 6, camPos: [-4.8, 3.4, 6.2], target: [-1.5, 1.8, -2.5],labelPos: [-2.8, 2.3, -3.2] }
+        ];
+
+        // =========================================================================
+        // 2. THREE.JS SCENE SETUP
+        // =========================================================================
+        let scene, camera, renderer, controls;
+        let hemiLight, dirLight;
+        let gantryHousingMeshes = [];
+        let rotatingAssembly, anodeDiskMesh, anodeMat, cathodeMat;
+        let electronParticles, fanBeamMesh, fanBeamMat, xrayPhotonParticles;
+        let detectorMats = [];
+        let tableGroup, headPhantom, chestPhantom, calPhantom;
+
+        const BORE_Y = 1.55;
+        const GANTRY_Z = -0.4;
+
+        const camTransition = {
+            active: false,
+            targetPos: new THREE.Vector3(),
+            targetLook: new THREE.Vector3()
+        };
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xeef2f6);
+            scene.fog = new THREE.FogExp2(0xeef2f6, 0.018);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 160);
+            camera.position.set(...defaultCam.pos);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.maxPolarAngle = Math.PI / 2 - 0.02;
+            controls.minDistance = 2.0;
+            controls.maxDistance = 24;
+            controls.target.set(...defaultCam.target);
+
+            controls.addEventListener('start', () => {
+                camTransition.active = false;
+            });
+
+            setupLights();
+            buildExamRoom();
+            buildCTGantry();
+            buildPatientTableAndPhantoms();
+            createHotspotsUI();
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function setupLights() {
+            hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.9);
+            scene.add(hemiLight);
+
+            dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+            dirLight.position.set(8, 14, 10);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            scene.add(dirLight);
+        }
+
+        function buildExamRoom() {
+            const floor = new THREE.Mesh(
+                new THREE.PlaneGeometry(36, 36),
+                new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.78 })
+            );
+            floor.rotation.x = -Math.PI / 2;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            const grid = new THREE.GridHelper(28, 28, 0x94a3b8, 0xcbd5e1);
+            grid.position.y = 0.01;
+            scene.add(grid);
+
+            // Lead-glass observation window backdrop (Operator Control Room)
+            const wallMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.85 });
+            const backWall = new THREE.Mesh(new THREE.BoxGeometry(14, 4.8, 0.25), wallMat);
+            backWall.position.set(0, 2.4, -3.8);
+            backWall.receiveShadow = true;
+            scene.add(backWall);
+
+            // Lead-glass window frame (slightly amber-tinted leaded glass)
+            const winFrame = new THREE.Mesh(
+                new THREE.BoxGeometry(3.4, 1.5, 0.32),
+                new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 })
+            );
+            winFrame.position.set(-2.6, 2.1, -3.76);
+            scene.add(winFrame);
+
+            const leadGlass = new THREE.Mesh(
+                new THREE.PlaneGeometry(3.1, 1.25),
+                new THREE.MeshStandardMaterial({ color: 0xfde68a, metalness: 0.3, roughness: 0.1, transparent: true, opacity: 0.55 })
+            );
+            leadGlass.position.set(-2.6, 2.1, -3.59);
+            scene.add(leadGlass);
+        }
+
+        function buildCTGantry() {
+            const gantryGroup = new THREE.Group();
+            gantryGroup.position.set(0, BORE_Y, GANTRY_Z);
+
+            // Base support stand
+            const stand = new THREE.Mesh(
+                new THREE.BoxGeometry(2.6, 0.65, 1.3),
+                new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.45 })
+            );
+            stand.position.set(0, -1.25, 0);
+            stand.castShadow = true;
+            gantryGroup.add(stand);
+
+            // 1. Outer Medical Housing (Cutaway by default in Разрез mode)
+            const shellMat = new THREE.MeshStandardMaterial({
+                color: 0xf8fafc,
+                roughness: 0.25,
+                metalness: 0.08,
+                transparent: true,
+                opacity: 0.20,
+                side: THREE.DoubleSide
+            });
+
+            const outerCyl = new THREE.Mesh(new THREE.CylinderGeometry(1.52, 1.52, 1.15, 40, 1, true), shellMat);
+            outerCyl.rotation.x = Math.PI / 2;
+            gantryGroup.add(outerCyl);
+            gantryHousingMeshes.push(outerCyl);
+
+            // Front & Back Ring Faces
+            const ringShape = new THREE.Shape();
+            ringShape.absarc(0, 0, 1.52, 0, Math.PI * 2, false);
+            const hole = new THREE.Path();
+            hole.absarc(0, 0, 0.68, 0, Math.PI * 2, true);
+            ringShape.holes.push(hole);
+            const faceGeo = new THREE.ShapeGeometry(ringShape, 36);
+
+            const fFace = new THREE.Mesh(faceGeo, shellMat);
+            fFace.position.z = 0.575;
+            const bFace = new THREE.Mesh(faceGeo, shellMat);
+            bFace.position.z = -0.575;
+            bFace.rotation.y = Math.PI;
+            gantryGroup.add(fFace, bFace);
+            gantryHousingMeshes.push(fFace, bFace);
+
+            // Cyan bore accent ring
+            const trim = new THREE.Mesh(
+                new THREE.TorusGeometry(0.7, 0.032, 12, 36),
+                new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3 })
+            );
+            trim.position.z = 0.58;
+            gantryGroup.add(trim);
+
+            // 2. ROTATING SLIP-RING ASSEMBLY INSIDE GANTRY
+            rotatingAssembly = new THREE.Group();
+            const slipRing = new THREE.Mesh(
+                new THREE.TorusGeometry(1.18, 0.06, 12, 40),
+                new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8, roughness: 0.25 })
+            );
+            rotatingAssembly.add(slipRing);
+
+            // --- X-RAY TUBE AT TOP (+Y = +1.06) ---
+            const tubeGroup = new THREE.Group();
+            tubeGroup.position.set(0, 1.06, 0);
+
+            // Glass vacuum tube housing
+            const tubeGlass = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.18, 0.18, 0.72, 20),
+                new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.42, roughness: 0.1 })
+            );
+            tubeGlass.rotation.z = Math.PI / 2;
+            tubeGroup.add(tubeGlass);
+
+            // Glowing hot tungsten cathode filament (left side of tube)
+            cathodeMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 1.6 });
+            const cathode = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.14, 10), cathodeMat);
+            cathode.position.set(-0.22, 0, 0);
+            tubeGroup.add(cathode);
+
+            // Spinning beveled tungsten anode disk (right side of tube, glows orange-red when hot!)
+            anodeMat = new THREE.MeshStandardMaterial({
+                color: 0x94a3b8,
+                emissive: 0xea580c,
+                emissiveIntensity: 0.05,
+                metalness: 0.85,
+                roughness: 0.25
+            });
+            anodeDiskMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.05, 20), anodeMat);
+            anodeDiskMesh.rotation.z = Math.PI / 2;
+            anodeDiskMesh.position.set(0.18, 0, 0);
+            tubeGroup.add(anodeDiskMesh);
+
+            // Animated blue electron stream inside X-ray tube (-0.20 -> +0.15)
+            const eCount = 24;
+            const ePos = new Float32Array(eCount * 3);
+            const eProg = new Float32Array(eCount);
+            for (let i = 0; i < eCount; i++) eProg[i] = i / eCount;
+            const eGeo = new THREE.BufferGeometry();
+            eGeo.setAttribute('position', new THREE.BufferAttribute(ePos, 3));
+            const ePts = new THREE.Points(eGeo, new THREE.PointsMaterial({ color: 0x38bdf8, size: 0.055 }));
+            tubeGroup.add(ePts);
+            electronParticles = { points: ePts, prog: eProg };
+
+            // Lead Collimator below X-ray tube
+            const collimator = new THREE.Mesh(
+                new THREE.BoxGeometry(0.28, 0.14, 0.26),
+                new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.35 })
+            );
+            collimator.position.set(0, -0.22, 0);
+            tubeGroup.add(collimator);
+
+            rotatingAssembly.add(tubeGroup);
+
+            // --- FAN-SHAPED VOLUMETRIC X-RAY BEAM ---
+            const fanShape = new THREE.Shape();
+            fanShape.moveTo(0, 0.86);
+            fanShape.lineTo(-0.78, -1.04);
+            fanShape.lineTo(0.78, -1.04);
+            fanShape.closePath();
+
+            fanBeamMat = new THREE.MeshBasicMaterial({
+                color: 0x22d3ee,
+                transparent: true,
+                opacity: 0.28,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            fanBeamMesh = new THREE.Mesh(new THREE.ShapeGeometry(fanShape), fanBeamMat);
+            fanBeamMesh.visible = false;
+            rotatingAssembly.add(fanBeamMesh);
+
+            // Animated X-ray photon particles inside the fan
+            const phCount = 48;
+            const phPos = new Float32Array(phCount * 3);
+            const phProg = new Float32Array(phCount);
+            const phAngle = new Float32Array(phCount);
+            for (let i = 0; i < phCount; i++) {
+                phProg[i] = Math.random();
+                phAngle[i] = (Math.random() - 0.5) * 0.72;
+            }
+            const phGeo = new THREE.BufferGeometry();
+            phGeo.setAttribute('position', new THREE.BufferAttribute(phPos, 3));
+            const phPts = new THREE.Points(phGeo, new THREE.PointsMaterial({ color: 0xfef08a, size: 0.065, transparent: true, opacity: 0.9 }));
+            phPts.visible = false;
+            rotatingAssembly.add(phPts);
+            xrayPhotonParticles = { points: phPts, prog: phProg, angle: phAngle };
+
+            // --- CURVED ARC OF SCINTILLATION DETECTORS AT BOTTOM (-Y) ---
+            const numDet = 15;
+            for (let i = 0; i < numDet; i++) {
+                const u = (i / (numDet - 1)) - 0.5; // -0.5 .. +0.5
+                const a = -Math.PI / 2 + u * 1.15;
+                const dMat = new THREE.MeshStandardMaterial({
+                    color: 0x0f766e,
+                    emissive: 0x14b8a6,
+                    emissiveIntensity: 0.1,
+                    metalness: 0.4,
+                    roughness: 0.3
+                });
+                detectorMats.push(dMat);
+                const det = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.24), dMat);
+                det.position.set(Math.cos(a) * 1.08, Math.sin(a) * 1.08, 0);
+                det.rotation.z = a + Math.PI / 2;
+                rotatingAssembly.add(det);
+            }
+
+            // --- HV GENERATOR BLOCK & COOLING RADIATOR ON SIDES ---
+            const hvGen = new THREE.Mesh(
+                new THREE.BoxGeometry(0.26, 0.48, 0.34),
+                new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.65, roughness: 0.35 })
+            );
+            hvGen.position.set(-1.14, 0, 0);
+            const radiator = new THREE.Mesh(
+                new THREE.BoxGeometry(0.24, 0.44, 0.34),
+                new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.75, roughness: 0.3 })
+            );
+            radiator.position.set(1.14, 0, 0);
+            rotatingAssembly.add(hvGen, radiator);
+
+            gantryGroup.add(rotatingAssembly);
+            scene.add(gantryGroup);
+        }
+
+        function buildPatientTableAndPhantoms() {
+            // Static Motorized Pedestal
+            const ped = new THREE.Mesh(
+                new THREE.BoxGeometry(0.75, 1.18, 1.8),
+                new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 })
+            );
+            ped.position.set(0, 0.59, 1.85);
+            ped.castShadow = true;
+            scene.add(ped);
+
+            // Sliding Patient Table Group
+            tableGroup = new THREE.Group();
+            tableGroup.position.set(0, 1.24, 0.6);
+
+            const bed = new THREE.Mesh(
+                new THREE.BoxGeometry(0.76, 0.08, 3.1),
+                new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
+            );
+            bed.castShadow = true;
+            tableGroup.add(bed);
+
+            // --- PHANTOM 1: HEAD / SKULL ---
+            headPhantom = new THREE.Group();
+            headPhantom.position.set(0, 0.25, -1.0);
+            const skull = new THREE.Mesh(
+                new THREE.SphereGeometry(0.21, 22, 18),
+                new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.45, transparent: true, opacity: 0.85 })
+            );
+            skull.scale.set(0.9, 1.0, 1.12);
+            const brain = new THREE.Mesh(
+                new THREE.SphereGeometry(0.16, 18, 16),
+                new THREE.MeshStandardMaterial({ color: 0xfca5a5, roughness: 0.6 })
+            );
+            brain.scale.set(0.88, 0.95, 1.05);
+            headPhantom.add(skull, brain);
+            tableGroup.add(headPhantom);
+
+            // --- PHANTOM 2: THORAX / CHEST (Ribs, Lungs, Heart) ---
+            chestPhantom = new THREE.Group();
+            chestPhantom.position.set(0, 0.26, -1.0);
+            const torsoShell = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.24, 0.22, 0.85, 20),
+                new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.32 })
+            );
+            torsoShell.rotation.x = Math.PI / 2;
+            const lungMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 });
+            const lungL = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 14), lungMat);
+            lungL.scale.set(0.8, 0.9, 1.8); lungL.position.set(-0.11, 0, 0);
+            const lungR = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 14), lungMat);
+            lungR.scale.set(0.8, 0.9, 1.8); lungR.position.set(0.11, 0, 0);
+            const heart = new THREE.Mesh(
+                new THREE.SphereGeometry(0.085, 14, 14),
+                new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.4 })
+            );
+            heart.position.set(0.04, 0.02, 0.05);
+            chestPhantom.add(torsoShell, lungL, lungR, heart);
+            chestPhantom.visible = false;
+            tableGroup.add(chestPhantom);
+
+            // --- PHANTOM 3: CALIBRATION PHYSICS PHANTOM (Water, Bone, Air, Metal) ---
+            calPhantom = new THREE.Group();
+            calPhantom.position.set(0, 0.25, -1.0);
+            const waterCyl = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.22, 0.22, 0.65, 24),
+                new THREE.MeshStandardMaterial({ color: 0x0284c7, transparent: true, opacity: 0.38 })
+            );
+            waterCyl.rotation.x = Math.PI / 2;
+            calPhantom.add(waterCyl);
+
+            [
+                { x: -0.09, y:  0.07, col: 0xf8fafc }, // Bone (+1000 HU)
+                { x:  0.09, y:  0.07, col: 0x0f172a }, // Air (-1000 HU)
+                { x: -0.09, y: -0.07, col: 0xf59e0b }, // Metal (+3000 HU)
+                { x:  0.09, y: -0.07, col: 0x38bdf8 }  // Water (0 HU)
+            ].forEach(ins => {
+                const rod = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.045, 0.045, 0.68, 14),
+                    new THREE.MeshStandardMaterial({ color: ins.col, metalness: 0.3, roughness: 0.3 })
+                );
+                rod.rotation.x = Math.PI / 2;
+                rod.position.set(ins.x, ins.y, 0);
+                calPhantom.add(rod);
+            });
+            calPhantom.visible = false;
+            tableGroup.add(calPhantom);
+
+            scene.add(tableGroup);
+        }
+
+        // =========================================================================
+        // 3. 3D HOTSPOTS
+        // =========================================================================
+        const hotspotElements = [];
+
+        function createHotspotsUI() {
+            const layer = document.getElementById('hotspots-layer');
+            layer.innerHTML = '';
+            hotspotElements.length = 0;
+            const t = i18n[state.lang];
+
+            tourStations.forEach((st, idx) => {
+                const el = document.createElement('div');
+                el.className = 'hotspot-label flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/90 border border-slate-300 text-[11px] font-semibold text-slate-800 shadow-md backdrop-blur-sm';
+                el.innerHTML = `<span class="hotspot-num">${idx + 1}</span><span class="hs-txt">${t.stations[idx].short}</span>`;
+                el.addEventListener('click', () => {
+                    document.getElementById('tour-bar').classList.remove('hidden');
+                    goToStation(idx);
+                });
+                layer.appendChild(el);
+                hotspotElements.push({ el, pos: new THREE.Vector3(...st.labelPos), idx });
+            });
+        }
+
+        function updateHotspots() {
+            const w = window.innerWidth, h = window.innerHeight;
+            hotspotElements.forEach(item => {
+                const proj = item.pos.clone().project(camera);
+                if (proj.z > 1) {
+                    item.el.style.opacity = '0';
+                    item.el.style.pointerEvents = 'none';
+                } else {
+                    item.el.style.left = `${(proj.x * 0.5 + 0.5) * w}px`;
+                    item.el.style.top = `${(-proj.y * 0.5 + 0.5) * h}px`;
+                    item.el.style.opacity = '1';
+                    item.el.style.pointerEvents = 'auto';
+                    if (item.idx === state.activeStation) item.el.classList.add('hotspot-active');
+                    else item.el.classList.remove('hotspot-active');
+                }
+            });
+        }
+
+        // =========================================================================
+        // 4. LIVE 2D CT MONITOR (AXIAL SLICE + HU WINDOWS + DETECTOR PROFILE)
+        // =========================================================================
+        function huToGray(hu) {
+            // Window Width (W) and Level (L) in Hounsfield Units
+            let W = 400, L = 40; // Soft Tissue
+            if (state.winMode === 'bone') { W = 1800; L = 400; }
+            else if (state.winMode === 'lung') { W = 1500; L = -600; }
+
+            // Higher kV slightly flattens soft-tissue contrast
+            const kvFactor = 1.0 + ((120 - state.voltageKv) / 140) * 0.25;
+            const norm = ((hu - L) * kvFactor) / W + 0.5;
+            const g = Math.max(0, Math.min(255, Math.round(norm * 255)));
+            return `rgb(${g},${g},${g})`;
+        }
+
+        function drawCTMonitor() {
+            const canvas = document.getElementById('ct-canvas');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+            const cx = w / 2, cy = h / 2;
+
+            ctx.fillStyle = '#020617';
+            ctx.fillRect(0, 0, w, h);
+
+            const zNorm = state.tableZ / 100; // -1..+1
+            const scale = Math.max(0.62, 1.0 - Math.abs(zNorm) * 0.28);
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(scale, scale);
+
+            if (state.phantom === 'head') {
+                // Skull (+1000 HU), Brain (+35 HU), Ventricles (0 HU)
+                ctx.fillStyle = huToGray(1000);
+                ctx.beginPath(); ctx.ellipse(0, 0, 48, 56, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = huToGray(35);
+                ctx.beginPath(); ctx.ellipse(0, 0, 40, 48, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = huToGray(5);
+                const vScale = Math.max(0.2, 1.0 - Math.abs(zNorm) * 1.1);
+                ctx.beginPath(); ctx.ellipse(-7, -2, 5 * vScale, 14 * vScale, -0.25, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.ellipse(7, -2, 5 * vScale, 14 * vScale, 0.25, 0, Math.PI * 2); ctx.fill();
+            } else if (state.phantom === 'chest') {
+                // Chest body (+40 HU), Lungs (-750 HU), Spine (+900 HU), Heart (+60 HU), Ribs (+850 HU)
+                ctx.fillStyle = huToGray(40);
+                ctx.beginPath(); ctx.ellipse(0, 0, 58, 44, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = huToGray(-750);
+                ctx.beginPath(); ctx.ellipse(-22, -2, 20, 26, 0.15, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.ellipse(22, -2, 20, 26, -0.15, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = huToGray(65);
+                ctx.beginPath(); ctx.ellipse(6, 4, 15, 16, 0.2, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = huToGray(950);
+                ctx.beginPath(); ctx.arc(0, 26, 9, 0, Math.PI * 2); ctx.fill();
+                // Ribs
+                ctx.strokeStyle = huToGray(850);
+                ctx.lineWidth = 3.5;
+                ctx.setLineDash([7, 7]);
+                ctx.beginPath(); ctx.ellipse(0, 0, 51, 37, 0, 0, Math.PI * 2); ctx.stroke();
+                ctx.setLineDash([]);
+            } else {
+                // Calibration HU Phantom: Water (0 HU) + Bone (+1000) + Air (-1000) + Metal (+3000) + Soft (+50)
+                ctx.fillStyle = huToGray(0);
+                ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2); ctx.fill();
+                [
+                    { x: -18, y: -16, hu: 1000 },
+                    { x:  18, y: -16, hu: -1000 },
+                    { x: -18, y:  16, hu: 3000 },
+                    { x:  18, y:  16, hu: 50 }
+                ].forEach(ins => {
+                    ctx.fillStyle = huToGray(ins.hu);
+                    ctx.beginPath(); ctx.arc(ins.x, ins.y, 11, 0, Math.PI * 2); ctx.fill();
+                });
+            }
+            ctx.restore();
+
+            // Quantum Noise (inversely proportional to sqrt(mA))
+            const noiseAmp = Math.round(42 / Math.sqrt(state.currentMa / 50));
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const data = imgData.data;
+            for (let i = 0; i < data.length; i += 4) {
+                const n = (Math.random() - 0.5) * noiseAmp;
+                data[i] = Math.max(0, Math.min(255, data[i] + n));
+                data[i + 1] = Math.max(0, Math.min(255, data[i + 1] + n));
+                data[i + 2] = Math.max(0, Math.min(255, data[i + 2] + n));
+            }
+            ctx.putImageData(imgData, 0, 0);
+
+            // Rotating projection line when X-ray is ON
+            if (state.xrayOn) {
+                ctx.strokeStyle = 'rgba(34, 211, 238, 0.65)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(cx + Math.cos(state.gantryAngle) * 75, cy + Math.sin(state.gantryAngle) * 75);
+                ctx.lineTo(cx - Math.cos(state.gantryAngle) * 75, cy - Math.sin(state.gantryAngle) * 75);
+                ctx.stroke();
+            }
+
+            // Draw Detector Attenuation Intensity Profile below
+            const pCanvas = document.getElementById('profile-canvas');
+            const pCtx = pCanvas.getContext('2d');
+            const pw = pCanvas.width, ph = pCanvas.height;
+            pCtx.fillStyle = '#020617';
+            pCtx.fillRect(0, 0, pw, ph);
+
+            pCtx.strokeStyle = state.xrayOn ? '#22d3ee' : '#334155';
+            pCtx.lineWidth = 1.6;
+            pCtx.beginPath();
+            for (let x = 0; x < pw; x++) {
+                const u = (x / pw) * 2 - 1; // -1..+1
+                // Beer-Lambert dip in center where phantom attenuates X-rays
+                const muX = Math.exp(-u * u * 4.5) * (state.phantom === 'chest' ? 0.55 : 0.78);
+                const intensity = state.xrayOn
+                    ? Math.exp(-muX * (120 / state.voltageKv)) + (Math.random() - 0.5) * 0.04
+                    : 0.05;
+                const y = ph - 4 - Math.max(0, Math.min(1, intensity)) * (ph - 8);
+                if (x === 0) pCtx.moveTo(x, y);
+                else pCtx.lineTo(x, y);
+            }
+            pCtx.stroke();
+        }
+
+        // =========================================================================
+        // 5. PHYSICS, THERMAL MODEL & TELEMETRY
+        // =========================================================================
+        function updatePhysicsUI() {
+            const t = i18n[state.lang];
+
+            // Duane-Hunt Law: E_max = U (keV), λ_min = h·c / (e·U) (pm)
+            const eMax = state.voltageKv;
+            const lambdaMin = HC_KEV_PM / state.voltageKv;
+
+            // Effective Radiation Dose (mSv) scales with U^2 * I
+            const baseDose = state.phantom === 'chest' ? 3.8 : (state.phantom === 'head' ? 2.0 : 1.6);
+            state.doseMsv = baseDose * Math.pow(state.voltageKv / 120, 2.0) * (state.currentMa / 200);
+
+            document.getElementById('tel-emax').textContent = eMax.toFixed(0);
+            document.getElementById('tel-lmin').textContent = lambdaMin.toFixed(1);
+            document.getElementById('tel-dose').textContent = state.doseMsv.toFixed(2);
+            document.getElementById('tel-anode').textContent = Math.round(state.anodeTempC);
+            document.getElementById('tel-anode-pct').textContent = Math.round(state.anodePct);
+
+            document.getElementById('val-u').textContent = state.voltageKv;
+            document.getElementById('val-i').textContent = state.currentMa;
+            document.getElementById('val-rpm').textContent = state.gantryRpm;
+            document.getElementById('val-z').textContent = Math.round(state.tableZ);
+
+            // Monitor HUD
+            const winName = state.winMode === 'soft' ? t.wSoft : (state.winMode === 'bone' ? t.wBone : t.wLung);
+            document.getElementById('mon-badge').textContent = `${state.voltageKv} kV • ${winName}`;
+            document.getElementById('mon-z').textContent = Math.round(state.tableZ * 1.5);
+            document.getElementById('mon-wl').textContent = state.winMode === 'soft' ? 'W:400 L:40' : (state.winMode === 'bone' ? 'W:1800 L:400' : 'W:1500 L:-600');
+
+            // Status Badges
+            const stEl = document.getElementById('tel-status');
+            const ledEl = document.getElementById('tel-led');
+            if (state.thermalTrip) {
+                stEl.textContent = t.stHot;
+                stEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-rose-500 animate-ping';
+            } else if (state.xrayOn) {
+                stEl.textContent = t.stOn;
+                stEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+            } else {
+                stEl.textContent = t.stOff;
+                stEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 border border-slate-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-slate-400';
+            }
+
+            document.getElementById('thermal-banner').classList.toggle('hidden', !state.thermalTrip);
+
+            // Phantom visibility
+            headPhantom.visible = state.phantom === 'head';
+            chestPhantom.visible = state.phantom === 'chest';
+            calPhantom.visible = state.phantom === 'cal';
+
+            // Safety Modal Live Updates
+            document.getElementById('safe-val-dose').textContent = `${state.doseMsv.toFixed(2)} ${t.unitMsv}`;
+            const bgMonths = Math.max(0.5, (state.doseMsv / 2.4) * 12).toFixed(1);
+            document.getElementById('safe-val-bg').textContent = t.safe.bgMonths(bgMonths);
+            document.getElementById('safe-val-therm').textContent = `${Math.round(state.anodePct)}%`;
+
+            const xBadge = document.getElementById('safe-xray-badge');
+            xBadge.textContent = state.xrayOn ? t.safe.badgeOn : t.safe.badgeOff;
+            xBadge.className = state.xrayOn
+                ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300'
+                : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 border border-slate-300';
+
+            document.getElementById('sc-cur-val').textContent = `${state.doseMsv.toFixed(2)} ${t.unitMsv}`;
+            document.getElementById('sc-cur-bar').style.width = `${Math.min(100, (state.doseMsv / 7.0) * 100)}%`;
+
+            updateAudio();
+        }
+
+        // =========================================================================
+        // 6. PROCEDURAL WEB AUDIO API (GANTRY HUM + HV BUZZ, SAFE TRY/CATCH)
+        // =========================================================================
+        let audioCtx, gantryOsc, gantryGain, hvOsc, hvGain;
+
+        function ensureAudio() {
+            if (audioCtx) return true;
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return false;
+                audioCtx = new AudioContext();
+
+                gantryOsc = audioCtx.createOscillator();
+                gantryOsc.type = 'sine'; gantryOsc.frequency.value = 65;
+                gantryGain = audioCtx.createGain(); gantryGain.gain.value = 0;
+                gantryOsc.connect(gantryGain); gantryGain.connect(audioCtx.destination);
+                gantryOsc.start();
+
+                hvOsc = audioCtx.createOscillator();
+                hvOsc.type = 'sawtooth'; hvOsc.frequency.value = 240;
+                const hvF = audioCtx.createBiquadFilter();
+                hvF.type = 'lowpass'; hvF.frequency.value = 480;
+                hvGain = audioCtx.createGain(); hvGain.gain.value = 0;
+                hvOsc.connect(hvF); hvF.connect(hvGain); hvGain.connect(audioCtx.destination);
+                hvOsc.start();
+                return true;
+            } catch (e) {
+                audioCtx = null;
+                return false;
+            }
+        }
+
+        function updateAudio() {
+            if (!audioCtx || !gantryGain || !hvGain) return;
+            try {
+                const now = audioCtx.currentTime;
+                const gVol = state.soundOn ? (state.gantryRpm / 180) * 0.035 : 0;
+                const hVol = state.soundOn && state.xrayOn ? 0.025 : 0;
+                gantryGain.gain.setTargetAtTime(gVol, now, 0.08);
+                gantryOsc.frequency.setTargetAtTime(55 + (state.gantryRpm / 180) * 85, now, 0.08);
+                hvGain.gain.setTargetAtTime(hVol, now, 0.06);
+            } catch (e) {}
+        }
+
+        // =========================================================================
+        // 7. LANGUAGE, TOUR & UI BINDINGS
+        // =========================================================================
+        function setLanguage(lang) {
+            state.lang = lang;
+            const t = i18n[lang];
+            document.documentElement.lang = lang;
+            document.title = t.pageTitle;
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.className = btn.dataset.lang === lang
+                    ? 'lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white shadow-sm transition'
+                    : 'lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition';
+            });
+
+            document.getElementById('app-title').textContent = t.appTitle;
+            document.getElementById('app-subtitle').textContent = t.appSubtitle;
+            document.getElementById('label-tour-top').textContent = t.tourBtn;
+            document.getElementById('label-xray').textContent = t.xrayBtn;
+            document.getElementById('label-theme').textContent = state.darkMode ? t.themeLight : t.themeDark;
+            document.getElementById('label-reset').textContent = t.resetBtn;
+            document.getElementById('label-sound').textContent = t.soundBtn;
+            document.getElementById('label-safety').textContent = t.safetyBtn;
+            document.getElementById('thermal-banner').textContent = t.thermalBanner;
+
+            document.getElementById('hdr-tel').textContent = t.hdrTel;
+            document.getElementById('lbl-emax').textContent = t.lblEmax;
+            document.getElementById('unit-kev').textContent = t.unitKev;
+            document.getElementById('lbl-lmin').textContent = t.lblLmin;
+            document.getElementById('unit-pm').textContent = t.unitPm;
+            document.getElementById('lbl-dose').textContent = t.lblDose;
+            document.getElementById('unit-msv').textContent = t.unitMsv;
+            document.getElementById('lbl-anode').textContent = t.lblAnode;
+            document.getElementById('hdr-monitor').textContent = t.hdrMonitor;
+
+            document.getElementById('hdr-ctrl').textContent = t.hdrCtrl;
+            const ctrlHidden = document.getElementById('ctrl-body').classList.contains('hidden');
+            document.getElementById('toggle-ctrl-btn').textContent = ctrlHidden ? t.expand : t.collapse;
+
+            document.getElementById('btn-p-spiral').textContent = t.pSpiral;
+            document.getElementById('btn-p-stop').textContent = t.pStop;
+            document.getElementById('btn-p-lung').textContent = t.pLung;
+            document.getElementById('btn-p-bone').textContent = t.pBone;
+
+            document.getElementById('lbl-phantom').textContent = t.lblPhantom;
+            document.getElementById('btn-ph-head').textContent = t.phHead;
+            document.getElementById('btn-ph-chest').textContent = t.phChest;
+            document.getElementById('btn-ph-cal').textContent = t.phCal;
+
+            document.getElementById('lbl-window').textContent = t.lblWindow;
+            document.getElementById('btn-w-soft').textContent = t.wSoft;
+            document.getElementById('btn-w-bone').textContent = t.wBone;
+            document.getElementById('btn-w-lung').textContent = t.wLung;
+
+            document.getElementById('lbl-u').textContent = t.lblU;
+            document.getElementById('unit-kv').textContent = t.unitKv;
+            document.getElementById('lbl-i').textContent = t.lblI;
+            document.getElementById('unit-ma').textContent = t.unitMa;
+            document.getElementById('lbl-rpm').textContent = t.lblRpm;
+            document.getElementById('unit-rpm').textContent = t.unitRpm;
+            document.getElementById('lbl-z').textContent = t.lblZ;
+
+            document.getElementById('btn-tour-prev').textContent = t.prev;
+            document.getElementById('btn-tour-next').textContent = t.next;
+
+            hotspotElements.forEach(item => {
+                const span = item.el.querySelector('.hs-txt');
+                if (span) span.textContent = t.stations[item.idx].short;
+            });
+
+            // Safety Modal text
+            const s = t.safe;
+            document.getElementById('safe-title').textContent = s.title;
+            document.getElementById('safe-subtitle').textContent = s.subtitle;
+            document.getElementById('safe-live-title').textContent = s.liveTitle;
+            document.getElementById('safe-lbl-dose').textContent = s.lblDose;
+            document.getElementById('safe-lbl-bg').textContent = s.lblBg;
+            document.getElementById('safe-lbl-therm').textContent = s.lblTherm;
+            document.getElementById('safe-lbl-pb').textContent = s.lblPb;
+            document.getElementById('safe-scale-title').textContent = s.scaleTitle;
+            document.getElementById('sc-ban').textContent = s.scBan;
+            document.getElementById('sc-dent').textContent = s.scDent;
+            document.getElementById('sc-cxr').textContent = s.scCxr;
+            document.getElementById('sc-bg').textContent = s.scBg;
+            document.getElementById('sc-cur').textContent = s.scCur;
+            document.getElementById('sc-chestct').textContent = s.scChestCt;
+            document.getElementById('safe-pros-title').textContent = s.prosTitle;
+            document.getElementById('safe-risks-title').textContent = s.risksTitle;
+            document.getElementById('safe-eco-title').textContent = s.ecoTitle;
+            document.getElementById('safe-pros-list').innerHTML = s.pros.map(x => `<li>${x}</li>`).join('');
+            document.getElementById('safe-risks-list').innerHTML = s.risks.map(x => `<li>${x}</li>`).join('');
+            document.getElementById('safe-eco-list').innerHTML = s.eco.map(x => `<li>${x}</li>`).join('');
+
+            renderActiveStation();
+            updatePhysicsUI();
+        }
+
+        function renderActiveStation() {
+            const t = i18n[state.lang];
+            const st = t.stations[state.activeStation];
+            document.getElementById('tour-step-badge').textContent = t.stepOf(state.activeStation + 1, tourStations.length);
+            document.getElementById('tour-title').textContent = st.title;
+            document.getElementById('tour-desc').textContent = st.desc;
+        }
+
+        function goToStation(index) {
+            state.activeStation = (index + tourStations.length) % tourStations.length;
+            const st = tourStations[state.activeStation];
+            renderActiveStation();
+            camTransition.targetPos.set(...st.camPos);
+            camTransition.targetLook.set(...st.target);
+            camTransition.active = true;
+        }
+
+        function toggleTheme() {
+            state.darkMode = !state.darkMode;
+            document.body.classList.toggle('dark-mode', state.darkMode);
+            const t = i18n[state.lang];
+            if (state.darkMode) {
+                scene.background.setHex(0x070d19);
+                scene.fog.color.setHex(0x070d19);
+                hemiLight.intensity = 0.35;
+                dirLight.intensity = 0.55;
+                document.getElementById('icon-theme').textContent = '☀️';
+                document.getElementById('label-theme').textContent = t.themeLight;
+            } else {
+                scene.background.setHex(0xeef2f6);
+                scene.fog.color.setHex(0xeef2f6);
+                hemiLight.intensity = 0.9;
+                dirLight.intensity = 0.9;
+                document.getElementById('icon-theme').textContent = '🌙';
+                document.getElementById('label-theme').textContent = t.themeDark;
+            }
+        }
+
+        function selectPhantom(p) {
+            state.phantom = p;
+            document.querySelectorAll('.ph-btn').forEach(b => {
+                b.className = b.dataset.phantom === p
+                    ? 'ph-btn py-1 rounded-md text-[11px] font-bold bg-sky-600 text-white transition'
+                    : 'ph-btn py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition';
+            });
+            updatePhysicsUI();
+        }
+
+        function selectWindow(w) {
+            state.winMode = w;
+            document.querySelectorAll('.win-btn').forEach(b => {
+                b.className = b.dataset.win === w
+                    ? 'win-btn py-1 rounded-md text-[11px] font-bold bg-teal-600 text-white transition'
+                    : 'win-btn py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition';
+            });
+            updatePhysicsUI();
+        }
+
+        function bindUI() {
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+            });
+
+            document.getElementById('btn-tour-top').addEventListener('click', () => document.getElementById('tour-bar').classList.toggle('hidden'));
+            document.getElementById('btn-tour-close').addEventListener('click', () => document.getElementById('tour-bar').classList.add('hidden'));
+            document.getElementById('btn-tour-prev').addEventListener('click', () => goToStation(state.activeStation - 1));
+            document.getElementById('btn-tour-next').addEventListener('click', () => goToStation(state.activeStation + 1));
+
+            // Safety Modal
+            const modal = document.getElementById('safety-modal');
+            document.getElementById('btn-safety').addEventListener('click', () => modal.classList.remove('hidden'));
+            document.getElementById('btn-safety-close').addEventListener('click', () => modal.classList.add('hidden'));
+            modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
+            window.addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.add('hidden'); });
+
+            // Top toggles
+            document.getElementById('btn-xray-top').addEventListener('click', () => {
+                state.xrayCutaway = !state.xrayCutaway;
+                gantryHousingMeshes.forEach(m => { m.material.opacity = state.xrayCutaway ? 0.20 : 0.96; });
+            });
+            document.getElementById('btn-theme').addEventListener('click', toggleTheme);
+            document.getElementById('btn-sound').addEventListener('click', () => {
+                ensureAudio();
+                state.soundOn = !state.soundOn;
+                if (state.soundOn && audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                document.getElementById('icon-sound').textContent = state.soundOn ? '🔊' : '🔇';
+                updateAudio();
+            });
+            document.getElementById('btn-reset-view').addEventListener('click', () => {
+                camTransition.targetPos.set(...defaultCam.pos);
+                camTransition.targetLook.set(...defaultCam.target);
+                camTransition.active = true;
+            });
+
+            // Scan Presets
+            document.getElementById('btn-p-spiral').addEventListener('click', () => {
+                if (state.anodePct >= 95) return;
+                state.thermalTrip = false;
+                state.xrayOn = true;
+                state.spiralMode = true;
+                if (state.gantryRpm < 60) {
+                    state.gantryRpm = 120;
+                    document.getElementById('slider-rpm').value = 120;
+                }
+                updatePhysicsUI();
+            });
+            document.getElementById('btn-p-stop').addEventListener('click', () => {
+                state.xrayOn = false;
+                state.spiralMode = false;
+                updatePhysicsUI();
+            });
+            document.getElementById('btn-p-lung').addEventListener('click', () => {
+                state.voltageKv = 100; state.currentMa = 80;
+                document.getElementById('slider-u').value = 100;
+                document.getElementById('slider-i').value = 80;
+                selectPhantom('chest');
+                selectWindow('lung');
+            });
+            document.getElementById('btn-p-bone').addEventListener('click', () => {
+                state.voltageKv = 140; state.currentMa = 350;
+                document.getElementById('slider-u').value = 140;
+                document.getElementById('slider-i').value = 350;
+                selectPhantom('head');
+                selectWindow('bone');
+            });
+
+            // Phantom & Window Selectors
+            document.querySelectorAll('.ph-btn').forEach(b => b.addEventListener('click', () => selectPhantom(b.dataset.phantom)));
+            document.querySelectorAll('.win-btn').forEach(b => b.addEventListener('click', () => selectWindow(b.dataset.win)));
+
+            // Sliders
+            document.getElementById('slider-u').addEventListener('input', e => { state.voltageKv = Number(e.target.value); updatePhysicsUI(); });
+            document.getElementById('slider-i').addEventListener('input', e => { state.currentMa = Number(e.target.value); updatePhysicsUI(); });
+            document.getElementById('slider-rpm').addEventListener('input', e => { state.gantryRpm = Number(e.target.value); updatePhysicsUI(); });
+            document.getElementById('slider-z').addEventListener('input', e => {
+                state.spiralMode = false;
+                state.tableZ = Number(e.target.value);
+                updatePhysicsUI();
+            });
+
+            document.getElementById('toggle-ctrl-btn').addEventListener('click', e => {
+                const hidden = document.getElementById('ctrl-body').classList.toggle('hidden');
+                const t = i18n[state.lang];
+                e.target.textContent = hidden ? t.expand : t.collapse;
+            });
+        }
+
+        // =========================================================================
+        // 8. ANIMATION LOOP (60 FPS)
+        // =========================================================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+
+            if (camTransition.active) {
+                camera.position.lerp(camTransition.targetPos, 0.06);
+                controls.target.lerp(camTransition.targetLook, 0.06);
+                if (camera.position.distanceTo(camTransition.targetPos) < 0.15) {
+                    camTransition.active = false;
+                }
+            }
+            controls.update();
+
+            // 1. Rotate Slip-Ring Assembly & Tungsten Anode Disk
+            const radPerSec = (state.gantryRpm / 60) * Math.PI * 2;
+            state.gantryAngle += radPerSec * dt;
+            rotatingAssembly.rotation.z = state.gantryAngle;
+            anodeDiskMesh.rotation.x += (state.xrayOn ? 25 : 4) * dt;
+
+            // 2. Spiral CT Automatic Table Motion along Z
+            if (state.spiralMode && state.xrayOn) {
+                state.tableZ += state.tableDir * 24 * dt;
+                if (state.tableZ > 95) { state.tableZ = 95; state.tableDir = -1; }
+                if (state.tableZ < -95) { state.tableZ = -95; state.tableDir = 1; }
+                document.getElementById('slider-z').value = Math.round(state.tableZ);
+            }
+            const targetTableZ = 0.65 - (state.tableZ / 100) * 0.65;
+            tableGroup.position.z += (targetTableZ - tableGroup.position.z) * Math.min(1, dt * 8);
+
+            // 3. Anode Thermal Model (Heats when X-ray ON proportional to U * I, cools when OFF)
+            if (state.xrayOn) {
+                const powerKw = (state.voltageKv * state.currentMa) / 1000; // 4 to 70 kW
+                state.anodeTempC = Math.min(2200, state.anodeTempC + powerKw * 4.5 * dt);
+            } else {
+                state.anodeTempC = Math.max(85, state.anodeTempC - 160 * dt);
+            }
+            state.anodePct = Math.max(0, Math.min(100, ((state.anodeTempC - 85) / (2100 - 85)) * 100));
+            if (state.anodePct >= 95 && state.xrayOn) {
+                state.xrayOn = false;
+                state.spiralMode = false;
+                state.thermalTrip = true;
+            } else if (state.anodePct < 75 && state.thermalTrip) {
+                state.thermalTrip = false;
+            }
+            anodeMat.emissiveIntensity = (state.anodePct / 100) * 2.2;
+
+            // 4. X-Ray Fan Beam, Electron Stream & Detector Pulsing
+            fanBeamMesh.visible = state.xrayOn;
+            xrayPhotonParticles.points.visible = state.xrayOn;
+            electronParticles.points.visible = state.xrayOn;
+
+            if (state.xrayOn) {
+                fanBeamMat.opacity = 0.14 + (state.currentMa / 500) * 0.25;
+                // Electrons accelerating from cathode (-0.21) to anode (+0.16)
+                const ePos = electronParticles.points.geometry.attributes.position;
+                for (let i = 0; i < electronParticles.prog.length; i++) {
+                    electronParticles.prog[i] = (electronParticles.prog[i] + dt * 3.8) % 1;
+                    ePos.setXYZ(i, -0.21 + electronParticles.prog[i] * 0.37, (Math.random() - 0.5) * 0.02, (Math.random() - 0.5) * 0.02);
+                }
+                ePos.needsUpdate = true;
+
+                // X-ray photons traveling down fan beam
+                const pPos = xrayPhotonParticles.points.geometry.attributes.position;
+                for (let i = 0; i < xrayPhotonParticles.prog.length; i++) {
+                    xrayPhotonParticles.prog[i] = (xrayPhotonParticles.prog[i] + dt * 2.8) % 1;
+                    const l = xrayPhotonParticles.prog[i];
+                    pPos.setXYZ(i, Math.sin(xrayPhotonParticles.angle[i]) * l * 2.0, 0.85 - l * 1.9, 0);
+                }
+                pPos.needsUpdate = true;
+
+                // Pulse scintillation detectors
+                detectorMats.forEach((m, idx) => {
+                    const edgeFactor = Math.abs((idx / (detectorMats.length - 1)) - 0.5) * 2;
+                    m.emissiveIntensity = 0.35 + edgeFactor * 1.1 + Math.random() * 0.25;
+                });
+            } else {
+                detectorMats.forEach(m => { m.emissiveIntensity = 0.08; });
+            }
+
+            // 5. Update 2D CT Monitor & Telemetry
+            drawCTMonitor();
+            updatePhysicsUI();
+            updateHotspots();
+
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        window.onload = function () {
+            initThree();
+            bindUI();
+            setLanguage('ru');
+            goToStation(0);
+            animate();
+        };
+    </script>
+</body>
+</html>

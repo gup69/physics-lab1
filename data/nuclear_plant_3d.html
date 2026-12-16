@@ -1,0 +1,2160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D-Симулятор АЭС — ВВЭР-1000 • Интерактивная экскурсия</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #0b1120;
+            color: #f8fafc;
+            user-select: none;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        /* Glassmorphism HUD */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.84);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.55);
+        }
+
+        /* Custom Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: rgba(51, 65, 85, 0.9);
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #22d3ee;
+            border: 2px solid #f8fafc;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(34, 211, 238, 0.75);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type="range"].blue-slider::-webkit-slider-thumb {
+            background: #38bdf8;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.75);
+        }
+        input[type="range"].amber-slider::-webkit-slider-thumb {
+            background: #f59e0b;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.75);
+        }
+
+        /* 3D Hotspot Labels */
+        .hotspot-label {
+            position: absolute;
+            z-index: 10;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+        .hotspot-label:hover {
+            transform: translate(-50%, -50%) scale(1.08);
+            z-index: 20;
+        }
+        .hotspot-num {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #06b6d4;
+            color: #082f49;
+            font-size: 10px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.85);
+            animation: pulse-cyan 2.2s infinite;
+        }
+        .hotspot-active .hotspot-num {
+            background: #f59e0b;
+            color: #1e293b;
+            box-shadow: 0 0 12px rgba(245, 158, 11, 1);
+        }
+        @keyframes pulse-cyan {
+            0% { box-shadow: 0 0 0 0 rgba(6, 182, 212, 0.7); }
+            70% { box-shadow: 0 0 0 7px rgba(6, 182, 212, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(6, 182, 212, 0); }
+        }
+
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.6);
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- 3D Projected Hotspots Layer -->
+    <div id="hotspots-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- UI Overlay -->
+    <div class="fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-2.5 sm:p-4">
+
+        <!-- TOP BAR: Title, Live Telemetry, Language Switcher & Quick Actions -->
+        <header class="flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+            <!-- Brand / Title -->
+            <div class="glass-panel rounded-xl px-3 py-2 flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-400 shrink-0">
+                    <!-- Atom / Nuclear Icon -->
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+                        <ellipse cx="12" cy="12" rx="9" ry="3.8" stroke-width="1.6"/>
+                        <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(60 12 12)" stroke-width="1.6"/>
+                        <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(120 12 12)" stroke-width="1.6"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="app-title" class="text-sm sm:text-base font-bold tracking-tight text-white leading-tight">3D-Симулятор АЭС</h1>
+                    <p id="app-subtitle" class="text-[11px] text-slate-400 hidden sm:block">Реактор ВВЭР-1000 • Двухконтурная схема</p>
+                </div>
+            </div>
+
+            <!-- Live Telemetry Strip -->
+            <div class="glass-panel rounded-xl px-3 py-1.5 flex items-center gap-3 sm:gap-4 overflow-x-auto max-w-full">
+                <div class="flex flex-col">
+                    <span id="lbl-epower" class="text-[10px] uppercase tracking-wider text-slate-400">Эл. мощность</span>
+                    <span class="text-sm sm:text-base font-bold text-amber-400"><span id="tel-epower">680</span> <span id="unit-mw" class="text-xs font-normal text-slate-300">МВт</span></span>
+                </div>
+                <div class="h-6 w-px bg-slate-700/80"></div>
+                <div class="flex flex-col">
+                    <span id="lbl-tpower" class="text-[10px] uppercase tracking-wider text-slate-400">Тепл. мощность</span>
+                    <span class="text-xs sm:text-sm font-semibold text-cyan-300"><span id="tel-tpower">2000</span> <span id="unit-mwt" class="text-xs font-normal text-slate-300">МВт(т)</span></span>
+                </div>
+                <div class="h-6 w-px bg-slate-700/80 hidden sm:block"></div>
+                <div class="flex-col hidden sm:flex">
+                    <span id="lbl-coretemp" class="text-[10px] uppercase tracking-wider text-slate-400">Т° зоны / P</span>
+                    <span class="text-xs sm:text-sm font-semibold text-orange-300"><span id="tel-temp">310</span>°C / <span id="tel-press">15.7</span> <span id="unit-mpa">МПа</span></span>
+                </div>
+                <div class="h-6 w-px bg-slate-700/80 hidden md:block"></div>
+                <div class="flex-col hidden md:flex">
+                    <span id="lbl-eff" class="text-[10px] uppercase tracking-wider text-slate-400">КПД (η)</span>
+                    <span class="text-xs sm:text-sm font-semibold text-sky-400"><span id="tel-eff">34</span>%</span>
+                </div>
+                <div class="h-6 w-px bg-slate-700/80"></div>
+                <div class="flex flex-col">
+                    <span id="lbl-grid" class="text-[10px] uppercase tracking-wider text-slate-400">Сеть</span>
+                    <div class="flex items-center gap-1.5">
+                        <span id="tel-freq" class="text-sm sm:text-base font-bold text-emerald-400">50.00</span>
+                        <span id="unit-hz" class="text-xs text-slate-400">Гц</span>
+                        <span id="tel-status" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Норма</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Language Switcher & Quick Toggles -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <!-- Segmented Language Switcher [РУС | ҚАЗ | ENG] -->
+                <div class="glass-panel rounded-xl p-1 flex items-center gap-0.5" role="group" aria-label="Language switcher">
+                    <button data-lang="ru" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-cyan-600 text-white shadow transition">РУС</button>
+                    <button data-lang="kk" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-700/80 transition">ҚАЗ</button>
+                    <button data-lang="en" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-700/80 transition">ENG</button>
+                </div>
+
+                <!-- Quick Toggles -->
+                <div class="glass-panel rounded-xl p-1 flex items-center gap-1">
+                    <button id="btn-tour-top" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-400/40 transition flex items-center gap-1">
+                        <span>🧭</span>
+                        <span class="hidden xl:inline" id="label-tour-top">Экскурсия</span>
+                    </button>
+                    <button id="btn-eco" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-400/50 transition flex items-center gap-1">
+                        <span>🌿</span>
+                        <span class="hidden sm:inline" id="label-eco">Экология</span>
+                    </button>
+                    <button id="btn-daynight" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-amber-300 border border-slate-600/50 transition flex items-center gap-1">
+                        <span id="icon-daynight">☀️</span>
+                        <span class="hidden sm:inline" id="label-daynight">День</span>
+                    </button>
+                    <button id="btn-xray-top" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-cyan-500/25 hover:bg-cyan-500/35 text-cyan-300 border border-cyan-400/50 transition flex items-center gap-1">
+                        <span>🔍</span>
+                        <span class="hidden sm:inline" id="label-xray">Разрез</span>
+                    </button>
+                    <button id="btn-sound" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-600/50 transition flex items-center gap-1">
+                        <span id="icon-sound">🔇</span>
+                        <span class="hidden md:inline" id="label-sound">Звук</span>
+                    </button>
+                    <button id="btn-reset-view" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-600/50 transition flex items-center gap-1">
+                        <span>↺</span>
+                        <span class="hidden xl:inline" id="label-reset">Сброс вида</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ALARM BANNER (Overheating / Auto-SCRAM) -->
+        <div id="alarm-banner" class="hidden pointer-events-auto self-center mt-2 px-4 py-1.5 rounded-full bg-rose-600/95 border border-rose-300/60 text-white text-xs font-semibold shadow-lg animate-pulse">
+            ⚠️ Внимание: перегрев активной зоны!
+        </div>
+
+        <!-- MIDDLE ROW: Left Tour Panel & Right Control Panel -->
+        <div class="flex-1 flex items-start justify-between gap-3 my-2.5 overflow-hidden">
+
+            <!-- LEFT PANEL: Virtual Tour / Excursion -->
+            <aside id="tour-panel" class="pointer-events-auto flex flex-col max-h-full w-72 sm:w-80 transition-all duration-300">
+                <div class="glass-panel rounded-xl overflow-hidden flex flex-col max-h-[calc(100vh-180px)]">
+                    <!-- Panel Header -->
+                    <div class="px-3.5 py-2.5 border-b border-slate-700/60 flex items-center justify-between bg-slate-800/40">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                            <h2 id="hdr-tour" class="text-xs font-semibold uppercase tracking-wider text-slate-200">Экскурсия по АЭС</h2>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button id="toggle-tour-btn" class="text-xs text-slate-400 hover:text-white px-1.5 py-0.5 rounded bg-slate-700/50">Свернуть</button>
+                            <button id="btn-tour-close" title="Close" class="text-xs text-slate-400 hover:text-rose-300 px-1.5 py-0.5 rounded bg-slate-700/50">✕</button>
+                        </div>
+                    </div>
+
+                    <!-- Tour Body -->
+                    <div id="tour-body" class="p-3.5 overflow-y-auto custom-scroll space-y-3">
+                        <!-- Station Pills -->
+                        <div id="station-pills" class="flex flex-wrap gap-1"></div>
+
+                        <!-- Active Station Card -->
+                        <div class="bg-slate-800/60 rounded-lg p-3 border border-slate-700/60">
+                            <div class="flex items-center justify-between mb-1">
+                                <span id="tour-step-badge" class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Станция 1 из 8</span>
+                                <span id="tour-energy-tag" class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Обзор</span>
+                            </div>
+                            <h3 id="tour-title" class="text-sm font-bold text-white mb-1.5">1. Общий вид АЭС</h3>
+                            <p id="tour-desc" class="text-xs text-slate-300 leading-relaxed"></p>
+                        </div>
+
+                        <!-- Navigation Buttons -->
+                        <div class="flex items-center justify-between gap-2">
+                            <button id="btn-tour-prev" class="flex-1 py-1.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/50 text-xs font-medium text-slate-200 transition">← Назад</button>
+                            <button id="btn-tour-next" class="flex-1 py-1.5 px-3 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs font-medium text-white shadow-lg shadow-cyan-900/40 transition">Далее →</button>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- RIGHT PANEL: Control Desk -->
+            <aside class="pointer-events-auto flex flex-col max-h-full w-72 sm:w-80 transition-all duration-300 ml-auto">
+                <div class="glass-panel rounded-xl overflow-hidden flex flex-col max-h-[calc(100vh-180px)]">
+                    <!-- Panel Header -->
+                    <div class="px-3.5 py-2.5 border-b border-slate-700/60 flex items-center justify-between bg-slate-800/40">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                            <h2 id="hdr-ctrl" class="text-xs font-semibold uppercase tracking-wider text-slate-200">Пульт управления</h2>
+                        </div>
+                        <button id="toggle-ctrl-btn" class="text-xs text-slate-400 hover:text-white px-1.5 py-0.5 rounded bg-slate-700/50">Свернуть</button>
+                    </div>
+
+                    <!-- Controls Body -->
+                    <div id="ctrl-body" class="p-3.5 overflow-y-auto custom-scroll space-y-3.5">
+
+                        <!-- Slider 1: Control Rods Extraction -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span id="lbl-rods" class="text-slate-300 font-medium">Извлечение стержней СУЗ</span>
+                                <span class="font-bold text-cyan-400"><span id="val-rods">68</span>%</span>
+                            </div>
+                            <input type="range" id="slider-rods" min="0" max="100" step="1" value="68">
+                        </div>
+
+                        <!-- Slider 2: Coolant / Circulation Flow -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span id="lbl-cooling" class="text-slate-300 font-medium">Охлаждение / Циркуляция</span>
+                                <span class="font-bold text-sky-400"><span id="val-cooling">75</span>%</span>
+                            </div>
+                            <input type="range" id="slider-cooling" class="blue-slider" min="10" max="100" step="1" value="75">
+                        </div>
+
+                        <!-- Slider 3: City Power Demand -->
+                        <div class="pt-1 border-t border-slate-700/60">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span id="lbl-load" class="text-slate-300 font-medium">Потребление города</span>
+                                <span class="font-bold text-amber-400"><span id="val-load">694</span> <span id="unit-mw-load">МВт</span></span>
+                            </div>
+                            <input type="range" id="slider-load" class="amber-slider" min="100" max="1000" step="5" value="695">
+                            <div class="mt-1.5 flex items-center justify-between text-[11px] text-slate-400">
+                                <span id="lbl-city-lit">Освещение города:</span>
+                                <span id="val-city-lit" class="font-semibold text-amber-300">100%</span>
+                            </div>
+                        </div>
+
+                        <!-- X-Ray Checkbox -->
+                        <label class="flex items-center justify-between p-2 rounded-lg bg-slate-800/60 border border-slate-700/60 cursor-pointer">
+                            <span id="lbl-xray-chk" class="text-xs font-medium text-slate-200">Разрез зданий (Рентген)</span>
+                            <input type="checkbox" id="chk-xray" checked class="w-4 h-4 accent-cyan-500 rounded cursor-pointer">
+                        </label>
+
+                        <!-- Action Buttons -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="btn-autobalance" class="py-2 px-2 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-xs font-semibold text-white shadow transition">
+                                ⚡ Автобаланс 50 Гц
+                            </button>
+                            <button id="btn-scram" class="py-2 px-2 rounded-lg bg-rose-600/95 hover:bg-rose-500 text-xs font-bold text-white shadow shadow-rose-900/50 border border-rose-400/50 transition">
+                                ☢️ АЗ-5 / SCRAM
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- BOTTOM BAR: Physics Formula & Energy Conversion Chain -->
+        <footer class="pointer-events-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="glass-panel rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-3 w-full">
+                <!-- Physics Formula -->
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span id="lbl-physics" class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-semibold border border-cyan-500/30">Физика</span>
+                    <span class="font-mono text-slate-200">
+                        <span id="f-lhs">P_эл</span> = η · <span id="f-rhs">P_тепл</span> =
+                        <span id="f-eta" class="text-sky-400 font-bold">0.34</span> ×
+                        <span id="f-th" class="text-cyan-300 font-bold">2040</span> =
+                        <span id="f-el" class="text-amber-400 font-bold">693.6 МВт</span>
+                    </span>
+                </div>
+
+                <!-- Energy Chain -->
+                <div class="hidden lg:flex items-center gap-1.5 text-[11px] font-medium">
+                    <div id="chain-1" class="px-2 py-1 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200">Ядерная (U-235)</div>
+                    <span class="text-slate-500">→</span>
+                    <div id="chain-2" class="px-2 py-1 rounded bg-orange-500/20 border border-orange-400/40 text-orange-200">Тепловая (1–2 контур)</div>
+                    <span class="text-slate-500">→</span>
+                    <div id="chain-3" class="px-2 py-1 rounded bg-indigo-500/20 border border-indigo-400/40 text-indigo-200">Механическая</div>
+                    <span class="text-slate-500">→</span>
+                    <div id="chain-4" class="px-2 py-1 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200">Электрическая</div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ECOLOGY MODAL WINDOW -->
+    <div id="eco-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-md">
+        <div class="glass-panel rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-emerald-500/35 shadow-2xl">
+            <!-- Modal Header -->
+            <div class="px-5 py-3.5 border-b border-slate-700/70 bg-emerald-950/30 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-lg">🌿</div>
+                    <div>
+                        <h2 id="eco-title" class="text-sm sm:text-base font-bold text-white leading-tight">Экология атомной энергетики (АЭС)</h2>
+                        <p id="eco-subtitle" class="text-[11px] text-emerald-300/90">Углеродный след, радиационная безопасность и барьеры защиты</p>
+                    </div>
+                </div>
+                <button id="btn-eco-close" aria-label="Close" class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-rose-500/25 hover:text-rose-300 text-slate-300 border border-slate-600/50 transition flex items-center justify-center text-sm font-bold">✕</button>
+            </div>
+
+            <!-- Modal Scrollable Content -->
+            <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4">
+                <!-- Live Station Eco-Telemetry -->
+                <div class="rounded-xl bg-slate-800/70 border border-emerald-500/30 p-3.5">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <span id="eco-live-title" class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Живая эко-телеметрия АЭС</span>
+                        <span id="eco-live-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Барьеры в норме</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <div class="rounded-lg bg-slate-900/70 p-2.5 border border-slate-700/60">
+                            <div id="eco-lbl-power" class="text-[10px] text-slate-400 uppercase">Чистая выработка</div>
+                            <div id="eco-live-power" class="text-sm font-bold text-amber-400 mt-0.5">693.6 МВт</div>
+                        </div>
+                        <div class="rounded-lg bg-slate-900/70 p-2.5 border border-slate-700/60">
+                            <div id="eco-lbl-co2" class="text-[10px] text-slate-400 uppercase">Экономия CO₂</div>
+                            <div id="eco-live-co2" class="text-sm font-bold text-emerald-400 mt-0.5">568.8 т/ч</div>
+                        </div>
+                        <div class="rounded-lg bg-slate-900/70 p-2.5 border border-slate-700/60">
+                            <div id="eco-lbl-safety" class="text-[10px] text-slate-400 uppercase">Безопасность зоны</div>
+                            <div id="eco-live-safety" class="text-xs font-semibold text-emerald-300 mt-1">Норма (310°C)</div>
+                        </div>
+                        <div class="rounded-lg bg-slate-900/70 p-2.5 border border-slate-700/60">
+                            <div id="eco-lbl-exhaust" class="text-[10px] text-slate-400 uppercase">Выброс градирни</div>
+                            <div id="eco-live-exhaust" class="text-xs font-semibold text-cyan-300 mt-1">100% H₂O • 0 Бк</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lifecycle Carbon Footprint Comparison Scale -->
+                <div class="rounded-xl bg-slate-800/60 border border-slate-700/60 p-3.5 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                        <span id="eco-fp-label" class="text-xs font-semibold text-slate-200">Углеродный след жизненного цикла (г CO₂/кВт·ч)</span>
+                    </div>
+                    <!-- Wind -->
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span id="fp-wind" class="w-28 text-slate-300 shrink-0">Ветер (ВЭС)</span>
+                        <div class="flex-1 h-2 bg-slate-900 rounded-full overflow-hidden">
+                            <div class="h-full bg-sky-400 rounded-full" style="width: 2%"></div>
+                        </div>
+                        <span class="w-16 text-right font-mono text-slate-300">11 г</span>
+                    </div>
+                    <!-- Nuclear (Highlighted) -->
+                    <div class="flex items-center gap-2 text-xs p-1.5 -mx-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/50">
+                        <span id="fp-nuclear" class="w-28 font-bold text-emerald-300 shrink-0">⚛️ АЭС (ВВЭР)</span>
+                        <div class="flex-1 h-2.5 bg-slate-900 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full" style="width: 2.5%"></div>
+                        </div>
+                        <span class="w-16 text-right font-mono font-bold text-emerald-300">~12 г</span>
+                    </div>
+                    <!-- Hydro -->
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span id="fp-hydro" class="w-28 text-slate-300 shrink-0">Гидро (ГЭС)</span>
+                        <div class="flex-1 h-2 bg-slate-900 rounded-full overflow-hidden">
+                            <div class="h-full bg-cyan-500 rounded-full" style="width: 3.5%"></div>
+                        </div>
+                        <span class="w-16 text-right font-mono text-slate-300">24 г</span>
+                    </div>
+                    <!-- Solar -->
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span id="fp-solar" class="w-28 text-slate-300 shrink-0">Солнце (СЭС)</span>
+                        <div class="flex-1 h-2 bg-slate-900 rounded-full overflow-hidden">
+                            <div class="h-full bg-amber-400 rounded-full" style="width: 6%"></div>
+                        </div>
+                        <span class="w-16 text-right font-mono text-slate-300">48 г</span>
+                    </div>
+                    <!-- Natural Gas -->
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span id="fp-gas" class="w-28 text-slate-300 shrink-0">Газовая ТЭС</span>
+                        <div class="flex-1 h-2 bg-slate-900 rounded-full overflow-hidden">
+                            <div class="h-full bg-orange-400 rounded-full" style="width: 60%"></div>
+                        </div>
+                        <span class="w-16 text-right font-mono text-orange-300">490 г</span>
+                    </div>
+                    <!-- Coal -->
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span id="fp-coal" class="w-28 text-slate-300 shrink-0">Угольная ТЭС</span>
+                        <div class="flex-1 h-2 bg-slate-900 rounded-full overflow-hidden">
+                            <div class="h-full bg-rose-500 rounded-full" style="width: 100%"></div>
+                        </div>
+                        <span class="w-16 text-right font-mono text-rose-300">820 г</span>
+                    </div>
+                </div>
+
+                <!-- Two-Column Cards: Advantages vs Risks -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="rounded-xl bg-emerald-950/25 border border-emerald-500/30 p-3.5">
+                        <h3 id="eco-pros-title" class="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2">✅ Экологические плюсы</h3>
+                        <ul id="eco-pros-list" class="space-y-1.5 text-xs text-slate-200 list-disc list-inside leading-relaxed"></ul>
+                    </div>
+                    <div class="rounded-xl bg-rose-950/25 border border-rose-500/30 p-3.5">
+                        <h3 id="eco-risks-title" class="text-xs font-bold uppercase tracking-wider text-rose-400 mb-2">⚠️ Экологические риски</h3>
+                        <ul id="eco-risks-list" class="space-y-1.5 text-xs text-slate-200 list-disc list-inside leading-relaxed"></ul>
+                    </div>
+                </div>
+
+                <!-- Modern Safety & Eco-Protection Technologies -->
+                <div class="rounded-xl bg-cyan-950/25 border border-cyan-500/30 p-3.5">
+                    <h3 id="eco-measures-title" class="text-xs font-bold uppercase tracking-wider text-cyan-400 mb-2">🛡️ Современные технологии безопасности и защиты</h3>
+                    <ul id="eco-measures-list" class="space-y-1.5 text-xs text-slate-200 list-disc list-inside leading-relaxed"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 0. TRILINGUAL LOCALIZATION DICTIONARY (РУС | ҚАЗ | ENG)
+        // =========================================================================
+        const i18n = {
+            ru: {
+                pageTitle: "3D-Симулятор АЭС — ВВЭР-1000 • Интерактивная экскурсия",
+                appTitle: "3D-Симулятор АЭС",
+                appSubtitle: "Реактор ВВЭР-1000 • Двухконтурная схема",
+                lblEPower: "Эл. мощность",
+                lblTPower: "Тепл. мощность",
+                lblCoreTemp: "Т° зоны / P",
+                lblEff: "КПД (η)",
+                lblGrid: "Сеть",
+                unitMW: "МВт",
+                unitMWt: "МВт(т)",
+                unitMPa: "МПа",
+                unitHz: "Гц",
+                unitTH: "т/ч",
+                tourBtn: "Экскурсия",
+                ecoBtn: "Экология",
+                day: "День",
+                night: "Ночь",
+                xray: "Разрез",
+                sound: "Звук",
+                resetView: "Сброс вида",
+                hdrTour: "Экскурсия по АЭС",
+                hdrCtrl: "Пульт управления",
+                collapse: "Свернуть",
+                expand: "Развернуть",
+                prev: "← Назад",
+                next: "Далее →",
+                stepOf: (a, b) => `Станция ${a} из ${b}`,
+                lblRods: "Извлечение стержней СУЗ",
+                lblCooling: "Охлаждение / Циркуляция",
+                lblLoad: "Потребление города",
+                lblCityLit: "Освещение города:",
+                lblXrayChk: "Разрез зданий (Рентген)",
+                btnAuto: "⚡ Автобаланс 50 Гц",
+                btnScram: "☢️ АЗ-5 / SCRAM",
+                lblPhysics: "Физика",
+                fLhs: "P_эл",
+                fRhs: "P_тепл",
+                chain: ["Ядерная (U-235)", "Тепловая (1–2 контур)", "Механическая", "Электрическая"],
+                statusNormal: "Норма",
+                statusDeficit: "Дефицит",
+                statusOverload: "Избыток",
+                statusStop: "Останов",
+                statusOverheat: "Перегрев!",
+                alarmOverheat: "⚠️ Внимание: перегрев активной зоны (>330 °C)! Увеличьте охлаждение или опустите стержни СУЗ.",
+                alarmAutoScram: "☢️ СРАБОТАЛА АВТОМАТИЧЕСКАЯ ЗАЩИТА АЗ-5 (SCRAM): критический перегрев (>380 °C)! Стержни сброшены.",
+                alarmManualScram: "☢️ АКТИВИРОВАНА АВАРИЙНАЯ ЗАЩИТА АЗ-5 (SCRAM): цепная реакция заглушена.",
+                eco: {
+                    title: "Экология атомной энергетики (АЭС)",
+                    subtitle: "Углеродный след, радиационная безопасность и барьеры защиты",
+                    liveTitle: "Живая эко-телеметрия АЭС",
+                    lblPower: "Чистая выработка",
+                    lblCo2: "Экономия CO₂ (vs уголь)",
+                    lblSafety: "Безопасность зоны",
+                    lblExhaust: "Выброс градирни",
+                    exhaustVal: "100% H₂O • 0 Бк",
+                    badgeNormal: "4 барьера в норме",
+                    badgeWarn: "Тепловая тревога!",
+                    badgeScram: "Защита АЗ-5 (SCRAM)",
+                    safetyNormal: (temp) => `Норма (${temp}°C)`,
+                    safetyWarn: (temp) => `Перегрев (${temp}°C)`,
+                    safetyScram: "Заглушен (АЗ-5)",
+                    fpLabel: "Углеродный след жизненного цикла (г CO₂/кВт·ч)",
+                    fpWind: "Ветер (ВЭС)",
+                    fpNuclear: "⚛️ АЭС (ВВЭР)",
+                    fpHydro: "Гидро (ГЭС)",
+                    fpSolar: "Солнце (СЭС)",
+                    fpGas: "Газовая ТЭС",
+                    fpCoal: "Угольная ТЭС",
+                    prosTitle: "✅ Экологические плюсы",
+                    pros: [
+                        "Нулевые выбросы парниковых газов (CO₂), сажи и серы при выработке энергии.",
+                        "Минимальная площадь землеотвода на 1 МВт мощности среди всех источников.",
+                        "Надёжная базовая генерация 24/7 независимо от погоды и времени года.",
+                        "Из градирни выходит только чистый водяной пар (H₂O) без радиации."
+                    ],
+                    risksTitle: "⚠️ Экологические риски",
+                    risks: [
+                        "Необходимость долговременного безопасного хранения ОЯТ и РАО.",
+                        "Тепловое воздействие сбросной воды охлаждения на местные водоёмы.",
+                        "Высочайшие требования к радиационной и технологической безопасности.",
+                        "Экологический след добычи и обогащения урановой руды."
+                    ],
+                    measuresTitle: "🛡️ Современные технологии безопасности и защиты",
+                    measures: [
+                        "4 физических барьера глубокоэшелонированной защиты: керамическая таблетка UO₂, циркониевая оболочка ТВЭЛ, стальной корпус реактора и герметичная железобетонная оболочка.",
+                        "Пассивные системы отвода тепла (СПОТ) и устройство локализации расплава (ловушка расплава) работают даже без электричества.",
+                        "Замкнутый ядерный топливный цикл (ЗЯТЦ) и переработка ОЯТ радикально сокращают объём и срок активности отходов."
+                    ]
+                },
+                stations: [
+                    { short: "Обзор", tag: "Двухконтурная АЭС", title: "1. Общий вид АЭС", desc: "Атомная электростанция с реактором ВВЭР-1000 работает по безопасной двухконтурной схеме: радиоактивная вода 1-го контура полностью изолирована внутри гермооболочки и передаёт тепло чистому пару 2-го контура." },
+                    { short: "Реактор", tag: "Ядерная энергия", title: "2. Реактор ВВЭР и активная зона", desc: "Внутри прочного стального корпуса реактора под давлением 15.7 МПа находится активная зона с урановым топливом (ТВЭЛами). При делении ядер U-235 выделяется тепло и возникает характерное голубое черенковское свечение." },
+                    { short: "СУЗ / АЗ-5", tag: "Управление", title: "3. Стержни СУЗ и защита АЗ-5", desc: "Поглощающие стержни из карбида бора регулируют скорость цепной реакции. Чем выше они извлечены, тем больше мощность. При нажатии АЗ-5 (SCRAM) стержни мгновенно падают в активную зону и глушат реактор." },
+                    { short: "1-й контур", tag: "Теплообмен", title: "4. 1-й контур и парогенератор", desc: "Главный циркуляционный насос (ГЦН) прокачивает горячую воду под высоким давлением (чтобы она не кипела) через парогенератор. Компенсатор давления поддерживает стабильные 15.7 МПа." },
+                    { short: "Турбина", tag: "2-й контур", title: "5. Паровая турбина и 2-й контур", desc: "Чистый нерадиоактивный пар из парогенератора поступает в цилиндры высокого и низкого давления (ЦВД и ЦНД) паровой турбины, раскручивая её ротор. Затем пар охлаждается в конденсаторе и возвращается назад." },
+                    { short: "Градирня", tag: "3-й контур", title: "6. Градирня и 3-й контур охлаждения", desc: "Гиперболоидная градирня охлаждает техническую воду 3-го контура, отводя лишнее тепло от конденсатора. Белые облака над градирней — это обычный чистый водяной пар, а не дым и не радиация." },
+                    { short: "ЛЭП", tag: "Генерация", title: "7. Генератор, трансформатор и ЛЭП", desc: "Генератор на одном валу с турбиной вырабатывает переменный ток. Повышающий трансформатор поднимает напряжение для эффективной передачи энергии по высоковольтным линиям электропередачи (ЛЭП)." },
+                    { short: "Город", tag: "Энергосеть", title: "8. Энергосистема города", desc: "АЭС способна круглосуточно обеспечивать мегаполис базовой электроэнергией без выбросов CO₂. Попробуйте изменить потребление города и сбалансировать сеть на частоте 50.00 Гц!" }
+                ]
+            },
+            kk: {
+                pageTitle: "АЭС 3D Симуляторы — ВВЭР-1000 • Интерактивті экскурсия",
+                appTitle: "АЭС 3D Симуляторы",
+                appSubtitle: "ВВЭР-1000 реакторы • Екі контурлы сұлба",
+                lblEPower: "Эл. қуат",
+                lblTPower: "Жылу қуаты",
+                lblCoreTemp: "Аймақ Т° / P",
+                lblEff: "ПӘК (η)",
+                lblGrid: "Желі",
+                unitMW: "МВт",
+                unitMWt: "МВт(ж)",
+                unitMPa: "МПа",
+                unitHz: "Гц",
+                unitTH: "т/сағ",
+                tourBtn: "Экскурсия",
+                ecoBtn: "Экология",
+                day: "Күн",
+                night: "Түн",
+                xray: "Қима",
+                sound: "Дыбыс",
+                resetView: "Көріністі қалпына келтіру",
+                hdrTour: "АЭС экскурсиясы",
+                hdrCtrl: "Басқару пульті",
+                collapse: "Жию",
+                expand: "Ашу",
+                prev: "← Артқа",
+                next: "Келесі →",
+                stepOf: (a, b) => `${b} ішінен ${a}-станция`,
+                lblRods: "БҚЖ өзектерін шығару",
+                lblCooling: "Салқындату / Айналым",
+                lblLoad: "Қала тұтынуы",
+                lblCityLit: "Қаланы жарықтандыру:",
+                lblXrayChk: "Ғимарат қимасы (Рентген)",
+                btnAuto: "⚡ Автобаланс 50 Гц",
+                btnScram: "☢️ АҚ-5 / SCRAM",
+                lblPhysics: "Физика",
+                fLhs: "P_эл",
+                fRhs: "P_жылу",
+                chain: ["Ядролық (U-235)", "Жылу (1–2 контур)", "Механикалық", "Электрлік"],
+                statusNormal: "Қалыпты",
+                statusDeficit: "Тапшылық",
+                statusOverload: "Артық қуат",
+                statusStop: "Тоқтатылды",
+                statusOverheat: "Қызып кету!",
+                alarmOverheat: "⚠️ Назар аударыңыз: белсенді аймақ қызып кетті (>330 °C)! Салқындатуды арттырыңыз немесе өзектерді түсіріңіз.",
+                alarmAutoScram: "☢️ АВТОМАТТЫ АҚ-5 (SCRAM) ҚОРҒАНЫСЫ ІСКЕ ҚОСЫЛДЫ: шекті қызу (>380 °C)! Өзектер түсірілді.",
+                alarmManualScram: "☢️ АПАТТЫҚ ҚОРҒАНЫС АҚ-5 (SCRAM) ҚОСЫЛДЫ: тізбекті реакция тоқтатылды.",
+                eco: {
+                    title: "Атом энергетикасының экологиясы (АЭС)",
+                    subtitle: "Көміртек ізі, радиациялық қауіпсіздік және қорғаныс кедергілері",
+                    liveTitle: "АЭС-тің тікелей эко-телеметриясы",
+                    lblPower: "Таза өндіру",
+                    lblCo2: "CO₂ үнемдеу (vs көмір)",
+                    lblSafety: "Аймақ қауіпсіздігі",
+                    lblExhaust: "Градирня буы",
+                    exhaustVal: "100% H₂O • 0 Бк",
+                    badgeNormal: "4 кедергі қалыпты",
+                    badgeWarn: "Жылу дабылы!",
+                    badgeScram: "АҚ-5 (SCRAM) қорғанысы",
+                    safetyNormal: (temp) => `Қалыпты (${temp}°C)`,
+                    safetyWarn: (temp) => `Қызып кету (${temp}°C)`,
+                    safetyScram: "Тоқтатылды (АҚ-5)",
+                    fpLabel: "Өмірлік циклдегі көміртек ізі (г CO₂/кВт·сағ)",
+                    fpWind: "Жел (ЖЭС)",
+                    fpNuclear: "⚛️ АЭС (ВВЭР)",
+                    fpHydro: "Гидро (СЭС)",
+                    fpSolar: "Күн (КЭС)",
+                    fpGas: "Газды ЖЭС",
+                    fpCoal: "Көмірлі ЖЭС",
+                    prosTitle: "✅ Экологиялық артықшылықтар",
+                    pros: [
+                        "Энергия өндіру кезінде CO₂, күйе және күкірт шығарындылары мүлдем болмайды.",
+                        "1 МВт қуатқа шаққанда ең аз жер аумағын қажет етеді.",
+                        "Ауа райына тәуелсіз тәулік бойы (24/7) тұрақты базалық өндіру.",
+                        "Градирнядан тек таза, радиоактивті емес су буы (H₂O) шығады."
+                    ],
+                    risksTitle: "⚠️ Экологиялық тәуекелдер",
+                    risks: [
+                        "Пайдаланылған ядролық отынды (ПЯО) және РАҚ-ты ұзақ мерзімді қауіпсіз сақтау.",
+                        "Салқындату суының жергілікті су айдындарына жылулық әсері.",
+                        "Радиациялық және технологиялық қауіпсіздікке қойылатын ең жоғары талаптар.",
+                        "Уран кенін өндіру мен байытудың экологиялық ізі."
+                    ],
+                    measuresTitle: "🛡️ Заманауи қауіпсіздік және қорғау технологиялары",
+                    measures: [
+                        "Терең эшелондалған 4 физикалық кедергі: UO₂ керамикалық таблеткасы, цирконий қабықшасы, болат реактор корпусы және герметикалық темірбетон күмбезі.",
+                        "Пассивті жылу әкету жүйелері (СПОТ) және балқыма тұзақтары электрсіз де жұмыс істейді.",
+                        "Тұйық ядролық отын циклі (ТЯОЦ) және ПЯО өңдеу қалдықтар көлемін күрт азайтады."
+                    ]
+                },
+                stations: [
+                    { short: "Шолу", tag: "Екі контурлы АЭС", title: "1. АЭС жалпы көрінісі", desc: "ВВЭР-1000 реакторы бар атом электр станциясы қауіпсіз екі контурлы сұлбамен жұмыс істейді: 1-контурдағы радиоактивті су гермоқабық ішінде оқшауланып, жылуын 2-контурдағы таза буға береді." },
+                    { short: "Реактор", tag: "Ядролық энергия", title: "2. ВВЭР реакторы және белсенді аймақ", desc: "15.7 МПа қысымдағы болат корпус ішінде уран отыны бар белсенді аймақ орналасқан. U-235 ядролары бөлінгенде мол жылу бөлініп, көгілдір Черенков жарқылы пайда болады." },
+                    { short: "БҚЖ / АҚ-5", tag: "Басқару", title: "3. БҚЖ өзектері және АҚ-5 қорғанысы", desc: "Бор карбидінен жасалған жұтқыш өзектер тізбекті реакция жылдамдығын реттейді. АҚ-5 (SCRAM) батырмасын басқанда өзектер лезде төмен түсіп, реакторды тоқтатады." },
+                    { short: "1-контур", tag: "Жылу алмасу", title: "4. 1-контур және бу генераторы", desc: "Бас айналым сорғысы (БАС) жоғары қысымдағы ыстық суды қайнатпай бу генераторы арқылы айдайды. Қысым компенсаторы 15.7 МПа деңгейін тұрақты ұстайды." },
+                    { short: "Турбина", tag: "2-контур", title: "5. Бу турбинасы және 2-контур", desc: "Бу генераторынан шыққан таза бу жоғары және төменгі қысым цилиндрлеріне түсіп, турбина роторын айналдырады. Кейін конденсаторда суып, қайта оралады." },
+                    { short: "Градирня", tag: "3-контур", title: "6. Градирня және 3-салқындату контуры", desc: "Гиперболоидты градирня конденсатордан келген техникалық суды салқындатады. Градирня үстіндегі ақ бұлттар — бұл түтін не радиация емес, кәдімгі таза су буы." },
+                    { short: "ЭЖЖ", tag: "Өндіру", title: "7. Генератор, трансформатор және ЭЖЖ", desc: "Турбинамен ортақ біліктегі генератор айнымалы ток өндіреді. Жоғарылатқыш трансформатор электр жеткізу желілері (ЭЖЖ) арқылы тасымалдау үшін кернеуді арттырады." },
+                    { short: "Қала", tag: "Энергия жүйесі", title: "8. Қаланың энергия жүйесі", desc: "АЭС қаланы CO₂ шығарындыларынсыз тәулік бойы тұрақты электр энергиясымен қамтамасыз етеді. Қала тұтынуын өзгертіп, желіні 50.00 Гц деңгейінде теңестіріп көріңіз!" }
+                ]
+            },
+            en: {
+                pageTitle: "3D Nuclear Power Plant Simulator — VVER-1000 / PWR Tour",
+                appTitle: "3D Nuclear Plant Simulator",
+                appSubtitle: "VVER-1000 PWR Reactor • Two-Loop System",
+                lblEPower: "Electric Power",
+                lblTPower: "Thermal Power",
+                lblCoreTemp: "Core T° / P",
+                lblEff: "Efficiency (η)",
+                lblGrid: "Grid Freq",
+                unitMW: "MW",
+                unitMWt: "MWt",
+                unitMPa: "MPa",
+                unitHz: "Hz",
+                unitTH: "t/h",
+                tourBtn: "Tour",
+                ecoBtn: "Ecology",
+                day: "Day",
+                night: "Night",
+                xray: "Cutaway",
+                sound: "Sound",
+                resetView: "Reset View",
+                hdrTour: "Nuclear Plant Tour",
+                hdrCtrl: "Control Panel",
+                collapse: "Hide",
+                expand: "Show",
+                prev: "← Prev",
+                next: "Next →",
+                stepOf: (a, b) => `Station ${a} of ${b}`,
+                lblRods: "Control Rods Extraction",
+                lblCooling: "Coolant / Circulation Flow",
+                lblLoad: "City Power Demand",
+                lblCityLit: "City Lighting:",
+                lblXrayChk: "Cutaway X-Ray View",
+                btnAuto: "⚡ Auto-Balance 50 Hz",
+                btnScram: "☢️ SCRAM / AZ-5",
+                lblPhysics: "Physics",
+                fLhs: "P_el",
+                fRhs: "P_th",
+                chain: ["Nuclear (U-235)", "Thermal (Loops 1–2)", "Mechanical", "Electrical"],
+                statusNormal: "Normal",
+                statusDeficit: "Deficit",
+                statusOverload: "Surplus",
+                statusStop: "Shutdown",
+                statusOverheat: "Overheat!",
+                alarmOverheat: "⚠️ Warning: Core overheating (>330 °C)! Increase coolant flow or insert control rods.",
+                alarmAutoScram: "☢️ AUTOMATIC SCRAM (AZ-5) TRIGGERED: Critical core temperature (>380 °C)! Rods dropped.",
+                alarmManualScram: "☢️ EMERGENCY SCRAM (AZ-5) ACTIVATED: Chain reaction shut down.",
+                eco: {
+                    title: "Nuclear Power Ecology (NPP)",
+                    subtitle: "Carbon footprint, radiation safety, and defense-in-depth barriers",
+                    liveTitle: "Live NPP Eco-Telemetry",
+                    lblPower: "Clean Generation",
+                    lblCo2: "CO₂ Avoided (vs Coal)",
+                    lblSafety: "Core Safety",
+                    lblExhaust: "Cooling Tower Vapor",
+                    exhaustVal: "100% H₂O • 0 Bq",
+                    badgeNormal: "4 Barriers Intact",
+                    badgeWarn: "Thermal Warning!",
+                    badgeScram: "SCRAM (AZ-5) Active",
+                    safetyNormal: (temp) => `Normal (${temp}°C)`,
+                    safetyWarn: (temp) => `Overheat (${temp}°C)`,
+                    safetyScram: "Shutdown (SCRAM)",
+                    fpLabel: "Lifecycle Carbon Footprint (g CO₂/kWh)",
+                    fpWind: "Wind",
+                    fpNuclear: "⚛️ Nuclear (PWR)",
+                    fpHydro: "Hydro",
+                    fpSolar: "Solar PV",
+                    fpGas: "Natural Gas",
+                    fpCoal: "Coal TPP",
+                    prosTitle: "✅ Environmental Advantages",
+                    pros: [
+                        "Zero greenhouse gas (CO₂), particulate, or sulfur emissions during operation.",
+                        "Smallest land footprint per MW of any major power generation source.",
+                        "Reliable 24/7 carbon-free baseload electricity regardless of weather.",
+                        "Cooling tower plumes consist solely of pure, non-radioactive water vapor (H₂O)."
+                    ],
+                    risksTitle: "⚠️ Environmental Risks",
+                    risks: [
+                        "Long-term geological storage of spent nuclear fuel (SNF) and radioactive waste.",
+                        "Thermal impact of cooling water discharge on local water bodies.",
+                        "Strict radiation protection and operational safety requirements.",
+                        "Environmental footprint of uranium mining and enrichment."
+                    ],
+                    measuresTitle: "🛡️ Modern Safety & Eco-Protection Technologies",
+                    measures: [
+                        "4 Defense-in-Depth physical barriers: UO₂ ceramic fuel pellets, zirconium cladding, heavy steel reactor vessel, and hermetic reinforced-concrete containment dome.",
+                        "Passive heat removal systems and core catchers operate via natural physics even without external power.",
+                        "Closed nuclear fuel cycle & spent fuel reprocessing drastically reduce waste volume and radiotoxicity duration."
+                    ]
+                },
+                stations: [
+                    { short: "Overview", tag: "Two-Loop PWR", title: "1. Nuclear Plant Overview", desc: "A VVER-1000 Pressurized Water Reactor (PWR) operates on a safe two-loop design: radioactive primary water stays sealed inside the containment dome, transferring heat to clean secondary steam." },
+                    { short: "Reactor", tag: "Nuclear Fission", title: "2. VVER Reactor & Active Core", desc: "Inside the heavy steel pressure vessel at 15.7 MPa, Uranium-235 fuel assemblies undergo controlled fission, generating immense heat and a vivid blue-cyan Cherenkov radiation glow." },
+                    { short: "Control Rods", tag: "Reactivity Control", title: "3. Control Rods & SCRAM (AZ-5)", desc: "Boron-carbide control rods absorb neutrons to regulate fission power. Pulling them up increases output; triggering SCRAM (AZ-5) drops all rods instantly to halt the reaction." },
+                    { short: "Primary Loop", tag: "Heat Transfer", title: "4. Primary Loop & Steam Generator", desc: "The Main Circulation Pump (MCP) drives pressurized hot water (prevented from boiling by the Pressurizer at 15.7 MPa) into the Steam Generator heat exchanger." },
+                    { short: "Turbine", tag: "Secondary Loop", title: "5. Steam Turbine & Secondary Loop", desc: "Clean, non-radioactive high-pressure steam from the Steam Generator spins the HP and LP turbine stages, then condenses back into blue feedwater in the condenser below." },
+                    { short: "Cooling Tower", tag: "3rd Loop", title: "6. Cooling Tower & 3rd Loop", desc: "The iconic hyperbolic cooling tower rejects waste heat from the condenser. The white plumes rising from the top are pure, harmless water vapor — never smoke or radiation." },
+                    { short: "Grid / Pylons", tag: "Transmission", title: "7. Generator, Transformer & Pylons", desc: "Coupled to the turbine shaft, the generator produces AC electricity. The step-up transformer boosts voltage for efficient long-distance transmission along high-voltage pylons." },
+                    { short: "City Grid", tag: "Power Grid", title: "8. City Power Grid", desc: "Nuclear plants deliver reliable 24/7 carbon-free baseload electricity. Adjust City Power Demand and balance the reactor to hold grid frequency steady at 50.00 Hz!" }
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 1. STATE & TOUR STATIONS
+        // =========================================================================
+        const defaultCam = { pos: [38, 25, 44], target: [2, 6, 0] };
+
+        const state = {
+            lang: 'ru',
+            rods: 68,           // Control Rods Extraction (0-100%)
+            cooling: 75,        // Coolant / Circulation Flow (10-100%)
+            load: 695,          // City Power Demand (100-1000 MW)
+            xray: true,
+            isNight: false,
+            soundOn: false,
+            scramMode: null,    // null | 'manual' | 'auto'
+            activeStation: 0,
+
+            // Computed Physics
+            thermalPower: 2040, // MWt (0 - 3000)
+            electricPower: 694, // MWe (0 - 1050)
+            efficiency: 0.34,   // ~34%
+            coreTemp: 310,      // °C
+            pressure: 15.7,     // MPa
+            rpm: 2850,          // Turbine RPM
+            freq: 50.00,        // Grid Frequency (Hz)
+            isOverheating: false
+        };
+
+        // 8 Interactive 3D Tour Stations
+        const tourStations = [
+            { id: 0, camPos: [38, 25, 44],   target: [2, 6, 0],      labelPos: [2, 19.5, 0] },
+            { id: 1, camPos: [-12, 11, 18],  target: [-14, 5.5, 3],  labelPos: [-14, 7.5, 3] },
+            { id: 2, camPos: [-11, 14, 15],  target: [-14, 10.5, 3], labelPos: [-14, 13.0, 3] },
+            { id: 3, camPos: [-2, 12, 19],   target: [-6, 6.5, 3],   labelPos: [-6, 10.5, 3] },
+            { id: 4, camPos: [10, 11, 18],   target: [7, 6.2, 3],    labelPos: [7, 10.0, 3] },
+            { id: 5, camPos: [18, 17, -25],  target: [6, 8, -12],    labelPos: [6, 19.0, -12] },
+            { id: 6, camPos: [24, 12, 19],   target: [18, 6, 4],     labelPos: [19, 10.0, 4.5] },
+            { id: 7, camPos: [46, 16, 26],   target: [38, 5, 9],     labelPos: [39, 10.5, 9] }
+        ];
+
+        // =========================================================================
+        // 2. THREE.JS SCENE SETUP
+        // =========================================================================
+        let scene, camera, renderer, controls;
+        let sunLight, hemiLight, ambientLight, cherenkovLight, alertLight, hallLight;
+        let starsPoints;
+        let cutawayMeshes = [];
+        let coreGlowMat, controlRodsGroup, turbineRotorGroup, genRotorGroup, genGlowMat;
+        let primaryLoopCurve, secondarySteamCurve, feedwaterCurve;
+        let primaryParticles, steamParticles, feedwaterParticles, coolingTowerParticles;
+        let powerPulses = [], cityWindows = [], streetLights = [];
+
+        const camTransition = {
+            active: false,
+            targetPos: new THREE.Vector3(),
+            targetLook: new THREE.Vector3()
+        };
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x93c5fd);
+            scene.fog = new THREE.FogExp2(0x93c5fd, 0.007);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.5, 340);
+            camera.position.set(...defaultCam.pos);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.maxPolarAngle = Math.PI / 2 - 0.03;
+            controls.minDistance = 8;
+            controls.maxDistance = 125;
+            controls.target.set(...defaultCam.target);
+
+            controls.addEventListener('start', () => {
+                camTransition.active = false;
+            });
+
+            setupLights();
+            buildStars();
+            buildEnvironment();
+            buildContainmentAndReactor();
+            buildPrimaryLoopAndSteamGen();
+            buildTurbineHallAndGenerator();
+            buildCoolingTower();
+            buildGridAndCity();
+            buildParticles();
+            createHotspotsUI();
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function setupLights() {
+            hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x334155, 0.65);
+            scene.add(hemiLight);
+
+            ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
+            scene.add(ambientLight);
+
+            sunLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+            sunLight.position.set(38, 56, 32);
+            sunLight.castShadow = true;
+            sunLight.shadow.mapSize.width = 2048;
+            sunLight.shadow.mapSize.height = 2048;
+            sunLight.shadow.camera.near = 5;
+            sunLight.shadow.camera.far = 160;
+            const d = 55;
+            sunLight.shadow.camera.left = -d;
+            sunLight.shadow.camera.right = d;
+            sunLight.shadow.camera.top = d;
+            sunLight.shadow.camera.bottom = -d;
+            sunLight.shadow.bias = -0.0005;
+            scene.add(sunLight);
+
+            // Vivid Cherenkov Blue-Cyan Light inside Reactor Core
+            cherenkovLight = new THREE.PointLight(0x00e5ff, 3.0, 16);
+            cherenkovLight.position.set(-14, 5.2, 3);
+            scene.add(cherenkovLight);
+
+            // Red Overheat Alert Light inside Containment
+            alertLight = new THREE.PointLight(0xff1744, 0, 22);
+            alertLight.position.set(-14, 12.5, 3);
+            scene.add(alertLight);
+
+            // Interior Turbine Hall Light
+            hallLight = new THREE.PointLight(0x38bdf8, 1.0, 24);
+            hallLight.position.set(9, 10, 3);
+            scene.add(hallLight);
+        }
+
+        function buildStars() {
+            const starCount = 360;
+            const pos = new Float32Array(starCount * 3);
+            for (let i = 0; i < starCount; i++) {
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.random() * Math.PI * 0.42;
+                const r = 135 + Math.random() * 45;
+                pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+                pos[i * 3 + 1] = r * Math.cos(phi) + 15;
+                pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            starsPoints = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xf8fafc, size: 0.9, transparent: true, opacity: 0.85 }));
+            starsPoints.visible = false;
+            scene.add(starsPoints);
+        }
+
+        // =========================================================================
+        // 3. BUILD 3D NUCLEAR POWER PLANT MODELS
+        // =========================================================================
+        function buildEnvironment() {
+            const ground = new THREE.Mesh(
+                new THREE.PlaneGeometry(220, 220),
+                new THREE.MeshStandardMaterial({ color: 0x3f6212, roughness: 0.95 })
+            );
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.y = -0.1;
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            // Concrete Nuclear Plant Pad
+            const pad = new THREE.Mesh(
+                new THREE.BoxGeometry(58, 0.3, 34),
+                new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85 })
+            );
+            pad.position.set(-2, 0.05, -2);
+            pad.receiveShadow = true;
+            scene.add(pad);
+
+            // Stylized perimeter trees
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f });
+            const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, flatShading: true });
+            [[-30, -16], [-26, 15], [-18, -19], [18, -18], [26, -15], [14, 17], [24, 17]].forEach(([tx, tz]) => {
+                const tree = new THREE.Group();
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 1.5, 6), trunkMat);
+                trunk.position.y = 0.75;
+                const leaves = new THREE.Mesh(new THREE.ConeGeometry(1.4, 3.2, 6), leafMat);
+                leaves.position.y = 2.6;
+                leaves.castShadow = true;
+                tree.add(trunk, leaves);
+                tree.position.set(tx, 0, tz);
+                scene.add(tree);
+            });
+        }
+
+        function buildContainmentAndReactor() {
+            const rx = -14, rz = 3;
+
+            // 1. Concrete Cylindrical Containment Building + Dome (Гермооболочка)
+            const domeMat = new THREE.MeshStandardMaterial({
+                color: 0xe2e8f0,
+                roughness: 0.75,
+                transparent: true,
+                opacity: 0.22,
+                side: THREE.DoubleSide
+            });
+
+            // Cylinder with front cutaway opening (thetaStart = 0.55, thetaLength = 1.65*PI)
+            const cyl = new THREE.Mesh(new THREE.CylinderGeometry(7.6, 7.6, 13.5, 32, 1, true, 0.55, Math.PI * 1.65), domeMat);
+            cyl.position.set(rx, 6.9, rz);
+            scene.add(cyl);
+            cutawayMeshes.push(cyl);
+
+            // Hemispherical Concrete Dome on top
+            const dome = new THREE.Mesh(new THREE.SphereGeometry(7.6, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), domeMat);
+            dome.position.set(rx, 13.65, rz);
+            scene.add(dome);
+            cutawayMeshes.push(dome);
+
+            // Reactor Concrete Biological Shield Base
+            const base = new THREE.Mesh(
+                new THREE.CylinderGeometry(3.8, 4.2, 2.0, 20),
+                new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 })
+            );
+            base.position.set(rx, 1.1, rz);
+            scene.add(base);
+
+            // 2. Reactor Pressure Vessel (Корпус реактора ВВЭР) — Cutaway steel shell
+            const vesselMat = new THREE.MeshStandardMaterial({
+                color: 0x64748b,
+                metalness: 0.75,
+                roughness: 0.3,
+                side: THREE.DoubleSide
+            });
+            const vessel = new THREE.Mesh(
+                new THREE.CylinderGeometry(2.35, 2.35, 6.6, 24, 1, true, 0.6, Math.PI * 1.55),
+                vesselMat
+            );
+            vessel.position.set(rx, 5.4, rz);
+            scene.add(vessel);
+
+            const vesselBottom = new THREE.Mesh(
+                new THREE.SphereGeometry(2.35, 20, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
+                vesselMat
+            );
+            vesselBottom.position.set(rx, 2.1, rz);
+            scene.add(vesselBottom);
+
+            const vesselCap = new THREE.Mesh(
+                new THREE.CylinderGeometry(2.55, 2.55, 0.65, 24),
+                new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.8, roughness: 0.25 })
+            );
+            vesselCap.position.set(rx, 8.9, rz);
+            scene.add(vesselCap);
+
+            // 3. Active Nuclear Core (Активная зона с ТВЭЛами) + Cherenkov Glow
+            coreGlowMat = new THREE.MeshStandardMaterial({
+                color: 0x06b6d4,
+                emissive: 0x00e5ff,
+                emissiveIntensity: 1.8,
+                roughness: 0.2,
+                transparent: true,
+                opacity: 0.92
+            });
+
+            // Central glowing water/core cylinder
+            const coreWater = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 3.6, 20), coreGlowMat);
+            coreWater.position.set(rx, 4.9, rz);
+            scene.add(coreWater);
+
+            // Fuel Assembly Rods (ТВЭЛы) inside core
+            const fuelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.2 });
+            for (let i = 0; i < 12; i++) {
+                const angle = (i / 12) * Math.PI * 2;
+                const rad = i % 2 === 0 ? 1.15 : 0.6;
+                const tvel = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 3.5, 8), fuelMat);
+                tvel.position.set(rx + Math.cos(angle) * rad, 4.9, rz + Math.sin(angle) * rad);
+                scene.add(tvel);
+            }
+
+            // 4. Control Rods (Стержни СУЗ) — Move vertically in real time!
+            controlRodsGroup = new THREE.Group();
+            controlRodsGroup.position.set(rx, 8.2, rz);
+
+            const rodMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.7, roughness: 0.35 });
+            const driveMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.6, roughness: 0.3 });
+
+            // Top actuator plate
+            const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.3, 18), driveMat);
+            plate.position.y = 2.6;
+            controlRodsGroup.add(plate);
+
+            // 7 Boron-Carbide Control Rods
+            const rodOffsets = [[0, 0], [0.85, 0], [-0.85, 0], [0.42, 0.74], [-0.42, 0.74], [0.42, -0.74], [-0.42, -0.74]];
+            rodOffsets.forEach(([ox, oz]) => {
+                const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 4.4, 8), rodMat);
+                rod.position.set(ox, 0.4, oz);
+                controlRodsGroup.add(rod);
+            });
+            scene.add(controlRodsGroup);
+        }
+
+        function buildPrimaryLoopAndSteamGen() {
+            // Pressurizer (Компенсатор давления) next to Reactor
+            const pressMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.35 });
+            const pressurizer = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 4.6, 16), pressMat);
+            pressurizer.position.set(-10.2, 8.8, 0.5);
+            pressurizer.castShadow = true;
+            scene.add(pressurizer);
+
+            // Main Circulation Pump (ГЦН)
+            const mcp = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.95, 1.05, 2.2, 16),
+                new THREE.MeshStandardMaterial({ color: 0xea580c, metalness: 0.5, roughness: 0.35 })
+            );
+            mcp.position.set(-9.5, 2.5, 3);
+            mcp.castShadow = true;
+            scene.add(mcp);
+
+            // Steam Generator (Парогенератор — Horizontal VVER heat exchanger)
+            const sgMat = new THREE.MeshStandardMaterial({
+                color: 0x475569,
+                metalness: 0.65,
+                roughness: 0.3,
+                transparent: true,
+                opacity: 0.72
+            });
+            const sg = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 1.85, 6.2, 20), sgMat);
+            sg.rotation.z = Math.PI / 2;
+            sg.position.set(-5.0, 6.2, 3);
+            sg.castShadow = true;
+            scene.add(sg);
+
+            // Primary Loop Closed Curve (Reactor -> Hot Leg -> Steam Gen -> Cold Leg via MCP -> Reactor)
+            primaryLoopCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-12.2, 6.8, 3),
+                new THREE.Vector3(-8.5, 7.2, 3),
+                new THREE.Vector3(-5.0, 6.4, 3),
+                new THREE.Vector3(-5.0, 4.8, 3),
+                new THREE.Vector3(-9.5, 2.8, 3),
+                new THREE.Vector3(-12.2, 3.6, 3)
+            ], true);
+
+            const primaryTube = new THREE.Mesh(
+                new THREE.TubeGeometry(primaryLoopCurve, 44, 0.36, 10, true),
+                new THREE.MeshStandardMaterial({ color: 0xf97316, transparent: true, opacity: 0.35 })
+            );
+            scene.add(primaryTube);
+
+            // Secondary Loop Steam Pipe (Steam Generator -> Steam Turbine)
+            secondarySteamCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-4.5, 8.1, 3),
+                new THREE.Vector3(-1.5, 9.6, 3),
+                new THREE.Vector3(2.2, 8.8, 3),
+                new THREE.Vector3(4.2, 7.2, 3)
+            ]);
+            const steamTube = new THREE.Mesh(
+                new THREE.TubeGeometry(secondarySteamCurve, 28, 0.38, 10, false),
+                new THREE.MeshStandardMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.42 })
+            );
+            scene.add(steamTube);
+        }
+
+        function buildTurbineHallAndGenerator() {
+            // Platform floor
+            const floor = new THREE.Mesh(
+                new THREE.BoxGeometry(19, 0.5, 8.5),
+                new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.8 })
+            );
+            floor.position.set(10.5, 4.2, 3);
+            scene.add(floor);
+
+            // Multi-stage Steam Turbine (ЦВД + ЦНД)
+            turbineRotorGroup = new THREE.Group();
+            turbineRotorGroup.position.set(7.5, 6.2, 3);
+
+            const shaftMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.2 });
+            const hpMat = new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.65, roughness: 0.25 });
+            const lpMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.65, roughness: 0.25 });
+
+            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 13.8, 16), shaftMat);
+            shaft.rotation.z = Math.PI / 2;
+            shaft.position.x = 2.6;
+            turbineRotorGroup.add(shaft);
+
+            const stages = [
+                { x: -3.2, r: 1.0, mat: hpMat },
+                { x: -2.2, r: 1.25, mat: hpMat },
+                { x: -1.1, r: 1.5, mat: hpMat },
+                { x:  0.3, r: 1.8, mat: lpMat },
+                { x:  1.5, r: 2.1, mat: lpMat },
+                { x:  2.7, r: 2.35, mat: lpMat }
+            ];
+            stages.forEach(st => {
+                const disc = new THREE.Mesh(new THREE.CylinderGeometry(st.r * 0.6, st.r * 0.6, 0.25, 16), shaftMat);
+                disc.rotation.z = Math.PI / 2;
+                disc.position.x = st.x;
+                turbineRotorGroup.add(disc);
+
+                for (let i = 0; i < 10; i++) {
+                    const a = (i / 10) * Math.PI * 2;
+                    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.18, st.r * 0.65, 0.14), st.mat);
+                    blade.position.set(st.x, Math.cos(a) * (st.r * 0.72), Math.sin(a) * (st.r * 0.72));
+                    blade.rotation.x = a;
+                    blade.rotation.y = 0.35;
+                    turbineRotorGroup.add(blade);
+                }
+            });
+            scene.add(turbineRotorGroup);
+
+            // Lower half turbine casing
+            const casing = new THREE.Mesh(
+                new THREE.CylinderGeometry(2.55, 1.4, 7.2, 20, 1, true, Math.PI, Math.PI),
+                new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.4, side: THREE.DoubleSide })
+            );
+            casing.rotation.z = Math.PI / 2;
+            casing.position.set(7.5, 6.2, 3);
+            scene.add(casing);
+
+            // Electrical Generator on same shaft
+            const genX = 16.0;
+            const stator = new THREE.Mesh(
+                new THREE.CylinderGeometry(2.2, 2.2, 4.4, 24, 1, true, 0.3, Math.PI * 1.45),
+                new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.7, roughness: 0.3, side: THREE.DoubleSide })
+            );
+            stator.rotation.z = Math.PI / 2;
+            stator.position.set(genX, 6.2, 3);
+            scene.add(stator);
+
+            genRotorGroup = new THREE.Group();
+            genRotorGroup.position.set(genX, 6.2, 3);
+            genGlowMat = new THREE.MeshStandardMaterial({
+                color: 0xf59e0b,
+                emissive: 0xf59e0b,
+                emissiveIntensity: 0.5,
+                metalness: 0.5,
+                roughness: 0.3
+            });
+            const core = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 3.8, 16), genGlowMat);
+            core.rotation.z = Math.PI / 2;
+            genRotorGroup.add(core);
+            scene.add(genRotorGroup);
+
+            // Condenser beneath Turbine
+            const condenser = new THREE.Mesh(
+                new THREE.BoxGeometry(5.6, 2.2, 3.8),
+                new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.4, roughness: 0.3, transparent: true, opacity: 0.68 })
+            );
+            condenser.position.set(8.5, 2.0, 3);
+            scene.add(condenser);
+
+            // Feedwater Return Pipe (Condenser -> Steam Generator)
+            feedwaterCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(5.8, 1.6, 3),
+                new THREE.Vector3(0.5, 1.5, 3),
+                new THREE.Vector3(-3.5, 2.8, 3),
+                new THREE.Vector3(-4.5, 4.8, 3)
+            ]);
+            const fwTube = new THREE.Mesh(
+                new THREE.TubeGeometry(feedwaterCurve, 28, 0.32, 10, false),
+                new THREE.MeshStandardMaterial({ color: 0x0284c7, transparent: true, opacity: 0.45 })
+            );
+            scene.add(fwTube);
+
+            // Turbine Hall Cutaway Walls
+            const hallMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.7, transparent: true, opacity: 0.18 });
+            [
+                { pos: [10.5, 11.4, 3],   size: [19.4, 0.4, 8.8] },
+                { pos: [10.5, 5.7, 7.3],  size: [19.2, 11.2, 0.3] },
+                { pos: [10.5, 5.7, -1.3], size: [19.2, 11.2, 0.3] },
+                { pos: [20.1, 5.7, 3],    size: [0.3, 11.2, 8.6] }
+            ].forEach(w => {
+                const m = new THREE.Mesh(new THREE.BoxGeometry(...w.size), hallMat);
+                m.position.set(...w.pos);
+                scene.add(m);
+                cutawayMeshes.push(m);
+            });
+        }
+
+        function buildCoolingTower() {
+            // Iconic Hyperbolic Cooling Tower (Градирня — 3-й контур)
+            const pts = [];
+            for (let i = 0; i <= 20; i++) {
+                const t = i / 20;
+                const y = t * 19;
+                const r = 3.4 + Math.pow((t - 0.68) * 3.4, 2) * 0.68;
+                pts.push(new THREE.Vector2(r, y));
+            }
+            const tower = new THREE.Mesh(
+                new THREE.LatheGeometry(pts, 30),
+                new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85, side: THREE.DoubleSide })
+            );
+            tower.position.set(6, 0.2, -12);
+            tower.castShadow = true;
+            tower.receiveShadow = true;
+            scene.add(tower);
+
+            // Large 3rd-loop Cooling Pipes (Condenser <-> Cooling Tower)
+            const coldPipe = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.36, 0.36, 13.5, 12),
+                new THREE.MeshStandardMaterial({ color: 0x06b6d4, metalness: 0.4, roughness: 0.4 })
+            );
+            coldPipe.rotation.x = Math.PI / 2;
+            coldPipe.position.set(7.2, 1.5, -4.5);
+            scene.add(coldPipe);
+
+            const warmPipe = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.36, 0.36, 13.5, 12),
+                new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.4, roughness: 0.4 })
+            );
+            warmPipe.rotation.x = Math.PI / 2;
+            warmPipe.position.set(8.6, 1.5, -4.5);
+            scene.add(warmPipe);
+        }
+
+        function buildGridAndCity() {
+            // Step-up Transformer
+            const trans = new THREE.Group();
+            trans.position.set(23.5, 2.0, 5.0);
+            const body = new THREE.Mesh(
+                new THREE.BoxGeometry(2.8, 2.6, 2.2),
+                new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5, roughness: 0.5 })
+            );
+            body.castShadow = true;
+            trans.add(body);
+            const insMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.3 });
+            for (let i = -1; i <= 1; i++) {
+                const ins = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 1.4, 8), insMat);
+                ins.position.set(i * 0.75, 1.9, 0);
+                trans.add(ins);
+            }
+            scene.add(trans);
+
+            // Transmission Towers (ЛЭП)
+            const steelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.4 });
+            [new THREE.Vector3(29, 0, 7.0), new THREE.Vector3(36, 0, 8.8)].forEach(pos => {
+                const tower = new THREE.Group();
+                tower.position.copy(pos);
+                const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.65, 11, 4), steelMat);
+                mast.position.y = 5.5;
+                mast.castShadow = true;
+                tower.add(mast);
+                const arm = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 4.2), steelMat);
+                arm.position.y = 9.6;
+                tower.add(arm);
+                scene.add(tower);
+            });
+
+            // Power Lines & Animated Glowing Pulses
+            const pts = [
+                new THREE.Vector3(23.5, 4.4, 5.0),
+                new THREE.Vector3(29, 9.6, 7.0),
+                new THREE.Vector3(36, 9.6, 8.8),
+                new THREE.Vector3(41, 4.5, 9.8)
+            ];
+            const curve1 = new THREE.CatmullRomCurve3(pts);
+            const curve2 = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p.x, p.y, p.z + 1.2)));
+            const lineMat = new THREE.LineBasicMaterial({ color: 0x38bdf8 });
+            scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve1.getPoints(36)), lineMat));
+            scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve2.getPoints(36)), lineMat));
+
+            const pulseGeo = new THREE.SphereGeometry(0.28, 8, 8);
+            const pulseMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+            for (let i = 0; i < 8; i++) {
+                const mesh = new THREE.Mesh(pulseGeo, pulseMat);
+                scene.add(mesh);
+                powerPulses.push({ mesh, curve: i % 2 === 0 ? curve1 : curve2, t: i / 8 });
+            }
+
+            // 3D City
+            const city = new THREE.Group();
+            city.position.set(41, 0, 9.8);
+            const buildings = [
+                { x: 0,  z: 0,   w: 3.5, h: 6.5, d: 3.5, color: 0x475569 },
+                { x: 5,  z: -2,  w: 4.0, h: 9.2, d: 3.5, color: 0x334155 },
+                { x: -3, z: 5,   w: 3.2, h: 5.0, d: 3.2, color: 0x64748b },
+                { x: 4,  z: 4.5, w: 3.8, h: 6.0, d: 3.8, color: 0x475569 },
+                { x: 9,  z: 2.5, w: 3.2, h: 7.8, d: 3.2, color: 0x334155 }
+            ];
+            buildings.forEach(b => {
+                const mesh = new THREE.Mesh(
+                    new THREE.BoxGeometry(b.w, b.h, b.d),
+                    new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.8 })
+                );
+                mesh.position.set(b.x, b.h / 2, b.z);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                city.add(mesh);
+
+                const rows = Math.floor(b.h / 1.5);
+                for (let r = 0; r < rows; r++) {
+                    for (let c = -1; c <= 1; c += 2) {
+                        const winMat = new THREE.MeshStandardMaterial({
+                            color: 0x1e293b,
+                            emissive: 0xfbbf24,
+                            emissiveIntensity: 0
+                        });
+                        const win = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 0.75), winMat);
+                        win.position.set(b.x + c * 0.75, 1.3 + r * 1.4, b.z + b.d / 2 + 0.03);
+                        city.add(win);
+                        cityWindows.push(winMat);
+                    }
+                }
+            });
+
+            // Street Lamps (auto-activate in Night mode)
+            const poleMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.6 });
+            [[1, 3.2], [7, 1.5], [1, 7.2]].forEach(([sx, sz]) => {
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.8, 6), poleMat);
+                pole.position.set(sx, 1.4, sz);
+                city.add(pole);
+
+                const bulbMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, emissive: 0xfef08a, emissiveIntensity: 0 });
+                const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), bulbMat);
+                bulb.position.set(sx, 2.85, sz);
+                city.add(bulb);
+
+                const ptLight = new THREE.PointLight(0xfef08a, 0, 9);
+                ptLight.position.set(sx, 2.7, sz);
+                city.add(ptLight);
+
+                streetLights.push({ bulbMat, ptLight });
+            });
+
+            scene.add(city);
+        }
+
+        function buildParticles() {
+            // 1. Primary Loop Pressurized Water Particles (Orange-Red/Amber)
+            const pCount = 90;
+            const pPos = new Float32Array(pCount * 3);
+            const pProg = new Float32Array(pCount);
+            for (let i = 0; i < pCount; i++) pProg[i] = i / pCount;
+            const pGeo = new THREE.BufferGeometry();
+            pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+            primaryParticles = {
+                points: new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xff6d00, size: 0.52, transparent: true, opacity: 0.95 })),
+                progress: pProg
+            };
+            scene.add(primaryParticles.points);
+
+            // 2. Secondary Loop White Steam Particles
+            const sCount = 75;
+            const sPos = new Float32Array(sCount * 3);
+            const sProg = new Float32Array(sCount);
+            for (let i = 0; i < sCount; i++) sProg[i] = Math.random();
+            const sGeo = new THREE.BufferGeometry();
+            sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+            steamParticles = {
+                points: new THREE.Points(sGeo, new THREE.PointsMaterial({ color: 0xf8fafc, size: 0.5, transparent: true, opacity: 0.85 })),
+                progress: sProg
+            };
+            scene.add(steamParticles.points);
+
+            // 3. Feedwater Blue Condensate Return Particles
+            const fCount = 65;
+            const fPos = new Float32Array(fCount * 3);
+            const fProg = new Float32Array(fCount);
+            for (let i = 0; i < fCount; i++) fProg[i] = Math.random();
+            const fGeo = new THREE.BufferGeometry();
+            fGeo.setAttribute('position', new THREE.BufferAttribute(fPos, 3));
+            feedwaterParticles = {
+                points: new THREE.Points(fGeo, new THREE.PointsMaterial({ color: 0x38bdf8, size: 0.45, transparent: true, opacity: 0.9 })),
+                progress: fProg
+            };
+            scene.add(feedwaterParticles.points);
+
+            // 4. Cooling Tower White Water Vapor Clouds
+            const ctCount = 140;
+            const ctPos = new Float32Array(ctCount * 3);
+            const ctLife = new Float32Array(ctCount);
+            for (let i = 0; i < ctCount; i++) ctLife[i] = Math.random();
+            const ctGeo = new THREE.BufferGeometry();
+            ctGeo.setAttribute('position', new THREE.BufferAttribute(ctPos, 3));
+            coolingTowerParticles = {
+                points: new THREE.Points(ctGeo, new THREE.PointsMaterial({ color: 0xf8fafc, size: 1.8, transparent: true, opacity: 0.65 })),
+                life: ctLife
+            };
+            scene.add(coolingTowerParticles.points);
+        }
+
+        // =========================================================================
+        // 4. 3D HOTSPOTS
+        // =========================================================================
+        const hotspotElements = [];
+
+        function createHotspotsUI() {
+            const layer = document.getElementById('hotspots-layer');
+            layer.innerHTML = '';
+            hotspotElements.length = 0;
+            const t = i18n[state.lang];
+
+            tourStations.forEach((st, idx) => {
+                const el = document.createElement('div');
+                el.className = 'hotspot-label flex items-center gap-1.5 px-2 py-1 rounded-full bg-slate-900/85 border border-slate-500/50 text-[11px] font-medium text-white shadow-lg backdrop-blur-sm';
+                el.innerHTML = `<span class="hotspot-num">${idx + 1}</span><span class="hotspot-text">${t.stations[idx].short}</span>`;
+                el.addEventListener('click', () => {
+                    document.getElementById('tour-panel').classList.remove('hidden');
+                    goToStation(idx);
+                });
+                layer.appendChild(el);
+                hotspotElements.push({ el, pos: new THREE.Vector3(...st.labelPos), idx });
+            });
+        }
+
+        function updateHotspots() {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            hotspotElements.forEach(h => {
+                const projected = h.pos.clone().project(camera);
+                if (projected.z > 1) {
+                    h.el.style.opacity = '0';
+                    h.el.style.pointerEvents = 'none';
+                } else {
+                    h.el.style.left = `${(projected.x * 0.5 + 0.5) * width}px`;
+                    h.el.style.top = `${(-projected.y * 0.5 + 0.5) * height}px`;
+                    h.el.style.opacity = '1';
+                    h.el.style.pointerEvents = 'auto';
+                    if (h.idx === state.activeStation) {
+                        h.el.classList.add('hotspot-active', 'border-amber-400/80');
+                    } else {
+                        h.el.classList.remove('hotspot-active', 'border-amber-400/80');
+                    }
+                }
+            });
+        }
+
+        // =========================================================================
+        // 5. PHYSICS MODEL & TELEMETRY
+        // =========================================================================
+        function updatePhysics() {
+            const t = i18n[state.lang];
+
+            // Thermal Power (0 - 3000 MWt) from Control Rods extraction
+            state.thermalPower = Math.round((state.rods / 100) * 3000);
+
+            // Efficiency (~34%, drops slightly if cooling is very low)
+            const coolFactor = state.cooling >= 40 ? 1.0 : 0.85 + (state.cooling / 40) * 0.15;
+            state.efficiency = Math.round(0.34 * coolFactor * 100) / 100;
+
+            // Electric Power: P_el = eta * P_th (0 - 1020 MWe)
+            state.electricPower = Math.round(state.efficiency * state.thermalPower * 10) / 10;
+
+            // Core Temperature Calculation
+            if (state.rods === 0) {
+                state.coreTemp = 85;
+                state.pressure = 2.0;
+                state.rpm = 0;
+            } else {
+                // Nominal ~310°C when cooling matches rods; spikes if rods >> cooling
+                const loadRatio = state.rods / Math.max(state.cooling, 10);
+                const heatExcess = Math.max(0, (loadRatio - 1.05) * 95);
+                state.coreTemp = Math.round(245 + (state.rods / 100) * 75 + heatExcess);
+                state.pressure = Math.round((14.5 + (state.coreTemp - 250) * 0.018) * 10) / 10;
+                state.rpm = Math.min(3200, Math.round(1200 + (state.rods / 100) * 1850));
+            }
+
+            // Automatic SCRAM (АЗ-5) if extreme overheating (>380 °C)
+            if (state.coreTemp > 380 && state.rods > 0) {
+                state.rods = 0;
+                state.scramMode = 'auto';
+                document.getElementById('slider-rods').value = 0;
+                updatePhysics();
+                return;
+            }
+
+            state.isOverheating = state.coreTemp > 330;
+
+            // Grid Frequency & Status
+            const statusEl = document.getElementById('tel-status');
+            const freqEl = document.getElementById('tel-freq');
+
+            if (state.isOverheating) {
+                const diffRatio = (state.electricPower - state.load) / Math.max(state.load, 50);
+                state.freq = Math.max(47.0, Math.min(53.0, 50.0 + diffRatio * 3.0));
+                statusEl.textContent = t.statusOverheat;
+                statusEl.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-rose-600/30 text-rose-300 border border-rose-500/50';
+                freqEl.className = 'text-sm sm:text-base font-bold text-rose-400';
+            } else if (state.electricPower < 5) {
+                state.freq = 0.00;
+                statusEl.textContent = t.statusStop;
+                statusEl.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 border border-slate-600';
+                freqEl.className = 'text-sm sm:text-base font-bold text-slate-400';
+            } else {
+                const diffRatio = (state.electricPower - state.load) / Math.max(state.load, 50);
+                state.freq = Math.max(47.0, Math.min(53.0, 50.0 + diffRatio * 3.0));
+
+                if (Math.abs(state.freq - 50.0) <= 0.25) {
+                    statusEl.textContent = t.statusNormal;
+                    statusEl.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                    freqEl.className = 'text-sm sm:text-base font-bold text-emerald-400';
+                } else if (state.freq < 50.0) {
+                    statusEl.textContent = t.statusDeficit;
+                    statusEl.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30';
+                    freqEl.className = 'text-sm sm:text-base font-bold text-rose-400';
+                } else {
+                    statusEl.textContent = t.statusOverload;
+                    statusEl.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                    freqEl.className = 'text-sm sm:text-base font-bold text-amber-400';
+                }
+            }
+
+            // Alarm Banner
+            const alarmBanner = document.getElementById('alarm-banner');
+            if (state.scramMode === 'auto') {
+                alarmBanner.textContent = t.alarmAutoScram;
+                alarmBanner.classList.remove('hidden');
+            } else if (state.scramMode === 'manual') {
+                alarmBanner.textContent = t.alarmManualScram;
+                alarmBanner.classList.remove('hidden');
+            } else if (state.isOverheating) {
+                alarmBanner.textContent = t.alarmOverheat;
+                alarmBanner.classList.remove('hidden');
+            } else {
+                alarmBanner.classList.add('hidden');
+            }
+
+            // Update DOM Telemetry
+            document.getElementById('tel-epower').textContent = state.electricPower.toFixed(0);
+            document.getElementById('tel-tpower').textContent = state.thermalPower;
+            document.getElementById('tel-temp').textContent = state.coreTemp;
+            document.getElementById('tel-press').textContent = state.pressure.toFixed(1);
+            document.getElementById('tel-eff').textContent = Math.round(state.efficiency * 100);
+            freqEl.textContent = state.freq.toFixed(2);
+
+            document.getElementById('val-rods').textContent = state.rods;
+            document.getElementById('val-cooling').textContent = state.cooling;
+            document.getElementById('val-load').textContent = state.load;
+
+            document.getElementById('f-eta').textContent = state.efficiency.toFixed(2);
+            document.getElementById('f-th').textContent = state.thermalPower;
+            document.getElementById('f-el').textContent = `${state.electricPower.toFixed(1)} ${t.unitMW}`;
+
+            // City Lighting Ratio (litRatio)
+            const litRatio = Math.min(1, state.electricPower / Math.max(state.load, 1));
+            document.getElementById('val-city-lit').textContent = `${Math.round(litRatio * 100)}%`;
+
+            const litCount = Math.round(litRatio * cityWindows.length);
+            const nightBoost = state.isNight ? 1.85 : 0.7;
+            cityWindows.forEach((mat, idx) => {
+                if (idx < litCount) {
+                    mat.emissiveIntensity = nightBoost;
+                    mat.color.setHex(0xfef08a);
+                } else {
+                    mat.emissiveIntensity = 0;
+                    mat.color.setHex(0x1e293b);
+                }
+            });
+
+            // Street Lamps in Night Mode
+            const streetOn = state.isNight && litRatio > 0.15;
+            streetLights.forEach(sl => {
+                sl.bulbMat.emissiveIntensity = streetOn ? 2.0 : 0;
+                sl.ptLight.intensity = streetOn ? 1.3 * litRatio : 0;
+            });
+
+            // 3D Reactor Core Cherenkov Glow & Generator Glow
+            const powerRatio = state.thermalPower / 3000;
+            const glowBoost = state.isNight ? 1.5 : 1.0;
+            coreGlowMat.emissiveIntensity = (0.15 + powerRatio * 2.4) * glowBoost;
+            cherenkovLight.intensity = (0.2 + powerRatio * 3.8) * glowBoost;
+            genGlowMat.emissiveIntensity = (state.electricPower / 1000) * (state.isNight ? 1.6 : 0.75);
+
+            // Live Ecology Modal Telemetry Updates
+            const co2SavedTH = (state.electricPower * 0.82).toFixed(1);
+            document.getElementById('eco-live-power').textContent = `${state.electricPower.toFixed(1)} ${t.unitMW}`;
+            document.getElementById('eco-live-co2').textContent = `${co2SavedTH} ${t.unitTH}`;
+            document.getElementById('eco-live-exhaust').textContent = t.eco.exhaustVal;
+
+            const ecoSafetyEl = document.getElementById('eco-live-safety');
+            const ecoBadgeEl = document.getElementById('eco-live-badge');
+            if (state.scramMode) {
+                ecoSafetyEl.textContent = t.eco.safetyScram;
+                ecoSafetyEl.className = 'text-xs font-semibold text-amber-300 mt-1';
+                ecoBadgeEl.textContent = t.eco.badgeScram;
+                ecoBadgeEl.className = 'text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40';
+            } else if (state.isOverheating) {
+                ecoSafetyEl.textContent = t.eco.safetyWarn(state.coreTemp);
+                ecoSafetyEl.className = 'text-xs font-semibold text-rose-400 mt-1';
+                ecoBadgeEl.textContent = t.eco.badgeWarn;
+                ecoBadgeEl.className = 'text-[10px] font-semibold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40';
+            } else {
+                ecoSafetyEl.textContent = t.eco.safetyNormal(state.coreTemp);
+                ecoSafetyEl.className = 'text-xs font-semibold text-emerald-300 mt-1';
+                ecoBadgeEl.textContent = t.eco.badgeNormal;
+                ecoBadgeEl.className = 'text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+            }
+
+            updateAudio();
+        }
+
+        // =========================================================================
+        // 6. PROCEDURAL WEB AUDIO API (TURBINE HUM + STEAM HISS + OVERHEAT BEEP)
+        // =========================================================================
+        let audioCtx, steamGain, turbineOsc, turbineGain, beepOsc, beepGain;
+
+        function initAudio() {
+            if (audioCtx) return;
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContext();
+
+            // Steam flow hiss (bandpass noise)
+            const bufferSize = audioCtx.sampleRate * 2;
+            const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const out = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) out[i] = Math.random() * 2 - 1;
+
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = noiseBuffer;
+            noise.loop = true;
+            const steamFilter = audioCtx.createBiquadFilter();
+            steamFilter.type = 'bandpass';
+            steamFilter.frequency.value = 1100;
+            steamGain = audioCtx.createGain();
+            steamGain.gain.value = 0;
+            noise.connect(steamFilter);
+            steamFilter.connect(steamGain);
+            steamGain.connect(audioCtx.destination);
+            noise.start();
+
+            // Low Turbine/Generator Hum
+            turbineOsc = audioCtx.createOscillator();
+            turbineOsc.type = 'sawtooth';
+            turbineOsc.frequency.value = 50;
+            const turbFilter = audioCtx.createBiquadFilter();
+            turbFilter.type = 'lowpass';
+            turbFilter.frequency.value = 160;
+            turbineGain = audioCtx.createGain();
+            turbineGain.gain.value = 0;
+            turbineOsc.connect(turbFilter);
+            turbFilter.connect(turbineGain);
+            turbineGain.connect(audioCtx.destination);
+            turbineOsc.start();
+
+            // Subtle Warning Beep Oscillator
+            beepOsc = audioCtx.createOscillator();
+            beepOsc.type = 'sine';
+            beepOsc.frequency.value = 880;
+            beepGain = audioCtx.createGain();
+            beepGain.gain.value = 0;
+            beepOsc.connect(beepGain);
+            beepGain.connect(audioCtx.destination);
+            beepOsc.start();
+        }
+
+        function updateAudio() {
+            if (!audioCtx || !state.soundOn) return;
+            const now = audioCtx.currentTime;
+            const pRatio = state.thermalPower / 3000;
+            steamGain.gain.setTargetAtTime(pRatio * 0.045, now, 0.1);
+
+            const turbVol = state.rpm > 0 ? Math.min(0.065, (state.rpm / 3000) * 0.055) : 0;
+            turbineGain.gain.setTargetAtTime(turbVol, now, 0.1);
+            turbineOsc.frequency.setTargetAtTime(42 + (state.rpm / 3000) * 58, now, 0.1);
+        }
+
+        // =========================================================================
+        // 7. LANGUAGE, TOUR & UI BINDINGS
+        // =========================================================================
+        function setLanguage(lang) {
+            state.lang = lang;
+            const t = i18n[lang];
+            document.documentElement.lang = lang;
+            document.title = t.pageTitle;
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.className = btn.dataset.lang === lang
+                    ? 'lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-cyan-600 text-white shadow transition'
+                    : 'lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-700/80 transition';
+            });
+
+            document.getElementById('app-title').textContent = t.appTitle;
+            document.getElementById('app-subtitle').textContent = t.appSubtitle;
+            document.getElementById('lbl-epower').textContent = t.lblEPower;
+            document.getElementById('lbl-tpower').textContent = t.lblTPower;
+            document.getElementById('lbl-coretemp').textContent = t.lblCoreTemp;
+            document.getElementById('lbl-eff').textContent = t.lblEff;
+            document.getElementById('lbl-grid').textContent = t.lblGrid;
+
+            document.getElementById('unit-mw').textContent = t.unitMW;
+            document.getElementById('unit-mw-load').textContent = t.unitMW;
+            document.getElementById('unit-mwt').textContent = t.unitMWt;
+            document.getElementById('unit-mpa').textContent = t.unitMPa;
+            document.getElementById('unit-hz').textContent = t.unitHz;
+
+            document.getElementById('label-tour-top').textContent = t.tourBtn;
+            document.getElementById('label-eco').textContent = t.ecoBtn;
+            document.getElementById('label-daynight').textContent = state.isNight ? t.night : t.day;
+            document.getElementById('label-xray').textContent = t.xray;
+            document.getElementById('label-sound').textContent = t.sound;
+            document.getElementById('label-reset').textContent = t.resetView;
+
+            document.getElementById('hdr-tour').textContent = t.hdrTour;
+            document.getElementById('hdr-ctrl').textContent = t.hdrCtrl;
+            const tourHidden = document.getElementById('tour-body').classList.contains('hidden');
+            const ctrlHidden = document.getElementById('ctrl-body').classList.contains('hidden');
+            document.getElementById('toggle-tour-btn').textContent = tourHidden ? t.expand : t.collapse;
+            document.getElementById('toggle-ctrl-btn').textContent = ctrlHidden ? t.expand : t.collapse;
+
+            document.getElementById('btn-tour-prev').textContent = t.prev;
+            document.getElementById('btn-tour-next').textContent = t.next;
+
+            document.getElementById('lbl-rods').textContent = t.lblRods;
+            document.getElementById('lbl-cooling').textContent = t.lblCooling;
+            document.getElementById('lbl-load').textContent = t.lblLoad;
+            document.getElementById('lbl-city-lit').textContent = t.lblCityLit;
+            document.getElementById('lbl-xray-chk').textContent = t.lblXrayChk;
+            document.getElementById('btn-autobalance').textContent = t.btnAuto;
+            document.getElementById('btn-scram').textContent = t.btnScram;
+
+            document.getElementById('lbl-physics').textContent = t.lblPhysics;
+            document.getElementById('f-lhs').textContent = t.fLhs;
+            document.getElementById('f-rhs').textContent = t.fRhs;
+            for (let i = 0; i < 4; i++) {
+                document.getElementById(`chain-${i + 1}`).textContent = t.chain[i];
+            }
+
+            document.querySelectorAll('.station-pill').forEach((btn, idx) => {
+                btn.textContent = `${idx + 1}. ${t.stations[idx].short}`;
+            });
+            hotspotElements.forEach(h => {
+                const span = h.el.querySelector('.hotspot-text');
+                if (span) span.textContent = t.stations[h.idx].short;
+            });
+
+            renderActiveStationText();
+            renderEcoModal();
+            updatePhysics();
+        }
+
+        function renderEcoModal() {
+            const e = i18n[state.lang].eco;
+            document.getElementById('eco-title').textContent = e.title;
+            document.getElementById('eco-subtitle').textContent = e.subtitle;
+            document.getElementById('eco-live-title').textContent = e.liveTitle;
+            document.getElementById('eco-lbl-power').textContent = e.lblPower;
+            document.getElementById('eco-lbl-co2').textContent = e.lblCo2;
+            document.getElementById('eco-lbl-safety').textContent = e.lblSafety;
+            document.getElementById('eco-lbl-exhaust').textContent = e.lblExhaust;
+
+            document.getElementById('eco-fp-label').textContent = e.fpLabel;
+            document.getElementById('fp-wind').textContent = e.fpWind;
+            document.getElementById('fp-nuclear').textContent = e.fpNuclear;
+            document.getElementById('fp-hydro').textContent = e.fpHydro;
+            document.getElementById('fp-solar').textContent = e.fpSolar;
+            document.getElementById('fp-gas').textContent = e.fpGas;
+            document.getElementById('fp-coal').textContent = e.fpCoal;
+
+            document.getElementById('eco-pros-title').textContent = e.prosTitle;
+            document.getElementById('eco-risks-title').textContent = e.risksTitle;
+            document.getElementById('eco-measures-title').textContent = e.measuresTitle;
+
+            const fillList = (id, items) => {
+                document.getElementById(id).innerHTML = items.map(text => `<li>${text}</li>`).join('');
+            };
+            fillList('eco-pros-list', e.pros);
+            fillList('eco-risks-list', e.risks);
+            fillList('eco-measures-list', e.measures);
+        }
+
+        function renderActiveStationText() {
+            const t = i18n[state.lang];
+            const stText = t.stations[state.activeStation];
+            document.getElementById('tour-step-badge').textContent = t.stepOf(state.activeStation + 1, tourStations.length);
+            document.getElementById('tour-energy-tag').textContent = stText.tag;
+            document.getElementById('tour-title').textContent = stText.title;
+            document.getElementById('tour-desc').textContent = stText.desc;
+        }
+
+        function goToStation(index) {
+            state.activeStation = (index + tourStations.length) % tourStations.length;
+            const st = tourStations[state.activeStation];
+            renderActiveStationText();
+
+            document.querySelectorAll('.station-pill').forEach((btn, i) => {
+                btn.className = i === state.activeStation
+                    ? 'station-pill px-2 py-1 rounded text-[11px] font-semibold bg-cyan-600 text-white shadow'
+                    : 'station-pill px-2 py-1 rounded text-[11px] font-medium bg-slate-800/80 text-slate-300 hover:bg-slate-700 border border-slate-700/60';
+            });
+
+            camTransition.targetPos.set(...st.camPos);
+            camTransition.targetLook.set(...st.target);
+            camTransition.active = true;
+        }
+
+        function resetCameraView() {
+            camTransition.targetPos.set(...defaultCam.pos);
+            camTransition.targetLook.set(...defaultCam.target);
+            camTransition.active = true;
+        }
+
+        function setXRay(enabled) {
+            state.xray = enabled;
+            document.getElementById('chk-xray').checked = enabled;
+            cutawayMeshes.forEach(m => { m.material.opacity = enabled ? 0.20 : 0.95; });
+            const topBtn = document.getElementById('btn-xray-top');
+            topBtn.className = enabled
+                ? 'px-2 py-1.5 rounded-lg text-xs font-medium bg-cyan-500/25 hover:bg-cyan-500/35 text-cyan-300 border border-cyan-400/50 transition flex items-center gap-1'
+                : 'px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-600/50 transition flex items-center gap-1';
+        }
+
+        function toggleDayNight() {
+            state.isNight = !state.isNight;
+            const t = i18n[state.lang];
+            if (state.isNight) {
+                scene.background.setHex(0x090f1d);
+                scene.fog.color.setHex(0x090f1d);
+                sunLight.intensity = 0.22;
+                sunLight.color.setHex(0x93c5fd);
+                hemiLight.intensity = 0.2;
+                ambientLight.intensity = 0.14;
+                hallLight.intensity = 2.2;
+                starsPoints.visible = true;
+                document.getElementById('icon-daynight').textContent = '🌙';
+                document.getElementById('label-daynight').textContent = t.night;
+            } else {
+                scene.background.setHex(0x93c5fd);
+                scene.fog.color.setHex(0x93c5fd);
+                sunLight.intensity = 1.15;
+                sunLight.color.setHex(0xfffbeb);
+                hemiLight.intensity = 0.65;
+                ambientLight.intensity = 0.3;
+                hallLight.intensity = 1.0;
+                starsPoints.visible = false;
+                document.getElementById('icon-daynight').textContent = '☀️';
+                document.getElementById('label-daynight').textContent = t.day;
+            }
+            updatePhysics();
+        }
+
+        function bindUI() {
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+            });
+
+            const pills = document.getElementById('station-pills');
+            tourStations.forEach((st, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'station-pill';
+                btn.textContent = `${idx + 1}. ${i18n[state.lang].stations[idx].short}`;
+                btn.addEventListener('click', () => goToStation(idx));
+                pills.appendChild(btn);
+            });
+
+            document.getElementById('btn-tour-prev').addEventListener('click', () => goToStation(state.activeStation - 1));
+            document.getElementById('btn-tour-next').addEventListener('click', () => goToStation(state.activeStation + 1));
+            document.getElementById('btn-tour-close').addEventListener('click', () => {
+                document.getElementById('tour-panel').classList.add('hidden');
+            });
+            document.getElementById('btn-tour-top').addEventListener('click', () => {
+                document.getElementById('tour-panel').classList.toggle('hidden');
+            });
+
+            // Ecology Modal Open / Close
+            const ecoModal = document.getElementById('eco-modal');
+            document.getElementById('btn-eco').addEventListener('click', () => ecoModal.classList.remove('hidden'));
+            document.getElementById('btn-eco-close').addEventListener('click', () => ecoModal.classList.add('hidden'));
+            ecoModal.addEventListener('click', e => {
+                if (e.target === ecoModal) ecoModal.classList.add('hidden');
+            });
+            window.addEventListener('keydown', e => {
+                if (e.key === 'Escape' && !ecoModal.classList.contains('hidden')) {
+                    ecoModal.classList.add('hidden');
+                }
+            });
+
+            document.getElementById('btn-reset-view').addEventListener('click', resetCameraView);
+
+            document.getElementById('slider-rods').addEventListener('input', e => {
+                state.rods = Number(e.target.value);
+                if (state.rods > 0) state.scramMode = null;
+                updatePhysics();
+            });
+            document.getElementById('slider-cooling').addEventListener('input', e => {
+                state.cooling = Number(e.target.value);
+                updatePhysics();
+            });
+            document.getElementById('slider-load').addEventListener('input', e => {
+                state.load = Number(e.target.value);
+                updatePhysics();
+            });
+
+            document.getElementById('chk-xray').addEventListener('change', e => setXRay(e.target.checked));
+            document.getElementById('btn-xray-top').addEventListener('click', () => setXRay(!state.xray));
+            document.getElementById('btn-daynight').addEventListener('click', toggleDayNight);
+
+            document.getElementById('btn-sound').addEventListener('click', () => {
+                initAudio();
+                state.soundOn = !state.soundOn;
+                if (state.soundOn) {
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+                    document.getElementById('icon-sound').textContent = '🔊';
+                    updateAudio();
+                } else {
+                    document.getElementById('icon-sound').textContent = '🔇';
+                    if (steamGain) steamGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
+                    if (turbineGain) turbineGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
+                    if (beepGain) beepGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+                }
+            });
+
+            // Auto-Balance to 50.00 Hz safely
+            document.getElementById('btn-autobalance').addEventListener('click', () => {
+                state.scramMode = null;
+                const targetTh = state.load / 0.34;
+                const neededRods = Math.max(5, Math.min(100, Math.round((targetTh / 3000) * 100)));
+                const safeCooling = Math.max(neededRods + 8, 50);
+                state.rods = neededRods;
+                state.cooling = Math.min(100, safeCooling);
+                document.getElementById('slider-rods').value = state.rods;
+                document.getElementById('slider-cooling').value = state.cooling;
+                updatePhysics();
+            });
+
+            // Emergency SCRAM (АЗ-5)
+            document.getElementById('btn-scram').addEventListener('click', () => {
+                state.rods = 0;
+                state.scramMode = 'manual';
+                document.getElementById('slider-rods').value = 0;
+                updatePhysics();
+            });
+
+            document.getElementById('toggle-tour-btn').addEventListener('click', e => {
+                const hidden = document.getElementById('tour-body').classList.toggle('hidden');
+                const t = i18n[state.lang];
+                e.target.textContent = hidden ? t.expand : t.collapse;
+            });
+            document.getElementById('toggle-ctrl-btn').addEventListener('click', e => {
+                const hidden = document.getElementById('ctrl-body').classList.toggle('hidden');
+                const t = i18n[state.lang];
+                e.target.textContent = hidden ? t.expand : t.collapse;
+            });
+        }
+
+        // =========================================================================
+        // 8. ANIMATION LOOP (60 FPS)
+        // =========================================================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+
+            if (camTransition.active) {
+                camera.position.lerp(camTransition.targetPos, 0.06);
+                controls.target.lerp(camTransition.targetLook, 0.06);
+                if (camera.position.distanceTo(camTransition.targetPos) < 0.25) {
+                    camTransition.active = false;
+                }
+            }
+            controls.update();
+
+            // Smoothly slide Control Rods up/down based on state.rods (0% = inserted y=5.5, 100% = extracted y=9.2)
+            const targetRodY = 5.5 + (state.rods / 100) * 3.7;
+            controlRodsGroup.position.y += (targetRodY - controlRodsGroup.position.y) * Math.min(1, dt * 8);
+
+            // Pulsing Red Alert Light & Warning Beep on Overheat
+            if (state.isOverheating) {
+                const pulse = 0.5 + 0.5 * Math.sin(elapsed * 8);
+                alertLight.intensity = pulse * 4.5;
+                if (audioCtx && state.soundOn && beepGain) {
+                    beepGain.gain.setTargetAtTime(pulse > 0.7 ? 0.035 : 0, audioCtx.currentTime, 0.03);
+                }
+            } else {
+                alertLight.intensity = 0;
+                if (audioCtx && beepGain) {
+                    beepGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+                }
+            }
+
+            // Rotate Steam Turbine & Generator Rotor
+            const rotSpeed = (state.rpm / 3000) * 13.0;
+            turbineRotorGroup.rotation.x += rotSpeed * dt;
+            genRotorGroup.rotation.x += rotSpeed * dt;
+
+            // Animate Primary Loop Pressurized Water Particles
+            const pPos = primaryParticles.points.geometry.attributes.position;
+            const pSpeed = 0.12 + (state.cooling / 100) * 0.42;
+            for (let i = 0; i < primaryParticles.progress.length; i++) {
+                primaryParticles.progress[i] = (primaryParticles.progress[i] + dt * pSpeed) % 1;
+                const pt = primaryLoopCurve.getPoint(primaryParticles.progress[i]);
+                pPos.setXYZ(i, pt.x, pt.y, pt.z);
+            }
+            pPos.needsUpdate = true;
+
+            // Animate Secondary Loop White Steam Particles
+            const activeSteam = state.thermalPower > 10;
+            steamParticles.points.visible = activeSteam;
+            feedwaterParticles.points.visible = activeSteam;
+            if (activeSteam) {
+                const sPos = steamParticles.points.geometry.attributes.position;
+                const sSpeed = 0.25 + (state.thermalPower / 3000) * 0.55;
+                for (let i = 0; i < steamParticles.progress.length; i++) {
+                    steamParticles.progress[i] = (steamParticles.progress[i] + dt * sSpeed) % 1;
+                    const pt = secondarySteamCurve.getPoint(steamParticles.progress[i]);
+                    sPos.setXYZ(i, pt.x, pt.y, pt.z);
+                }
+                sPos.needsUpdate = true;
+
+                const fPos = feedwaterParticles.points.geometry.attributes.position;
+                for (let i = 0; i < feedwaterParticles.progress.length; i++) {
+                    feedwaterParticles.progress[i] = (feedwaterParticles.progress[i] + dt * (sSpeed * 0.8)) % 1;
+                    const pt = feedwaterCurve.getPoint(feedwaterParticles.progress[i]);
+                    fPos.setXYZ(i, pt.x, pt.y, pt.z);
+                }
+                fPos.needsUpdate = true;
+            }
+
+            // Animate Cooling Tower White Water Vapor Clouds
+            const ctIntensity = (state.thermalPower / 3000) * (state.cooling / 100);
+            coolingTowerParticles.points.visible = ctIntensity > 0.02;
+            if (coolingTowerParticles.points.visible) {
+                const ctPos = coolingTowerParticles.points.geometry.attributes.position;
+                coolingTowerParticles.points.material.opacity = 0.22 + ctIntensity * 0.55;
+                for (let i = 0; i < coolingTowerParticles.life.length; i++) {
+                    coolingTowerParticles.life[i] = (coolingTowerParticles.life[i] + dt * (0.22 + ctIntensity * 0.35)) % 1;
+                    const l = coolingTowerParticles.life[i];
+                    const spread = 2.8 + l * 4.8;
+                    const a = i * 1.9 + elapsed * 0.5;
+                    ctPos.setXYZ(
+                        i,
+                        6 + Math.cos(a) * spread * 0.7 + l * 3.8,
+                        19.2 + l * 11.5,
+                        -12 + Math.sin(a) * spread * 0.7
+                    );
+                }
+                ctPos.needsUpdate = true;
+            }
+
+            // Animate Power Line Pulses
+            const pulseSpeed = state.electricPower > 5 ? 0.25 + (state.electricPower / 1000) * 0.85 : 0;
+            powerPulses.forEach(p => {
+                p.mesh.visible = state.electricPower > 5;
+                if (state.electricPower > 5) {
+                    p.t = (p.t + pulseSpeed * dt) % 1;
+                    p.mesh.position.copy(p.curve.getPoint(p.t));
+                }
+            });
+
+            updateHotspots();
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // Start on window load
+        window.onload = function () {
+            initThree();
+            bindUI();
+            setLanguage('ru');
+            goToStation(0);
+            setXRay(true);
+            updatePhysics();
+            animate();
+        };
+    </script>
+</body>
+</html>

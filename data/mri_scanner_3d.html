@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Аппарат МРТ 3D — Ядерный магнитный резонанс и томография</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Three.js r128 & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #eef3f8;
+            color: #0f172a;
+            user-select: none;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        /* Crisp Light Medical Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.38);
+            box-shadow: 0 8px 28px -6px rgba(15, 23, 42, 0.14);
+        }
+
+        /* Custom Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #cbd5e1;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #0284c7;
+            border: 2px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type="range"].indigo-slider::-webkit-slider-thumb {
+            background: #4f46e5;
+            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.45);
+        }
+        input[type="range"].teal-slider::-webkit-slider-thumb {
+            background: #0d9488;
+            box-shadow: 0 2px 6px rgba(13, 148, 136, 0.45);
+        }
+
+        /* 3D Hotspot Markers */
+        .hotspot-label {
+            position: absolute;
+            z-index: 10;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            transition: transform 0.18s ease, opacity 0.2s ease;
+        }
+        .hotspot-label:hover {
+            transform: translate(-50%, -50%) scale(1.08);
+            z-index: 20;
+        }
+        .hotspot-num {
+            width: 19px;
+            height: 19px;
+            border-radius: 50%;
+            background: #0284c7;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.22);
+        }
+        .hotspot-active .hotspot-num {
+            background: #4f46e5;
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.28);
+        }
+
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(226, 232, 240, 0.5);
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.7);
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- 3D Projected Hotspots Layer -->
+    <div id="hotspots-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- UI Overlay -->
+    <div class="fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-2.5 sm:p-3.5">
+
+        <!-- TOP BAR: Brand, Live Telemetry, Language Switcher & Quick Toggles -->
+        <header class="flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+            <!-- Brand / Title -->
+            <div class="glass-panel rounded-xl px-3 py-2 flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-sky-100 border border-sky-300 flex items-center justify-center text-sky-700 shrink-0">
+                    <!-- MRI / Magnet Icon -->
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="8" stroke-width="2"/>
+                        <circle cx="12" cy="12" r="3.5" stroke-width="2"/>
+                        <path stroke-linecap="round" stroke-width="2" d="M12 2v2M12 20v2M2 12h2M20 12h2"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="app-title" class="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-tight">Аппарат МРТ 3D</h1>
+                    <p id="app-subtitle" class="text-[11px] text-slate-500 hidden sm:block">Ядерный магнитный резонанс и томография</p>
+                </div>
+            </div>
+
+            <!-- Live Telemetry Strip -->
+            <div class="glass-panel rounded-xl px-3 py-1.5 flex items-center gap-3 sm:gap-4 overflow-x-auto max-w-full">
+                <div class="flex flex-col">
+                    <span id="lbl-b0" class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Поле B₀</span>
+                    <span class="text-sm sm:text-base font-extrabold text-sky-700"><span id="tel-b0">1.50</span> <span id="unit-t" class="text-xs font-medium text-slate-500">Тл</span></span>
+                </div>
+                <div class="h-6 w-px bg-slate-300"></div>
+                <div class="flex flex-col">
+                    <span id="lbl-larmor" class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Лармор (ν₀)</span>
+                    <span class="text-xs sm:text-sm font-bold text-indigo-700"><span id="tel-larmor">63.87</span> <span id="unit-mhz-1" class="text-[11px] font-medium text-slate-500">МГц</span></span>
+                </div>
+                <div class="h-6 w-px bg-slate-300 hidden sm:block"></div>
+                <div class="hidden sm:flex flex-col">
+                    <span id="lbl-rf" class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">РЧ (ν_РЧ)</span>
+                    <span class="text-xs sm:text-sm font-bold text-teal-700"><span id="tel-rf">63.87</span> <span id="unit-mhz-2" class="text-[11px] font-medium text-slate-500">МГц</span></span>
+                </div>
+                <div class="h-6 w-px bg-slate-300 hidden md:block"></div>
+                <div class="hidden md:flex flex-col">
+                    <span id="lbl-cryo" class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Криостат</span>
+                    <span id="tel-cryo" class="text-xs sm:text-sm font-bold text-cyan-700">4.2 K</span>
+                </div>
+                <div class="h-6 w-px bg-slate-300"></div>
+                <div class="flex flex-col">
+                    <span id="lbl-res" class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Статус</span>
+                    <span id="tel-res" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap">Резонанс</span>
+                </div>
+            </div>
+
+            <!-- Language Switcher & Quick Toggles -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <!-- Segmented Language Switcher [РУС | ҚАЗ | ENG] -->
+                <div class="glass-panel rounded-xl p-1 flex items-center gap-0.5" role="group" aria-label="Language switcher">
+                    <button data-lang="ru" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white shadow-sm transition">РУС</button>
+                    <button data-lang="kk" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition">ҚАЗ</button>
+                    <button data-lang="en" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition">ENG</button>
+                </div>
+
+                <!-- Quick Toggles -->
+                <div class="glass-panel rounded-xl p-1 flex items-center gap-1">
+                    <button id="btn-tour-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-sky-100 hover:bg-sky-200 text-sky-800 border border-sky-300 transition flex items-center gap-1">
+                        <span>🧭</span>
+                        <span class="hidden xl:inline" id="label-tour-top">Экскурсия</span>
+                    </button>
+                    <button id="btn-safety" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 transition flex items-center gap-1">
+                        <span>🛡️</span>
+                        <span class="hidden sm:inline" id="label-safety">Безопасность</span>
+                    </button>
+                    <button id="btn-xray-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-indigo-100 hover:bg-indigo-200 text-indigo-800 border border-indigo-300 transition flex items-center gap-1">
+                        <span>🔍</span>
+                        <span class="hidden sm:inline" id="label-xray">Разрез</span>
+                    </button>
+                    <button id="btn-field-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-sky-100 hover:bg-sky-200 text-sky-800 border border-sky-300 transition flex items-center gap-1">
+                        <span>🧲</span>
+                        <span class="hidden md:inline" id="label-field">Поле B₀</span>
+                    </button>
+                    <button id="btn-sound" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span id="icon-sound">🔇</span>
+                        <span class="hidden lg:inline" id="label-sound">Звук</span>
+                    </button>
+                    <button id="btn-reset-view" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span>↺</span>
+                        <span class="hidden xl:inline" id="label-reset">Сброс вида</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- TOAST / WARNING BANNER (Off-Resonance or Quench) -->
+        <div id="alert-banner" class="hidden pointer-events-auto self-center mt-2 px-4 py-1.5 rounded-full bg-rose-600 text-white text-xs font-semibold shadow-lg">
+            ⚠️ Нет резонанса! Настройте частоту РЧ (ν_РЧ) на частоту Лармора (ν₀).
+        </div>
+
+        <!-- MIDDLE ROW: Left Tour + 2D MRI Slice Monitor & Right Control Panel -->
+        <div class="flex-1 flex items-start justify-between gap-3 my-2 overflow-hidden">
+
+            <!-- LEFT COLUMN: Guided Tour + Live 2D MRI Slice Reconstruction Monitor -->
+            <div class="pointer-events-auto flex flex-col gap-2.5 max-h-full w-72 sm:w-80">
+                <!-- Guided Tour Panel -->
+                <aside id="tour-panel" class="glass-panel rounded-xl overflow-hidden flex flex-col max-h-[48vh]">
+                    <div class="px-3.5 py-2 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-sky-600"></span>
+                            <h2 id="hdr-tour" class="text-xs font-bold uppercase tracking-wider text-slate-700">Экскурсия по МРТ</h2>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button id="toggle-tour-btn" class="text-[11px] text-slate-500 hover:text-slate-900 px-1.5 py-0.5 rounded bg-slate-200/70">Свернуть</button>
+                            <button id="btn-tour-close" title="Close" class="text-[11px] text-slate-500 hover:text-rose-600 px-1.5 py-0.5 rounded bg-slate-200/70">✕</button>
+                        </div>
+                    </div>
+
+                    <div id="tour-body" class="p-3 overflow-y-auto custom-scroll space-y-2.5">
+                        <div id="station-pills" class="flex flex-wrap gap-1"></div>
+
+                        <div class="bg-slate-50 rounded-lg p-2.5 border border-slate-200">
+                            <div class="flex items-center justify-between mb-1">
+                                <span id="tour-step-badge" class="text-[10px] font-bold uppercase tracking-wider text-sky-700">Станция 1 из 7</span>
+                                <span id="tour-energy-tag" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 border border-indigo-200">Обзор</span>
+                            </div>
+                            <h3 id="tour-title" class="text-xs sm:text-sm font-bold text-slate-900 mb-1">1. Общий вид МРТ и стол пациента</h3>
+                            <p id="tour-desc" class="text-[11px] sm:text-xs text-slate-600 leading-relaxed"></p>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2">
+                            <button id="btn-tour-prev" class="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-semibold text-slate-700 transition">← Назад</button>
+                            <button id="btn-tour-next" class="flex-1 py-1.5 px-2.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-xs font-semibold text-white shadow-sm transition">Далее →</button>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Live 2D MRI Slice Reconstruction Monitor -->
+                <section class="glass-panel rounded-xl overflow-hidden flex flex-col">
+                    <div class="px-3 py-1.5 border-b border-slate-200 flex items-center justify-between bg-slate-900 text-white">
+                        <div class="flex items-center gap-1.5">
+                            <span id="scan-led" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            <h3 id="hdr-monitor" class="text-[11px] font-bold uppercase tracking-wider">МРТ-монитор (Срез мозга)</h3>
+                        </div>
+                        <span id="mon-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-300 border border-sky-400/40">T1 • 1.5 Тл</span>
+                    </div>
+                    <div class="p-2.5 bg-slate-950 flex items-center gap-3">
+                        <div class="relative shrink-0 rounded-lg overflow-hidden border border-slate-700 bg-black">
+                            <canvas id="mri-canvas" width="124" height="124" class="block w-[112px] h-[112px] sm:w-[124px] sm:h-[124px]"></canvas>
+                        </div>
+                        <div class="flex-1 text-[11px] text-slate-300 space-y-1.5 min-w-0">
+                            <div class="flex justify-between">
+                                <span id="mon-lbl-snr" class="text-slate-400">Сигнал/Шум:</span>
+                                <span id="mon-snr" class="font-mono font-bold text-emerald-400">SNR 75%</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span id="mon-lbl-z" class="text-slate-400">Срез (Z):</span>
+                                <span id="mon-z" class="font-mono font-bold text-sky-300">+0 мм</span>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[10px] text-slate-400 mb-0.5">
+                                    <span id="mon-lbl-prog">Сканирование</span>
+                                    <span id="mon-prog-txt">0%</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                    <div id="mon-prog-bar" class="h-full bg-sky-400 transition-all duration-100" style="width: 0%"></div>
+                                </div>
+                            </div>
+                            <!-- Contrast Mode Selector -->
+                            <div class="grid grid-cols-3 gap-1 pt-1">
+                                <button data-mode="T1" class="mode-btn py-1 rounded text-[10px] font-bold bg-sky-600 text-white transition">T1</button>
+                                <button data-mode="T2" class="mode-btn py-1 rounded text-[10px] font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">T2</button>
+                                <button data-mode="PD" class="mode-btn py-1 rounded text-[10px] font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">PD</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT PANEL: MRI Physics & Control Desk -->
+            <aside class="pointer-events-auto flex flex-col max-h-full w-72 sm:w-80 ml-auto">
+                <div class="glass-panel rounded-xl overflow-hidden flex flex-col max-h-[calc(100vh-165px)]">
+                    <div class="px-3.5 py-2 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+                            <h2 id="hdr-ctrl" class="text-xs font-bold uppercase tracking-wider text-slate-700">Пульт управления МРТ</h2>
+                        </div>
+                        <button id="toggle-ctrl-btn" class="text-[11px] text-slate-500 hover:text-slate-900 px-1.5 py-0.5 rounded bg-slate-200/70">Свернуть</button>
+                    </div>
+
+                    <div id="ctrl-body" class="p-3.5 overflow-y-auto custom-scroll space-y-3">
+
+                        <!-- Main Magnetic Field B0 -->
+                        <div>
+                            <div class="flex justify-between items-center text-xs mb-1">
+                                <span id="lbl-ctrl-b0" class="text-slate-700 font-semibold">Магнитное поле (B₀)</span>
+                                <span class="font-bold text-sky-700"><span id="val-b0">1.50</span> <span id="unit-t-ctrl">Тл</span></span>
+                            </div>
+                            <input type="range" id="slider-b0" min="0.5" max="7.0" step="0.1" value="1.5">
+                            <div class="grid grid-cols-3 gap-1.5 mt-1.5">
+                                <button data-b0="1.5" class="b0-preset py-1 rounded-md text-[11px] font-semibold bg-sky-100 hover:bg-sky-200 text-sky-800 border border-sky-300 transition">1.5 Тл</button>
+                                <button data-b0="3.0" class="b0-preset py-1 rounded-md text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition">3.0 Тл</button>
+                                <button data-b0="7.0" class="b0-preset py-1 rounded-md text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition">7.0 Тл</button>
+                            </div>
+                        </div>
+
+                        <!-- RF Frequency Tuner -->
+                        <div class="pt-2 border-t border-slate-200">
+                            <div class="flex justify-between items-center text-xs mb-1">
+                                <span id="lbl-ctrl-rf" class="text-slate-700 font-semibold">Частота РЧ (ν_РЧ)</span>
+                                <span class="font-bold text-indigo-700"><span id="val-rf">63.87</span> <span id="unit-mhz-ctrl">МГц</span></span>
+                            </div>
+                            <input type="range" id="slider-rf" class="indigo-slider" min="20" max="300" step="0.1" value="63.87">
+                            <button id="btn-autotune" class="w-full mt-1.5 py-1.5 px-2.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-300 text-xs font-semibold transition">
+                                🎯 Автонастройка (Резонанс)
+                            </button>
+                        </div>
+
+                        <!-- RF Pulse & Scan Controls -->
+                        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200">
+                            <button id="btn-rf-pulse" class="py-2 px-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-xs font-bold text-white shadow-sm transition">
+                                ⚡ Импульс РЧ 90°
+                            </button>
+                            <button id="btn-scan" class="py-2 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white shadow-sm transition">
+                                ▶ Сканирование
+                            </button>
+                        </div>
+
+                        <!-- Patient Table Position Z -->
+                        <div class="pt-2 border-t border-slate-200">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span id="lbl-ctrl-table" class="text-slate-700 font-semibold">Положение стола (Z)</span>
+                                <span class="font-bold text-teal-700"><span id="val-table">75</span>%</span>
+                            </div>
+                            <input type="range" id="slider-table" class="teal-slider" min="0" max="100" step="1" value="75">
+                        </div>
+
+                        <!-- Emergency Quench & Restore -->
+                        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200">
+                            <button id="btn-quench" class="py-1.5 px-2 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 text-xs font-bold transition">
+                                ❄️ Квенч (Сброс)
+                            </button>
+                            <button id="btn-restore" class="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold transition">
+                                🔄 Восстановить
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- BOTTOM BAR: Larmor Physics Formula -->
+        <footer class="pointer-events-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="glass-panel rounded-xl px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-3 w-full">
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span id="lbl-physics" class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-bold border border-sky-300">Физика ЯМР</span>
+                    <span class="font-mono text-slate-800 font-semibold">
+                        ν₀ = (γ / 2π) · B₀ = 42.58 ×
+                        <span id="f-b0" class="text-sky-700 font-bold">1.50</span> =
+                        <span id="f-nu0" class="text-indigo-700 font-bold">63.87 МГц</span>
+                    </span>
+                </div>
+                <div id="lbl-footer-note" class="text-[11px] text-slate-500 hidden lg:block">
+                    Ядра водорода (¹H) • γ/2π = 42.58 МГц/Тл • Ионизирующее излучение: 0 мЗв
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- SAFETY & ECOLOGY MODAL WINDOW -->
+    <div id="safety-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-sm">
+        <div class="glass-panel rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-emerald-300 shadow-2xl">
+            <!-- Modal Header -->
+            <div class="px-5 py-3.5 border-b border-slate-200 bg-emerald-50 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-100 border border-emerald-300 flex items-center justify-center text-lg">🛡️</div>
+                    <div>
+                        <h2 id="safe-title" class="text-sm sm:text-base font-bold text-slate-900 leading-tight">Безопасность и экология МРТ</h2>
+                        <p id="safe-subtitle" class="text-[11px] text-emerald-700 font-medium">Отсутствие радиации, магнитная безопасность и замкнутый цикл гелия</p>
+                    </div>
+                </div>
+                <button id="btn-safety-close" aria-label="Close" class="w-8 h-8 rounded-lg bg-white hover:bg-rose-100 hover:text-rose-700 text-slate-600 border border-slate-300 transition flex items-center justify-center text-sm font-bold">✕</button>
+            </div>
+
+            <!-- Modal Scrollable Content -->
+            <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4 bg-white/95">
+                <!-- Live Status Badges -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div class="rounded-xl bg-emerald-50 p-3 border border-emerald-200">
+                        <div id="safe-lbl-rad" class="text-[10px] font-bold uppercase text-emerald-700">Ионизирующее излучение</div>
+                        <div id="safe-val-rad" class="text-base font-extrabold text-emerald-800 mt-0.5">0 мЗв (Безопасно)</div>
+                    </div>
+                    <div class="rounded-xl bg-sky-50 p-3 border border-sky-200">
+                        <div id="safe-lbl-b0" class="text-[10px] font-bold uppercase text-sky-700">Текущее поле B₀</div>
+                        <div id="safe-val-b0" class="text-base font-extrabold text-sky-800 mt-0.5">1.50 Тл</div>
+                    </div>
+                    <div class="rounded-xl bg-cyan-50 p-3 border border-cyan-200">
+                        <div id="safe-lbl-he" class="text-[10px] font-bold uppercase text-cyan-700">Состояние гелия</div>
+                        <div id="safe-val-he" class="text-base font-extrabold text-cyan-800 mt-0.5">4.2 K (Норма)</div>
+                    </div>
+                </div>
+
+                <!-- Two Columns: Medical Safety vs Risks -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3.5">
+                        <h3 id="safe-pros-title" class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2">✅ Преимущества (МРТ vs КТ/Рентген)</h3>
+                        <ul id="safe-pros-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                    </div>
+                    <div class="rounded-xl bg-rose-50/70 border border-rose-200 p-3.5">
+                        <h3 id="safe-risks-title" class="text-xs font-bold uppercase tracking-wider text-rose-800 mb-2">⚠️ Магнитная безопасность</h3>
+                        <ul id="safe-risks-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                    </div>
+                </div>
+
+                <!-- Ecological Aspects -->
+                <div class="rounded-xl bg-sky-50/70 border border-sky-200 p-3.5">
+                    <h3 id="safe-eco-title" class="text-xs font-bold uppercase tracking-wider text-sky-800 mb-2">🌿 Экология и ресурсосбережение</h3>
+                    <ul id="safe-eco-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 0. TRILINGUAL LOCALIZATION DICTIONARY (РУС | ҚАЗ | ENG)
+        // =========================================================================
+        const GAMMA_OVER_2PI = 42.58; // MHz / Tesla for 1H protons
+
+        const i18n = {
+            ru: {
+                pageTitle: "Аппарат МРТ 3D — Ядерный магнитный резонанс и томография",
+                appTitle: "Аппарат МРТ 3D",
+                appSubtitle: "Ядерный магнитный резонанс и томография",
+                lblB0: "Поле B₀",
+                lblLarmor: "Лармор (ν₀)",
+                lblRf: "РЧ (ν_РЧ)",
+                lblCryo: "Криостат",
+                lblRes: "Статус",
+                unitT: "Тл",
+                unitMHz: "МГц",
+                tourBtn: "Экскурсия",
+                safetyBtn: "Безопасность",
+                xrayBtn: "Разрез",
+                fieldBtn: "Поле B₀",
+                soundBtn: "Звук",
+                resetBtn: "Сброс вида",
+                hdrTour: "Экскурсия по МРТ",
+                hdrMonitor: "МРТ-монитор (Срез мозга)",
+                hdrCtrl: "Пульт управления МРТ",
+                collapse: "Свернуть",
+                expand: "Развернуть",
+                prev: "← Назад",
+                next: "Далее →",
+                stepOf: (a, b) => `Станция ${a} из ${b}`,
+                monSnr: "Сигнал/Шум:",
+                monZ: "Срез (Z):",
+                monProg: "Сканирование",
+                lblCtrlB0: "Магнитное поле (B₀)",
+                lblCtrlRf: "Частота РЧ (ν_РЧ)",
+                btnAutotune: "🎯 Автонастройка (Резонанс)",
+                btnRfPulse: "⚡ Импульс РЧ 90°",
+                btnScanStart: "▶ Сканирование",
+                btnScanStop: "⏹ Стоп скан",
+                lblCtrlTable: "Положение стола (Z)",
+                btnQuench: "❄️ Квенч (Сброс)",
+                btnRestore: "🔄 Восстановить",
+                lblPhysics: "Физика ЯМР",
+                footerNote: "Ядра водорода (¹H) • γ/2π = 42.58 МГц/Тл • Ионизирующее излучение: 0 мЗв",
+                resYes: "Резонанс",
+                resNo: "Нет резонанса",
+                resQuench: "Квенч (0 Тл)",
+                alertOffRes: "⚠️ Нет резонанса! Настройте частоту РЧ (ν_РЧ) на частоту Лармора (ν₀).",
+                alertQuench: "❄️ КВЕНЧ! Жидкий гелий испарился, магнитное поле сброшено до 0 Тл. Нажмите «Восстановить».",
+                safe: {
+                    title: "Безопасность и экология МРТ",
+                    subtitle: "Отсутствие радиации, магнитная безопасность и замкнутый цикл гелия",
+                    lblRad: "Ионизирующее излучение",
+                    valRad: "0 мЗв (Безопасно)",
+                    lblB0: "Текущее поле B₀",
+                    lblHe: "Состояние гелия",
+                    heNormal: "4.2 K (Норма)",
+                    heQuench: "300 K (Квенч!)",
+                    prosTitle: "✅ Преимущества (МРТ vs КТ/Рентген)",
+                    pros: [
+                        "Абсолютно нулевое ионизирующее (рентгеновское) излучение — 0 мЗв.",
+                        "Безопасно для многократных обследований детей и беременных.",
+                        "Высочайший контраст мягких тканей (мозг, связки, сосуды) благодаря T1/T2."
+                    ],
+                    risksTitle: "⚠️ Магнитная безопасность",
+                    risks: [
+                        "Эффект снаряда: ферромагнитные предметы (ключи, баллоны) мгновенно притягиваются к магниту.",
+                        "Ограничения для пациентов с кардиостимуляторами и металлическими имплантами.",
+                        "Удельный коэффициент поглощения (SAR) — лёгкий нагрев тканей от РЧ-импульсов строго контролируется.",
+                        "Акустический шум градиентных катушек (требуются наушники/беруши)."
+                    ],
+                    ecoTitle: "🌿 Экология и ресурсосбережение",
+                    eco: [
+                        "Замкнутый криогенный цикл с реконденсацией гелия (технологии «zero boil-off»).",
+                        "Новые сверхпроводящие томографы используют всего ~7 литров гелия вместо 1500 литров.",
+                        "Режимы энергосбережения в простое снижают потребление электроэнергии клиники до 40%."
+                    ]
+                },
+                stations: [
+                    { short: "МРТ и стол", tag: "Обзор", title: "1. Общий вид МРТ и стол пациента", desc: "Магнитно-резонансный томограф позволяет получать послойные изображения внутренних органов без рентгеновского излучения. Моторизованный стол плавно перемещает пациента в изоцентр магнита." },
+                    { short: "Криостат 4.2 K", tag: "Сверхпроводимость", title: "2. Криостат с жидким гелием (4.2 К)", desc: "Чтобы катушки магнита оставались сверхпроводящими (нулевое электрическое сопротивление), они погружены в ванну с жидким гелием при температуре 4.2 К (-269 °C) внутри вакуумного криостата." },
+                    { short: "Магнит B₀", tag: "Поле B₀", title: "3. Сверхпроводящий магнит (B₀)", desc: "Обмотки из сплава ниобий-титан (NbTi) создают сверхсильное постоянное магнитное поле B₀ (обычно 1.5 или 3.0 Тл — в 60 000 раз сильнее поля Земли), выстраивающее спины протонов." },
+                    { short: "Градиенты", tag: "Кодирование", title: "4. Градиентные катушки (X, Y, Z)", desc: "Три пары градиентных катушек быстро меняют поле по осям X, Y и Z, позволяя точно выбрать срез. Быстрое переключение токов в сильном поле B₀ вызывает характерный ритмичный стук МРТ." },
+                    { short: "РЧ-катушка", tag: "Резонанс", title: "5. Радиочастотная катушка (РЧ-импульс)", desc: "РЧ-катушка излучает короткий радиоимпульс на частоте Лармора ν₀ = 42.58·B₀, отклоняя спины протонов на 90°, а затем принимает слабый ответный сигнал релаксации." },
+                    { short: "Спины ¹H", tag: "Квантовая физика", title: "6. Спины протонов (¹H) и Ларморова прецессия", desc: "Ядра водорода в воде тела ведут себя как микромагниты. Они прецессируют вокруг B₀. Нажмите «Импульс РЧ 90°» при резонансе, чтобы увидеть отклонение спинов и излучение радиоволн!" },
+                    { short: "Срез T1/T2", tag: "Томография", title: "7. Реконструкция МРТ-среза (T1 / T2)", desc: "Разные ткани (ликвор, серое и белое вещество) имеют разное время релаксации T1 и T2. Попробуйте переключить режимы T1 / T2 / PD и поле B₀ на мониторе слева!" }
+                ]
+            },
+            kk: {
+                pageTitle: "МРТ аппараты 3D — Ядролық магниттік резонанс және томография",
+                appTitle: "МРТ аппараты 3D",
+                appSubtitle: "Ядролық магниттік резонанс және томография",
+                lblB0: "Өріс B₀",
+                lblLarmor: "Лармор (ν₀)",
+                lblRf: "РЖ (ν_РЖ)",
+                lblCryo: "Криостат",
+                lblRes: "Күйі",
+                unitT: "Тл",
+                unitMHz: "МГц",
+                tourBtn: "Экскурсия",
+                safetyBtn: "Қауіпсіздік",
+                xrayBtn: "Қима",
+                fieldBtn: "Өріс B₀",
+                soundBtn: "Дыбыс",
+                resetBtn: "Көріністі қалпына келтіру",
+                hdrTour: "МРТ экскурсиясы",
+                hdrMonitor: "МРТ-монитор (Ми қимасы)",
+                hdrCtrl: "МРТ басқару пульті",
+                collapse: "Жию",
+                expand: "Ашу",
+                prev: "← Артқа",
+                next: "Келесі →",
+                stepOf: (a, b) => `${b} ішінен ${a}-станция`,
+                monSnr: "Сигнал/Шу:",
+                monZ: "Қима (Z):",
+                monProg: "Сканерлеу",
+                lblCtrlB0: "Магнит өрісі (B₀)",
+                lblCtrlRf: "РЖ жиілігі (ν_РЖ)",
+                btnAutotune: "🎯 Автобаптау (Резонанс)",
+                btnRfPulse: "⚡ РЖ импульсі 90°",
+                btnScanStart: "▶ Сканерлеу",
+                btnScanStop: "⏹ Тоқтату",
+                lblCtrlTable: "Үстел орны (Z)",
+                btnQuench: "❄️ Квенч (Сөндіру)",
+                btnRestore: "🔄 Қалпына келтіру",
+                lblPhysics: "ЯМР физикасы",
+                footerNote: "Сутек ядролары (¹H) • γ/2π = 42.58 МГц/Тл • Иондаушы сәулелену: 0 мЗв",
+                resYes: "Резонанс",
+                resNo: "Резонанс жоқ",
+                resQuench: "Квенч (0 Тл)",
+                alertOffRes: "⚠️ Резонанс жоқ! РЖ жиілігін (ν_РЖ) Лармор жиілігіне (ν₀) дәлдеңіз.",
+                alertQuench: "❄️ КВЕНЧ! Сұйық гелий буланып, магнит өрісі 0 Тл-ге түсті. «Қалпына келтіру» батырмасын басыңыз.",
+                safe: {
+                    title: "МРТ қауіпсіздігі және экологиясы",
+                    subtitle: "Радиацияның болмауы, магниттік қауіпсіздік және тұйық гелий циклі",
+                    lblRad: "Иондаушы сәулелену",
+                    valRad: "0 мЗв (Қауіпсіз)",
+                    lblB0: "Ағымдағы өріс B₀",
+                    lblHe: "Гелий күйі",
+                    heNormal: "4.2 K (Қалыпты)",
+                    heQuench: "300 K (Квенч!)",
+                    prosTitle: "✅ Артықшылықтары (МРТ vs КТ/Рентген)",
+                    pros: [
+                        "Иондаушы (рентген) сәулелену мүлдем жоқ — 0 мЗв.",
+                        "Балалар мен жүкті әйелдерді бірнеше рет тексеруге қауіпсіз.",
+                        "T1/T2 режимдері арқылы жұмсақ тіндердің (ми, сіңір, тамыр) жоғары контрасты."
+                    ],
+                    risksTitle: "⚠️ Магниттік қауіпсіздік",
+                    risks: [
+                        "Снаряд әсері: ферромагниттік заттар магнитке лезде тартылады.",
+                        "Кардиостимулятор мен металл импланттары бар науқастарға шектеулер.",
+                        "SAR қызуы — РЖ импульстарынан тіндердің аздап қызуы қатаң бақыланады.",
+                        "Градиенттік катушкалардың дыбысы (құлаққап кию қажет)."
+                    ],
+                    ecoTitle: "🌿 Экология және ресурстарды үнемдеу",
+                    eco: [
+                        "Гелийді қайта конденсациялайтын тұйық криогендік цикл («zero boil-off»).",
+                        "Жаңа томографтар 1500 литр орнына бар болғаны ~7 литр гелий пайдаланады.",
+                        "Күту режиміндегі энергия үнемдеу электр шығынын 40%-ға дейін азайтады."
+                    ]
+                },
+                stations: [
+                    { short: "МРТ және үстел", tag: "Шолу", title: "1. МРТ жалпы көрінісі және үстел", desc: "Магниттік-резонанстық томограф рентген сәулесінсіз ішкі мүшелердің қабаттық суретін алады. Моторлы үстел науқасты магнит ортасына жылжытады." },
+                    { short: "Криостат 4.2 K", tag: "Асқын өткізгіштік", title: "2. Сұйық гелийлі криостат (4.2 К)", desc: "Магнит катушкалары асқын өткізгіш күйде (нөлдік кедергі) болуы үшін олар вакуумдық криостатта 4.2 К (-269 °C) сұйық гелийге батырылған." },
+                    { short: "Магнит B₀", tag: "Өріс B₀", title: "3. Асқын өткізгіш магнит (B₀)", desc: "Ниобий-титан (NbTi) орамдары протон спиндерін реттейтін өте қуатты тұрақты B₀ магнит өрісін (1.5–3.0 Тл) жасайды." },
+                    { short: "Градиенттер", tag: "Кодтау", title: "4. Градиенттік катушкалар (X, Y, Z)", desc: "X, Y, Z градиент катушкалары өрісті жылдам өзгертіп, нақты қиманы таңдайды. Токтың жылдам ауысуы МРТ-ның тән ырғақты дыбысын тудырады." },
+                    { short: "РЖ-катушка", tag: "Резонанс", title: "5. Радиожиілікті катушка (РЖ-импульс)", desc: "РЖ-катушка Лармор жиілігінде ν₀ = 42.58·B₀ қысқа радиоимпульс беріп, протондарды 90°-қа бұрады да, релаксация сигналын қабылдайды." },
+                    { short: "¹H спиндері", tag: "Кванттық физика", title: "6. Протон спиндері (¹H) және Лармор прецессиясы", desc: "Денедегі судың сутек ядролары B₀ өрісі айналасында прецессия жасайды. Резонанс кезінде «РЖ импульсі 90°» батырмасын басып көріңіз!" },
+                    { short: "T1/T2 қимасы", tag: "Томография", title: "7. МРТ-қиманы қалпына келтіру (T1 / T2)", desc: "Әр түрлі тіндердің T1 және T2 релаксация уақыты әрқалай. Сол жақ мониторда T1 / T2 / PD режимдерін ауыстырып көріңіз!" }
+                ]
+            },
+            en: {
+                pageTitle: "MRI Scanner 3D — Nuclear Magnetic Resonance & Tomography",
+                appTitle: "MRI Scanner 3D",
+                appSubtitle: "Nuclear Magnetic Resonance & Imaging",
+                lblB0: "Field B₀",
+                lblLarmor: "Larmor (ν₀)",
+                lblRf: "RF (ν_RF)",
+                lblCryo: "Cryostat",
+                lblRes: "Status",
+                unitT: "T",
+                unitMHz: "MHz",
+                tourBtn: "Tour",
+                safetyBtn: "Safety",
+                xrayBtn: "Cutaway",
+                fieldBtn: "B₀ Field",
+                soundBtn: "Sound",
+                resetBtn: "Reset View",
+                hdrTour: "MRI Guided Tour",
+                hdrMonitor: "MRI Monitor (Brain Slice)",
+                hdrCtrl: "MRI Control Desk",
+                collapse: "Hide",
+                expand: "Show",
+                prev: "← Prev",
+                next: "Next →",
+                stepOf: (a, b) => `Station ${a} of ${b}`,
+                monSnr: "SNR Quality:",
+                monZ: "Slice (Z):",
+                monProg: "Scan Progress",
+                lblCtrlB0: "Main Magnetic Field (B₀)",
+                lblCtrlRf: "RF Frequency (ν_RF)",
+                btnAutotune: "🎯 Auto-Tune (Resonance)",
+                btnRfPulse: "⚡ 90° RF Pulse",
+                btnScanStart: "▶ Start Scan",
+                btnScanStop: "⏹ Stop Scan",
+                lblCtrlTable: "Patient Table (Z)",
+                btnQuench: "❄️ Quench",
+                btnRestore: "🔄 Restore",
+                lblPhysics: "NMR Physics",
+                footerNote: "Hydrogen Protons (¹H) • γ/2π = 42.58 MHz/T • Ionizing Radiation: 0 mSv",
+                resYes: "Resonance",
+                resNo: "Off-Resonance",
+                resQuench: "Quenched (0 T)",
+                alertOffRes: "⚠️ Off-Resonance! Tune RF frequency (ν_RF) to match Larmor frequency (ν₀).",
+                alertQuench: "❄️ QUENCH! Liquid helium boiled off, magnetic field dropped to 0 T. Click Restore.",
+                safe: {
+                    title: "MRI Safety & Ecology",
+                    subtitle: "Zero ionizing radiation, ferromagnetic safety, and closed-loop helium",
+                    lblRad: "Ionizing Radiation",
+                    valRad: "0 mSv (Safe)",
+                    lblB0: "Current Field B₀",
+                    lblHe: "Helium State",
+                    heNormal: "4.2 K (Normal)",
+                    heQuench: "300 K (Quench!)",
+                    prosTitle: "✅ Advantages (MRI vs CT/X-Ray)",
+                    pros: [
+                        "Zero ionizing (X-ray) radiation — 0 mSv patient dose.",
+                        "Safe for repeated pediatric and prenatal diagnostic imaging.",
+                        "Superior soft-tissue contrast (brain, ligaments, vessels) via T1/T2."
+                    ],
+                    risksTitle: "⚠️ Magnetic Safety",
+                    risks: [
+                        "Projectile (missile) effect: ferromagnetic objects are pulled violently into the bore.",
+                        "Strict screening for pacemakers and ferromagnetic metallic implants.",
+                        "Specific Absorption Rate (SAR) — mild RF tissue heating is strictly monitored.",
+                        "Loud acoustic knocking from gradient coils requires ear protection."
+                    ],
+                    ecoTitle: "🌿 Ecology & Resource Efficiency",
+                    eco: [
+                        "Closed-loop cryogenic recondensation ('zero boil-off' helium technology).",
+                        "Modern helium-free/sealed magnets use ~7 liters instead of 1,500 liters.",
+                        "Smart eco-power standby modes cut hospital electricity usage by up to 40%."
+                    ]
+                },
+                stations: [
+                    { short: "Gantry & Table", tag: "Overview", title: "1. MRI Gantry & Patient Table", desc: "Magnetic Resonance Imaging creates detailed cross-sectional body images without X-ray radiation. The motorized table smoothly positions the patient inside the magnet isocenter." },
+                    { short: "Cryostat 4.2 K", tag: "Superconductivity", title: "2. Liquid Helium Cryostat (4.2 K)", desc: "To maintain zero electrical resistance (superconductivity), the main magnet windings are bathed in liquid helium at 4.2 K (-269 °C) inside a vacuum-insulated cryostat." },
+                    { short: "Main Magnet B₀", tag: "B₀ Field", title: "3. Superconducting Magnet (B₀)", desc: "Niobium-Titanium (NbTi) coils generate a powerful static magnetic field B₀ (typically 1.5–3.0 T, ~60,000× Earth's field) that aligns hydrogen proton spins." },
+                    { short: "Gradient Coils", tag: "Spatial Encoding", title: "4. Gradient Coils (X, Y, Z)", desc: "Three sets of gradient coils rapidly vary the magnetic field along X, Y, and Z to select exact image slices. Rapid current switching inside B₀ produces the rhythmic MRI knocking sound." },
+                    { short: "RF Coil", tag: "Resonance", title: "5. Radiofrequency (RF) Coil", desc: "The RF birdcage coil transmits a brief radio pulse at the Larmor frequency ν₀ = 42.58·B₀ to tip proton spins by 90°, then listens for the faint relaxation signal." },
+                    { short: "¹H Spins", tag: "Quantum Physics", title: "6. Proton Spins (¹H) & Larmor Precession", desc: "Hydrogen nuclei in body water act like tiny compasses precessing around B₀. Fire a 90° RF Pulse at resonance to watch them tip and emit glowing RF waves!" },
+                    { short: "T1/T2 Slice", tag: "Tomography", title: "7. MRI Slice Reconstruction (T1 / T2)", desc: "Different tissues (CSF, gray & white matter) relax at different T1 and T2 rates. Switch between T1, T2, and PD contrast modes on the monitor to the left!" }
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 1. STATE & TOUR STATIONS
+        // =========================================================================
+        const defaultCam = { pos: [7.8, 5.2, 8.8], target: [0, 1.4, 0.5] };
+
+        const state = {
+            lang: 'ru',
+            b0: 1.5,            // Tesla (0.5 - 7.0)
+            rfFreq: 63.87,      // MHz
+            tablePos: 75,       // 0 - 100%
+            contrast: 'T1',     // 'T1' | 'T2' | 'PD'
+            xray: true,
+            showField: true,
+            soundOn: false,
+            scanning: false,
+            quenched: false,
+            activeStation: 0,
+
+            // Proton spin physics
+            tipAngle: 0,        // 0 rad (aligned with B0/Z) to PI/2 (transverse XY)
+            precessPhase: 0,
+            scanProgress: 0,
+            pulseTimer: 0
+        };
+
+        const tourStations = [
+            { id: 0, camPos: [7.8, 5.2, 8.8],  target: [0, 1.4, 0.5],  labelPos: [0, 3.2, 1.2] },
+            { id: 1, camPos: [4.2, 3.8, 4.2],  target: [0, 2.0, -0.5], labelPos: [1.5, 2.5, -0.5] },
+            { id: 2, camPos: [-4.5, 3.4, 4.5], target: [0, 1.7, -0.5], labelPos: [-1.4, 2.2, -0.5] },
+            { id: 3, camPos: [3.2, 2.6, 4.6],  target: [0, 1.6, 0.0],  labelPos: [1.0, 1.8, 0.3] },
+            { id: 4, camPos: [2.4, 2.4, 3.8],  target: [0, 1.6, 0.2],  labelPos: [-0.8, 1.6, 0.4] },
+            { id: 5, camPos: [3.6, 4.6, 3.6],  target: [0, 3.7, -0.5], labelPos: [0, 4.4, -0.5] },
+            { id: 6, camPos: [6.8, 4.2, 7.6],  target: [0, 1.5, 0.8],  labelPos: [0, 1.4, 2.4] }
+        ];
+
+        // =========================================================================
+        // 2. THREE.JS SCENE SETUP
+        // =========================================================================
+        let scene, camera, renderer, controls;
+        let outerShellMeshes = [], heliumMat, gradientMats = [], rfCoilMat;
+        let fieldLinesGroup, patientTableGroup, protonGroup;
+        let protonSpins = [], rfWaveRings = [], quenchParticles;
+
+        const camTransition = {
+            active: false,
+            targetPos: new THREE.Vector3(),
+            targetLook: new THREE.Vector3()
+        };
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xeef3f8);
+            scene.fog = new THREE.FogExp2(0xeef3f8, 0.018);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 160);
+            camera.position.set(...defaultCam.pos);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.maxPolarAngle = Math.PI / 2 - 0.02;
+            controls.minDistance = 2.5;
+            controls.maxDistance = 28;
+            controls.target.set(...defaultCam.target);
+
+            controls.addEventListener('start', () => {
+                camTransition.active = false;
+            });
+
+            setupLights();
+            buildLabRoom();
+            buildMRIGantry();
+            buildMagneticFieldLines();
+            buildPatientTable();
+            buildProtonVisualization();
+            buildQuenchParticles();
+            createHotspotsUI();
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function setupLights() {
+            scene.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.85));
+            scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+            dirLight.position.set(10, 16, 12);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            dirLight.shadow.bias = -0.0005;
+            scene.add(dirLight);
+        }
+
+        function buildLabRoom() {
+            const floor = new THREE.Mesh(
+                new THREE.PlaneGeometry(40, 40),
+                new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.75 })
+            );
+            floor.rotation.x = -Math.PI / 2;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            const grid = new THREE.GridHelper(32, 32, 0x94a3b8, 0xcbd5e1);
+            grid.position.y = 0.01;
+            scene.add(grid);
+        }
+
+        function buildMRIGantry() {
+            const gantry = new THREE.Group();
+            gantry.position.set(0, 1.65, -0.5);
+
+            // Base pedestal
+            const base = new THREE.Mesh(
+                new THREE.BoxGeometry(3.4, 0.65, 2.7),
+                new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.5 })
+            );
+            base.position.set(0, -1.35, 0);
+            base.castShadow = true;
+            base.receiveShadow = true;
+            gantry.add(base);
+
+            // 1. Outer Medical Housing (Cutaway capable)
+            const shellMat = new THREE.MeshStandardMaterial({
+                color: 0xf8fafc,
+                roughness: 0.25,
+                metalness: 0.08,
+                transparent: true,
+                opacity: 0.24,
+                side: THREE.DoubleSide
+            });
+
+            const outerCyl = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 2.5, 40, 1, true), shellMat);
+            outerCyl.rotation.x = Math.PI / 2;
+            gantry.add(outerCyl);
+            outerShellMeshes.push(outerCyl);
+
+            // Front & Back Face Rings (Extruded Ring)
+            const ringShape = new THREE.Shape();
+            ringShape.absarc(0, 0, 1.75, 0, Math.PI * 2, false);
+            const holePath = new THREE.Path();
+            holePath.absarc(0, 0, 0.78, 0, Math.PI * 2, true);
+            ringShape.holes.push(holePath);
+
+            const faceGeo = new THREE.ShapeGeometry(ringShape, 36);
+            const frontFace = new THREE.Mesh(faceGeo, shellMat);
+            frontFace.position.z = 1.25;
+            const backFace = new THREE.Mesh(faceGeo, shellMat);
+            backFace.position.z = -1.25;
+            backFace.rotation.y = Math.PI;
+            gantry.add(frontFace, backFace);
+            outerShellMeshes.push(frontFace, backFace);
+
+            // Accent light-blue trim ring on front bore
+            const trim = new THREE.Mesh(
+                new THREE.TorusGeometry(0.8, 0.04, 12, 36),
+                new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3 })
+            );
+            trim.position.z = 1.26;
+            gantry.add(trim);
+
+            // Top Quench Vent Pipe
+            const quenchPipe = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.16, 0.16, 1.1, 16),
+                new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.6, roughness: 0.3 })
+            );
+            quenchPipe.position.set(0, 2.15, -0.3);
+            gantry.add(quenchPipe);
+
+            // 2. Cryostat Vacuum Vessel with Glowing Cyan Liquid Helium Bath (4.2 K)
+            heliumMat = new THREE.MeshStandardMaterial({
+                color: 0x22d3ee,
+                emissive: 0x06b6d4,
+                emissiveIntensity: 0.55,
+                transparent: true,
+                opacity: 0.32,
+                side: THREE.DoubleSide
+            });
+            const cryoCyl = new THREE.Mesh(new THREE.CylinderGeometry(1.52, 1.52, 2.1, 32, 1, true), heliumMat);
+            cryoCyl.rotation.x = Math.PI / 2;
+            gantry.add(cryoCyl);
+
+            // 3. Superconducting Main Magnet Coils (NbTi copper/blue windings)
+            const coilMat = new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.78, roughness: 0.25 });
+            [-0.78, -0.26, 0.26, 0.78].forEach(zOff => {
+                const coil = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.13, 14, 36), coilMat);
+                coil.position.z = zOff;
+                gantry.add(coil);
+            });
+
+            // 4. Gradient Coils (X = Emerald, Y = Amber, Z = Violet)
+            const gradColors = [0x10b981, 0xf59e0b, 0x8b5cf6];
+            [-0.52, 0.0, 0.52].forEach((zOff, i) => {
+                const gMat = new THREE.MeshStandardMaterial({
+                    color: gradColors[i],
+                    emissive: gradColors[i],
+                    emissiveIntensity: 0.18,
+                    metalness: 0.45,
+                    roughness: 0.35
+                });
+                gradientMats.push(gMat);
+                const gCoil = new THREE.Mesh(new THREE.TorusGeometry(1.06, 0.075, 12, 32), gMat);
+                gCoil.position.z = zOff;
+                gantry.add(gCoil);
+            });
+
+            // 5. RF Birdcage Coil inside the Bore
+            rfCoilMat = new THREE.MeshStandardMaterial({
+                color: 0x38bdf8,
+                emissive: 0x0284c7,
+                emissiveIntensity: 0.2,
+                metalness: 0.6,
+                roughness: 0.25
+            });
+            const rfEnd1 = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.03, 10, 32), rfCoilMat);
+            rfEnd1.position.z = 0.85;
+            const rfEnd2 = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.03, 10, 32), rfCoilMat);
+            rfEnd2.position.z = -0.85;
+            gantry.add(rfEnd1, rfEnd2);
+
+            for (let i = 0; i < 8; i++) {
+                const a = (i / 8) * Math.PI * 2;
+                const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.7, 8), rfCoilMat);
+                rung.rotation.x = Math.PI / 2;
+                rung.position.set(Math.cos(a) * 0.84, Math.sin(a) * 0.84, 0);
+                gantry.add(rung);
+            }
+
+            scene.add(gantry);
+        }
+
+        function buildMagneticFieldLines() {
+            fieldLinesGroup = new THREE.Group();
+            fieldLinesGroup.position.set(0, 1.65, -0.5);
+
+            const lineMat = new THREE.LineBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 0.55 });
+            for (let i = 0; i < 6; i++) {
+                const angle = (i / 6) * Math.PI * 2;
+                const cosA = Math.cos(angle), sinA = Math.sin(angle);
+                const pts = [
+                    new THREE.Vector3(cosA * 0.4, sinA * 0.4, -1.8),
+                    new THREE.Vector3(cosA * 0.4, sinA * 0.4, 1.8),
+                    new THREE.Vector3(cosA * 1.9, sinA * 1.9, 2.2),
+                    new THREE.Vector3(cosA * 2.5, sinA * 2.5, 0),
+                    new THREE.Vector3(cosA * 1.9, sinA * 1.9, -2.2),
+                    new THREE.Vector3(cosA * 0.4, sinA * 0.4, -1.8)
+                ];
+                const curve = new THREE.CatmullRomCurve3(pts);
+                const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(48));
+                fieldLinesGroup.add(new THREE.Line(geo, lineMat));
+            }
+            scene.add(fieldLinesGroup);
+        }
+
+        function buildPatientTable() {
+            // Static motorized pedestal
+            const stand = new THREE.Mesh(
+                new THREE.BoxGeometry(0.9, 1.15, 2.2),
+                new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 })
+            );
+            stand.position.set(0, 0.58, 2.4);
+            stand.castShadow = true;
+            scene.add(stand);
+
+            // Sliding table + Stylized Human Phantom
+            patientTableGroup = new THREE.Group();
+            patientTableGroup.position.set(0, 1.25, 2.2);
+
+            const bed = new THREE.Mesh(
+                new THREE.BoxGeometry(0.95, 0.1, 3.2),
+                new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
+            );
+            bed.castShadow = true;
+            patientTableGroup.add(bed);
+
+            // Stylized Medical Phantom (Head, Torso, Legs)
+            const bodyMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4, metalness: 0.1 });
+            const headMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 });
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 18, 18), headMat);
+            head.position.set(0, 0.26, -1.15);
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.2, 0.95, 16), bodyMat);
+            torso.rotation.x = Math.PI / 2;
+            torso.position.set(0, 0.25, -0.4);
+            const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 1.0, 12), bodyMat);
+            legL.rotation.x = Math.PI / 2;
+            legL.position.set(-0.11, 0.2, 0.58);
+            const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 1.0, 12), bodyMat);
+            legR.rotation.x = Math.PI / 2;
+            legR.position.set(0.11, 0.2, 0.58);
+
+            patientTableGroup.add(head, torso, legL, legR);
+            scene.add(patientTableGroup);
+        }
+
+        function buildProtonVisualization() {
+            // Magnified 3D Proton Spin Hologram floating above the bore
+            protonGroup = new THREE.Group();
+            protonGroup.position.set(0, 3.8, -0.5);
+
+            // Subtle holographic ring frame
+            const halo = new THREE.Mesh(
+                new THREE.RingGeometry(1.15, 1.22, 40),
+                new THREE.MeshBasicMaterial({ color: 0x4f46e5, transparent: true, opacity: 0.28, side: THREE.DoubleSide })
+            );
+            halo.rotation.x = Math.PI / 2;
+            protonGroup.add(halo);
+
+            const offsets = [
+                [0, 0, 0],
+                [-0.65, 0.15, 0.3],
+                [0.65, -0.1, 0.25],
+                [-0.4, -0.2, -0.55],
+                [0.45, 0.2, -0.5]
+            ];
+
+            const sphereMat = new THREE.MeshStandardMaterial({
+                color: 0x4f46e5,
+                emissive: 0x6366f1,
+                emissiveIntensity: 0.35,
+                roughness: 0.25
+            });
+            const arrowMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.4 });
+
+            offsets.forEach(([ox, oy, oz], idx) => {
+                const pivot = new THREE.Group();
+                pivot.position.set(ox, oy, oz);
+
+                const spinHolder = new THREE.Group();
+                const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 16), sphereMat);
+                spinHolder.add(sphere);
+
+                // 3D Spin Vector Arrow (aligned along +Z when tipAngle = 0)
+                const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.52, 8), arrowMat);
+                shaft.rotation.x = Math.PI / 2;
+                shaft.position.z = 0.26;
+                const tip = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 10), arrowMat);
+                tip.rotation.x = Math.PI / 2;
+                tip.position.z = 0.56;
+                spinHolder.add(shaft, tip);
+
+                pivot.add(spinHolder);
+                protonGroup.add(pivot);
+                protonSpins.push({ pivot, spinHolder, phaseOffset: idx * 1.25 });
+            });
+
+            // Expanding RF Wave Rings emitted during relaxation
+            for (let i = 0; i < 3; i++) {
+                const ringMat = new THREE.MeshBasicMaterial({
+                    color: 0x06b6d4,
+                    transparent: true,
+                    opacity: 0,
+                    side: THREE.DoubleSide
+                });
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.025, 8, 32), ringMat);
+                ring.rotation.x = Math.PI / 2;
+                protonGroup.add(ring);
+                rfWaveRings.push({ mesh: ring, mat: ringMat, life: i / 3 });
+            }
+
+            scene.add(protonGroup);
+        }
+
+        function buildQuenchParticles() {
+            const count = 140;
+            const pos = new Float32Array(count * 3);
+            const life = new Float32Array(count);
+            for (let i = 0; i < count; i++) life[i] = Math.random();
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xe0f2fe, size: 0.45, transparent: true, opacity: 0.85 }));
+            pts.visible = false;
+            scene.add(pts);
+            quenchParticles = { points: pts, life };
+        }
+
+        // =========================================================================
+        // 3. 3D HOTSPOTS
+        // =========================================================================
+        const hotspotElements = [];
+
+        function createHotspotsUI() {
+            const layer = document.getElementById('hotspots-layer');
+            layer.innerHTML = '';
+            hotspotElements.length = 0;
+            const t = i18n[state.lang];
+
+            tourStations.forEach((st, idx) => {
+                const el = document.createElement('div');
+                el.className = 'hotspot-label flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/90 border border-slate-300 text-[11px] font-semibold text-slate-800 shadow-md backdrop-blur-sm';
+                el.innerHTML = `<span class="hotspot-num">${idx + 1}</span><span class="hs-txt">${t.stations[idx].short}</span>`;
+                el.addEventListener('click', () => {
+                    document.getElementById('tour-panel').classList.remove('hidden');
+                    goToStation(idx);
+                });
+                layer.appendChild(el);
+                hotspotElements.push({ el, pos: new THREE.Vector3(...st.labelPos), idx });
+            });
+        }
+
+        function updateHotspots() {
+            const w = window.innerWidth, h = window.innerHeight;
+            hotspotElements.forEach(item => {
+                const proj = item.pos.clone().project(camera);
+                if (proj.z > 1) {
+                    item.el.style.opacity = '0';
+                    item.el.style.pointerEvents = 'none';
+                } else {
+                    item.el.style.left = `${(proj.x * 0.5 + 0.5) * w}px`;
+                    item.el.style.top = `${(-proj.y * 0.5 + 0.5) * h}px`;
+                    item.el.style.opacity = '1';
+                    item.el.style.pointerEvents = 'auto';
+                    if (item.idx === state.activeStation) {
+                        item.el.classList.add('hotspot-active', 'border-indigo-400');
+                    } else {
+                        item.el.classList.remove('hotspot-active', 'border-indigo-400');
+                    }
+                }
+            });
+        }
+
+        // =========================================================================
+        // 4. LIVE 2D MRI SLICE RECONSTRUCTION MONITOR
+        // =========================================================================
+        function drawMRISlice() {
+            const canvas = document.getElementById('mri-canvas');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+            const cx = w / 2, cy = h / 2;
+
+            ctx.fillStyle = '#020617';
+            ctx.fillRect(0, 0, w, h);
+
+            if (state.quenched) {
+                ctx.fillStyle = '#ef4444';
+                ctx.font = 'bold 11px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('NO SIGNAL (0 T)', cx, cy);
+                return;
+            }
+
+            // Slice morphology based on table Z position
+            const zNorm = (state.tablePos - 50) / 50; // -1..+1
+            const scale = Math.max(0.55, 1.0 - Math.abs(zNorm) * 0.35);
+
+            // Tissue intensities by contrast mode
+            let skullCol = '#94a3b8', csfCol = '#1e293b', grayCol = '#64748b', whiteCol = '#cbd5e1', ventCol = '#0f172a';
+            if (state.contrast === 'T1') {
+                skullCol = '#cbd5e1'; csfCol = '#0f172a'; grayCol = '#64748b'; whiteCol = '#e2e8f0'; ventCol = '#090d16';
+            } else if (state.contrast === 'T2') {
+                skullCol = '#64748b'; csfCol = '#f8fafc'; grayCol = '#94a3b8'; whiteCol = '#475569'; ventCol = '#f1f5f9';
+            } else { // PD
+                skullCol = '#94a3b8'; csfCol = '#cbd5e1'; grayCol = '#e2e8f0'; whiteCol = '#94a3b8'; ventCol = '#cbd5e1';
+            }
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(scale, scale);
+
+            // Outer Skull & Scalp
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 44, 52, 0, 0, Math.PI * 2);
+            ctx.fillStyle = skullCol;
+            ctx.fill();
+
+            // Subarachnoid CSF ring
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 38, 46, 0, 0, Math.PI * 2);
+            ctx.fillStyle = csfCol;
+            ctx.fill();
+
+            // Gray Matter Cortex
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 35, 42, 0, 0, Math.PI * 2);
+            ctx.fillStyle = grayCol;
+            ctx.fill();
+
+            // White Matter Hemispheres
+            ctx.fillStyle = whiteCol;
+            ctx.beginPath();
+            ctx.ellipse(-13, 0, 16, 33, 0.08, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(13, 0, 16, 33, -0.08, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Midline longitudinal fissure
+            ctx.strokeStyle = csfCol;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, -40);
+            ctx.lineTo(0, 40);
+            ctx.stroke();
+
+            // Lateral Ventricles (butterfly shape, prominent near mid-brain)
+            const ventScale = Math.max(0.2, 1.0 - Math.abs(zNorm) * 1.1);
+            ctx.fillStyle = ventCol;
+            ctx.beginPath();
+            ctx.ellipse(-7, -2, 4.5 * ventScale, 13 * ventScale, -0.25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(7, -2, 4.5 * ventScale, 13 * ventScale, 0.25, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+
+            // Add SNR noise inversely proportional to B0 (higher B0 = cleaner image)
+            const noiseStrength = Math.max(4, Math.round(36 / (state.b0 + 0.4)));
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const data = imgData.data;
+            for (let i = 0; i < data.length; i += 4) {
+                const n = (Math.random() - 0.5) * noiseStrength;
+                data[i] = Math.max(0, Math.min(255, data[i] + n));
+                data[i + 1] = Math.max(0, Math.min(255, data[i + 1] + n));
+                data[i + 2] = Math.max(0, Math.min(255, data[i + 2] + n));
+            }
+            ctx.putImageData(imgData, 0, 0);
+
+            // Live scanline sweep during scanning
+            if (state.scanning) {
+                const scanY = (state.scanProgress / 100) * h;
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+                ctx.fillRect(0, scanY - 2, w, 4);
+            }
+        }
+
+        // =========================================================================
+        // 5. PHYSICS & TELEMETRY
+        // =========================================================================
+        function getLarmorFreq() {
+            return state.quenched ? 0 : GAMMA_OVER_2PI * state.b0;
+        }
+
+        function isResonant() {
+            if (state.quenched) return false;
+            return Math.abs(state.rfFreq - getLarmorFreq()) <= 1.5;
+        }
+
+        function updatePhysicsUI() {
+            const t = i18n[state.lang];
+            const b0Eff = state.quenched ? 0 : state.b0;
+            const nu0 = getLarmorFreq();
+            const res = isResonant();
+
+            document.getElementById('tel-b0').textContent = b0Eff.toFixed(2);
+            document.getElementById('tel-larmor').textContent = nu0.toFixed(2);
+            document.getElementById('tel-rf').textContent = state.rfFreq.toFixed(2);
+            document.getElementById('tel-cryo').textContent = state.quenched ? '300 K' : '4.2 K';
+            document.getElementById('tel-cryo').className = state.quenched
+                ? 'text-xs sm:text-sm font-bold text-rose-600'
+                : 'text-xs sm:text-sm font-bold text-cyan-700';
+
+            const resEl = document.getElementById('tel-res');
+            if (state.quenched) {
+                resEl.textContent = t.resQuench;
+                resEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 border border-rose-300 whitespace-nowrap';
+            } else if (res) {
+                resEl.textContent = t.resYes;
+                resEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap';
+            } else {
+                resEl.textContent = t.resNo;
+                resEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 whitespace-nowrap';
+            }
+
+            document.getElementById('val-b0').textContent = b0Eff.toFixed(2);
+            document.getElementById('val-rf').textContent = state.rfFreq.toFixed(2);
+            document.getElementById('val-table').textContent = state.tablePos;
+
+            document.getElementById('f-b0').textContent = b0Eff.toFixed(2);
+            document.getElementById('f-nu0').textContent = `${nu0.toFixed(2)} ${t.unitMHz}`;
+
+            // Monitor metrics
+            const snr = state.quenched ? 0 : Math.min(99, Math.round(48 + b0Eff * 16));
+            const zMm = Math.round((state.tablePos - 50) * 1.2);
+            document.getElementById('mon-badge').textContent = `${state.contrast} • ${b0Eff.toFixed(1)} ${t.unitT}`;
+            document.getElementById('mon-snr').textContent = `SNR ${snr}%`;
+            document.getElementById('mon-z').textContent = `${zMm >= 0 ? '+' : ''}${zMm} мм`;
+
+            // Safety Modal live values
+            document.getElementById('safe-val-b0').textContent = `${b0Eff.toFixed(2)} ${t.unitT}`;
+            document.getElementById('safe-val-he').textContent = state.quenched ? t.safe.heQuench : t.safe.heNormal;
+
+            // 3D Helium bath & Field lines visibility
+            heliumMat.emissiveIntensity = state.quenched ? 0.05 : 0.55;
+            fieldLinesGroup.visible = state.showField && !state.quenched;
+
+            drawMRISlice();
+        }
+
+        function showAlert(msg, duration = 3200) {
+            const el = document.getElementById('alert-banner');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(el._timer);
+            if (duration > 0) {
+                el._timer = setTimeout(() => el.classList.add('hidden'), duration);
+            }
+        }
+
+        function fireRFPulse() {
+            const t = i18n[state.lang];
+            if (state.quenched) {
+                showAlert(t.alertQuench, 3500);
+                return;
+            }
+            if (!isResonant()) {
+                showAlert(t.alertOffRes, 3200);
+                return;
+            }
+            state.tipAngle = Math.PI / 2; // Tip spins 90 degrees into XY plane!
+            playRFChime();
+        }
+
+        // =========================================================================
+        // 6. PROCEDURAL WEB AUDIO API (MRI GRADIENT KNOCKING + RF CHIME)
+        // =========================================================================
+        let audioCtx;
+
+        function ensureAudio() {
+            if (audioCtx) return true;
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return false;
+                audioCtx = new AudioContext();
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function playRFChime() {
+            if (!state.soundOn || !ensureAudio()) return;
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(680, now);
+                osc.frequency.exponentialRampToValueAtTime(920, now + 0.14);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.19);
+            } catch (e) {}
+        }
+
+        function playGradientKnock() {
+            if (!state.soundOn || !ensureAudio()) return;
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(165, now);
+                osc.frequency.exponentialRampToValueAtTime(75, now + 0.05);
+                gain.gain.setValueAtTime(0.06, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.07);
+            } catch (e) {}
+        }
+
+        // =========================================================================
+        // 7. LANGUAGE, TOUR & UI BINDINGS
+        // =========================================================================
+        function setLanguage(lang) {
+            state.lang = lang;
+            const t = i18n[lang];
+            document.documentElement.lang = lang;
+            document.title = t.pageTitle;
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.className = btn.dataset.lang === lang
+                    ? 'lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white shadow-sm transition'
+                    : 'lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition';
+            });
+
+            document.getElementById('app-title').textContent = t.appTitle;
+            document.getElementById('app-subtitle').textContent = t.appSubtitle;
+            document.getElementById('lbl-b0').textContent = t.lblB0;
+            document.getElementById('lbl-larmor').textContent = t.lblLarmor;
+            document.getElementById('lbl-rf').textContent = t.lblRf;
+            document.getElementById('lbl-cryo').textContent = t.lblCryo;
+            document.getElementById('lbl-res').textContent = t.lblRes;
+
+            document.getElementById('unit-t').textContent = t.unitT;
+            document.getElementById('unit-t-ctrl').textContent = t.unitT;
+            document.getElementById('unit-mhz-1').textContent = t.unitMHz;
+            document.getElementById('unit-mhz-2').textContent = t.unitMHz;
+            document.getElementById('unit-mhz-ctrl').textContent = t.unitMHz;
+
+            document.getElementById('label-tour-top').textContent = t.tourBtn;
+            document.getElementById('label-safety').textContent = t.safetyBtn;
+            document.getElementById('label-xray').textContent = t.xrayBtn;
+            document.getElementById('label-field').textContent = t.fieldBtn;
+            document.getElementById('label-sound').textContent = t.soundBtn;
+            document.getElementById('label-reset').textContent = t.resetBtn;
+
+            document.getElementById('hdr-tour').textContent = t.hdrTour;
+            document.getElementById('hdr-monitor').textContent = t.hdrMonitor;
+            document.getElementById('hdr-ctrl').textContent = t.hdrCtrl;
+
+            const tourHidden = document.getElementById('tour-body').classList.contains('hidden');
+            const ctrlHidden = document.getElementById('ctrl-body').classList.contains('hidden');
+            document.getElementById('toggle-tour-btn').textContent = tourHidden ? t.expand : t.collapse;
+            document.getElementById('toggle-ctrl-btn').textContent = ctrlHidden ? t.expand : t.collapse;
+
+            document.getElementById('btn-tour-prev').textContent = t.prev;
+            document.getElementById('btn-tour-next').textContent = t.next;
+
+            document.getElementById('mon-lbl-snr').textContent = t.monSnr;
+            document.getElementById('mon-lbl-z').textContent = t.monZ;
+            document.getElementById('mon-lbl-prog').textContent = t.monProg;
+
+            document.getElementById('lbl-ctrl-b0').textContent = t.lblCtrlB0;
+            document.getElementById('lbl-ctrl-rf').textContent = t.lblCtrlRf;
+            document.getElementById('btn-autotune').textContent = t.btnAutotune;
+            document.getElementById('btn-rf-pulse').textContent = t.btnRfPulse;
+            document.getElementById('btn-scan').textContent = state.scanning ? t.btnScanStop : t.btnScanStart;
+            document.getElementById('lbl-ctrl-table').textContent = t.lblCtrlTable;
+            document.getElementById('btn-quench').textContent = t.btnQuench;
+            document.getElementById('btn-restore').textContent = t.btnRestore;
+
+            document.getElementById('lbl-physics').textContent = t.lblPhysics;
+            document.getElementById('lbl-footer-note').textContent = t.footerNote;
+
+            // Update 3D hotspot labels
+            hotspotElements.forEach(item => {
+                const span = item.el.querySelector('.hs-txt');
+                if (span) span.textContent = t.stations[item.idx].short;
+            });
+
+            // Safety Modal text
+            const s = t.safe;
+            document.getElementById('safe-title').textContent = s.title;
+            document.getElementById('safe-subtitle').textContent = s.subtitle;
+            document.getElementById('safe-lbl-rad').textContent = s.lblRad;
+            document.getElementById('safe-val-rad').textContent = s.valRad;
+            document.getElementById('safe-lbl-b0').textContent = s.lblB0;
+            document.getElementById('safe-lbl-he').textContent = s.lblHe;
+            document.getElementById('safe-pros-title').textContent = s.prosTitle;
+            document.getElementById('safe-risks-title').textContent = s.risksTitle;
+            document.getElementById('safe-eco-title').textContent = s.ecoTitle;
+            document.getElementById('safe-pros-list').innerHTML = s.pros.map(x => `<li>${x}</li>`).join('');
+            document.getElementById('safe-risks-list').innerHTML = s.risks.map(x => `<li>${x}</li>`).join('');
+            document.getElementById('safe-eco-list').innerHTML = s.eco.map(x => `<li>${x}</li>`).join('');
+
+            renderActiveStation();
+            updatePhysicsUI();
+        }
+
+        function renderActiveStation() {
+            const t = i18n[state.lang];
+            const st = t.stations[state.activeStation];
+            document.getElementById('tour-step-badge').textContent = t.stepOf(state.activeStation + 1, tourStations.length);
+            document.getElementById('tour-energy-tag').textContent = st.tag;
+            document.getElementById('tour-title').textContent = st.title;
+            document.getElementById('tour-desc').textContent = st.desc;
+        }
+
+        function goToStation(index) {
+            state.activeStation = (index + tourStations.length) % tourStations.length;
+            const st = tourStations[state.activeStation];
+            renderActiveStation();
+
+            document.querySelectorAll('.station-pill').forEach((btn, i) => {
+                btn.className = i === state.activeStation
+                    ? 'station-pill px-2 py-0.5 rounded text-[11px] font-bold bg-sky-600 text-white shadow-sm'
+                    : 'station-pill px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-300';
+            });
+
+            camTransition.targetPos.set(...st.camPos);
+            camTransition.targetLook.set(...st.target);
+            camTransition.active = true;
+        }
+
+        function setXRay(enabled) {
+            state.xray = enabled;
+            outerShellMeshes.forEach(m => { m.material.opacity = enabled ? 0.22 : 0.96; });
+        }
+
+        function bindUI() {
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+            });
+
+            const pills = document.getElementById('station-pills');
+            tourStations.forEach((st, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'station-pill';
+                btn.textContent = `${idx + 1}`;
+                btn.addEventListener('click', () => goToStation(idx));
+                pills.appendChild(btn);
+            });
+
+            document.getElementById('btn-tour-prev').addEventListener('click', () => goToStation(state.activeStation - 1));
+            document.getElementById('btn-tour-next').addEventListener('click', () => goToStation(state.activeStation + 1));
+            document.getElementById('btn-tour-close').addEventListener('click', () => document.getElementById('tour-panel').classList.add('hidden'));
+            document.getElementById('btn-tour-top').addEventListener('click', () => document.getElementById('tour-panel').classList.toggle('hidden'));
+
+            // Safety Modal
+            const modal = document.getElementById('safety-modal');
+            document.getElementById('btn-safety').addEventListener('click', () => modal.classList.remove('hidden'));
+            document.getElementById('btn-safety-close').addEventListener('click', () => modal.classList.add('hidden'));
+            modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
+            window.addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.add('hidden'); });
+
+            // Top toggles
+            document.getElementById('btn-xray-top').addEventListener('click', () => setXRay(!state.xray));
+            document.getElementById('btn-field-top').addEventListener('click', () => {
+                state.showField = !state.showField;
+                updatePhysicsUI();
+            });
+            document.getElementById('btn-sound').addEventListener('click', () => {
+                ensureAudio();
+                state.soundOn = !state.soundOn;
+                document.getElementById('icon-sound').textContent = state.soundOn ? '🔊' : '🔇';
+            });
+            document.getElementById('btn-reset-view').addEventListener('click', () => {
+                camTransition.targetPos.set(...defaultCam.pos);
+                camTransition.targetLook.set(...defaultCam.target);
+                camTransition.active = true;
+            });
+
+            // B0 Slider & Presets
+            document.getElementById('slider-b0').addEventListener('input', e => {
+                state.b0 = Number(e.target.value);
+                state.quenched = false;
+                updatePhysicsUI();
+            });
+            document.querySelectorAll('.b0-preset').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.b0 = Number(btn.dataset.b0);
+                    state.quenched = false;
+                    document.getElementById('slider-b0').value = state.b0;
+                    state.rfFreq = Math.round(getLarmorFreq() * 100) / 100;
+                    document.getElementById('slider-rf').value = state.rfFreq;
+                    updatePhysicsUI();
+                });
+            });
+
+            // RF Frequency & Auto-Tune
+            document.getElementById('slider-rf').addEventListener('input', e => {
+                state.rfFreq = Number(e.target.value);
+                updatePhysicsUI();
+            });
+            document.getElementById('btn-autotune').addEventListener('click', () => {
+                if (state.quenched) return;
+                state.rfFreq = Math.round(getLarmorFreq() * 100) / 100;
+                document.getElementById('slider-rf').value = state.rfFreq;
+                updatePhysicsUI();
+            });
+
+            // RF 90° Pulse & Cyclic Scanning
+            document.getElementById('btn-rf-pulse').addEventListener('click', fireRFPulse);
+            document.getElementById('btn-scan').addEventListener('click', () => {
+                const t = i18n[state.lang];
+                if (state.quenched) {
+                    showAlert(t.alertQuench, 3500);
+                    return;
+                }
+                if (!state.scanning && !isResonant()) {
+                    // Auto-tune to resonance when starting scan
+                    state.rfFreq = Math.round(getLarmorFreq() * 100) / 100;
+                    document.getElementById('slider-rf').value = state.rfFreq;
+                }
+                state.scanning = !state.scanning;
+                document.getElementById('btn-scan').textContent = state.scanning ? t.btnScanStop : t.btnScanStart;
+                document.getElementById('btn-scan').className = state.scanning
+                    ? 'py-2 px-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white shadow-sm transition'
+                    : 'py-2 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white shadow-sm transition';
+                updatePhysicsUI();
+            });
+
+            // Contrast Mode Buttons (T1 / T2 / PD)
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.contrast = btn.dataset.mode;
+                    document.querySelectorAll('.mode-btn').forEach(b => {
+                        b.className = b.dataset.mode === state.contrast
+                            ? 'mode-btn py-1 rounded text-[10px] font-bold bg-sky-600 text-white transition'
+                            : 'mode-btn py-1 rounded text-[10px] font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+                    });
+                    updatePhysicsUI();
+                });
+            });
+
+            // Patient Table Slider
+            document.getElementById('slider-table').addEventListener('input', e => {
+                state.tablePos = Number(e.target.value);
+                updatePhysicsUI();
+            });
+
+            // Quench & Restore
+            document.getElementById('btn-quench').addEventListener('click', () => {
+                state.quenched = true;
+                state.scanning = false;
+                document.getElementById('btn-scan').textContent = i18n[state.lang].btnScanStart;
+                showAlert(i18n[state.lang].alertQuench, 5000);
+                updatePhysicsUI();
+            });
+            document.getElementById('btn-restore').addEventListener('click', () => {
+                state.quenched = false;
+                document.getElementById('alert-banner').classList.add('hidden');
+                updatePhysicsUI();
+            });
+
+            // Collapse buttons
+            document.getElementById('toggle-tour-btn').addEventListener('click', e => {
+                const hidden = document.getElementById('tour-body').classList.toggle('hidden');
+                const t = i18n[state.lang];
+                e.target.textContent = hidden ? t.expand : t.collapse;
+            });
+            document.getElementById('toggle-ctrl-btn').addEventListener('click', e => {
+                const hidden = document.getElementById('ctrl-body').classList.toggle('hidden');
+                const t = i18n[state.lang];
+                e.target.textContent = hidden ? t.expand : t.collapse;
+            });
+        }
+
+        // =========================================================================
+        // 8. ANIMATION LOOP (60 FPS)
+        // =========================================================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+
+            if (camTransition.active) {
+                camera.position.lerp(camTransition.targetPos, 0.06);
+                controls.target.lerp(camTransition.targetLook, 0.06);
+                if (camera.position.distanceTo(camTransition.targetPos) < 0.15) {
+                    camTransition.active = false;
+                }
+            }
+            controls.update();
+
+            // 1. Smoothly slide patient table along Z-axis (0% = z=2.5 outside, 100% = z=0.45 inside bore)
+            const targetZ = 2.55 - (state.tablePos / 100) * 2.1;
+            patientTableGroup.position.z += (targetZ - patientTableGroup.position.z) * Math.min(1, dt * 6);
+
+            // 2. Proton Spin Larmor Precession & T1/T2 Relaxation
+            const precessSpeed = state.quenched ? 0.2 : 1.5 + state.b0 * 2.4;
+            state.precessPhase += precessSpeed * dt;
+
+            // Exponential T1 relaxation back toward 0 (aligned with B0)
+            if (state.tipAngle > 0.005) {
+                state.tipAngle *= Math.exp(-dt * 0.75);
+            } else {
+                state.tipAngle = 0;
+            }
+
+            protonSpins.forEach(p => {
+                p.pivot.rotation.z = state.precessPhase + p.phaseOffset;
+                p.spinHolder.rotation.x = state.quenched ? 0.9 + Math.sin(elapsed + p.phaseOffset) * 0.5 : state.tipAngle;
+            });
+
+            // Expanding RF Wave Rings during relaxation
+            const emitting = state.tipAngle > 0.08 && !state.quenched;
+            rfWaveRings.forEach(r => {
+                if (emitting) {
+                    r.life = (r.life + dt * 0.9) % 1;
+                    const s = 0.6 + r.life * 2.2;
+                    r.mesh.scale.set(s, s, 1);
+                    r.mat.opacity = (1 - r.life) * 0.65;
+                } else {
+                    r.mat.opacity = 0;
+                }
+            });
+
+            // 3. Scanning Sequence (Cyclic Gradient Pulses + RF Pulses + 2D Scanline)
+            if (state.scanning && !state.quenched) {
+                state.pulseTimer += dt;
+                state.scanProgress = (state.scanProgress + dt * 18) % 100;
+                document.getElementById('mon-prog-bar').style.width = `${state.scanProgress}%`;
+                document.getElementById('mon-prog-txt').textContent = `${Math.round(state.scanProgress)}%`;
+
+                // Rhythmic gradient pulse every 0.32s
+                if (state.pulseTimer >= 0.32) {
+                    state.pulseTimer = 0;
+                    playGradientKnock();
+                    if (state.tipAngle < 0.25) {
+                        state.tipAngle = Math.PI / 2;
+                    }
+                    drawMRISlice();
+                }
+
+                // Pulse gradient coils & RF coil brightly
+                const pulse = 0.5 + 0.5 * Math.sin(elapsed * 22);
+                gradientMats.forEach((m, i) => {
+                    m.emissiveIntensity = 0.25 + ((Math.floor(elapsed * 6) % 3 === i) ? 1.1 : 0.2);
+                });
+                rfCoilMat.emissiveIntensity = 0.3 + pulse * 0.7;
+            } else {
+                gradientMats.forEach(m => { m.emissiveIntensity = 0.15; });
+                rfCoilMat.emissiveIntensity = state.tipAngle > 0.2 ? 0.9 : 0.18;
+            }
+
+            // 4. Quench Helium Vapor Particles
+            quenchParticles.points.visible = state.quenched;
+            if (state.quenched) {
+                const qPos = quenchParticles.points.geometry.attributes.position;
+                for (let i = 0; i < quenchParticles.life.length; i++) {
+                    quenchParticles.life[i] = (quenchParticles.life[i] + dt * 0.65) % 1;
+                    const l = quenchParticles.life[i];
+                    const spread = 0.15 + l * 1.6;
+                    const a = i * 2.4 + elapsed * 3;
+                    qPos.setXYZ(i, Math.cos(a) * spread, 4.35 + l * 3.8, -0.8 + Math.sin(a) * spread);
+                }
+                qPos.needsUpdate = true;
+            }
+
+            updateHotspots();
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        window.onload = function () {
+            initThree();
+            bindUI();
+            setLanguage('ru');
+            goToStation(0);
+            setXRay(true);
+            updatePhysicsUI();
+            animate();
+        };
+    </script>
+</body>
+</html>

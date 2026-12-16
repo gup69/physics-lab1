@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Токамак ITER 3D: Термоядерный синтез</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Three.js r128 & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #e8eef5;
+            color: #0f172a;
+            user-select: none;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        body.dark-mode {
+            background-color: #060b16;
+            color: #f8fafc;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        /* Light & Dark High-Tech Lab Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.89);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.42);
+            box-shadow: 0 8px 28px -6px rgba(15, 23, 42, 0.14);
+            transition: background-color 0.25s ease, border-color 0.25s ease;
+        }
+        body.dark-mode .glass-panel {
+            background: rgba(11, 18, 34, 0.86);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.72);
+        }
+        body.dark-mode .text-slate-900 { color: #f8fafc; }
+        body.dark-mode .text-slate-800 { color: #e2e8f0; }
+        body.dark-mode .text-slate-700 { color: #cbd5e1; }
+        body.dark-mode .text-slate-600 { color: #94a3b8; }
+        body.dark-mode .text-slate-500 { color: #94a3b8; }
+        body.dark-mode .bg-slate-50 { background-color: rgba(30, 41, 59, 0.7); }
+        body.dark-mode .bg-slate-50\/80 { background-color: rgba(30, 41, 59, 0.6); }
+        body.dark-mode .bg-slate-100 { background-color: rgba(30, 41, 59, 0.85); }
+        body.dark-mode .bg-white\/90 { background-color: rgba(15, 23, 42, 0.88); }
+        body.dark-mode .border-slate-200 { border-color: rgba(71, 85, 105, 0.55); }
+        body.dark-mode .border-slate-300 { border-color: rgba(71, 85, 105, 0.65); }
+
+        /* Custom Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #cbd5e1;
+            border-radius: 999px;
+            outline: none;
+        }
+        body.dark-mode input[type="range"] { background: #334155; }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #0284c7;
+            border: 2px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+        input[type="range"].pink-slider::-webkit-slider-thumb { background: #db2777; }
+        input[type="range"].amber-slider::-webkit-slider-thumb { background: #d97706; }
+
+        /* 3D Hotspot Markers */
+        .hotspot-label {
+            position: absolute;
+            z-index: 10;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            transition: transform 0.18s ease, opacity 0.2s ease;
+        }
+        .hotspot-label:hover {
+            transform: translate(-50%, -50%) scale(1.08);
+            z-index: 20;
+        }
+        .hotspot-num {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #db2777;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 0 3px rgba(219, 39, 119, 0.24);
+        }
+        .hotspot-active .hotspot-num {
+            background: #0284c7;
+            box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.28);
+        }
+
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar { width: 5px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(148, 163, 184, 0.2); }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.65); border-radius: 999px; }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- 3D Projected Hotspots Layer -->
+    <div id="hotspots-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- UI Overlay -->
+    <div class="fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-2.5 sm:p-3.5">
+
+        <!-- TOP BAR: Title, Language Switcher & Quick Toggles -->
+        <header class="flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+            <!-- Brand / Title -->
+            <div class="glass-panel rounded-xl px-3 py-2 flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-pink-100 border border-pink-300 flex items-center justify-center text-pink-700 shrink-0">
+                    <!-- Tokamak Torus Icon -->
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <ellipse cx="12" cy="12" rx="9" ry="5" stroke-width="2"/>
+                        <ellipse cx="12" cy="12" rx="4" ry="1.8" stroke-width="1.8"/>
+                        <path stroke-linecap="round" stroke-width="1.5" d="M12 4v3M12 17v3"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="app-title" class="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-tight">Токамак ITER 3D</h1>
+                    <p id="app-subtitle" class="text-[11px] text-slate-500 hidden sm:block">Термоядерный синтез и магнитное удержание</p>
+                </div>
+            </div>
+
+            <!-- Language Switcher & Quick Toggles -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <!-- Segmented Language Switcher [РУС | ҚАЗ | ENG] -->
+                <div class="glass-panel rounded-xl p-1 flex items-center gap-0.5" role="group" aria-label="Language switcher">
+                    <button data-lang="ru" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-pink-600 text-white shadow-sm transition">РУС</button>
+                    <button data-lang="kk" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition">ҚАЗ</button>
+                    <button data-lang="en" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition">ENG</button>
+                </div>
+
+                <!-- Quick Toggles -->
+                <div class="glass-panel rounded-xl p-1 flex flex-wrap items-center gap-1">
+                    <button id="btn-tour-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-pink-100 hover:bg-pink-200 text-pink-800 border border-pink-300 transition flex items-center gap-1">
+                        <span>🧭</span>
+                        <span class="hidden md:inline" id="label-tour-top">Экскурсия</span>
+                    </button>
+                    <button id="btn-xray-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-sky-100 hover:bg-sky-200 text-sky-800 border border-sky-300 transition flex items-center gap-1">
+                        <span>🔍</span>
+                        <span class="hidden sm:inline" id="label-xray">Разрез</span>
+                    </button>
+                    <button id="btn-bfield-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-cyan-100 hover:bg-cyan-200 text-cyan-800 border border-cyan-300 transition flex items-center gap-1">
+                        <span>🧲</span>
+                        <span class="hidden lg:inline" id="label-bfield">Магнитные линии</span>
+                    </button>
+                    <button id="btn-theme" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span id="icon-theme">🌙</span>
+                        <span class="hidden sm:inline" id="label-theme">Тёмный зал</span>
+                    </button>
+                    <button id="btn-eco" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 transition flex items-center gap-1">
+                        <span>🌿</span>
+                        <span class="hidden sm:inline" id="label-eco">Экология</span>
+                    </button>
+                    <button id="btn-sound" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span id="icon-sound">🔇</span>
+                        <span class="hidden xl:inline" id="label-sound">Звук</span>
+                    </button>
+                    <button id="btn-reset-view" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span>↺</span>
+                        <span class="hidden xl:inline" id="label-reset">Сброс вида</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- INSTABILITY / DISRUPTION ALERT BANNER -->
+        <div id="alert-banner" class="hidden pointer-events-auto self-center mt-1.5 px-4 py-1.5 rounded-full bg-rose-600 text-white text-xs font-bold shadow-lg animate-pulse">
+            ⚠️ Неустойчивость плазмы! Увеличьте магнитное поле B!
+        </div>
+
+        <!-- MIDDLE ROW: Left Telemetry + 2D Monitor & Right Control Panel -->
+        <div class="flex-1 flex items-start justify-between gap-3 my-2 overflow-hidden">
+
+            <!-- LEFT COLUMN: Compact Telemetry + Live 2D Plasma Monitor -->
+            <div class="pointer-events-auto flex flex-col gap-2 w-64 sm:w-[282px]">
+                <aside class="glass-panel rounded-xl overflow-hidden">
+                    <div class="px-3 py-1.5 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                        <div class="flex items-center gap-2">
+                            <span id="tel-led" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <h2 id="hdr-tel" class="text-[11px] font-bold uppercase tracking-wider text-slate-700">Телеметрия плазмы</h2>
+                        </div>
+                        <span id="tel-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">Стабильна</span>
+                    </div>
+
+                    <div class="p-2.5 space-y-1.5 text-xs">
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-temp" class="text-[9.5px] uppercase text-slate-500 font-semibold">Температура T</div>
+                                <div class="font-mono font-extrabold text-pink-600 text-sm"><span id="tel-temp">150</span> <span id="unit-mc" class="text-[10px] font-normal">млн °C</span></div>
+                            </div>
+                            <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-pfus" class="text-[9.5px] uppercase text-slate-500 font-semibold">Мощность P_синт</div>
+                                <div class="font-mono font-extrabold text-amber-600 text-sm"><span id="tel-pfus">500</span> <span id="unit-mw" class="text-[10px] font-normal">МВт</span></div>
+                            </div>
+                            <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-q" class="text-[9.5px] uppercase text-slate-500 font-semibold">Усиление Q</div>
+                                <div class="font-mono font-extrabold text-emerald-600 text-sm">Q = <span id="tel-q">10.0</span></div>
+                            </div>
+                            <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-lawson" class="text-[9.5px] uppercase text-slate-500 font-semibold">Лоусон n·T·τ_E</div>
+                                <div class="font-mono font-bold text-sky-600 text-xs"><span id="tel-lawson">3.2</span>×10²¹</div>
+                            </div>
+                        </div>
+
+                        <!-- Clean Unicode Physics Formulas -->
+                        <div class="pt-1 border-t border-slate-200 font-mono text-[9.5px] text-slate-700 space-y-0.5 leading-snug">
+                            <div>D + T → ⁴He (3.5 МэВ) + n (14.1 МэВ)</div>
+                            <div>F = q·[v × B] • Q = P_синт / P_нагр • E = Δm·c²</div>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Live 2D Monitor: T & Q Graph + Magnetic vs Plasma Pressure (Beta) -->
+                <section class="glass-panel rounded-xl overflow-hidden">
+                    <div class="px-3 py-1 bg-slate-900 text-white flex items-center justify-between text-[10.5px]">
+                        <span id="hdr-monitor" class="font-bold uppercase tracking-wider">Монитор T(t) и Q(t)</span>
+                        <span class="flex items-center gap-2 font-mono text-[9.5px]">
+                            <span class="text-pink-400">●T</span>
+                            <span class="text-amber-400">●Q</span>
+                        </span>
+                    </div>
+                    <div class="p-2 bg-slate-950 space-y-1.5">
+                        <canvas id="mon-canvas" width="260" height="72" class="block w-full h-[72px] rounded border border-slate-800 bg-black"></canvas>
+                        <!-- Beta / Magnetic Pressure Ratio Bar -->
+                        <div class="text-[9.5px] font-mono text-slate-300">
+                            <div class="flex justify-between mb-0.5">
+                                <span id="lbl-beta">β = p_пл / (B² / 2μ₀)</span>
+                                <span id="tel-beta-pct" class="font-bold text-emerald-400">48%</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                <div id="beta-bar" class="h-full bg-emerald-400 transition-all duration-150" style="width: 48%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN: Collapsible Control Panel -->
+            <aside class="pointer-events-auto flex flex-col max-h-full w-72 sm:w-80 ml-auto">
+                <div class="glass-panel rounded-xl overflow-hidden flex flex-col max-h-[calc(100vh-190px)]">
+                    <div class="px-3.5 py-2 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-pink-600"></span>
+                            <h2 id="hdr-ctrl" class="text-xs font-bold uppercase tracking-wider text-slate-700">Пульт управления</h2>
+                        </div>
+                        <button id="toggle-ctrl-btn" class="text-[11px] text-slate-500 hover:text-slate-900 px-1.5 py-0.5 rounded bg-slate-200/70">Свернуть</button>
+                    </div>
+
+                    <div id="ctrl-body" class="p-3 overflow-y-auto custom-scroll space-y-2.5">
+
+                        <!-- Mode Presets -->
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button id="btn-p-iter" class="py-1.5 px-2 rounded-lg bg-sky-600 hover:bg-sky-700 active:scale-95 text-[11px] font-bold text-white shadow-sm transition">
+                                ⚖️ Режим ITER (Q≈10)
+                            </button>
+                            <button id="btn-p-ignite" class="py-1.5 px-2 rounded-lg bg-pink-600 hover:bg-pink-700 active:scale-95 text-[11px] font-bold text-white shadow-sm transition">
+                                🔥 Зажигание (Q&gt;20)
+                            </button>
+                            <button id="btn-p-disrupt" class="py-1.5 px-2 rounded-lg bg-amber-500 hover:bg-amber-600 active:scale-95 text-[11px] font-bold text-white shadow-sm transition">
+                                ⚠️ Тест срыва (β)
+                            </button>
+                            <button id="btn-p-shutdown" class="py-1.5 px-2 rounded-lg bg-rose-600 hover:bg-rose-700 active:scale-95 text-[11px] font-bold text-white shadow-sm transition">
+                                🛑 Гашение плазмы
+                            </button>
+                        </div>
+
+                        <!-- Sliders -->
+                        <div class="space-y-2.5 pt-2 border-t border-slate-200">
+                            <!-- Magnetic Field B (2.0 - 12.0 T) -->
+                            <div>
+                                <div class="flex justify-between text-xs mb-0.5">
+                                    <span id="lbl-ctrl-b" class="text-slate-700 font-semibold">Магнитное поле (B)</span>
+                                    <span class="font-mono font-bold text-sky-600"><span id="val-b">5.3</span> <span id="unit-t">Тл</span></span>
+                                </div>
+                                <input type="range" id="slider-b" min="2.0" max="12.0" step="0.1" value="5.3">
+                            </div>
+
+                            <!-- Heating Power P_heat (0 - 100 MW) -->
+                            <div>
+                                <div class="flex justify-between text-xs mb-0.5">
+                                    <span id="lbl-ctrl-pheat" class="text-slate-700 font-semibold">Мощность нагрева (P_нагр)</span>
+                                    <span class="font-mono font-bold text-pink-600"><span id="val-pheat">50</span> <span id="unit-mw-2">МВт</span></span>
+                                </div>
+                                <input type="range" id="slider-pheat" class="pink-slider" min="0" max="100" step="1" value="50">
+                            </div>
+
+                            <!-- D-T Fuel Density n (0.2 - 2.0 x10^20 m^-3) -->
+                            <div>
+                                <div class="flex justify-between text-xs mb-0.5">
+                                    <span id="lbl-ctrl-n" class="text-slate-700 font-semibold">Плотность D-T (n)</span>
+                                    <span class="font-mono font-bold text-amber-600"><span id="val-n">1.00</span> ×10²⁰ м⁻³</span>
+                                </div>
+                                <input type="range" id="slider-n" class="amber-slider" min="0.2" max="2.0" step="0.05" value="1.0">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- BOTTOM-CENTER: Interactive Guided Tour Bar (7 Stations) -->
+        <section id="tour-bar" class="pointer-events-auto glass-panel rounded-xl p-3 w-full max-w-3xl mx-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-2">
+                    <span id="tour-step-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-pink-100 text-pink-800 border border-pink-300">Станция 1 из 7</span>
+                    <h3 id="tour-title" class="text-xs sm:text-sm font-bold text-slate-900">1. Центральный соленоид и катушки TF</h3>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-tour-prev" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-semibold text-slate-700 transition">← Назад</button>
+                    <button id="btn-tour-next" class="px-2.5 py-1 rounded-lg bg-pink-600 hover:bg-pink-700 text-xs font-semibold text-white shadow-sm transition">Далее →</button>
+                    <button id="btn-tour-close" title="Close" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 hover:text-rose-700 border border-slate-300 text-xs font-bold text-slate-500 transition">✕</button>
+                </div>
+            </div>
+            <p id="tour-desc" class="text-xs text-slate-600 leading-relaxed"></p>
+        </section>
+    </div>
+
+    <!-- ECOLOGY & ENERGY MODAL WINDOW ("🌿 Экология") -->
+    <div id="eco-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-sm">
+        <div class="glass-panel rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-emerald-400/60 shadow-2xl">
+            <!-- Modal Header -->
+            <div class="px-5 py-3.5 border-b border-slate-200 bg-emerald-50/90 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-100 border border-emerald-300 flex items-center justify-center text-lg">🌿</div>
+                    <div>
+                        <h2 id="eco-title" class="text-sm sm:text-base font-bold text-slate-900 leading-tight">Экология и энергия термоядерного синтеза</h2>
+                        <p id="eco-subtitle" class="text-[11px] text-emerald-700 font-medium">Внутренняя безопасность, мизерный расход топлива и замкнутый цикл трития</p>
+                    </div>
+                </div>
+                <button id="btn-eco-close" aria-label="Close" class="w-8 h-8 rounded-lg bg-white hover:bg-rose-100 hover:text-rose-700 text-slate-600 border border-slate-300 transition flex items-center justify-center text-sm font-bold">✕</button>
+            </div>
+
+            <!-- Modal Scrollable Content -->
+            <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4">
+                <!-- Block 1: Live Eco-Telemetry -->
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span id="eco-live-title" class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Живая эко-телеметрия токамака</span>
+                        <span id="eco-safe-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">Плазма стабильна</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                        <div class="p-2 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="eco-lbl-pwr" class="text-[10px] uppercase text-slate-500 font-semibold">Тепл. / Эл. мощн.</div>
+                            <div id="eco-val-pwr" class="text-xs font-extrabold text-amber-600 mt-0.5">500 / 200 МВт</div>
+                        </div>
+                        <div class="p-2 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="eco-lbl-co2" class="text-[10px] uppercase text-slate-500 font-semibold">Экономия CO₂</div>
+                            <div id="eco-val-co2" class="text-sm font-extrabold text-emerald-600 mt-0.5">164 т/ч</div>
+                        </div>
+                        <div class="p-2 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="eco-lbl-fuel" class="text-[10px] uppercase text-slate-500 font-semibold">Расход D-T</div>
+                            <div id="eco-val-fuel" class="text-sm font-extrabold text-pink-600 mt-0.5">5.3 г/ч</div>
+                        </div>
+                        <div class="p-2 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="eco-lbl-chain" class="text-[10px] uppercase text-slate-500 font-semibold">Риск взрыва</div>
+                            <div id="eco-val-chain" class="text-xs font-bold text-emerald-700 mt-1">0% (Физически невозм.)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Block 2: Lifecycle Carbon Footprint (LCA) Comparison -->
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5">
+                    <div id="eco-scale-title" class="text-xs font-bold text-slate-800 mb-1">📊 Углеродный след жизненного цикла (LCA, г CO₂/кВт·ч)</div>
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span id="sc-wind" class="w-36 text-slate-600 shrink-0">💨 ВЭС (Ветер)</span>
+                        <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-sky-400 rounded-full" style="width: 2%"></div></div>
+                        <span class="w-16 text-right font-mono text-slate-600">~11 г</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs p-1.5 -mx-1.5 rounded-lg bg-pink-100/80 border border-pink-300">
+                        <span id="sc-tokamak" class="w-36 font-bold text-pink-900 shrink-0">⚛️ Токамак (ITER)</span>
+                        <div class="flex-1 h-2.5 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-pink-500 rounded-full" style="width: 2.3%"></div></div>
+                        <span class="w-16 text-right font-mono font-bold text-pink-900">~12 г</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span id="sc-npp" class="w-36 text-slate-600 shrink-0">АЭС (Деление)</span>
+                        <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-cyan-500 rounded-full" style="width: 2.3%"></div></div>
+                        <span class="w-16 text-right font-mono text-slate-600">~12 г</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span id="sc-hpp" class="w-36 text-slate-600 shrink-0">ГЭС (Гидро)</span>
+                        <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-teal-500 rounded-full" style="width: 3.5%"></div></div>
+                        <span class="w-16 text-right font-mono text-slate-600">~24 г</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span id="sc-solar" class="w-36 text-slate-600 shrink-0">СЭС (Солнце)</span>
+                        <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-amber-400 rounded-full" style="width: 6%"></div></div>
+                        <span class="w-16 text-right font-mono text-slate-600">~41 г</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span id="sc-gas" class="w-36 text-slate-600 shrink-0">Газовая ТЭС</span>
+                        <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-orange-400 rounded-full" style="width: 60%"></div></div>
+                        <span class="w-16 text-right font-mono text-orange-700">~490 г</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span id="sc-coal" class="w-36 text-slate-600 shrink-0">Угольная ТЭС</span>
+                        <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-rose-500 rounded-full" style="width: 100%"></div></div>
+                        <span class="w-16 text-right font-mono text-rose-700">~820 г</span>
+                    </div>
+                </div>
+
+                <!-- Block 3: Pros & Challenges -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="rounded-xl bg-emerald-50/75 border border-emerald-200 p-3.5">
+                        <h3 id="eco-pros-title" class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2">✅ Экологические плюсы</h3>
+                        <ul id="eco-pros-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                    </div>
+                    <div class="rounded-xl bg-rose-50/75 border border-rose-200 p-3.5">
+                        <h3 id="eco-chal-title" class="text-xs font-bold uppercase tracking-wider text-rose-800 mb-2">⚠️ Вызовы</h3>
+                        <ul id="eco-chal-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                    </div>
+                </div>
+
+                <!-- Block 4: Future Technologies -->
+                <div class="rounded-xl bg-sky-50/75 border border-sky-200 p-3.5">
+                    <h3 id="eco-tech-title" class="text-xs font-bold uppercase tracking-wider text-sky-800 mb-2">🛡️ Технологии будущего</h3>
+                    <ul id="eco-tech-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 0. TRILINGUAL LOCALIZATION DICTIONARY (РУС | ҚАЗ | ENG)
+        // =========================================================================
+        const i18n = {
+            ru: {
+                pageTitle: "Токамак ITER 3D: Термоядерный синтез",
+                appTitle: "Токамак ITER 3D",
+                appSubtitle: "Термоядерный синтез и магнитное удержание",
+                tourBtn: "Экскурсия",
+                xrayBtn: "Разрез",
+                bfieldBtn: "Магнитные линии",
+                themeDark: "Тёмный зал",
+                themeLight: "Светлый зал",
+                ecoBtn: "Экология",
+                soundBtn: "Звук",
+                resetBtn: "Сброс вида",
+                hdrTel: "Телеметрия плазмы",
+                stStable: "Стабильна",
+                stRisk: "Риск срыва!",
+                stDisrupt: "СРЫВ ПЛАЗМЫ",
+                stOff: "Охлаждена",
+                alertRisk: "⚠️ Неустойчивость плазмы (β-предел)! Увеличьте магнитное поле B!",
+                alertDisrupt: "💥 СРЫВ ПЛАЗМЫ (Disruption): энергия безопасно сброшена в стенки — взрыв физически невозможен!",
+                lblTemp: "Температура T",
+                unitMc: "млн °C",
+                lblPfus: "Мощность P_синт",
+                unitMw: "МВт",
+                lblQ: "Усиление Q",
+                lblLawson: "Лоусон n·T·τ_E",
+                hdrMonitor: "Монитор T(t) и Q(t)",
+                hdrCtrl: "Пульт управления",
+                collapse: "Свернуть",
+                expand: "Развернуть",
+                pIter: "⚖️ Режим ITER (Q≈10)",
+                pIgnite: "🔥 Зажигание (Q>20)",
+                pDisrupt: "⚠️ Тест срыва (β)",
+                pShutdown: "🛑 Гашение плазмы",
+                lblCtrlB: "Магнитное поле (B)",
+                unitT: "Тл",
+                lblCtrlPheat: "Мощность нагрева (P_нагр)",
+                lblCtrlN: "Плотность D-T (n)",
+                prev: "← Назад",
+                next: "Далее →",
+                stepOf: (a, b) => `Станция ${a} из ${b}`,
+                unitTh: "т/ч",
+                unitGh: "г/ч",
+                eco: {
+                    title: "Экология и энергия термоядерного синтеза",
+                    subtitle: "Внутренняя безопасность, мизерный расход топлива и замкнутый цикл трития",
+                    liveTitle: "Живая эко-телеметрия токамака",
+                    lblPwr: "Тепл. / Эл. мощн.",
+                    lblCo2: "Экономия CO₂",
+                    lblFuel: "Расход D-T",
+                    lblChain: "Риск взрыва",
+                    valChain: "0% (Невозможен)",
+                    scaleTitle: "📊 Углеродный след жизненного цикла (LCA, г CO₂/кВт·ч)",
+                    scWind: "💨 ВЭС (Ветер)",
+                    scTokamak: "⚛️ Токамак (ITER)",
+                    scNpp: "АЭС (Деление)",
+                    scHpp: "ГЭС (Гидро)",
+                    scSolar: "СЭС (Солнце)",
+                    scGas: "Газовая ТЭС",
+                    scCoal: "Угольная ТЭС",
+                    prosTitle: "✅ Экологические плюсы",
+                    pros: [
+                        "Физическая невозможность цепной аварии: при разгерметизации плазма гаснет за миллисекунды.",
+                        "Отсутствие долгоживущих радиоактивных актинидов (ОЯТ) и выбросов CO₂.",
+                        "Неисчерпаемое топливо: дейтерий извлекается из обычной морской воды (1 стакан ≈ 500 л нефти)."
+                    ],
+                    chalTitle: "⚠️ Вызовы",
+                    chal: [
+                        "Активация стальных стенок камеры быстрыми нейтронами (переработка через 50–100 лет).",
+                        "Необходимость замкнутого и герметичного цикла наработки и удержания трития."
+                    ],
+                    techTitle: "🛡️ Технологии будущего",
+                    tech: [
+                        "Малоактивируемые ферритно-мартенситные стали (EUROFER) для стенок вакуумной камеры.",
+                        "Вольфрамовый дивертор, выдерживающий тепловые потоки как на поверхности Солнца.",
+                        "Замкнутая наработка трития прямо в литиевом бланкете: ⁶Li + n → T + ⁴He."
+                    ]
+                },
+                stations: [
+                    { short: "Криостат", title: "1. Криостат и общий вид", desc: "Огромный вакуумный криостат окружает весь реактор ITER, поддерживая на сверхпроводящих магнитах температуру −269 °C (4.2 К) — всего в паре метров от 150-миллионной плазмы!" },
+                    { short: "Соленоид", title: "2. Центральный соленоид", desc: "Мощнейший импульсный электромагнит в центре токамака работает как первичная обмотка гигантского трансформатора, индуцируя ток в миллионы ампер внутри плазменного шнура." },
+                    { short: "Катушки TF/PF", title: "3. Сверхпроводящие катушки TF и PF", desc: "18 D-образных тороидальных катушек (TF) и 6 горизонтальных полоидальных колец (PF) создают винтовую магнитную клетку. Сила Лоренца F = q·[v × B] удерживает частицы плазмы вдали от стенок." },
+                    { short: "Плазма D-T", title: "4. Плазменный шнур D-T (150 млн °C)", desc: "Внутри вакуумной камеры дейтерий-тритиевая плазма разогревается до 150 млн °C — в 10 раз горячее ядра Солнца. Ядра сливаются (D + T → ⁴He + n), выделяя 17.6 МэВ энергии (E = Δm·c²)." },
+                    { short: "Бланкет", title: "5. Литиевый бланкет и захват нейтронов", desc: "Модульные плитки бланкета поглощают быстрые нейтроны (14.1 МэВ), преобразуя их энергию в тепло для паровой турбины, а литий под действием нейтронов нарабатывает новый тритий." },
+                    { short: "Дивертор", title: "6. Вольфрамовый дивертор", desc: "В нижней части камеры расположен дивертор из тугоплавкого вольфрама. Он выводит отработанную гелиевую «золу» и принимает экстремальные тепловые нагрузки." },
+                    { short: "Инжектор NBI", title: "7. Инжектор нейтральных пучков (NBI)", desc: "Чтобы «поджечь» синтез, инжектор нейтральных пучков (NBI) вкачивает десятки мегаватт энергии по касательной в плазменный шнур, не отклоняясь магнитным полем." }
+                ]
+            },
+            kk: {
+                pageTitle: "Токамак ITER 3D: Термоядролық синтез",
+                appTitle: "Токамак ITER 3D",
+                appSubtitle: "Термоядролық синтез және магниттік ұстау",
+                tourBtn: "Экскурсия",
+                xrayBtn: "Қима",
+                bfieldBtn: "Магнит сызықтары",
+                themeDark: "Қараңғы зал",
+                themeLight: "Жарық зал",
+                ecoBtn: "Экология",
+                soundBtn: "Дыбыс",
+                resetBtn: "Көріністі қалпына",
+                hdrTel: "Плазма телеметриясы",
+                stStable: "Тұрақты",
+                stRisk: "Үзілу қаупі!",
+                stDisrupt: "ПЛАЗМА ҮЗІЛУІ",
+                stOff: "Салқындатылды",
+                alertRisk: "⚠️ Плазма тұрақсыздығы (β-шегі)! Магнит өрісін B арттырыңыз!",
+                alertDisrupt: "💥 ПЛАЗМА ҮЗІЛУІ (Disruption): энергия қабырғаға қауіпсіз түсті — жарылыс физикалық тұрғыдан мүмкін емес!",
+                lblTemp: "Температура T",
+                unitMc: "млн °C",
+                lblPfus: "Қуат P_синт",
+                unitMw: "МВт",
+                lblQ: "Күшейту Q",
+                lblLawson: "Лоусон n·T·τ_E",
+                hdrMonitor: "T(t) және Q(t) мониторы",
+                hdrCtrl: "Басқару пульті",
+                collapse: "Жию",
+                expand: "Ашу",
+                pIter: "⚖️ ITER режимі (Q≈10)",
+                pIgnite: "🔥 Тұтану (Q>20)",
+                pDisrupt: "⚠️ Үзілу сынағы (β)",
+                pShutdown: "🛑 Плазманы сөндіру",
+                lblCtrlB: "Магнит өрісі (B)",
+                unitT: "Тл",
+                lblCtrlPheat: "Қыздыру қуаты (P_нагр)",
+                lblCtrlN: "D-T тығыздығы (n)",
+                prev: "← Артқа",
+                next: "Келесі →",
+                stepOf: (a, b) => `${b} ішінен ${a}-станция`,
+                unitTh: "т/сағ",
+                unitGh: "г/сағ",
+                eco: {
+                    title: "Термоядролық синтездің экологиясы және энергиясы",
+                    subtitle: "Ішкі қауіпсіздік, өте аз отын шығыны және тұйық тритий циклі",
+                    liveTitle: "Токамактың тікелей эко-телеметриясы",
+                    lblPwr: "Жылу / Эл. қуат",
+                    lblCo2: "CO₂ үнемдеу",
+                    lblFuel: "D-T шығыны",
+                    lblChain: "Жарылыс қаупі",
+                    valChain: "0% (Мүмкін емес)",
+                    scaleTitle: "📊 Өмірлік циклдегі көміртек ізі (LCA, г CO₂/кВт·сағ)",
+                    scWind: "💨 ЖЭС (Жел)",
+                    scTokamak: "⚛️ Токамак (ITER)",
+                    scNpp: "АЭС (Бөліну)",
+                    scHpp: "СЭС (Гидро)",
+                    scSolar: "КЭС (Күн)",
+                    scGas: "Газды ЖЭС",
+                    scCoal: "Көмірлі ЖЭС",
+                    prosTitle: "✅ Экологиялық артықшылықтар",
+                    pros: [
+                        "Тізбекті апаттың физикалық мүмкін еместігі: герметика бұзылса плазма миллисекундта сөнеді.",
+                        "Ұзақ сақталатын радиоактивті қалдықтар (ПЯО) мен CO₂ шығарындылары жоқ.",
+                        "Сарқылмас отын: дейтерий кәдімгі теңіз суынан алынады."
+                    ],
+                    chalTitle: "⚠️ Сын-қатерлер",
+                    chal: [
+                        "Камера қабырғаларының жылдам нейтрондармен активтенуі (50–100 жылдан кейін қайта өңдеу).",
+                        "Тритийді өндіру мен ұстаудың тұйық циклін қамтамасыз ету."
+                    ],
+                    techTitle: "🛡️ Болашақ технологиялары",
+                    tech: [
+                        "Вакуум камерасы үшін аз активтелетін EUROFER болаттары.",
+                        "Күн бетіндегідей жылу ағынына төтеп беретін вольфрам диверторы.",
+                        "Литий бланкетінде тритийді тікелей өндіру: ⁶Li + n → T + ⁴He."
+                    ]
+                },
+                stations: [
+                    { short: "Криостат", title: "1. Криостат және жалпы көрініс", desc: "Алып вакуумдық криостат бүкіл ITER реакторын қоршап, асқын өткізгіш магниттерде −269 °C (4.2 К) температураны ұстап тұрады — 150 млн °C плазмадан небәрі бірнеше метр жерде!" },
+                    { short: "Соленоид", title: "2. Орталық соленоид", desc: "Токамак орталығындағы қуатты импульстік электромагнит алып трансформатор ретінде жұмыс істеп, плазма ішінде миллиондаған ампер ток тудырады." },
+                    { short: "TF/PF катушка", title: "3. Асқын өткізгіш TF және PF катушкалары", desc: "18 D-тәрізді тороидалды катушка (TF) мен 6 полоидалды сақина (PF) бұрандалы магнит торын құрайды. Лоренц күші F = q·[v × B] плазманы қабырғаға тигізбей ұстайды." },
+                    { short: "D-T плазмасы", title: "4. D-T плазмалық бауы (150 млн °C)", desc: "Вакуум камерасында дейтерий-тритий плазмасы 150 млн °C-қа дейін қызады. Ядролар бірігіп (D + T → ⁴He + n), 17.6 МэВ энергия бөледі (E = Δm·c²)." },
+                    { short: "Бланкет", title: "5. Литий бланкеті және нейтрондарды ұстау", desc: "Бланкет тақташалары жылдам нейтрондарды (14.1 МэВ) жұтып, бу турбинасына жылу береді және литийден жаңа тритий өндіреді." },
+                    { short: "Дивертор", title: "6. Вольфрам диверторы", desc: "Камера түбіндегі вольфрам диверторы гелий «күлін» шығарып, аса жоғары жылу жүктемесін қабылдайды." },
+                    { short: "NBI инжекторы", title: "7. Бейтарап шоқтар инжекторы (NBI)", desc: "Синтезді тұтату үшін бейтарап атомдар шоғы (NBI) магнит өрісінен ауытқымай, плазмаға ондаған мегаватт энергия береді." }
+                ]
+            },
+            en: {
+                pageTitle: "ITER Tokamak 3D: Nuclear Fusion Simulator",
+                appTitle: "ITER Tokamak 3D",
+                appSubtitle: "Nuclear Fusion & Magnetic Confinement",
+                tourBtn: "Tour",
+                xrayBtn: "Cutaway",
+                bfieldBtn: "Magnetic Lines",
+                themeDark: "Dark Hall",
+                themeLight: "Light Hall",
+                ecoBtn: "Ecology",
+                soundBtn: "Sound",
+                resetBtn: "Reset View",
+                hdrTel: "Plasma Telemetry",
+                stStable: "Stable",
+                stRisk: "Beta Limit Risk!",
+                stDisrupt: "DISRUPTION!",
+                stOff: "Cooled Down",
+                alertRisk: "⚠️ Plasma Instability (β-limit)! Increase Magnetic Field B!",
+                alertDisrupt: "💥 PLASMA DISRUPTION: Energy dumped safely to walls — meltdown is physically impossible!",
+                lblTemp: "Temperature T",
+                unitMc: "M °C",
+                lblPfus: "Fusion P_fus",
+                unitMw: "MW",
+                lblQ: "Energy Gain Q",
+                lblLawson: "Lawson n·T·τ_E",
+                hdrMonitor: "Monitor T(t) & Q(t)",
+                hdrCtrl: "Control Panel",
+                collapse: "Hide",
+                expand: "Show",
+                pIter: "⚖️ ITER Mode (Q≈10)",
+                pIgnite: "🔥 Ignition (Q>20)",
+                pDisrupt: "⚠️ Disruption Test (β)",
+                pShutdown: "🛑 Quench Plasma",
+                lblCtrlB: "Magnetic Field (B)",
+                unitT: "T",
+                lblCtrlPheat: "Heating Power (P_heat)",
+                lblCtrlN: "D-T Density (n)",
+                prev: "← Prev",
+                next: "Next →",
+                stepOf: (a, b) => `Station ${a} of ${b}`,
+                unitTh: "t/h",
+                unitGh: "g/h",
+                eco: {
+                    title: "Fusion Energy & Ecology",
+                    subtitle: "Inherent safety, tiny fuel consumption, and closed tritium breeding",
+                    liveTitle: "Live Tokamak Eco-Telemetry",
+                    lblPwr: "Therm. / Elec. Power",
+                    lblCo2: "CO₂ Avoided",
+                    lblFuel: "D-T Fuel Burn",
+                    lblChain: "Meltdown Risk",
+                    valChain: "0% (Impossible)",
+                    scaleTitle: "📊 Lifecycle Carbon Footprint (LCA, g CO₂/kWh)",
+                    scWind: "💨 Wind Farm",
+                    scTokamak: "⚛️ Tokamak (ITER)",
+                    scNpp: "Nuclear Fission",
+                    scHpp: "Hydro (HPP)",
+                    scSolar: "Solar PV",
+                    scGas: "Gas TPP",
+                    scCoal: "Coal TPP",
+                    prosTitle: "✅ Environmental Benefits",
+                    pros: [
+                        "Inherent safety: a chain-reaction meltdown is physically impossible — plasma quenches in milliseconds.",
+                        "Zero long-lived high-level actinide waste (SNF) and zero direct CO₂ emissions.",
+                        "Virtually inexhaustible fuel: deuterium is extracted from ordinary seawater."
+                    ],
+                    chalTitle: "⚠️ Challenges",
+                    chal: [
+                        "Neutron activation of vacuum vessel steel walls (recyclable after 50–100 years).",
+                        "Maintaining a sealed, self-sufficient tritium breeding and handling loop."
+                    ],
+                    techTitle: "🛡️ Future Technologies",
+                    tech: [
+                        "Low-activation ferritic-martensitic steels (EUROFER) for reactor walls.",
+                        "Tungsten divertor engineered to withstand solar-surface heat fluxes.",
+                        "Closed-loop tritium breeding inside the lithium blanket: ⁶Li + n → T + ⁴He."
+                    ]
+                },
+                stations: [
+                    { short: "Cryostat", title: "1. Cryostat & Overview", desc: "The massive vacuum cryostat encloses the entire ITER reactor, keeping the superconducting magnets at −269 °C (4.2 K) just meters away from 150 million °C plasma!" },
+                    { short: "Solenoid", title: "2. Central Solenoid", desc: "Acting as the primary winding of a giant transformer at the heart of the tokamak, the Central Solenoid induces millions of amperes of electrical current inside the plasma." },
+                    { short: "TF & PF Coils", title: "3. Superconducting TF & PF Coils", desc: "18 D-shaped Toroidal Field (TF) coils and 6 horizontal Poloidal Field (PF) rings form a helical magnetic cage. The Lorentz force F = q·[v × B] keeps plasma away from the walls." },
+                    { short: "D-T Plasma", title: "4. D-T Plasma Core (150M °C)", desc: "Inside the vacuum vessel, deuterium-tritium plasma reaches 150 million °C — 10× hotter than the Sun's core. Nuclei fuse (D + T → ⁴He + n), releasing 17.6 MeV via E = Δm·c²." },
+                    { short: "Li Blanket", title: "5. Lithium Blanket & Neutron Capture", desc: "Modular blanket tiles absorb 14.1 MeV fast neutrons to generate heat for steam turbines while breeding fresh tritium fuel from lithium." },
+                    { short: "Divertor", title: "6. Tungsten Divertor", desc: "Angled tungsten plates at the bottom of the D-shaped vessel exhaust helium 'ash' and handle extreme solar-surface heat fluxes." },
+                    { short: "NBI Injector", title: "7. Neutral Beam Injector (NBI)", desc: "To ignite fusion, high-energy Neutral Beam Injectors (NBI) fire tens of megawatts of uncharged atoms tangentially straight through the magnetic field into the plasma." }
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 1. STATE & TOUR STATIONS
+        // =========================================================================
+        const defaultCam = { pos: [7.8, 5.4, 10.6], target: [0, 0.2, 0] };
+
+        const state = {
+            lang: 'ru',
+            B: 5.3,              // Magnetic field (2.0 - 12.0 T)
+            pHeat: 50,           // External heating power (0 - 100 MW)
+            density: 1.0,        // D-T fuel density (0.2 - 2.0 x10^20 m^-3)
+            xray: true,
+            showBField: true,
+            darkMode: false,
+            soundOn: false,
+            tourOpen: true,
+            activeStation: 0,
+
+            // Dynamic plasma physics state
+            tempMC: 148,         // Plasma Temperature (million °C)
+            pFus: 495,           // Fusion Power (MW)
+            qFactor: 9.9,        // Energy Gain Q
+            lawson: 3.1,         // n·T·τ_E (x10^21 keV·s/m^3)
+            betaPct: 48,         // % of Troyon magnetic beta limit
+            disrupted: false,
+            disruptTimer: 0,
+            flashIntensity: 0
+        };
+
+        const tourStations = [
+            { id: 0, camPos: [8.4, 5.6, 11.2], target: [0, 0.2, 0],     labelPos: [-4.2, 2.7, 1.4] }, // 1. Криостат и общий вид
+            { id: 1, camPos: [3.6, 3.4, 5.4],  target: [0, 0.4, 0],     labelPos: [0, 3.0, 0] },      // 2. Центральный соленоид
+            { id: 2, camPos: [-5.6, 3.8, 6.2], target: [-1.8, 0.4, 0.6],labelPos: [-3.4, 1.7, 0.8] }, // 3. Катушки TF и PF
+            { id: 3, camPos: [2.0, 1.8, 5.6],  target: [0, 0.2, 2.4],   labelPos: [0, 0.95, 2.5] },   // 4. Плазменный шнур D-T
+            { id: 4, camPos: [-3.2, 2.2, 5.8], target: [-1.6, 0.2, 1.6],labelPos: [-2.1, 1.1, 1.9] }, // 5. Литиевый бланкет
+            { id: 5, camPos: [2.6, -0.4, 5.4], target: [0, -1.1, 2.1],  labelPos: [0, -1.35, 2.35] }, // 6. Вольфрамовый дивертор
+            { id: 6, camPos: [8.6, 3.0, 6.2],  target: [4.8, 0.2, 1.0], labelPos: [5.6, 1.25, 1.3] }  // 7. Инжектор NBI
+        ];
+
+        // =========================================================================
+        // 2. THREE.JS SCENE SETUP (CUTAWAY ITER TOKAMAK)
+        // =========================================================================
+        let scene, camera, renderer, controls;
+        let hemiLight, dirLight, plasmaLight;
+        let cryostatMeshes = [], tfCoilMeshes = [];
+        let blanketMat, divertorMat, plasmaMesh, plasmaMat, nbiBeamMesh, nbiBeamMat;
+        let bFieldLinesGroup;
+        let plasmaParticles, plasmaPData = [];
+        let neutronParticles, neutronData = [];
+        let alphaParticles, alphaData = [];
+
+        const R_MAJOR = 2.45;
+        const R_MINOR_PLASMA = 0.72;
+        const R_MINOR_VESSEL = 1.12;
+
+        const camTransition = {
+            active: false,
+            targetPos: new THREE.Vector3(),
+            targetLook: new THREE.Vector3()
+        };
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xe8eef5);
+            scene.fog = new THREE.FogExp2(0xe8eef5, 0.015);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+            camera.position.set(...defaultCam.pos);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.maxPolarAngle = Math.PI / 2 - 0.02;
+            controls.minDistance = 3.5;
+            controls.maxDistance = 32;
+            controls.target.set(...defaultCam.target);
+
+            controls.addEventListener('start', () => {
+                camTransition.active = false;
+            });
+
+            setupLights();
+            buildLabFloor();
+            buildTokamak();
+            buildPlasmaAndParticles();
+            buildHelicalBFieldLines();
+            createHotspotsUI();
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function setupLights() {
+            hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.9);
+            scene.add(hemiLight);
+
+            dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+            dirLight.position.set(12, 18, 14);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            scene.add(dirLight);
+
+            plasmaLight = new THREE.PointLight(0xe879f9, 2.5, 14);
+            plasmaLight.position.set(0, 0.2, 2.4);
+            scene.add(plasmaLight);
+        }
+
+        function buildLabFloor() {
+            const floor = new THREE.Mesh(
+                new THREE.PlaneGeometry(50, 50),
+                new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.82 })
+            );
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = -3.1;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            const grid = new THREE.GridHelper(36, 36, 0x94a3b8, 0xcbd5e1);
+            grid.position.y = -3.09;
+            scene.add(grid);
+
+            // Circular Concrete Pedestal under Tokamak
+            const platform = new THREE.Mesh(
+                new THREE.CylinderGeometry(5.1, 5.4, 0.4, 48),
+                new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.75 })
+            );
+            platform.position.y = -2.9;
+            platform.receiveShadow = true;
+            scene.add(platform);
+        }
+
+        function buildTokamak() {
+            // Cutaway 110° front sector facing +Z:
+            // CylinderGeometry thetaStart=0 is +Z; so start at +55° (0.96 rad) and sweep 250° (4.36 rad).
+            const cutStart = 0.96;
+            const cutLen = Math.PI * 2 - 1.92;
+
+            // 1. Outer Cryostat Cylinder Shell
+            const cryoMat = new THREE.MeshStandardMaterial({
+                color: 0x94a3b8,
+                metalness: 0.6,
+                roughness: 0.35,
+                transparent: true,
+                opacity: 0.22,
+                side: THREE.DoubleSide
+            });
+            const cryoShell = new THREE.Mesh(new THREE.CylinderGeometry(4.65, 4.65, 5.4, 48, 1, true, cutStart, cutLen), cryoMat);
+            cryoShell.position.y = 0.0;
+            scene.add(cryoShell);
+            cryostatMeshes.push(cryoShell);
+
+            const cryoTop = new THREE.Mesh(new THREE.RingGeometry(1.0, 4.68, 48, 1, -0.61, cutLen), cryoMat);
+            cryoTop.rotation.x = -Math.PI / 2;
+            cryoTop.position.y = 2.7;
+            scene.add(cryoTop);
+            cryostatMeshes.push(cryoTop);
+
+            // 2. Central Solenoid Column (Grooved Copper/Gold Core)
+            const solMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.25 });
+            const solCore = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 5.6, 28), solMat);
+            scene.add(solCore);
+
+            const ringGlowMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.9 });
+            for (let y = -2.2; y <= 2.2; y += 0.55) {
+                const groove = new THREE.Mesh(new THREE.TorusGeometry(0.71, 0.045, 8, 28), ringGlowMat);
+                groove.rotation.x = Math.PI / 2;
+                groove.position.y = y;
+                scene.add(groove);
+            }
+
+            // 3. 18 D-Shaped Superconducting Toroidal Field (TF) Coils (omitted in front 110° cutaway)
+            const tfMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, metalness: 0.72, roughness: 0.28 });
+            for (let i = 0; i < 18; i++) {
+                const angle = (i / 18) * Math.PI * 2; // 0 is +X, PI/2 is +Z
+                // Skip front cutaway sector around +Z (angle between 0.62 and 2.52 rad)
+                if (angle > 0.62 && angle < 2.52) continue;
+
+                const coilGroup = new THREE.Group();
+                coilGroup.rotation.y = -angle;
+
+                // D-shaped coil approximated by scaled torus shifted radially
+                const dCoil = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.12, 10, 28), tfMat);
+                dCoil.scale.set(0.92, 1.32, 1.0);
+                dCoil.position.set(R_MAJOR - 0.15, 0, 0);
+                coilGroup.add(dCoil);
+                scene.add(coilGroup);
+                tfCoilMeshes.push(dCoil);
+            }
+
+            // 4. 6 Horizontal Poloidal Field (PF) Rings around the outside (cutaway 110°)
+            const pfMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.78, roughness: 0.3 });
+            const pfConfigs = [
+                { r: 4.15, y:  2.05 }, { r: 4.35, y:  1.15 }, { r: 4.35, y:  0.25 },
+                { r: 4.35, y: -0.65 }, { r: 4.35, y: -1.55 }, { r: 4.15, y: -2.25 }
+            ];
+            pfConfigs.forEach(pf => {
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(pf.r, 0.11, 10, 48, cutLen), pfMat);
+                ring.rotation.x = Math.PI / 2;
+                ring.rotation.z = Math.PI / 2 + 0.96;
+                ring.position.y = pf.y;
+                scene.add(ring);
+            });
+
+            // 5. Vacuum Vessel & Lithium Blanket (110° front cutaway torus)
+            blanketMat = new THREE.MeshStandardMaterial({
+                color: 0x64748b,
+                emissive: 0xf97316,
+                emissiveIntensity: 0.05,
+                metalness: 0.65,
+                roughness: 0.4,
+                side: THREE.DoubleSide
+            });
+            const vessel = new THREE.Mesh(new THREE.TorusGeometry(R_MAJOR, R_MINOR_VESSEL, 20, 48, cutLen), blanketMat);
+            vessel.scale.set(1, 1, 1.22); // Elongated D-profile vertically after X rotation
+            vessel.rotation.x = Math.PI / 2;
+            vessel.rotation.z = Math.PI / 2 + 0.96;
+            scene.add(vessel);
+
+            // 6. Tungsten Divertor (Ring of angled metallic plates at bottom of vessel)
+            divertorMat = new THREE.MeshStandardMaterial({
+                color: 0x334155,
+                emissive: 0xea580c,
+                emissiveIntensity: 0.05,
+                metalness: 0.85,
+                roughness: 0.25
+            });
+            for (let i = 0; i < 36; i++) {
+                const a = (i / 36) * Math.PI * 2;
+                const plate = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 0.34), divertorMat);
+                plate.position.set(Math.cos(a) * R_MAJOR, -1.25, Math.sin(a) * R_MAJOR);
+                plate.rotation.y = -a;
+                plate.rotation.z = 0.28;
+                scene.add(plate);
+            }
+
+            // 7. Neutral Beam Injector (NBI) aimed tangentially into plasma (+X side)
+            const nbiGroup = new THREE.Group();
+            nbiGroup.position.set(5.4, 0.15, 1.35);
+            nbiGroup.rotation.y = -0.35;
+
+            const nbiBox = new THREE.Mesh(
+                new THREE.BoxGeometry(2.4, 1.15, 1.15),
+                new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.35 })
+            );
+            nbiBox.castShadow = true;
+            nbiGroup.add(nbiBox);
+
+            const nbiDuct = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.28, 0.32, 2.4, 16),
+                new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.75, roughness: 0.25 })
+            );
+            nbiDuct.rotation.z = Math.PI / 2;
+            nbiDuct.position.x = -2.0;
+            nbiGroup.add(nbiDuct);
+
+            nbiBeamMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65 });
+            nbiBeamMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 3.8, 12), nbiBeamMat);
+            nbiBeamMesh.rotation.z = Math.PI / 2;
+            nbiBeamMesh.position.x = -2.8;
+            nbiGroup.add(nbiBeamMesh);
+
+            scene.add(nbiGroup);
+        }
+
+        function buildPlasmaAndParticles() {
+            // 1. Dynamic Glowing Plasma Torus
+            plasmaMat = new THREE.MeshBasicMaterial({
+                color: 0xe879f9,
+                transparent: true,
+                opacity: 0.42,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            plasmaMesh = new THREE.Mesh(new THREE.TorusGeometry(R_MAJOR, R_MINOR_PLASMA, 24, 64), plasmaMat);
+            plasmaMesh.scale.set(1, 1, 1.25);
+            plasmaMesh.rotation.x = Math.PI / 2;
+            scene.add(plasmaMesh);
+
+            // 2. 1200 Swirling Helical Plasma Particles
+            const pCount = 1200;
+            const pPos = new Float32Array(pCount * 3);
+            for (let i = 0; i < pCount; i++) {
+                plasmaPData.push({
+                    phi: Math.random() * Math.PI * 2,
+                    theta: Math.random() * Math.PI * 2,
+                    rFrac: 0.2 + Math.random() * 0.8,
+                    speed: 0.8 + Math.random() * 0.6
+                });
+            }
+            const pGeo = new THREE.BufferGeometry();
+            pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+            plasmaParticles = new THREE.Points(pGeo, new THREE.PointsMaterial({
+                color: 0xf5d0fe,
+                size: 0.095,
+                transparent: true,
+                opacity: 0.88,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            }));
+            scene.add(plasmaParticles);
+
+            // 3. Fast Fusion Neutrons (Yellow/White streaks flying straight out into blanket)
+            const nCount = 70;
+            const nPos = new Float32Array(nCount * 3);
+            for (let i = 0; i < nCount; i++) {
+                const phi = Math.random() * Math.PI * 2;
+                const dir = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+                neutronData.push({ phi, dir, life: Math.random() });
+            }
+            const nGeo = new THREE.BufferGeometry();
+            nGeo.setAttribute('position', new THREE.BufferAttribute(nPos, 3));
+            neutronParticles = new THREE.Points(nGeo, new THREE.PointsMaterial({
+                color: 0xfef08a,
+                size: 0.14,
+                transparent: true,
+                opacity: 0.95
+            }));
+            scene.add(neutronParticles);
+
+            // 4. Golden Alpha Particles (4He) spiraling inside plasma
+            const aCount = 60;
+            const aPos = new Float32Array(aCount * 3);
+            for (let i = 0; i < aCount; i++) {
+                alphaData.push({ phi: Math.random() * Math.PI * 2, theta: Math.random() * Math.PI * 2 });
+            }
+            const aGeo = new THREE.BufferGeometry();
+            aGeo.setAttribute('position', new THREE.BufferAttribute(aPos, 3));
+            alphaParticles = new THREE.Points(aGeo, new THREE.PointsMaterial({
+                color: 0xf59e0b,
+                size: 0.15,
+                transparent: true,
+                opacity: 0.95
+            }));
+            scene.add(alphaParticles);
+        }
+
+        function buildHelicalBFieldLines() {
+            bFieldLinesGroup = new THREE.Group();
+            const lineMat = new THREE.LineBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.65 });
+
+            // 3 helical magnetic field lines winding around the plasma torus (q = 3 safety factor)
+            for (let l = 0; l < 3; l++) {
+                const pts = [];
+                const offset = (l / 3) * Math.PI * 2;
+                const steps = 180;
+                for (let i = 0; i <= steps; i++) {
+                    const phi = (i / steps) * Math.PI * 2 * 3;
+                    const theta = phi / 3 + offset;
+                    const r = R_MAJOR + Math.cos(theta) * (R_MINOR_PLASMA + 0.08);
+                    const y = Math.sin(theta) * (R_MINOR_PLASMA + 0.08) * 1.25;
+                    pts.push(new THREE.Vector3(Math.cos(phi) * r, y, Math.sin(phi) * r));
+                }
+                const geo = new THREE.BufferGeometry().setFromPoints(pts);
+                bFieldLinesGroup.add(new THREE.Line(geo, lineMat));
+            }
+            scene.add(bFieldLinesGroup);
+        }
+
+        // =========================================================================
+        // 3. 3D HOTSPOTS
+        // =========================================================================
+        const hotspotElements = [];
+
+        function createHotspotsUI() {
+            const layer = document.getElementById('hotspots-layer');
+            layer.innerHTML = '';
+            hotspotElements.length = 0;
+            const t = i18n[state.lang];
+
+            tourStations.forEach((st, idx) => {
+                const el = document.createElement('div');
+                el.className = 'hotspot-label flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/90 border border-slate-300 text-[11px] font-semibold text-slate-800 shadow-md backdrop-blur-sm';
+                el.innerHTML = `<span class="hotspot-num">${idx + 1}</span><span class="hs-txt">${t.stations[idx].short}</span>`;
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    setTourOpen(true, idx);
+                });
+                layer.appendChild(el);
+                hotspotElements.push({ el, pos: new THREE.Vector3(...st.labelPos), idx });
+            });
+        }
+
+        function updateHotspots() {
+            const w = window.innerWidth, h = window.innerHeight;
+            hotspotElements.forEach(item => {
+                const proj = item.pos.clone().project(camera);
+                if (proj.z > 1) {
+                    item.el.style.opacity = '0';
+                    item.el.style.pointerEvents = 'none';
+                } else {
+                    item.el.style.left = `${(proj.x * 0.5 + 0.5) * w}px`;
+                    item.el.style.top = `${(-proj.y * 0.5 + 0.5) * h}px`;
+                    item.el.style.opacity = '1';
+                    item.el.style.pointerEvents = 'auto';
+                    if (item.idx === state.activeStation) item.el.classList.add('hotspot-active');
+                    else item.el.classList.remove('hotspot-active');
+                }
+            });
+        }
+
+        // =========================================================================
+        // 4. REALISTIC TOKAMAK FUSION PHYSICS ENGINE
+        // =========================================================================
+        const histT = new Array(120).fill(148);
+        const histQ = new Array(120).fill(10);
+
+        function stepFusionPhysics(dt) {
+            // If disrupted, cool down rapidly & hold briefly
+            if (state.disrupted) {
+                state.disruptTimer -= dt;
+                state.tempMC += (1.0 - state.tempMC) * Math.min(1, dt * 6);
+                state.pFus = 0;
+                state.qFactor = 0;
+                state.lawson = 0;
+                state.betaPct = 5;
+                state.flashIntensity = Math.max(0, state.flashIntensity - dt * 2.5);
+                if (state.disruptTimer <= 0 && state.pHeat > 5) {
+                    state.disrupted = false;
+                }
+                return;
+            }
+
+            // Energy confinement time τ_E (scales with B^0.85, ~3.4 s at ITER 5.3 T)
+            const tauE = 3.4 * Math.pow(state.B / 5.3, 0.85);
+
+            // D-T Fusion reactivity curve peaking around 155-170 million °C
+            const tNorm = Math.max(0, state.tempMC / 155);
+            const reactivity = tNorm > 0.08
+                ? Math.pow(tNorm, 2.2) * Math.exp(-1.1 * (tNorm - 1) * (tNorm - 1) / Math.max(0.4, tNorm))
+                : 0;
+
+            // Fusion Power P_fus (MW): ~500 MW at n=1.0, T=150M °C
+            state.pFus = Math.max(0, 515 * state.density * state.density * reactivity);
+
+            // Alpha self-heating (20% of P_fus goes to 3.5 MeV alpha particles)
+            const pAlpha = 0.2 * state.pFus;
+            const pTotalIn = state.pHeat + pAlpha;
+
+            // Equilibrium Temperature driven by total heating * confinement / density
+            const targetT = Math.min(250, Math.max(1.0, (pTotalIn * tauE) / (2.55 * Math.pow(state.density, 0.65))));
+            state.tempMC += (targetT - state.tempMC) * Math.min(1, dt * 1.4);
+
+            // Energy Gain Q = P_fus / max(P_heat, 1)
+            state.qFactor = state.pFus / Math.max(state.pHeat, 1.0);
+
+            // Lawson Triple Product n * T(keV) * τ_E (in 10^21 keV·s/m^3; 1 keV ≈ 11.6 M°C)
+            const tKeV = state.tempMC / 11.6;
+            state.lawson = (state.density * tKeV * tauE) / 10.0; // scaled to 10^21
+
+            // Normalized Beta / Magnetic Pressure Ratio: β ∝ (n * T) / B^2
+            const betaRatio = (state.density * state.tempMC) / (state.B * state.B * 11.0);
+            state.betaPct = Math.min(125, Math.round(betaRatio * 100));
+
+            // Automatic Magnetic Disruption if β > 102%
+            if (state.betaPct > 102) {
+                state.disrupted = true;
+                state.disruptTimer = 3.0;
+                state.flashIntensity = 1.0;
+                state.pHeat = 0;
+                document.getElementById('slider-pheat').value = 0;
+                document.getElementById('val-pheat').textContent = '0';
+            }
+        }
+
+        function drawMonitor() {
+            const canvas = document.getElementById('mon-canvas');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+
+            ctx.fillStyle = '#020617';
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+
+            const drawCurve = (arr, maxVal, color) => {
+                ctx.beginPath();
+                const step = w / (arr.length - 1);
+                for (let i = 0; i < arr.length; i++) {
+                    const x = i * step;
+                    const y = h - 5 - Math.min(1, arr[i] / maxVal) * (h - 10);
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1.8;
+                ctx.stroke();
+            };
+
+            drawCurve(histT, 240, '#f472b6');
+            drawCurve(histQ, 30, '#fbbf24');
+        }
+
+        function updateTelemetryDOM() {
+            const t = i18n[state.lang];
+
+            document.getElementById('tel-temp').textContent = state.tempMC.toFixed(0);
+            document.getElementById('tel-pfus').textContent = state.pFus.toFixed(0);
+            document.getElementById('tel-q').textContent = state.qFactor < 100 ? state.qFactor.toFixed(1) : '>99';
+            document.getElementById('tel-lawson').textContent = state.lawson.toFixed(2);
+            document.getElementById('tel-beta-pct').textContent = `${Math.min(100, state.betaPct)}%`;
+
+            const betaBar = document.getElementById('beta-bar');
+            betaBar.style.width = `${Math.min(100, state.betaPct)}%`;
+
+            const stEl = document.getElementById('tel-status');
+            const ledEl = document.getElementById('tel-led');
+            const alertEl = document.getElementById('alert-banner');
+            const ecoBadge = document.getElementById('eco-safe-badge');
+
+            if (state.disrupted) {
+                stEl.textContent = t.stDisrupt;
+                stEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-rose-500 animate-ping';
+                betaBar.className = 'h-full bg-rose-500 transition-all duration-150';
+                alertEl.textContent = t.alertDisrupt;
+                alertEl.classList.remove('hidden');
+                ecoBadge.textContent = t.stDisrupt;
+            } else if (state.betaPct >= 78) {
+                stEl.textContent = t.stRisk;
+                stEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+                betaBar.className = 'h-full bg-amber-500 transition-all duration-150';
+                alertEl.textContent = t.alertRisk;
+                alertEl.classList.remove('hidden');
+                ecoBadge.textContent = t.stRisk;
+            } else if (state.tempMC < 10) {
+                stEl.textContent = t.stOff;
+                stEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 border border-slate-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-slate-400';
+                betaBar.className = 'h-full bg-sky-400 transition-all duration-150';
+                alertEl.classList.add('hidden');
+                ecoBadge.textContent = t.stOff;
+            } else {
+                stEl.textContent = t.stStable;
+                stEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                betaBar.className = 'h-full bg-emerald-400 transition-all duration-150';
+                alertEl.classList.add('hidden');
+                ecoBadge.textContent = t.stStable;
+            }
+
+            // Ecology Modal live values
+            const elecMW = state.pFus * 0.40;
+            const co2Saved = elecMW * 0.82; // t/h vs coal
+            const dtGramsPerHour = (state.pFus / 94000) * 1000; // 1 kg D-T = 94,000 MWh
+            document.getElementById('eco-val-pwr').textContent = `${state.pFus.toFixed(0)} / ${elecMW.toFixed(0)} ${t.unitMw}`;
+            document.getElementById('eco-val-co2').textContent = `${co2Saved.toFixed(1)} ${t.unitTh}`;
+            document.getElementById('eco-val-fuel').textContent = `${dtGramsPerHour.toFixed(2)} ${t.unitGh}`;
+        }
+
+        // =========================================================================
+        // 5. PROCEDURAL WEB AUDIO API (MAGNET HUM + PLASMA RESONANCE + ALARM)
+        // =========================================================================
+        let audioCtx, magOsc, magGain, plasmaOsc, plasmaGain;
+
+        function ensureAudio() {
+            if (audioCtx) return true;
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return false;
+                audioCtx = new AudioContext();
+
+                magOsc = audioCtx.createOscillator();
+                magOsc.type = 'sine'; magOsc.frequency.value = 50;
+                magGain = audioCtx.createGain(); magGain.gain.value = 0;
+                magOsc.connect(magGain); magGain.connect(audioCtx.destination);
+                magOsc.start();
+
+                plasmaOsc = audioCtx.createOscillator();
+                plasmaOsc.type = 'triangle'; plasmaOsc.frequency.value = 140;
+                plasmaGain = audioCtx.createGain(); plasmaGain.gain.value = 0;
+                plasmaOsc.connect(plasmaGain); plasmaGain.connect(audioCtx.destination);
+                plasmaOsc.start();
+                return true;
+            } catch (e) {
+                audioCtx = null;
+                return false;
+            }
+        }
+
+        function updateAudio() {
+            if (!audioCtx || !magGain || !plasmaGain) return;
+            try {
+                const now = audioCtx.currentTime;
+                const mVol = state.soundOn ? 0.02 + (state.B / 12) * 0.035 : 0;
+                const pVol = state.soundOn ? Math.min(0.045, (state.tempMC / 200) * 0.035) : 0;
+                magGain.gain.setTargetAtTime(mVol, now, 0.08);
+                magOsc.frequency.setTargetAtTime(45 + state.B * 6, now, 0.08);
+                plasmaGain.gain.setTargetAtTime(pVol, now, 0.08);
+                plasmaOsc.frequency.setTargetAtTime(state.betaPct >= 78 ? 640 : 120 + (state.tempMC / 200) * 140, now, 0.08);
+            } catch (e) {}
+        }
+
+        // =========================================================================
+        // 6. LANGUAGE, TOUR & UI BINDINGS
+        // =========================================================================
+        function setLanguage(lang) {
+            state.lang = lang;
+            const t = i18n[lang];
+            document.documentElement.lang = lang;
+            document.title = t.pageTitle;
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.className = btn.dataset.lang === lang
+                    ? 'lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-pink-600 text-white shadow-sm transition'
+                    : 'lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition';
+            });
+
+            document.getElementById('app-title').textContent = t.appTitle;
+            document.getElementById('app-subtitle').textContent = t.appSubtitle;
+            document.getElementById('label-tour-top').textContent = t.tourBtn;
+            document.getElementById('label-xray').textContent = t.xrayBtn;
+            document.getElementById('label-bfield').textContent = t.bfieldBtn;
+            document.getElementById('label-theme').textContent = state.darkMode ? t.themeLight : t.themeDark;
+            document.getElementById('label-eco').textContent = t.ecoBtn;
+            document.getElementById('label-sound').textContent = t.soundBtn;
+            document.getElementById('label-reset').textContent = t.resetBtn;
+
+            document.getElementById('hdr-tel').textContent = t.hdrTel;
+            document.getElementById('lbl-temp').textContent = t.lblTemp;
+            document.getElementById('unit-mc').textContent = t.unitMc;
+            document.getElementById('lbl-pfus').textContent = t.lblPfus;
+            document.getElementById('unit-mw').textContent = t.unitMw;
+            document.getElementById('unit-mw-2').textContent = t.unitMw;
+            document.getElementById('lbl-q').textContent = t.lblQ;
+            document.getElementById('lbl-lawson').textContent = t.lblLawson;
+            document.getElementById('hdr-monitor').textContent = t.hdrMonitor;
+
+            document.getElementById('hdr-ctrl').textContent = t.hdrCtrl;
+            const ctrlHidden = document.getElementById('ctrl-body').classList.contains('hidden');
+            document.getElementById('toggle-ctrl-btn').textContent = ctrlHidden ? t.expand : t.collapse;
+
+            document.getElementById('btn-p-iter').textContent = t.pIter;
+            document.getElementById('btn-p-ignite').textContent = t.pIgnite;
+            document.getElementById('btn-p-disrupt').textContent = t.pDisrupt;
+            document.getElementById('btn-p-shutdown').textContent = t.pShutdown;
+            document.getElementById('lbl-ctrl-b').textContent = t.lblCtrlB;
+            document.getElementById('unit-t').textContent = t.unitT;
+            document.getElementById('lbl-ctrl-pheat').textContent = t.lblCtrlPheat;
+            document.getElementById('lbl-ctrl-n').textContent = t.lblCtrlN;
+
+            document.getElementById('btn-tour-prev').textContent = t.prev;
+            document.getElementById('btn-tour-next').textContent = t.next;
+
+            hotspotElements.forEach(item => {
+                const span = item.el.querySelector('.hs-txt');
+                if (span) span.textContent = t.stations[item.idx].short;
+            });
+
+            // Ecology Modal text
+            const e = t.eco;
+            document.getElementById('eco-title').textContent = e.title;
+            document.getElementById('eco-subtitle').textContent = e.subtitle;
+            document.getElementById('eco-live-title').textContent = e.liveTitle;
+            document.getElementById('eco-lbl-pwr').textContent = e.lblPwr;
+            document.getElementById('eco-lbl-co2').textContent = e.lblCo2;
+            document.getElementById('eco-lbl-fuel').textContent = e.lblFuel;
+            document.getElementById('eco-lbl-chain').textContent = e.lblChain;
+            document.getElementById('eco-val-chain').textContent = e.valChain;
+            document.getElementById('eco-scale-title').textContent = e.scaleTitle;
+            document.getElementById('sc-wind').textContent = e.scWind;
+            document.getElementById('sc-tokamak').textContent = e.scTokamak;
+            document.getElementById('sc-npp').textContent = e.scNpp;
+            document.getElementById('sc-hpp').textContent = e.scHpp;
+            document.getElementById('sc-solar').textContent = e.scSolar;
+            document.getElementById('sc-gas').textContent = e.scGas;
+            document.getElementById('sc-coal').textContent = e.scCoal;
+            document.getElementById('eco-pros-title').textContent = e.prosTitle;
+            document.getElementById('eco-chal-title').textContent = e.chalTitle;
+            document.getElementById('eco-tech-title').textContent = e.techTitle;
+            document.getElementById('eco-pros-list').innerHTML = e.pros.map(x => `<li>${x}</li>`).join('');
+            document.getElementById('eco-chal-list').innerHTML = e.chal.map(x => `<li>${x}</li>`).join('');
+            document.getElementById('eco-tech-list').innerHTML = e.tech.map(x => `<li>${x}</li>`).join('');
+
+            renderActiveStation();
+            updateTelemetryDOM();
+        }
+
+        function renderActiveStation() {
+            const t = i18n[state.lang];
+            const st = t.stations[state.activeStation];
+            document.getElementById('tour-step-badge').textContent = t.stepOf(state.activeStation + 1, tourStations.length);
+            document.getElementById('tour-title').textContent = st.title;
+            document.getElementById('tour-desc').textContent = st.desc;
+        }
+
+        function setTourOpen(open, stationIdx = null) {
+            state.tourOpen = open;
+            const bar = document.getElementById('tour-bar');
+            const topBtn = document.getElementById('btn-tour-top');
+            bar.classList.toggle('hidden', !open);
+            topBtn.className = open
+                ? 'px-2 py-1.5 rounded-lg text-xs font-semibold bg-pink-600 hover:bg-pink-700 text-white border border-pink-500 shadow-sm transition flex items-center gap-1'
+                : 'px-2 py-1.5 rounded-lg text-xs font-semibold bg-pink-100 hover:bg-pink-200 text-pink-800 border border-pink-300 transition flex items-center gap-1';
+
+            if (open) {
+                goToStation(stationIdx !== null ? stationIdx : state.activeStation);
+            } else {
+                camTransition.active = false;
+            }
+        }
+
+        function goToStation(index) {
+            state.activeStation = (index + tourStations.length) % tourStations.length;
+            const st = tourStations[state.activeStation];
+            renderActiveStation();
+            camTransition.targetPos.set(...st.camPos);
+            camTransition.targetLook.set(...st.target);
+            camTransition.active = true;
+        }
+
+        function toggleTheme() {
+            state.darkMode = !state.darkMode;
+            document.body.classList.toggle('dark-mode', state.darkMode);
+            const t = i18n[state.lang];
+            if (state.darkMode) {
+                scene.background.setHex(0x060b16);
+                scene.fog.color.setHex(0x060b16);
+                hemiLight.intensity = 0.28;
+                dirLight.intensity = 0.45;
+                document.getElementById('icon-theme').textContent = '☀️';
+                document.getElementById('label-theme').textContent = t.themeLight;
+            } else {
+                scene.background.setHex(0xe8eef5);
+                scene.fog.color.setHex(0xe8eef5);
+                hemiLight.intensity = 0.9;
+                dirLight.intensity = 0.95;
+                document.getElementById('icon-theme').textContent = '🌙';
+                document.getElementById('label-theme').textContent = t.themeDark;
+            }
+        }
+
+        function syncSliders() {
+            document.getElementById('slider-b').value = state.B;
+            document.getElementById('val-b').textContent = state.B.toFixed(1);
+            document.getElementById('slider-pheat').value = state.pHeat;
+            document.getElementById('val-pheat').textContent = state.pHeat;
+            document.getElementById('slider-n').value = state.density;
+            document.getElementById('val-n').textContent = state.density.toFixed(2);
+        }
+
+        function bindUI() {
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+            });
+
+            document.getElementById('btn-tour-top').addEventListener('click', () => setTourOpen(!state.tourOpen));
+            document.getElementById('btn-tour-close').addEventListener('click', () => setTourOpen(false));
+            document.getElementById('btn-tour-prev').addEventListener('click', () => goToStation(state.activeStation - 1));
+            document.getElementById('btn-tour-next').addEventListener('click', () => goToStation(state.activeStation + 1));
+
+            // Ecology Modal
+            const modal = document.getElementById('eco-modal');
+            document.getElementById('btn-eco').addEventListener('click', () => modal.classList.remove('hidden'));
+            document.getElementById('btn-eco-close').addEventListener('click', () => modal.classList.add('hidden'));
+            modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
+            window.addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.add('hidden'); });
+
+            // Top toggles
+            document.getElementById('btn-xray-top').addEventListener('click', () => {
+                state.xray = !state.xray;
+                cryostatMeshes.forEach(m => { m.material.opacity = state.xray ? 0.22 : 0.92; });
+            });
+            document.getElementById('btn-bfield-top').addEventListener('click', () => {
+                state.showBField = !state.showBField;
+                bFieldLinesGroup.visible = state.showBField;
+            });
+            document.getElementById('btn-theme').addEventListener('click', toggleTheme);
+            document.getElementById('btn-sound').addEventListener('click', () => {
+                ensureAudio();
+                state.soundOn = !state.soundOn;
+                if (state.soundOn && audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                document.getElementById('icon-sound').textContent = state.soundOn ? '🔊' : '🔇';
+                updateAudio();
+            });
+            document.getElementById('btn-reset-view').addEventListener('click', () => {
+                camTransition.targetPos.set(...defaultCam.pos);
+                camTransition.targetLook.set(...defaultCam.target);
+                camTransition.active = true;
+            });
+
+            // Presets
+            document.getElementById('btn-p-iter').addEventListener('click', () => {
+                state.disrupted = false;
+                state.B = 5.3; state.pHeat = 50; state.density = 1.0;
+                syncSliders();
+            });
+            document.getElementById('btn-p-ignite').addEventListener('click', () => {
+                state.disrupted = false;
+                state.B = 8.5; state.pHeat = 20; state.density = 1.35;
+                syncSliders();
+            });
+            document.getElementById('btn-p-disrupt').addEventListener('click', () => {
+                state.disrupted = false;
+                state.B = 2.4; state.pHeat = 95; state.density = 1.85;
+                syncSliders();
+            });
+            document.getElementById('btn-p-shutdown').addEventListener('click', () => {
+                state.disrupted = false;
+                state.pHeat = 0; state.density = 0.2;
+                syncSliders();
+            });
+
+            // Sliders
+            document.getElementById('slider-b').addEventListener('input', e => { state.B = Number(e.target.value); syncSliders(); });
+            document.getElementById('slider-pheat').addEventListener('input', e => {
+                state.pHeat = Number(e.target.value);
+                if (state.pHeat > 0) state.disrupted = false;
+                syncSliders();
+            });
+            document.getElementById('slider-n').addEventListener('input', e => { state.density = Number(e.target.value); syncSliders(); });
+
+            document.getElementById('toggle-ctrl-btn').addEventListener('click', e => {
+                const hidden = document.getElementById('ctrl-body').classList.toggle('hidden');
+                const t = i18n[state.lang];
+                e.target.textContent = hidden ? t.expand : t.collapse;
+            });
+        }
+
+        // =========================================================================
+        // 7. ANIMATION LOOP (60 FPS)
+        // =========================================================================
+        const clock = new THREE.Clock();
+        const plasmaColor = new THREE.Color();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+
+            stepFusionPhysics(dt);
+
+            if (camTransition.active) {
+                const alpha = 1 - Math.exp(-5.5 * dt);
+                camera.position.lerp(camTransition.targetPos, alpha);
+                controls.target.lerp(camTransition.targetLook, alpha);
+                if (
+                    camera.position.distanceTo(camTransition.targetPos) < 0.08 &&
+                    controls.target.distanceTo(camTransition.targetLook) < 0.08
+                ) {
+                    camera.position.copy(camTransition.targetPos);
+                    controls.target.copy(camTransition.targetLook);
+                    camTransition.active = false;
+                }
+            }
+            controls.update();
+
+            // 1. Dynamic Plasma Color, Opacity & Instability Wobble
+            const tM = state.tempMC;
+            if (state.flashIntensity > 0.05) {
+                plasmaColor.setHex(0xffffff);
+            } else if (tM < 25) {
+                plasmaColor.setHex(0x6b21a8); // dim purple
+            } else if (tM < 110) {
+                plasmaColor.setHex(0xec4899); // bright magenta/pink
+            } else {
+                plasmaColor.setHex(0xe0f2fe); // radiant electric-white/violet-cyan
+            }
+            plasmaMat.color.copy(plasmaColor);
+            plasmaMat.opacity = state.disrupted ? state.flashIntensity * 0.85 : Math.min(0.65, 0.12 + (tM / 180) * 0.45);
+            plasmaParticles.material.color.copy(plasmaColor);
+            plasmaLight.color.copy(plasmaColor);
+            plasmaLight.intensity = state.disrupted ? state.flashIntensity * 6.0 : 0.4 + (tM / 150) * 2.6;
+
+            // Wobble when approaching beta limit
+            const wobble = (state.betaPct > 75 && !state.disrupted) ? (state.betaPct - 75) * 0.004 : 0;
+            plasmaMesh.position.set(Math.sin(elapsed * 28) * wobble, Math.cos(elapsed * 24) * wobble, 0);
+
+            // 2. Animate 1200 Helical Plasma Particles
+            const pPos = plasmaParticles.geometry.attributes.position;
+            const swirlSpeed = 0.8 + (tM / 150) * 2.8;
+            plasmaParticles.visible = tM > 3;
+            if (plasmaParticles.visible) {
+                for (let i = 0; i < plasmaPData.length; i++) {
+                    const d = plasmaPData[i];
+                    d.phi += dt * swirlSpeed * d.speed;
+                    d.theta += dt * swirlSpeed * 0.42 * d.speed;
+                    const rLocal = d.rFrac * R_MINOR_PLASMA;
+                    const r = R_MAJOR + Math.cos(d.theta) * rLocal;
+                    const y = Math.sin(d.theta) * rLocal * 1.25;
+                    pPos.setXYZ(i, Math.cos(d.phi) * r + plasmaMesh.position.x, y + plasmaMesh.position.y, Math.sin(d.phi) * r);
+                }
+                pPos.needsUpdate = true;
+            }
+
+            // 3. Neutral Beam Injector Glow
+            nbiBeamMesh.visible = state.pHeat > 1;
+            nbiBeamMat.opacity = 0.15 + (state.pHeat / 100) * 0.7;
+
+            // 4. Blanket & Divertor Thermal Glow from Fusion Power
+            const fusNorm = Math.min(1, state.pFus / 600);
+            blanketMat.emissiveIntensity = 0.04 + fusNorm * 0.55;
+            divertorMat.emissiveIntensity = 0.05 + fusNorm * 1.15;
+
+            // 5. Fusion Fast Neutrons & Spiraling Alpha Particles (when P_fus > 50 MW)
+            const fusActive = state.pFus > 50 && !state.disrupted;
+            neutronParticles.visible = fusActive;
+            alphaParticles.visible = fusActive;
+            if (fusActive) {
+                const nPos = neutronParticles.geometry.attributes.position;
+                for (let i = 0; i < neutronData.length; i++) {
+                    const nd = neutronData[i];
+                    nd.life = (nd.life + dt * 2.4) % 1;
+                    const cx = Math.cos(nd.phi) * R_MAJOR;
+                    const cz = Math.sin(nd.phi) * R_MAJOR;
+                    // Fly straight out from plasma core to blanket wall (unaffected by B-field!)
+                    nPos.setXYZ(i, cx + nd.dir.x * nd.life * 1.15, nd.dir.y * nd.life * 1.3, cz + nd.dir.z * nd.life * 1.15);
+                }
+                nPos.needsUpdate = true;
+
+                const aPos = alphaParticles.geometry.attributes.position;
+                for (let i = 0; i < alphaData.length; i++) {
+                    const ad = alphaData[i];
+                    ad.phi += dt * 4.2;
+                    ad.theta += dt * 2.8;
+                    const r = R_MAJOR + Math.cos(ad.theta) * 0.35;
+                    const y = Math.sin(ad.theta) * 0.42;
+                    aPos.setXYZ(i, Math.cos(ad.phi) * r, y, Math.sin(ad.phi) * r);
+                }
+                aPos.needsUpdate = true;
+            }
+
+            // 6. Update 2D Monitor, Telemetry & Audio
+            histT.push(state.tempMC); if (histT.length > 120) histT.shift();
+            histQ.push(Math.min(30, state.qFactor)); if (histQ.length > 120) histQ.shift();
+            drawMonitor();
+            updateTelemetryDOM();
+            updateAudio();
+            updateHotspots();
+
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        window.onload = function () {
+            initThree();
+            bindUI();
+            setLanguage('ru');
+            syncSliders();
+            setTourOpen(true, 0);
+            animate();
+        };
+    </script>
+</body>
+</html>

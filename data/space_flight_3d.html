@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Космический полёт 3D — Орбиты и гравитационный манёвр</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Three.js r128 & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #030712;
+            color: #f8fafc;
+            user-select: none;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        /* Glassmorphism HUD */
+        .glass-panel {
+            background: rgba(10, 15, 30, 0.84);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.65);
+        }
+
+        /* Custom Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: rgba(51, 65, 85, 0.9);
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #6366f1;
+            border: 2px solid #f8fafc;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.8);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        /* 3D Hotspot Labels */
+        .hotspot-label {
+            position: absolute;
+            z-index: 10;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            transition: transform 0.18s ease, opacity 0.2s ease;
+        }
+        .hotspot-label:hover {
+            transform: translate(-50%, -50%) scale(1.08);
+            z-index: 20;
+        }
+        .hotspot-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #818cf8;
+            border: 1.5px solid #ffffff;
+            box-shadow: 0 0 10px rgba(129, 140, 248, 0.9);
+        }
+
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.6);
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- 3D Projected Hotspots Layer -->
+    <div id="hotspots-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- UI Overlay -->
+    <div class="fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-2.5 sm:p-4">
+
+        <!-- TOP BAR: Title, Live Telemetry, Language Switcher & Quick Actions -->
+        <header class="flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+            <!-- Brand / Title -->
+            <div class="glass-panel rounded-xl px-3 py-2 flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-indigo-300 shrink-0">
+                    <!-- Orbit / Planet Icon -->
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="4" stroke-width="1.8"/>
+                        <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-24 12 12)" stroke-width="1.6"/>
+                        <circle cx="19" cy="8.8" r="1.4" fill="currentColor"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="app-title" class="text-sm sm:text-base font-bold tracking-tight text-white leading-tight">Космический полёт 3D</h1>
+                    <p id="app-subtitle" class="text-[11px] text-slate-400 hidden sm:block">Орбиты и гравитационный манёвр</p>
+                </div>
+            </div>
+
+            <!-- Live Telemetry Strip -->
+            <div class="glass-panel rounded-xl px-3 py-1.5 flex items-center gap-3 sm:gap-4 overflow-x-auto max-w-full">
+                <div class="flex flex-col">
+                    <span id="lbl-vel" class="text-[10px] uppercase tracking-wider text-slate-400">Скорость (v)</span>
+                    <span class="text-sm sm:text-base font-bold text-emerald-400"><span id="tel-vel">29.8</span> <span id="unit-kms" class="text-xs font-normal text-slate-300">км/с</span></span>
+                </div>
+                <div class="h-6 w-px bg-slate-700/80"></div>
+                <div class="flex flex-col">
+                    <span id="lbl-dist" class="text-[10px] uppercase tracking-wider text-slate-400">До Солнца (r)</span>
+                    <span class="text-xs sm:text-sm font-semibold text-sky-300"><span id="tel-au">1.00</span> <span id="unit-au" class="text-[11px] font-normal text-slate-400">а.е.</span> (<span id="tel-mkm">150</span> <span id="unit-mkm" class="text-[11px] font-normal text-slate-400">млн км</span>)</span>
+                </div>
+                <div class="h-6 w-px bg-slate-700/80 hidden md:block"></div>
+                <div class="flex-col hidden md:flex">
+                    <span id="lbl-grav" class="text-[10px] uppercase tracking-wider text-slate-400">Ускорение (g)</span>
+                    <span class="text-xs sm:text-sm font-semibold text-orange-300"><span id="tel-g">5.93</span> <span id="unit-mm" class="text-[11px] font-normal text-slate-400">мм/с²</span></span>
+                </div>
+                <div class="h-6 w-px bg-slate-700/80"></div>
+                <div class="flex flex-col">
+                    <span id="lbl-orbit" class="text-[10px] uppercase tracking-wider text-slate-400">Орбита</span>
+                    <span id="tel-orbit" class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 whitespace-nowrap">Круговая</span>
+                </div>
+                <div class="h-6 w-px bg-slate-700/80 hidden sm:block"></div>
+                <div class="hidden sm:flex flex-col min-w-[66px]">
+                    <div class="flex justify-between text-[10px] uppercase tracking-wider text-slate-400">
+                        <span id="lbl-fuel">Топливо</span>
+                        <span id="tel-fuel" class="text-amber-300 font-bold">100%</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-700 rounded-full overflow-hidden mt-1">
+                        <div id="fuel-bar" class="h-full bg-amber-400 transition-all duration-150" style="width: 100%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Language Switcher & Quick Toggles -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <!-- Segmented Language Switcher [РУС | ҚАЗ | ENG] -->
+                <div class="glass-panel rounded-xl p-1 flex items-center gap-0.5" role="group" aria-label="Language switcher">
+                    <button data-lang="ru" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow transition">РУС</button>
+                    <button data-lang="kk" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-700/80 transition">ҚАЗ</button>
+                    <button data-lang="en" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-700/80 transition">ENG</button>
+                </div>
+
+                <!-- Quick Toggles -->
+                <div class="glass-panel rounded-xl p-1 flex items-center gap-1">
+                    <button id="btn-tour-top" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/25 hover:bg-indigo-500/35 text-indigo-200 border border-indigo-400/40 transition flex items-center gap-1">
+                        <span>🧭</span>
+                        <span class="hidden xl:inline" id="label-tour-top">Экскурсия</span>
+                    </button>
+                    <button id="btn-eco" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-400/50 transition flex items-center gap-1">
+                        <span>🛰️</span>
+                        <span class="hidden sm:inline" id="label-eco">Космос и экология</span>
+                    </button>
+                    <button id="btn-vectors" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 transition flex items-center gap-1">
+                        <span>↗️</span>
+                        <span class="hidden md:inline" id="label-vectors">Векторы</span>
+                    </button>
+                    <button id="btn-grid" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/25 hover:bg-indigo-500/35 text-indigo-200 border border-indigo-400/40 transition flex items-center gap-1">
+                        <span>🕸️</span>
+                        <span class="hidden md:inline" id="label-grid">Грави-сетка</span>
+                    </button>
+                    <button id="btn-sound" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-600/50 transition flex items-center gap-1">
+                        <span id="icon-sound">🔇</span>
+                        <span class="hidden lg:inline" id="label-sound">Звук</span>
+                    </button>
+                    <button id="btn-reset-view" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-600/50 transition flex items-center gap-1">
+                        <span>↺</span>
+                        <span class="hidden xl:inline" id="label-reset">Сброс вида</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- MIDDLE ROW: Left Tour Panel & Right Flight Control Panel -->
+        <div class="flex-1 flex items-start justify-between gap-3 my-2.5 overflow-hidden">
+
+            <!-- LEFT PANEL: Guided Space Tour -->
+            <aside id="tour-panel" class="pointer-events-auto flex flex-col max-h-full w-72 sm:w-80 transition-all duration-300">
+                <div class="glass-panel rounded-xl overflow-hidden flex flex-col max-h-[calc(100vh-180px)]">
+                    <!-- Panel Header -->
+                    <div class="px-3.5 py-2.5 border-b border-slate-700/60 flex items-center justify-between bg-slate-800/40">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                            <h2 id="hdr-tour" class="text-xs font-semibold uppercase tracking-wider text-slate-200">Космическая экскурсия</h2>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button id="toggle-tour-btn" class="text-xs text-slate-400 hover:text-white px-1.5 py-0.5 rounded bg-slate-700/50">Свернуть</button>
+                            <button id="btn-tour-close" title="Close" class="text-xs text-slate-400 hover:text-rose-300 px-1.5 py-0.5 rounded bg-slate-700/50">✕</button>
+                        </div>
+                    </div>
+
+                    <!-- Tour Body -->
+                    <div id="tour-body" class="p-3.5 overflow-y-auto custom-scroll space-y-3">
+                        <!-- Station Pills -->
+                        <div id="station-pills" class="flex flex-wrap gap-1"></div>
+
+                        <!-- Active Station Card -->
+                        <div class="bg-slate-800/60 rounded-lg p-3 border border-slate-700/60">
+                            <div class="flex items-center justify-between mb-1">
+                                <span id="tour-step-badge" class="text-[10px] font-bold uppercase tracking-wider text-indigo-400">Станция 1 из 6</span>
+                                <span id="tour-energy-tag" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">Гравитация</span>
+                            </div>
+                            <h3 id="tour-title" class="text-sm font-bold text-white mb-1.5">1. Солнце и закон всемирного тяготения</h3>
+                            <p id="tour-desc" class="text-xs text-slate-300 leading-relaxed"></p>
+                        </div>
+
+                        <!-- Navigation Buttons -->
+                        <div class="flex items-center justify-between gap-2">
+                            <button id="btn-tour-prev" class="flex-1 py-1.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/50 text-xs font-medium text-slate-200 transition">← Назад</button>
+                            <button id="btn-tour-next" class="flex-1 py-1.5 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white shadow-lg shadow-indigo-900/40 transition">Далее →</button>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- RIGHT PANEL: Flight Control Desk -->
+            <aside class="pointer-events-auto flex flex-col max-h-full w-72 sm:w-80 transition-all duration-300 ml-auto">
+                <div class="glass-panel rounded-xl overflow-hidden flex flex-col max-h-[calc(100vh-180px)]">
+                    <!-- Panel Header -->
+                    <div class="px-3.5 py-2.5 border-b border-slate-700/60 flex items-center justify-between bg-slate-800/40">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            <h2 id="hdr-ctrl" class="text-xs font-semibold uppercase tracking-wider text-slate-200">Пульт управления полётом</h2>
+                        </div>
+                        <button id="toggle-ctrl-btn" class="text-xs text-slate-400 hover:text-white px-1.5 py-0.5 rounded bg-slate-700/50">Свернуть</button>
+                    </div>
+
+                    <!-- Controls Body -->
+                    <div id="ctrl-body" class="p-3.5 overflow-y-auto custom-scroll space-y-3.5">
+
+                        <!-- Mission Presets -->
+                        <div>
+                            <div id="lbl-presets" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Сценарии миссий</div>
+                            <div class="grid grid-cols-1 gap-1.5">
+                                <button data-preset="circular" id="preset-circular" class="preset-btn text-left px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white border border-indigo-400/50 transition">
+                                    1. Круговая орбита (v₁)
+                                </button>
+                                <button data-preset="hohmann" id="preset-hohmann" class="preset-btn text-left px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 text-slate-200 hover:bg-slate-700 border border-slate-600/50 transition">
+                                    2. Переход Гомана к Марсу
+                                </button>
+                                <button data-preset="slingshot" id="preset-slingshot" class="preset-btn text-left px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 text-slate-200 hover:bg-slate-700 border border-slate-600/50 transition">
+                                    3. Гравитационный манёвр
+                                </button>
+                                <button data-preset="escape" id="preset-escape" class="preset-btn text-left px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 text-slate-200 hover:bg-slate-700 border border-slate-600/50 transition">
+                                    4. Вторая космическая (v₂)
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Live Engine Burn Controls -->
+                        <div class="pt-2 border-t border-slate-700/60">
+                            <div id="lbl-engine" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Двигатель зонда (Δv)</div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button id="btn-prograde" class="py-2 px-2 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 active:scale-95 text-xs font-bold text-white shadow border border-emerald-400/40 transition">
+                                    🚀 +Δv Разгон
+                                </button>
+                                <button id="btn-retrograde" class="py-2 px-2 rounded-lg bg-rose-600/90 hover:bg-rose-500 active:scale-95 text-xs font-bold text-white shadow border border-rose-400/40 transition">
+                                    🛑 -Δv Тормоз
+                                </button>
+                            </div>
+                            <p id="lbl-engine-hint" class="text-[10px] text-slate-400 mt-1">Нажмите или удерживайте для импульса двигателя.</p>
+                        </div>
+
+                        <!-- Time Warp Slider & Play/Pause -->
+                        <div class="pt-2 border-t border-slate-700/60">
+                            <div class="flex justify-between items-center text-xs mb-1">
+                                <span id="lbl-timespeed" class="text-slate-300 font-medium">Скорость времени</span>
+                                <span class="font-bold text-indigo-300"><span id="val-timespeed">2.0</span>x</span>
+                            </div>
+                            <input type="range" id="slider-time" min="0" max="10" step="0.5" value="2">
+                            <div class="grid grid-cols-2 gap-2 mt-2">
+                                <button id="btn-playpause" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/50 text-xs font-semibold text-white transition">
+                                    ⏸️ Пауза
+                                </button>
+                                <button id="btn-follow" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/50 text-xs font-medium text-sky-300 transition">
+                                    🎯 Следить за зондом
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Vector Legend -->
+                        <div class="p-2 rounded-lg bg-slate-800/60 border border-slate-700/60 text-[11px] space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-1 rounded bg-emerald-400 inline-block"></span>
+                                <span id="leg-vel" class="text-slate-300">Зелёная стрелка — вектор скорости (v)</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-1 rounded bg-orange-500 inline-block"></span>
+                                <span id="leg-grav" class="text-slate-300">Оранжевая стрелка — сила тяготения (F)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- BOTTOM BAR: Clean Unicode Physics Formulas -->
+        <footer class="pointer-events-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="glass-panel rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-3 w-full">
+                <div class="flex flex-wrap items-center gap-2.5 text-xs">
+                    <span id="lbl-physics" class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-semibold border border-indigo-500/30">Физика</span>
+                    <span class="font-mono text-slate-200">F = G·M·m / r²</span>
+                    <span class="text-slate-600">|</span>
+                    <span class="font-mono text-emerald-300">v₁ = √(GM/R)</span>
+                    <span class="text-slate-600">|</span>
+                    <span class="font-mono text-amber-300">v₂ = √2·v₁</span>
+                    <span class="text-slate-600 hidden sm:inline">|</span>
+                    <span class="font-mono text-sky-300 hidden sm:inline">T² / a³ = const</span>
+                </div>
+                <div id="lbl-footer-note" class="text-[11px] text-slate-400 hidden lg:block">
+                    Интегратор RK4 • Гравитация Солнца, Земли и Марса
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- SPACE ECOLOGY & DEBRIS MODAL WINDOW -->
+    <div id="eco-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/80 backdrop-blur-md">
+        <div class="glass-panel rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-emerald-500/35 shadow-2xl">
+            <!-- Modal Header -->
+            <div class="px-5 py-3.5 border-b border-slate-700/70 bg-emerald-950/30 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-lg">🛰️</div>
+                    <div>
+                        <h2 id="eco-title" class="text-sm sm:text-base font-bold text-white leading-tight">Космос и экология орбиты</h2>
+                        <p id="eco-subtitle" class="text-[11px] text-emerald-300/90">Космический мусор, синдром Кесслера и очистка орбит</p>
+                    </div>
+                </div>
+                <button id="btn-eco-close" aria-label="Close" class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-rose-500/25 hover:text-rose-300 text-slate-300 border border-slate-600/50 transition flex items-center justify-center text-sm font-bold">✕</button>
+            </div>
+
+            <!-- Modal Scrollable Content -->
+            <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4">
+                <!-- Live Spacecraft Status -->
+                <div class="rounded-xl bg-slate-800/70 border border-indigo-500/30 p-3.5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span id="eco-live-title" class="text-[11px] font-bold uppercase tracking-wider text-indigo-300">Телеметрия вашего зонда</span>
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div class="rounded-lg bg-slate-900/70 p-2.5 border border-slate-700/60">
+                            <div id="eco-lbl-r" class="text-[10px] text-slate-400 uppercase">Гелиоцентр. орбита</div>
+                            <div id="eco-live-r" class="text-sm font-bold text-sky-300 mt-0.5">1.00 а.е.</div>
+                        </div>
+                        <div class="rounded-lg bg-slate-900/70 p-2.5 border border-slate-700/60">
+                            <div id="eco-lbl-type" class="text-[10px] text-slate-400 uppercase">Тип траектории</div>
+                            <div id="eco-live-type" class="text-sm font-bold text-emerald-400 mt-0.5">Круговая</div>
+                        </div>
+                        <div class="rounded-lg bg-slate-900/70 p-2.5 border border-slate-700/60">
+                            <div id="eco-lbl-fuel" class="text-[10px] text-slate-400 uppercase">Запас топлива</div>
+                            <div id="eco-live-fuel" class="text-sm font-bold text-amber-300 mt-0.5">100%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Space Debris & Kessler Syndrome -->
+                <div class="rounded-xl bg-rose-950/25 border border-rose-500/30 p-3.5">
+                    <h3 id="eco-kessler-title" class="text-xs font-bold uppercase tracking-wider text-rose-400 mb-1.5">⚠️ Космический мусор и синдром Кесслера</h3>
+                    <p id="eco-kessler-desc" class="text-xs text-slate-200 leading-relaxed"></p>
+                </div>
+
+                <!-- Orbital Zones Comparison (LEO / MEO / GEO) -->
+                <div class="rounded-xl bg-slate-800/60 border border-slate-700/60 p-3.5 space-y-2">
+                    <h3 id="eco-zones-title" class="text-xs font-bold uppercase tracking-wider text-sky-300 mb-1">🌍 Околоземные орбитальные зоны</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                        <div class="p-2.5 rounded-lg bg-slate-900/70 border border-rose-500/30">
+                            <div class="font-bold text-rose-300">LEO (200–2000 км)</div>
+                            <p id="eco-zone-leo" class="text-[11px] text-slate-300 mt-1"></p>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-slate-900/70 border border-amber-500/30">
+                            <div class="font-bold text-amber-300">MEO (2000–35786 км)</div>
+                            <p id="eco-zone-meo" class="text-[11px] text-slate-300 mt-1"></p>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-slate-900/70 border border-sky-500/30">
+                            <div class="font-bold text-sky-300">GEO (35 786 км)</div>
+                            <p id="eco-zone-geo" class="text-[11px] text-slate-300 mt-1"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modern Cleanup Technologies -->
+                <div class="rounded-xl bg-emerald-950/25 border border-emerald-500/30 p-3.5">
+                    <h3 id="eco-clean-title" class="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2">🛡️ Современные технологии очистки орбит</h3>
+                    <ul id="eco-clean-list" class="space-y-1.5 text-xs text-slate-200 list-disc list-inside leading-relaxed"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 0. TRILINGUAL LOCALIZATION DICTIONARY (РУС | ҚАЗ | ENG)
+        // =========================================================================
+        const i18n = {
+            ru: {
+                pageTitle: "Космический полёт 3D — Орбиты и гравитационный манёвр",
+                appTitle: "Космический полёт 3D",
+                appSubtitle: "Орбиты и гравитационный манёвр",
+                lblVel: "Скорость (v)",
+                lblDist: "До Солнца (r)",
+                lblGrav: "Ускорение (g)",
+                lblOrbit: "Орбита",
+                lblFuel: "Топливо",
+                unitKms: "км/с",
+                unitAu: "а.е.",
+                unitMkm: "млн км",
+                unitMm: "мм/с²",
+                tourBtn: "Экскурсия",
+                ecoBtn: "Космос и экология",
+                vectorsBtn: "Векторы",
+                gridBtn: "Грави-сетка",
+                soundBtn: "Звук",
+                resetBtn: "Сброс вида",
+                hdrTour: "Космическая экскурсия",
+                hdrCtrl: "Пульт управления полётом",
+                collapse: "Свернуть",
+                expand: "Развернуть",
+                prev: "← Назад",
+                next: "Далее →",
+                stepOf: (a, b) => `Станция ${a} из ${b}`,
+                lblPresets: "Сценарии миссий",
+                presetCircular: "1. Круговая орбита (v₁)",
+                presetHohmann: "2. Переход Гомана к Марсу",
+                presetSlingshot: "3. Гравитационный манёвр",
+                presetEscape: "4. Вторая космическая (v₂)",
+                lblEngine: "Двигатель зонда (Δv)",
+                btnPrograde: "🚀 +Δv Разгон",
+                btnRetrograde: "🛑 -Δv Тормоз",
+                lblEngineHint: "Нажмите или удерживайте для импульса двигателя.",
+                lblTimeSpeed: "Скорость времени",
+                btnPause: "⏸️ Пауза",
+                btnPlay: "▶️ Старт",
+                btnFollowOn: "🎯 Слежение: ВКЛ",
+                btnFollowOff: "🎯 Следить за зондом",
+                legVel: "Зелёная стрелка — вектор скорости (v)",
+                legGrav: "Оранжевая стрелка — сила тяготения (F)",
+                lblPhysics: "Физика",
+                footerNote: "Интегратор RK4 • Гравитация Солнца, Земли и Марса",
+                orbitCircular: "Круговая",
+                orbitElliptical: "Эллиптическая",
+                orbitHyperbolic: "Гиперболическая (уход)",
+                labels: { sun: "Солнце", earth: "Земля", moon: "Луна", mars: "Марс", probe: "Зонд" },
+                eco: {
+                    title: "Космос и экология орбиты",
+                    subtitle: "Космический мусор, синдром Кесслера и технологии очистки",
+                    liveTitle: "Телеметрия вашего зонда",
+                    lblR: "Гелиоцентр. орбита",
+                    lblType: "Тип траектории",
+                    lblFuel: "Запас топлива",
+                    kesslerTitle: "⚠️ Космический мусор и синдром Кесслера",
+                    kesslerDesc: "На орбите Земли вращается более 36 000 отслеживаемых обломков крупнее 10 см и миллионы мелких частиц со скоростью ~7.8 км/с. Синдром Кесслера — это цепная реакция столкновений, при которой обломки порождают новые обломки, делая ближний космос недоступным для запусков.",
+                    zonesTitle: "🌍 Околоземные орбитальные зоны",
+                    zoneLeo: "Низкая орбита (МКС, Starlink). Самая высокая плотность мусора, но атмосфера тормозит обломки за 5–25 лет.",
+                    zoneMeo: "Средняя орбита (GPS, ГЛОНАСС). Обломки остаются здесь тысячелетиями.",
+                    zoneGeo: "Геостационарная орбита (связь). Отработавшие спутники уводят на «орбиту захоронения».",
+                    cleanTitle: "🛡️ Современные технологии очистки орбит",
+                    cleanList: [
+                        "Тормозные паруса (Deorbiting Sails) — раскрываются в конце миссии, ускоряя сгорание спутника в атмосфере.",
+                        "Спутники-уборщики с роботизированными манипуляторами, гарпунами и сетями (например, миссия ClearSpace-1).",
+                        "Лазерная абляция — наземные или орбитальные лазеры слегка испаряют поверхность обломка, меняя его орбиту.",
+                        "Многоразовые ракеты-носители и международное правило сведения спутников с LEO в течение 5 лет."
+                    ]
+                },
+                stations: [
+                    { tag: "Гравитация", title: "1. Солнце и закон всемирного тяготения", desc: "Солнце содержит 99.86% массы Солнечной системы. Сила притяжения F = G·M·m / r² удерживает планеты на орбитах. Включите «Грави-сетку», чтобы увидеть, как масса Солнца искривляет пространство-время." },
+                    { tag: "1-я космическая", title: "2. Земля и первая космическая скорость", desc: "Земля движется вокруг Солнца со скоростью ~29.8 км/с (1 а.е.). Для выхода на круговую орбиту вокруг планеты нужна первая космическая скорость v₁ = √(GM/R) — у Земли это 7.91 км/с." },
+                    { tag: "Приливы", title: "3. Луна и приливные силы", desc: "Луна обращается вокруг Земли за 27.3 суток. Разница гравитационного притяжения на ближней и дальней сторонах Земли создаёт океанские приливы и постепенно замедляет вращение нашей планеты." },
+                    { tag: "Перелёт", title: "4. Переход Гомана (к Марсу)", desc: "Самый экономичный способ долететь до другой планеты — эллиптическая орбита Гомана. Первый импульс (+Δv) вытягивает орбиту до Марса, а второй уравнивает скорость у цели. Попробуйте сценарий №2!" },
+                    { tag: "Разгон без топлива", title: "5. Гравитационный манёвр", desc: "Пролетая позади движущейся планеты (например, Марса или Юпитера), зонд «забирает» крошечную долю её орбитального импульса и ускоряется без расхода топлива. Запустите сценарий №3!" },
+                    { tag: "Красная планета", title: "6. Марс и освоение планет", desc: "Марс находится на расстоянии 1.52 а.е. от Солнца. Из-за меньшей массы его гравитация составляет лишь 38% от земной, а стартовое окно с Земли открывается каждые 26 месяцев." }
+                ]
+            },
+            kk: {
+                pageTitle: "Ғарышқа ұшу 3D — Орбиталар және гравитациялық маневр",
+                appTitle: "Ғарышқа ұшу 3D",
+                appSubtitle: "Орбиталар және гравитациялық маневр",
+                lblVel: "Жылдамдық (v)",
+                lblDist: "Күнге дейін (r)",
+                lblGrav: "Үдеу (g)",
+                lblOrbit: "Орбита",
+                lblFuel: "Отын",
+                unitKms: "км/с",
+                unitAu: "а.б.",
+                unitMkm: "млн км",
+                unitMm: "мм/с²",
+                tourBtn: "Экскурсия",
+                ecoBtn: "Ғарыш және экология",
+                vectorsBtn: "Векторлар",
+                gridBtn: "Грави-тор",
+                soundBtn: "Дыбыс",
+                resetBtn: "Көріністі қалпына келтіру",
+                hdrTour: "Ғарыштық экскурсия",
+                hdrCtrl: "Ұшуды басқару пульті",
+                collapse: "Жию",
+                expand: "Ашу",
+                prev: "← Артқа",
+                next: "Келесі →",
+                stepOf: (a, b) => `${b} ішінен ${a}-станция`,
+                lblPresets: "Миссия сценарийлері",
+                presetCircular: "1. Шеңберлі орбита (v₁)",
+                presetHohmann: "2. Марсқа Гоман ауысуы",
+                presetSlingshot: "3. Гравитациялық маневр",
+                presetEscape: "4. Екінші ғарыштық жылдамдық (v₂)",
+                lblEngine: "Зонд қозғалтқышы (Δv)",
+                btnPrograde: "🚀 +Δv Үдету",
+                btnRetrograde: "🛑 -Δv Тежеу",
+                lblEngineHint: "Импульс беру үшін басыңыз немесе ұстап тұрыңыз.",
+                lblTimeSpeed: "Уақыт жылдамдығы",
+                btnPause: "⏸️ Кідірту",
+                btnPlay: "▶️ Іске қосу",
+                btnFollowOn: "🎯 Бақылау: ҚОСУЛЫ",
+                btnFollowOff: "🎯 Зондты бақылау",
+                legVel: "Жасыл бағдарша — жылдамдық векторы (v)",
+                legGrav: "Қызғылт-сары — тартылыс күші (F)",
+                lblPhysics: "Физика",
+                footerNote: "RK4 интеграторы • Күн, Жер және Марс гравитациясы",
+                orbitCircular: "Шеңберлі",
+                orbitElliptical: "Эллипстік",
+                orbitHyperbolic: "Гиперболалық (шығу)",
+                labels: { sun: "Күн", earth: "Жер", moon: "Ай", mars: "Марс", probe: "Зонд" },
+                eco: {
+                    title: "Ғарыш және орбита экологиясы",
+                    subtitle: "Ғарыш қоқысы, Кесслер синдромы және тазарту технологиялары",
+                    liveTitle: "Сіздің зондтың телеметриясы",
+                    lblR: "Гелиоцентр. орбита",
+                    lblType: "Траектория түрі",
+                    lblFuel: "Отын қоры",
+                    kesslerTitle: "⚠️ Ғарыш қоқысы және Кесслер синдромы",
+                    kesslerDesc: "Жер орбитасында 10 см-ден үлкен 36 000-нан астам сынық және миллиондаған ұсақ бөлшектер ~7.8 км/с жылдамдықпен айналуда. Кесслер синдромы — бұл соқтығыстардың тізбекті реакциясы, ол жақын ғарышты ұшырулар үшін жарамсыз етуі мүмкін.",
+                    zonesTitle: "🌍 Жер маңындағы орбиталық аймақтар",
+                    zoneLeo: "Төменгі орбита (ХҒС, Starlink). Қоқыс ең тығыз, бірақ атмосфера оларды 5–25 жылда жағып жібереді.",
+                    zoneMeo: "Орташа орбита (GPS, ГЛОНАСС). Сынықтар мұнда мыңдаған жылдар бойы сақталады.",
+                    zoneGeo: "Геостационарлық орбита (байланыс). Жұмысын аяқтаған спутниктер «көму орбитасына» шығарылады.",
+                    cleanTitle: "🛡️ Орбиталарды тазартудың заманауи технологиялары",
+                    cleanList: [
+                        "Тежеуіш желкендер (Deorbiting Sails) — миссия соңында ашылып, спутниктің атмосферада жануын тездетеді.",
+                        "Робот-манипуляторлары, гарпундары мен торлары бар тазартқыш спутниктер (ClearSpace-1).",
+                        "Лазерлік абляция — сынық бетін аздап буландырып, оны атмосфераға бағыттайтын лазерлер.",
+                        "Көп реттік зымырандар және спутниктерді 5 жыл ішінде LEO-дан шығару ережесі."
+                    ]
+                },
+                stations: [
+                    { tag: "Гравитация", title: "1. Күн және бүкіләлемдік тартылыс заңы", desc: "Күн Күн жүйесі массасының 99.86%-ын құрайды. F = G·M·m / r² тартылыс күші планеталарды орбитада ұстайды. Кеңістік-уақыттың қисаюын көру үшін «Грави-тор» батырмасын қосыңыз." },
+                    { tag: "1-ғарыштық", title: "2. Жер және бірінші ғарыштық жылдамдық", desc: "Жер Күнді ~29.8 км/с жылдамдықпен айналады (1 а.б.). Планетаның шеңберлі орбитасына шығу үшін v₁ = √(GM/R) бірінші ғарыштық жылдамдығы қажет (Жерде — 7.91 км/с)." },
+                    { tag: "Толысу", title: "3. Ай және толысу күштері", desc: "Ай Жерді 27.3 тәулікте айналады. Жердің жақын және алыс беттеріндегі тартылыс айырмасы мұхит толысуларын тудырып, планетамыздың айналуын баяулатады." },
+                    { tag: "Ұшу", title: "4. Гоман ауысуы (Марсқа ұшу)", desc: "Басқа планетаға жетудің ең үнемді жолы — эллипстік Гоман орбитасы. Алғашқы импульс (+Δv) орбитаны Марсқа дейін созады. №2 сценарийді іске қосып көріңіз!" },
+                    { tag: "Отынсыз үдету", title: "5. Гравитациялық маневр", desc: "Қозғалып бара жатқан планетаның артынан өткенде, зонд оның орбиталық импульсінің шағын бөлігін алып, отын шығындамай үдейді. №3 сценарийді сынап көріңіз!" },
+                    { tag: "Қызыл планета", title: "6. Марс және планеталарды игеру", desc: "Марс Күннен 1.52 а.б. қашықтықта орналасқан. Оның гравитациясы Жердікінің 38%-ын құрайды, ал Жерден ұшу терезесі әр 26 ай сайын ашылады." }
+                ]
+            },
+            en: {
+                pageTitle: "Space Flight 3D — Orbits & Gravity Assist Simulator",
+                appTitle: "Space Flight 3D",
+                appSubtitle: "Orbits & Gravity Assist Mechanics",
+                lblVel: "Velocity (v)",
+                lblDist: "Sun Dist (r)",
+                lblGrav: "Gravity (g)",
+                lblOrbit: "Orbit Type",
+                lblFuel: "Fuel",
+                unitKms: "km/s",
+                unitAu: "AU",
+                unitMkm: "M km",
+                unitMm: "mm/s²",
+                tourBtn: "Tour",
+                ecoBtn: "Space & Ecology",
+                vectorsBtn: "Vectors",
+                gridBtn: "Gravity Well",
+                soundBtn: "Sound",
+                resetBtn: "Reset View",
+                hdrTour: "Guided Space Tour",
+                hdrCtrl: "Flight Control Desk",
+                collapse: "Hide",
+                expand: "Show",
+                prev: "← Prev",
+                next: "Next →",
+                stepOf: (a, b) => `Station ${a} of ${b}`,
+                lblPresets: "Mission Presets",
+                presetCircular: "1. Circular Orbit (v₁)",
+                presetHohmann: "2. Hohmann Transfer to Mars",
+                presetSlingshot: "3. Gravity Assist Slingshot",
+                presetEscape: "4. Escape Velocity (v₂)",
+                lblEngine: "Spacecraft Engine (Δv)",
+                btnPrograde: "🚀 +Δv Prograde",
+                btnRetrograde: "🛑 -Δv Retrograde",
+                lblEngineHint: "Click or hold to fire main thruster.",
+                lblTimeSpeed: "Time Warp",
+                btnPause: "⏸️ Pause",
+                btnPlay: "▶️ Play",
+                btnFollowOn: "🎯 Follow: ON",
+                btnFollowOff: "🎯 Follow Probe",
+                legVel: "Green arrow — velocity vector (v)",
+                legGrav: "Orange arrow — gravitational force (F)",
+                lblPhysics: "Physics",
+                footerNote: "RK4 Integrator • Sun, Earth & Mars Gravity",
+                orbitCircular: "Circular",
+                orbitElliptical: "Elliptical",
+                orbitHyperbolic: "Hyperbolic (Escape)",
+                labels: { sun: "Sun", earth: "Earth", moon: "Moon", mars: "Mars", probe: "Probe" },
+                eco: {
+                    title: "Space Ecology & Orbital Debris",
+                    subtitle: "Space debris, Kessler Syndrome, and active orbit cleanup",
+                    liveTitle: "Live Probe Telemetry",
+                    lblR: "Heliocentric Orbit",
+                    lblType: "Trajectory Type",
+                    lblFuel: "Fuel Remaining",
+                    kesslerTitle: "⚠️ Space Debris & Kessler Syndrome",
+                    kesslerDesc: "Over 36,000 tracked objects larger than 10 cm and millions of smaller fragments orbit Earth at ~7.8 km/s. Kessler Syndrome is a cascading chain reaction of collisions that could render low Earth orbit unusable for future launches.",
+                    zonesTitle: "🌍 Earth Orbital Zones",
+                    zoneLeo: "Low Earth Orbit (ISS, Starlink). Highest debris density, though atmospheric drag clears objects in 5–25 years.",
+                    zoneMeo: "Medium Earth Orbit (GPS, Galileo). Debris remains trapped here for millennia.",
+                    zoneGeo: "Geostationary Orbit (Comms). Retired satellites are boosted to a higher 'graveyard orbit'.",
+                    cleanTitle: "🛡️ Modern Orbit Cleanup Technologies",
+                    cleanList: [
+                        "Deorbiting Sails — deploy at end-of-life to increase atmospheric drag and burn up safely.",
+                        "Active Debris Removal (ADR) satellites using robotic arms, nets, and harpoons (e.g., ClearSpace-1).",
+                        "Laser Ablation — ground or orbital lasers vaporize a tiny layer of debris to nudge it into re-entry.",
+                        "Reusable launch vehicles and international 5-year LEO deorbit guidelines."
+                    ]
+                },
+                stations: [
+                    { tag: "Gravitation", title: "1. The Sun & Universal Gravitation", desc: "The Sun holds 99.86% of the Solar System's mass. Newton's law F = G·M·m / r² binds planets into orbit. Toggle the Gravity Well grid to visualize spacetime curvature." },
+                    { tag: "Orbital Speed", title: "2. Earth & First Cosmic Velocity", desc: "Earth orbits the Sun at ~29.8 km/s (1.0 AU). Achieving a circular orbit around a body requires first cosmic velocity v₁ = √(GM/R) — 7.91 km/s around Earth." },
+                    { tag: "Tidal Forces", title: "3. The Moon & Tidal Forces", desc: "The Moon orbits Earth every 27.3 days. The gravitational gradient between Earth's near and far sides drives ocean tides and gradually slows Earth's rotation." },
+                    { tag: "Transfer Orbit", title: "4. Hohmann Transfer to Mars", desc: "The most fuel-efficient path between two circular orbits is a Hohmann transfer ellipse. A prograde burn (+Δv) stretches the orbit out to Mars. Try Mission Preset #2!" },
+                    { tag: "Slingshot", title: "5. Gravity Assist Maneuver", desc: "By flying behind a moving planet's trailing side, a spacecraft steals a tiny fraction of the planet's orbital momentum to accelerate without burning fuel. Try Preset #3!" },
+                    { tag: "Red Planet", title: "6. Mars & Planetary Exploration", desc: "Mars orbits at 1.52 AU from the Sun. Its surface gravity is only 38% of Earth's, and optimal Hohmann launch windows open once every 26 months." }
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 1. PHYSICS CONSTANTS & SIMULATION STATE
+        // =========================================================================
+        const GM_SUN = 180.0;      // Gravitational parameter of Sun in sim units
+        const GM_EARTH = 2.6;      // Enhanced for clear local gravity visual effect
+        const GM_MARS = 1.9;       // Enhanced for dramatic gravity assist slingshot
+        const R_EARTH = 22.0;      // 1.0 AU = 22 scene units
+        const R_MARS = 33.5;       // 1.52 AU
+        const V_CIRC_EARTH = Math.sqrt(GM_SUN / R_EARTH); // ~2.8604 sim units = 29.78 km/s
+        const SIM_TO_KMS = 29.78 / V_CIRC_EARTH;
+
+        const defaultCam = { pos: [0, 48, 62], target: [0, 0, 0] };
+
+        const state = {
+            lang: 'ru',
+            preset: 'circular',
+            timeScale: 2.0,
+            paused: false,
+            followProbe: false,
+            showVectors: true,
+            showGrid: true,
+            soundOn: false,
+            activeStation: 0,
+
+            // Planetary angles
+            earthAngle: 0,
+            moonAngle: 0,
+            marsAngle: 0.78,
+
+            // Spacecraft state (2D orbital plane X-Z, Y=0)
+            probePos: new THREE.Vector3(R_EARTH, 0, 0),
+            probeVel: new THREE.Vector3(0, 0, -V_CIRC_EARTH),
+            fuel: 100.0,
+            burnMode: 0, // 0 = off, +1 = prograde, -1 = retrograde
+
+            // Telemetry
+            velKms: 29.8,
+            distAU: 1.0,
+            gravMm: 5.93,
+            orbitTypeKey: 'orbitCircular'
+        };
+
+        // =========================================================================
+        // 2. THREE.JS SCENE SETUP
+        // =========================================================================
+        let scene, camera, renderer, controls;
+        let sunMesh, earthGroup, earthMesh, moonMesh, marsMesh;
+        let probeGroup, flameMesh, velArrow, gravArrow;
+        let gravityGridMesh, gravityGridGeo;
+        let trailLine, trailPoints = [];
+        const MAX_TRAIL = 420;
+
+        const camTransition = {
+            active: false,
+            targetPos: new THREE.Vector3(),
+            targetLook: new THREE.Vector3()
+        };
+
+        function createPlanetTexture(type) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+
+            if (type === 'earth') {
+                ctx.fillStyle = '#1d4ed8';
+                ctx.fillRect(0, 0, 256, 128);
+                // Continents
+                ctx.fillStyle = '#15803d';
+                [[40, 45, 32, 22], [115, 38, 42, 26], [190, 52, 30, 24], [75, 85, 24, 18]].forEach(([x, y, rx, ry]) => {
+                    ctx.beginPath();
+                    ctx.ellipse(x, y, rx, ry, 0.3, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                // Clouds
+                ctx.fillStyle = 'rgba(255,255,255,0.35)';
+                for (let i = 0; i < 18; i++) {
+                    ctx.beginPath();
+                    ctx.ellipse((i * 47) % 256, 18 + (i * 23) % 92, 16, 4, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (type === 'mars') {
+                ctx.fillStyle = '#c2410c';
+                ctx.fillRect(0, 0, 256, 128);
+                ctx.fillStyle = '#9a3412';
+                for (let i = 0; i < 16; i++) {
+                    ctx.beginPath();
+                    ctx.ellipse((i * 53) % 256, 20 + (i * 29) % 88, 18, 10, 0.2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                // Polar ice caps
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(0, 0, 256, 9);
+                ctx.fillRect(0, 119, 256, 9);
+            } else {
+                ctx.fillStyle = '#94a3b8';
+                ctx.fillRect(0, 0, 256, 128);
+                ctx.fillStyle = '#64748b';
+                for (let i = 0; i < 25; i++) {
+                    ctx.beginPath();
+                    ctx.arc((i * 37) % 256, (i * 19) % 128, 4 + (i % 6), 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x030712);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.2, 600);
+            camera.position.set(...defaultCam.pos);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.minDistance = 4;
+            controls.maxDistance = 180;
+            controls.target.set(...defaultCam.target);
+
+            controls.addEventListener('start', () => {
+                camTransition.active = false;
+            });
+
+            buildStarfield();
+            buildSolarSystem();
+            buildSpacecraft();
+            buildGravityWell();
+            createHotspotsUI();
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function buildStarfield() {
+            const count = 2200;
+            const pos = new Float32Array(count * 3);
+            const col = new Float32Array(count * 3);
+            const c = new THREE.Color();
+            for (let i = 0; i < count; i++) {
+                const r = 160 + Math.random() * 260;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+                pos[i * 3 + 1] = r * Math.cos(phi);
+                pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+                const tint = Math.random();
+                if (tint < 0.2) c.setHex(0xbfdbfe);
+                else if (tint < 0.35) c.setHex(0xfef08a);
+                else c.setHex(0xffffff);
+                col[i * 3] = c.r;
+                col[i * 3 + 1] = c.g;
+                col[i * 3 + 2] = c.b;
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+            scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.9, vertexColors: true, transparent: true, opacity: 0.9 })));
+        }
+
+        function buildSolarSystem() {
+            scene.add(new THREE.AmbientLight(0x334155, 0.75));
+            const sunLight = new THREE.PointLight(0xfffbeb, 2.4, 240);
+            sunLight.position.set(0, 0, 0);
+            scene.add(sunLight);
+
+            // Sun + Corona Glow
+            sunMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(3.4, 32, 32),
+                new THREE.MeshBasicMaterial({ color: 0xfde047 })
+            );
+            scene.add(sunMesh);
+
+            const corona1 = new THREE.Mesh(
+                new THREE.SphereGeometry(4.2, 24, 24),
+                new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.28 })
+            );
+            const corona2 = new THREE.Mesh(
+                new THREE.SphereGeometry(5.4, 24, 24),
+                new THREE.MeshBasicMaterial({ color: 0xea580c, transparent: true, opacity: 0.12 })
+            );
+            sunMesh.add(corona1, corona2);
+
+            // Reference Orbit Rings for Earth & Mars
+            const makeOrbitRing = (radius, color) => {
+                const pts = [];
+                for (let i = 0; i <= 128; i++) {
+                    const a = (i / 128) * Math.PI * 2;
+                    pts.push(new THREE.Vector3(Math.cos(a) * radius, 0, Math.sin(a) * radius));
+                }
+                const geo = new THREE.BufferGeometry().setFromPoints(pts);
+                scene.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.28 })));
+            };
+            makeOrbitRing(R_EARTH, 0x38bdf8);
+            makeOrbitRing(R_MARS, 0xf97316);
+
+            // Earth + Moon Group
+            earthGroup = new THREE.Group();
+            earthMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(1.45, 28, 28),
+                new THREE.MeshStandardMaterial({ map: createPlanetTexture('earth'), roughness: 0.6, metalness: 0.1 })
+            );
+            earthGroup.add(earthMesh);
+
+            // Moon
+            moonMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(0.42, 18, 18),
+                new THREE.MeshStandardMaterial({ map: createPlanetTexture('moon'), roughness: 0.9 })
+            );
+            moonMesh.position.set(2.8, 0, 0);
+            earthGroup.add(moonMesh);
+            scene.add(earthGroup);
+
+            // Mars
+            marsMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(1.1, 28, 28),
+                new THREE.MeshStandardMaterial({ map: createPlanetTexture('mars'), roughness: 0.85 })
+            );
+            scene.add(marsMesh);
+        }
+
+        function buildSpacecraft() {
+            probeGroup = new THREE.Group();
+
+            // Gold Foil Bus
+            const body = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.32, 0.38, 0.9, 10),
+                new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.8, roughness: 0.25 })
+            );
+            body.rotation.x = Math.PI / 2;
+            probeGroup.add(body);
+
+            // High-Gain Dish Antenna
+            const dish = new THREE.Mesh(
+                new THREE.ConeGeometry(0.42, 0.25, 16, 1, true),
+                new THREE.MeshStandardMaterial({ color: 0xf8fafc, side: THREE.DoubleSide, roughness: 0.4 })
+            );
+            dish.rotation.x = -Math.PI / 2;
+            dish.position.z = 0.55;
+            probeGroup.add(dish);
+
+            // Two Blue Solar Panels
+            const panelMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, emissive: 0x1d4ed8, emissiveIntensity: 0.35, metalness: 0.5, roughness: 0.2 });
+            const panelL = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.05, 0.55), panelMat);
+            panelL.position.x = -1.05;
+            const panelR = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.05, 0.55), panelMat);
+            panelR.position.x = 1.05;
+            probeGroup.add(panelL, panelR);
+
+            // Thruster Flame Cone (animated when firing)
+            flameMesh = new THREE.Mesh(
+                new THREE.ConeGeometry(0.26, 1.35, 12),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 })
+            );
+            flameMesh.rotation.x = -Math.PI / 2;
+            flameMesh.position.z = -1.05;
+            flameMesh.visible = false;
+            probeGroup.add(flameMesh);
+
+            scene.add(probeGroup);
+
+            // 3D Velocity (Green) & Gravity (Orange-Red) Vectors
+            velArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), new THREE.Vector3(), 4, 0x10b981, 0.9, 0.5);
+            gravArrow = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 4, 0xf97316, 0.9, 0.5);
+            scene.add(velArrow, gravArrow);
+
+            // Spacecraft Orbital Trail
+            const trailGeo = new THREE.BufferGeometry();
+            trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_TRAIL * 3), 3));
+            trailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.85 }));
+            scene.add(trailLine);
+        }
+
+        function buildGravityWell() {
+            gravityGridGeo = new THREE.PlaneGeometry(110, 110, 52, 52);
+            gravityGridGeo.rotateX(-Math.PI / 2);
+            gravityGridMesh = new THREE.Mesh(
+                gravityGridGeo,
+                new THREE.MeshBasicMaterial({ color: 0x6366f1, wireframe: true, transparent: true, opacity: 0.24 })
+            );
+            gravityGridMesh.position.y = -2.2;
+            scene.add(gravityGridMesh);
+        }
+
+        function updateGravityWell() {
+            if (!state.showGrid) return;
+            const pos = gravityGridGeo.attributes.position;
+            const ex = earthGroup.position.x, ez = earthGroup.position.z;
+            const mx = marsMesh.position.x, mz = marsMesh.position.z;
+
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i);
+                const z = pos.getZ(i);
+                const dSun = Math.sqrt(x * x + z * z + 18);
+                const dEarth = Math.sqrt((x - ex) * (x - ex) + (z - ez) * (z - ez) + 5);
+                const dMars = Math.sqrt((x - mx) * (x - mx) + (z - mz) * (z - mz) + 5);
+                const depth = -(58 / dSun) - (4.5 / dEarth) - (3.0 / dMars);
+                pos.setY(i, depth);
+            }
+            pos.needsUpdate = true;
+        }
+
+        // =========================================================================
+        // 3. 3D HOTSPOTS
+        // =========================================================================
+        const hotspotDefs = [
+            { key: 'sun',   getObj: () => sunMesh,    offset: new THREE.Vector3(0, 4.4, 0), station: 0 },
+            { key: 'earth', getObj: () => earthGroup, offset: new THREE.Vector3(0, 2.3, 0), station: 1 },
+            { key: 'moon',  getObj: () => moonMesh,   offset: new THREE.Vector3(0, 1.0, 0), station: 2 },
+            { key: 'mars',  getObj: () => marsMesh,   offset: new THREE.Vector3(0, 2.0, 0), station: 5 },
+            { key: 'probe', getObj: () => probeGroup, offset: new THREE.Vector3(0, 1.4, 0), station: 3 }
+        ];
+        const hotspotEls = [];
+
+        function createHotspotsUI() {
+            const layer = document.getElementById('hotspots-layer');
+            layer.innerHTML = '';
+            hotspotEls.length = 0;
+            const t = i18n[state.lang];
+
+            hotspotDefs.forEach(def => {
+                const el = document.createElement('div');
+                el.className = 'hotspot-label flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-900/80 border border-slate-500/50 text-[11px] font-medium text-white shadow backdrop-blur-sm';
+                el.innerHTML = `<span class="hotspot-dot"></span><span class="hs-txt">${t.labels[def.key]}</span>`;
+                el.addEventListener('click', () => {
+                    document.getElementById('tour-panel').classList.remove('hidden');
+                    goToStation(def.station);
+                });
+                layer.appendChild(el);
+                hotspotEls.push({ el, def });
+            });
+        }
+
+        function updateHotspots() {
+            const w = window.innerWidth, h = window.innerHeight;
+            const worldPos = new THREE.Vector3();
+            hotspotEls.forEach(({ el, def }) => {
+                def.getObj().getWorldPosition(worldPos);
+                worldPos.add(def.offset);
+                const proj = worldPos.project(camera);
+                if (proj.z > 1) {
+                    el.style.opacity = '0';
+                    el.style.pointerEvents = 'none';
+                } else {
+                    el.style.left = `${(proj.x * 0.5 + 0.5) * w}px`;
+                    el.style.top = `${(-proj.y * 0.5 + 0.5) * h}px`;
+                    el.style.opacity = '1';
+                    el.style.pointerEvents = 'auto';
+                }
+            });
+        }
+
+        // =========================================================================
+        // 4. NEWTONIAN PHYSICS ENGINE (RK4) & MISSION PRESETS
+        // =========================================================================
+        function getEarthPos(angle) {
+            return new THREE.Vector3(Math.cos(angle) * R_EARTH, 0, Math.sin(angle) * R_EARTH);
+        }
+        function getMarsPos(angle) {
+            return new THREE.Vector3(Math.cos(angle) * R_MARS, 0, Math.sin(angle) * R_MARS);
+        }
+
+        function computeAcceleration(pos, ePos, mPos) {
+            const acc = new THREE.Vector3();
+
+            // Sun gravity (softened near center)
+            const rSunSq = pos.lengthSq() + 4.0;
+            const rSun = Math.sqrt(rSunSq);
+            acc.addScaledVector(pos, -GM_SUN / (rSunSq * rSun));
+
+            // Earth gravity (softened)
+            const toE = new THREE.Vector3().subVectors(ePos, pos);
+            const rESq = toE.lengthSq() + 1.8;
+            acc.addScaledVector(toE, GM_EARTH / (rESq * Math.sqrt(rESq)));
+
+            // Mars gravity (softened)
+            const toM = new THREE.Vector3().subVectors(mPos, pos);
+            const rMSq = toM.lengthSq() + 1.4;
+            acc.addScaledVector(toM, GM_MARS / (rMSq * Math.sqrt(rMSq)));
+
+            return acc;
+        }
+
+        function stepPhysics(dt) {
+            // Advance planets on circular orbits (Kepler's 3rd law angular speeds)
+            const omegaEarth = V_CIRC_EARTH / R_EARTH;
+            const omegaMars = Math.sqrt(GM_SUN / R_MARS) / R_MARS;
+
+            state.earthAngle -= omegaEarth * dt;
+            state.marsAngle -= omegaMars * dt;
+            state.moonAngle -= omegaEarth * 6.0 * dt;
+
+            const ePos = getEarthPos(state.earthAngle);
+            const mPos = getMarsPos(state.marsAngle);
+
+            // Apply live engine burn if active and fuel > 0
+            if (state.burnMode !== 0 && state.fuel > 0) {
+                const dir = state.probeVel.clone().normalize();
+                if (dir.lengthSq() > 0.0001) {
+                    const thrust = 1.65 * state.burnMode;
+                    state.probeVel.addScaledVector(dir, thrust * dt);
+                    state.fuel = Math.max(0, state.fuel - 14 * dt);
+                }
+            }
+
+            // 4th-Order Runge-Kutta (RK4) for Probe Position & Velocity
+            const p0 = state.probePos.clone();
+            const v0 = state.probeVel.clone();
+
+            const k1v = computeAcceleration(p0, ePos, mPos);
+            const k1p = v0.clone();
+
+            const p1 = p0.clone().addScaledVector(k1p, dt * 0.5);
+            const v1 = v0.clone().addScaledVector(k1v, dt * 0.5);
+            const k2v = computeAcceleration(p1, ePos, mPos);
+            const k2p = v1.clone();
+
+            const p2 = p0.clone().addScaledVector(k2p, dt * 0.5);
+            const v2 = v0.clone().addScaledVector(k2v, dt * 0.5);
+            const k3v = computeAcceleration(p2, ePos, mPos);
+            const k3p = v2.clone();
+
+            const p3 = p0.clone().addScaledVector(k3p, dt);
+            const v3 = v0.clone().addScaledVector(k3v, dt);
+            const k4v = computeAcceleration(p3, ePos, mPos);
+            const k4p = v3.clone();
+
+            state.probePos.addScaledVector(k1p, dt / 6)
+                .addScaledVector(k2p, dt / 3)
+                .addScaledVector(k3p, dt / 3)
+                .addScaledVector(k4p, dt / 6);
+
+            state.probeVel.addScaledVector(k1v, dt / 6)
+                .addScaledVector(k2v, dt / 3)
+                .addScaledVector(k3v, dt / 3)
+                .addScaledVector(k4v, dt / 6);
+        }
+
+        function loadPreset(name) {
+            state.preset = name;
+            state.fuel = 100.0;
+            state.earthAngle = 0;
+            state.moonAngle = 0;
+            trailPoints.length = 0;
+
+            if (name === 'circular') {
+                state.marsAngle = -0.8;
+                state.probePos.set(R_EARTH, 0, -2.8);
+                state.probeVel.set(0.35, 0, -V_CIRC_EARTH);
+            } else if (name === 'hohmann') {
+                // Position Mars ahead at ~44 deg so probe intercepts at apohelion
+                state.marsAngle = -0.78;
+                const a = (R_EARTH + R_MARS) / 2;
+                const vTransfer = Math.sqrt(GM_SUN * (2 / R_EARTH - 1 / a));
+                state.probePos.set(R_EARTH, 0, -2.5);
+                state.probeVel.set(0, 0, -vTransfer);
+            } else if (name === 'slingshot') {
+                // Close trailing flyby behind Mars for a visible gravity assist boost
+                state.marsAngle = -0.92;
+                const a = (R_EARTH + R_MARS * 1.05) / 2;
+                const vTransfer = Math.sqrt(GM_SUN * (2 / R_EARTH - 1 / a));
+                state.probePos.set(R_EARTH, 0, -2.5);
+                state.probeVel.set(0, 0, -vTransfer);
+            } else if (name === 'escape') {
+                state.marsAngle = -1.2;
+                const vEscape = Math.sqrt(2) * V_CIRC_EARTH * 1.06;
+                state.probePos.set(R_EARTH, 0, -2.5);
+                state.probeVel.set(0, 0, -vEscape);
+            }
+
+            // Update preset button active style
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.className = btn.dataset.preset === name
+                    ? 'preset-btn text-left px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white border border-indigo-400/50 transition'
+                    : 'preset-btn text-left px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 text-slate-200 hover:bg-slate-700 border border-slate-600/50 transition';
+            });
+
+            updateTelemetryUI();
+        }
+
+        function updateTelemetryUI() {
+            const t = i18n[state.lang];
+            const r = state.probePos.length();
+            const v = state.probeVel.length();
+
+            state.velKms = v * SIM_TO_KMS;
+            state.distAU = r / R_EARTH;
+            const mkm = Math.round(state.distAU * 149.6);
+            state.gravMm = 5.93 / (state.distAU * state.distAU);
+
+            // Specific orbital energy: E = v^2 / 2 - GM / r
+            const energy = (v * v) / 2 - GM_SUN / Math.max(r, 1);
+            const vCircLocal = Math.sqrt(GM_SUN / Math.max(r, 1));
+            if (energy >= 0) {
+                state.orbitTypeKey = 'orbitHyperbolic';
+            } else if (Math.abs(v - vCircLocal) / vCircLocal < 0.08) {
+                state.orbitTypeKey = 'orbitCircular';
+            } else {
+                state.orbitTypeKey = 'orbitElliptical';
+            }
+
+            document.getElementById('tel-vel').textContent = state.velKms.toFixed(1);
+            document.getElementById('tel-au').textContent = state.distAU.toFixed(2);
+            document.getElementById('tel-mkm').textContent = mkm;
+            document.getElementById('tel-g').textContent = state.gravMm.toFixed(2);
+            document.getElementById('tel-orbit').textContent = t[state.orbitTypeKey];
+            document.getElementById('tel-fuel').textContent = `${Math.round(state.fuel)}%`;
+            document.getElementById('fuel-bar').style.width = `${state.fuel}%`;
+
+            // Modal live telemetry
+            document.getElementById('eco-live-r').textContent = `${state.distAU.toFixed(2)} ${t.unitAu}`;
+            document.getElementById('eco-live-type').textContent = t[state.orbitTypeKey];
+            document.getElementById('eco-live-fuel').textContent = `${Math.round(state.fuel)}%`;
+        }
+
+        // =========================================================================
+        // 5. PROCEDURAL WEB AUDIO API (THRUSTER ROAR)
+        // =========================================================================
+        let audioCtx, thrusterGain;
+
+        function initAudio() {
+            if (audioCtx) return;
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                audioCtx = new AudioContext();
+
+                const bufferSize = audioCtx.sampleRate * 2;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+                noise.loop = true;
+
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 260;
+
+                thrusterGain = audioCtx.createGain();
+                thrusterGain.gain.value = 0;
+
+                noise.connect(filter);
+                filter.connect(thrusterGain);
+                thrusterGain.connect(audioCtx.destination);
+                noise.start();
+            } catch (err) {
+                audioCtx = null;
+            }
+        }
+
+        function updateAudio() {
+            if (!audioCtx || !thrusterGain) return;
+            try {
+                const vol = (state.soundOn && state.burnMode !== 0 && state.fuel > 0) ? 0.16 : 0;
+                thrusterGain.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.05);
+            } catch (e) {}
+        }
+
+        // =========================================================================
+        // 6. TOUR, LANGUAGE & UI BINDINGS
+        // =========================================================================
+        function goToStation(idx) {
+            state.activeStation = (idx + 6) % 6;
+            state.followProbe = false;
+            updateFollowBtn();
+            renderActiveStation();
+
+            document.querySelectorAll('.station-pill').forEach((btn, i) => {
+                btn.className = i === state.activeStation
+                    ? 'station-pill px-2 py-1 rounded text-[11px] font-semibold bg-indigo-600 text-white shadow'
+                    : 'station-pill px-2 py-1 rounded text-[11px] font-medium bg-slate-800/80 text-slate-300 hover:bg-slate-700 border border-slate-700/60';
+            });
+
+            const ePos = earthGroup.position;
+            const mPos = marsMesh.position;
+            const pPos = probeGroup.position;
+
+            if (state.activeStation === 0) {
+                camTransition.targetPos.set(0, 22, 28);
+                camTransition.targetLook.set(0, 0, 0);
+            } else if (state.activeStation === 1) {
+                camTransition.targetPos.set(ePos.x + 8, 7, ePos.z + 10);
+                camTransition.targetLook.copy(ePos);
+            } else if (state.activeStation === 2) {
+                const moonW = new THREE.Vector3();
+                moonMesh.getWorldPosition(moonW);
+                camTransition.targetPos.set(moonW.x + 5, 4, moonW.z + 6);
+                camTransition.targetLook.copy(moonW);
+            } else if (state.activeStation === 3) {
+                camTransition.targetPos.set(pPos.x + 12, 18, pPos.z + 18);
+                camTransition.targetLook.copy(pPos);
+            } else if (state.activeStation === 4) {
+                camTransition.targetPos.set(0, 44, 54);
+                camTransition.targetLook.set(0, 0, 0);
+            } else {
+                camTransition.targetPos.set(mPos.x + 8, 7, mPos.z + 10);
+                camTransition.targetLook.copy(mPos);
+            }
+            camTransition.active = true;
+        }
+
+        function renderActiveStation() {
+            const t = i18n[state.lang];
+            const st = t.stations[state.activeStation];
+            document.getElementById('tour-step-badge').textContent = t.stepOf(state.activeStation + 1, 6);
+            document.getElementById('tour-energy-tag').textContent = st.tag;
+            document.getElementById('tour-title').textContent = st.title;
+            document.getElementById('tour-desc').textContent = st.desc;
+        }
+
+        function updateFollowBtn() {
+            const t = i18n[state.lang];
+            const btn = document.getElementById('btn-follow');
+            btn.textContent = state.followProbe ? t.btnFollowOn : t.btnFollowOff;
+            btn.className = state.followProbe
+                ? 'py-1.5 px-2 rounded-lg bg-indigo-600 text-white border border-indigo-400/50 text-xs font-semibold transition'
+                : 'py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/50 text-xs font-medium text-sky-300 transition';
+        }
+
+        function setLanguage(lang) {
+            state.lang = lang;
+            const t = i18n[lang];
+            document.documentElement.lang = lang;
+            document.title = t.pageTitle;
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.className = btn.dataset.lang === lang
+                    ? 'lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow transition'
+                    : 'lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-700/80 transition';
+            });
+
+            document.getElementById('app-title').textContent = t.appTitle;
+            document.getElementById('app-subtitle').textContent = t.appSubtitle;
+            document.getElementById('lbl-vel').textContent = t.lblVel;
+            document.getElementById('lbl-dist').textContent = t.lblDist;
+            document.getElementById('lbl-grav').textContent = t.lblGrav;
+            document.getElementById('lbl-orbit').textContent = t.lblOrbit;
+            document.getElementById('lbl-fuel').textContent = t.lblFuel;
+
+            document.getElementById('unit-kms').textContent = t.unitKms;
+            document.getElementById('unit-au').textContent = t.unitAu;
+            document.getElementById('unit-mkm').textContent = t.unitMkm;
+            document.getElementById('unit-mm').textContent = t.unitMm;
+
+            document.getElementById('label-tour-top').textContent = t.tourBtn;
+            document.getElementById('label-eco').textContent = t.ecoBtn;
+            document.getElementById('label-vectors').textContent = t.vectorsBtn;
+            document.getElementById('label-grid').textContent = t.gridBtn;
+            document.getElementById('label-sound').textContent = t.soundBtn;
+            document.getElementById('label-reset').textContent = t.resetBtn;
+
+            document.getElementById('hdr-tour').textContent = t.hdrTour;
+            document.getElementById('hdr-ctrl').textContent = t.hdrCtrl;
+            const tourHidden = document.getElementById('tour-body').classList.contains('hidden');
+            const ctrlHidden = document.getElementById('ctrl-body').classList.contains('hidden');
+            document.getElementById('toggle-tour-btn').textContent = tourHidden ? t.expand : t.collapse;
+            document.getElementById('toggle-ctrl-btn').textContent = ctrlHidden ? t.expand : t.collapse;
+
+            document.getElementById('btn-tour-prev').textContent = t.prev;
+            document.getElementById('btn-tour-next').textContent = t.next;
+
+            document.getElementById('lbl-presets').textContent = t.lblPresets;
+            document.getElementById('preset-circular').textContent = t.presetCircular;
+            document.getElementById('preset-hohmann').textContent = t.presetHohmann;
+            document.getElementById('preset-slingshot').textContent = t.presetSlingshot;
+            document.getElementById('preset-escape').textContent = t.presetEscape;
+
+            document.getElementById('lbl-engine').textContent = t.lblEngine;
+            document.getElementById('btn-prograde').textContent = t.btnPrograde;
+            document.getElementById('btn-retrograde').textContent = t.btnRetrograde;
+            document.getElementById('lbl-engine-hint').textContent = t.lblEngineHint;
+            document.getElementById('lbl-timespeed').textContent = t.lblTimeSpeed;
+            document.getElementById('btn-playpause').textContent = state.paused ? t.btnPlay : t.btnPause;
+            updateFollowBtn();
+
+            document.getElementById('leg-vel').textContent = t.legVel;
+            document.getElementById('leg-grav').textContent = t.legGrav;
+            document.getElementById('lbl-physics').textContent = t.lblPhysics;
+            document.getElementById('lbl-footer-note').textContent = t.footerNote;
+
+            // Update 3D hotspot labels
+            hotspotEls.forEach(({ el, def }) => {
+                const span = el.querySelector('.hs-txt');
+                if (span) span.textContent = t.labels[def.key];
+            });
+
+            // Update Ecology Modal text
+            const e = t.eco;
+            document.getElementById('eco-title').textContent = e.title;
+            document.getElementById('eco-subtitle').textContent = e.subtitle;
+            document.getElementById('eco-live-title').textContent = e.liveTitle;
+            document.getElementById('eco-lbl-r').textContent = e.lblR;
+            document.getElementById('eco-lbl-type').textContent = e.lblType;
+            document.getElementById('eco-lbl-fuel').textContent = e.lblFuel;
+            document.getElementById('eco-kessler-title').textContent = e.kesslerTitle;
+            document.getElementById('eco-kessler-desc').textContent = e.kesslerDesc;
+            document.getElementById('eco-zones-title').textContent = e.zonesTitle;
+            document.getElementById('eco-zone-leo').textContent = e.zoneLeo;
+            document.getElementById('eco-zone-meo').textContent = e.zoneMeo;
+            document.getElementById('eco-zone-geo').textContent = e.zoneGeo;
+            document.getElementById('eco-clean-title').textContent = e.cleanTitle;
+            document.getElementById('eco-clean-list').innerHTML = e.cleanList.map(item => `<li>${item}</li>`).join('');
+
+            renderActiveStation();
+            updateTelemetryUI();
+        }
+
+        function bindUI() {
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+            });
+
+            // Station pills (1..6)
+            const pills = document.getElementById('station-pills');
+            for (let i = 0; i < 6; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'station-pill';
+                btn.textContent = `${i + 1}`;
+                btn.addEventListener('click', () => goToStation(i));
+                pills.appendChild(btn);
+            }
+
+            document.getElementById('btn-tour-prev').addEventListener('click', () => goToStation(state.activeStation - 1));
+            document.getElementById('btn-tour-next').addEventListener('click', () => goToStation(state.activeStation + 1));
+            document.getElementById('btn-tour-close').addEventListener('click', () => document.getElementById('tour-panel').classList.add('hidden'));
+            document.getElementById('btn-tour-top').addEventListener('click', () => document.getElementById('tour-panel').classList.toggle('hidden'));
+
+            // Modal Open / Close
+            const ecoModal = document.getElementById('eco-modal');
+            document.getElementById('btn-eco').addEventListener('click', () => ecoModal.classList.remove('hidden'));
+            document.getElementById('btn-eco-close').addEventListener('click', () => ecoModal.classList.add('hidden'));
+            ecoModal.addEventListener('click', e => { if (e.target === ecoModal) ecoModal.classList.add('hidden'); });
+            window.addEventListener('keydown', e => { if (e.key === 'Escape') ecoModal.classList.add('hidden'); });
+
+            // Mission Presets
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+            });
+
+            // Thruster Prograde / Retrograde (Mouse + Touch)
+            const bindBurn = (id, dir) => {
+                const el = document.getElementById(id);
+                const startBurn = (e) => { e.preventDefault(); state.burnMode = dir; updateAudio(); };
+                const stopBurn = () => { state.burnMode = 0; updateAudio(); };
+                el.addEventListener('mousedown', startBurn);
+                el.addEventListener('touchstart', startBurn, { passive: false });
+                window.addEventListener('mouseup', stopBurn);
+                window.addEventListener('touchend', stopBurn);
+                el.addEventListener('mouseleave', stopBurn);
+            };
+            bindBurn('btn-prograde', 1);
+            bindBurn('btn-retrograde', -1);
+
+            // Time Warp & Play/Pause
+            document.getElementById('slider-time').addEventListener('input', e => {
+                state.timeScale = Number(e.target.value);
+                document.getElementById('val-timespeed').textContent = state.timeScale.toFixed(1);
+            });
+            document.getElementById('btn-playpause').addEventListener('click', () => {
+                state.paused = !state.paused;
+                const t = i18n[state.lang];
+                document.getElementById('btn-playpause').textContent = state.paused ? t.btnPlay : t.btnPause;
+            });
+            document.getElementById('btn-follow').addEventListener('click', () => {
+                state.followProbe = !state.followProbe;
+                camTransition.active = false;
+                updateFollowBtn();
+            });
+
+            // Toggles: Vectors, Gravity Grid, Sound, Reset View
+            document.getElementById('btn-vectors').addEventListener('click', () => {
+                state.showVectors = !state.showVectors;
+                velArrow.visible = state.showVectors;
+                gravArrow.visible = state.showVectors;
+            });
+            document.getElementById('btn-grid').addEventListener('click', () => {
+                state.showGrid = !state.showGrid;
+                gravityGridMesh.visible = state.showGrid;
+            });
+            document.getElementById('btn-sound').addEventListener('click', () => {
+                initAudio();
+                state.soundOn = !state.soundOn;
+                if (state.soundOn && audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                document.getElementById('icon-sound').textContent = state.soundOn ? '🔊' : '🔇';
+                updateAudio();
+            });
+            document.getElementById('btn-reset-view').addEventListener('click', () => {
+                state.followProbe = false;
+                updateFollowBtn();
+                camTransition.targetPos.set(...defaultCam.pos);
+                camTransition.targetLook.set(...defaultCam.target);
+                camTransition.active = true;
+            });
+
+            document.getElementById('toggle-tour-btn').addEventListener('click', e => {
+                const hidden = document.getElementById('tour-body').classList.toggle('hidden');
+                const t = i18n[state.lang];
+                e.target.textContent = hidden ? t.expand : t.collapse;
+            });
+            document.getElementById('toggle-ctrl-btn').addEventListener('click', e => {
+                const hidden = document.getElementById('ctrl-body').classList.toggle('hidden');
+                const t = i18n[state.lang];
+                e.target.textContent = hidden ? t.expand : t.collapse;
+            });
+        }
+
+        // =========================================================================
+        // 7. ANIMATION LOOP (60 FPS)
+        // =========================================================================
+        const clock = new THREE.Clock();
+        let trailCounter = 0;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dtRaw = Math.min(clock.getDelta(), 0.05);
+
+            // Step Physics with substeps for high RK4 accuracy
+            if (!state.paused && state.timeScale > 0) {
+                const subSteps = 4;
+                const simDt = (dtRaw * state.timeScale * 0.45) / subSteps;
+                for (let s = 0; s < subSteps; s++) {
+                    stepPhysics(simDt);
+                }
+
+                // Append to orbital trail
+                trailCounter++;
+                if (trailCounter % 2 === 0) {
+                    trailPoints.push(state.probePos.clone());
+                    if (trailPoints.length > MAX_TRAIL) trailPoints.shift();
+                    const posAttr = trailLine.geometry.attributes.position;
+                    for (let i = 0; i < MAX_TRAIL; i++) {
+                        const pt = trailPoints[Math.min(i, trailPoints.length - 1)] || state.probePos;
+                        posAttr.setXYZ(i, pt.x, pt.y, pt.z);
+                    }
+                    posAttr.needsUpdate = true;
+                    trailLine.geometry.setDrawRange(0, trailPoints.length);
+                }
+            }
+
+            // Update Planet & Moon 3D positions
+            earthGroup.position.copy(getEarthPos(state.earthAngle));
+            earthMesh.rotation.y += dtRaw * 0.6;
+            moonMesh.position.set(Math.cos(state.moonAngle) * 2.8, 0, Math.sin(state.moonAngle) * 2.8);
+            marsMesh.position.copy(getMarsPos(state.marsAngle));
+            marsMesh.rotation.y += dtRaw * 0.5;
+            sunMesh.rotation.y += dtRaw * 0.15;
+
+            // Update Probe 3D position & orientation along velocity
+            probeGroup.position.copy(state.probePos);
+            if (state.probeVel.lengthSq() > 0.001) {
+                const lookTarget = state.probePos.clone().add(state.probeVel);
+                probeGroup.lookAt(lookTarget);
+            }
+
+            // Thruster flame animation
+            const firing = state.burnMode !== 0 && state.fuel > 0;
+            flameMesh.visible = firing;
+            if (firing) {
+                flameMesh.material.color.setHex(state.burnMode > 0 ? 0x38bdf8 : 0xf97316);
+                flameMesh.scale.set(1, 0.8 + Math.random() * 0.5, 1);
+            }
+
+            // Update 3D Velocity & Gravitational Force Vectors
+            if (state.showVectors) {
+                velArrow.position.copy(state.probePos);
+                const vDir = state.probeVel.clone().normalize();
+                velArrow.setDirection(vDir);
+                velArrow.setLength(Math.min(10, Math.max(2, state.probeVel.length() * 1.8)), 0.9, 0.45);
+
+                const acc = computeAcceleration(state.probePos, earthGroup.position, marsMesh.position);
+                gravArrow.position.copy(state.probePos);
+                gravArrow.setDirection(acc.clone().normalize());
+                gravArrow.setLength(Math.min(10, Math.max(2, acc.length() * 12)), 0.9, 0.45);
+            }
+
+            // Update Spacetime Gravity Well
+            updateGravityWell();
+
+            // Camera Follow or Smooth Transition
+            if (state.followProbe) {
+                controls.target.lerp(state.probePos, 0.12);
+            } else if (camTransition.active) {
+                camera.position.lerp(camTransition.targetPos, 0.06);
+                controls.target.lerp(camTransition.targetLook, 0.06);
+                if (camera.position.distanceTo(camTransition.targetPos) < 0.3) {
+                    camTransition.active = false;
+                }
+            }
+            controls.update();
+
+            updateTelemetryUI();
+            updateHotspots();
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        window.onload = function () {
+            initThree();
+            bindUI();
+            setLanguage('ru');
+            loadPreset('circular');
+            goToStation(0);
+            animate();
+        };
+    </script>
+</body>
+</html>

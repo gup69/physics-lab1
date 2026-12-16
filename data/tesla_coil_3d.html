@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Трансформатор Тесла 3D — Резонанс и беспроводная энергия</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Three.js r128 & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #eef2f7;
+            color: #0f172a;
+            user-select: none;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        body.dark-mode {
+            background-color: #070b14;
+            color: #f8fafc;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        /* Light & Dark High-Voltage Lab Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.42);
+            box-shadow: 0 8px 28px -6px rgba(15, 23, 42, 0.14);
+            transition: background-color 0.25s ease, border-color 0.25s ease;
+        }
+        body.dark-mode .glass-panel {
+            background: rgba(11, 18, 34, 0.86);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.72);
+        }
+        body.dark-mode .text-slate-900 { color: #f8fafc; }
+        body.dark-mode .text-slate-800 { color: #e2e8f0; }
+        body.dark-mode .text-slate-700 { color: #cbd5e1; }
+        body.dark-mode .text-slate-600 { color: #94a3b8; }
+        body.dark-mode .text-slate-500 { color: #94a3b8; }
+        body.dark-mode .bg-slate-50 { background-color: rgba(30, 41, 59, 0.7); }
+        body.dark-mode .bg-slate-50\/80 { background-color: rgba(30, 41, 59, 0.6); }
+        body.dark-mode .bg-slate-100 { background-color: rgba(30, 41, 59, 0.85); }
+        body.dark-mode .bg-white\/90 { background-color: rgba(15, 23, 42, 0.88); }
+        body.dark-mode .border-slate-200 { border-color: rgba(71, 85, 105, 0.55); }
+        body.dark-mode .border-slate-300 { border-color: rgba(71, 85, 105, 0.65); }
+
+        /* Custom Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #cbd5e1;
+            border-radius: 999px;
+            outline: none;
+        }
+        body.dark-mode input[type="range"] {
+            background: #334155;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #7c3aed;
+            border: 2px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(124, 58, 237, 0.45);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type="range"].sky-slider::-webkit-slider-thumb {
+            background: #0284c7;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45);
+        }
+        input[type="range"].amber-slider::-webkit-slider-thumb {
+            background: #d97706;
+            box-shadow: 0 2px 6px rgba(217, 119, 6, 0.45);
+        }
+        input[type="range"].teal-slider::-webkit-slider-thumb {
+            background: #0d9488;
+            box-shadow: 0 2px 6px rgba(13, 148, 136, 0.45);
+        }
+
+        /* 3D Hotspot Markers */
+        .hotspot-label {
+            position: absolute;
+            z-index: 10;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            transition: transform 0.18s ease, opacity 0.2s ease;
+        }
+        .hotspot-label:hover {
+            transform: translate(-50%, -50%) scale(1.08);
+            z-index: 20;
+        }
+        .hotspot-num {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #7c3aed;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.24);
+        }
+        .hotspot-active .hotspot-num {
+            background: #0284c7;
+            box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.28);
+        }
+
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar { width: 5px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(148, 163, 184, 0.2); }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.65); border-radius: 999px; }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- 3D Projected Hotspots Layer -->
+    <div id="hotspots-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- UI Overlay -->
+    <div class="fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-2.5 sm:p-3.5">
+
+        <!-- TOP BAR: Title, Language Switcher & Quick Actions -->
+        <header class="flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+            <!-- Brand / Title -->
+            <div class="glass-panel rounded-xl px-3 py-2 flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-violet-100 border border-violet-300 flex items-center justify-center text-violet-700 shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="app-title" class="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-tight">Трансформатор Тесла 3D</h1>
+                    <p id="app-subtitle" class="text-[11px] text-slate-500 hidden sm:block">Резонанс и беспроводная энергия</p>
+                </div>
+            </div>
+
+            <!-- Language Switcher & Quick Toggles -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <!-- Segmented Language Switcher [РУС | ҚАЗ | ENG] -->
+                <div class="glass-panel rounded-xl p-1 flex items-center gap-0.5" role="group" aria-label="Language switcher">
+                    <button data-lang="ru" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-violet-600 text-white shadow-sm transition">РУС</button>
+                    <button data-lang="kk" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition">ҚАЗ</button>
+                    <button data-lang="en" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition">ENG</button>
+                </div>
+
+                <!-- Quick Toggles -->
+                <div class="glass-panel rounded-xl p-1 flex flex-wrap items-center gap-1">
+                    <button id="btn-tour-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-violet-100 hover:bg-violet-200 text-violet-800 border border-violet-300 transition flex items-center gap-1">
+                        <span>🧭</span>
+                        <span class="hidden md:inline" id="label-tour-top">Экскурсия</span>
+                    </button>
+                    <button id="btn-xray-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-sky-100 hover:bg-sky-200 text-sky-800 border border-sky-300 transition flex items-center gap-1">
+                        <span>✂️</span>
+                        <span class="hidden sm:inline" id="label-xray">Разрез</span>
+                    </button>
+                    <button id="btn-field-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-indigo-100 hover:bg-indigo-200 text-indigo-800 border border-indigo-300 transition flex items-center gap-1">
+                        <span>📡</span>
+                        <span class="hidden sm:inline" id="label-field">Поле</span>
+                    </button>
+                    <button id="btn-darkmode" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span id="icon-darkmode">🌙</span>
+                        <span class="hidden sm:inline" id="label-darkmode">Тёмный зал</span>
+                    </button>
+                    <button id="btn-eco" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 transition flex items-center gap-1">
+                        <span>🛡️</span>
+                        <span class="hidden lg:inline" id="label-eco">Безопасность</span>
+                    </button>
+                    <button id="btn-sound" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span id="icon-sound">🔇</span>
+                        <span class="hidden xl:inline" id="label-sound">Звук</span>
+                    </button>
+                    <button id="btn-reset-view" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span>↺</span>
+                        <span class="hidden xl:inline" id="label-reset">Сброс</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- MIDDLE ROW: Left Telemetry + Resonance Graph & Right Control Panel -->
+        <div class="flex-1 flex items-start justify-between gap-3 my-2 overflow-hidden">
+
+            <!-- LEFT COLUMN: Compact Telemetry + Live Resonance Curve -->
+            <aside class="pointer-events-auto flex flex-col gap-2.5 w-64 sm:w-72">
+                <div class="glass-panel rounded-xl overflow-hidden">
+                    <div class="px-3 py-2 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                        <div class="flex items-center gap-2">
+                            <span id="tel-led" class="w-2 h-2 rounded-full bg-violet-500"></span>
+                            <h2 id="hdr-tel" class="text-[11px] font-bold uppercase tracking-wider text-slate-700">Телеметрия</h2>
+                        </div>
+                        <span id="tel-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">Резонанс!</span>
+                    </div>
+
+                    <div class="p-3 space-y-2 text-xs">
+                        <!-- Frequencies f1 & f2 -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-f1" class="text-[10px] uppercase text-slate-500 font-semibold">Контур 1 (f₁)</div>
+                                <div class="font-mono font-extrabold text-violet-600 text-sm"><span id="tel-f1">150.4</span> <span id="unit-khz-1" class="text-[10px] font-normal">кГц</span></div>
+                            </div>
+                            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-f2" class="text-[10px] uppercase text-slate-500 font-semibold">Контур 2 (f₂)</div>
+                                <div class="font-mono font-extrabold text-sky-600 text-sm">150.0 <span id="unit-khz-2" class="text-[10px] font-normal">кГц</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Output Voltage & Spark Length -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-vout" class="text-[10px] uppercase text-slate-500 font-semibold">Напряжение</div>
+                                <div class="font-mono font-extrabold text-amber-600 text-sm"><span id="tel-vout">360</span> <span id="unit-kv" class="text-[10px] font-normal">кВ</span></div>
+                            </div>
+                            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-spark" class="text-[10px] uppercase text-slate-500 font-semibold">Длина искры</div>
+                                <div class="font-mono font-bold text-rose-600 text-sm"><span id="tel-spark">90</span> <span id="unit-cm" class="text-[10px] font-normal">см</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Wireless Lamp Glow -->
+                        <div class="flex items-center justify-between px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                            <span id="lbl-lamp" class="text-[11px] font-semibold text-slate-600">Свечение лампы:</span>
+                            <span class="font-mono font-extrabold text-cyan-600"><span id="tel-lamp">40</span>%</span>
+                        </div>
+
+                        <!-- Live 2D Resonance Curve Canvas -->
+                        <div class="pt-1">
+                            <canvas id="res-canvas" width="250" height="82" class="block w-full h-[82px] rounded-lg border border-slate-300 bg-slate-950"></canvas>
+                        </div>
+
+                        <!-- Clean Formulas -->
+                        <div class="pt-1.5 border-t border-slate-200 font-mono text-[10.5px] text-slate-700 space-y-0.5">
+                            <div>f = 1 / (2π√(LC))</div>
+                            <div>E_проб ≈ 30 кВ/см</div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- RIGHT COLUMN: Collapsible Control Panel -->
+            <aside class="pointer-events-auto flex flex-col max-h-full w-72 sm:w-80 ml-auto">
+                <div class="glass-panel rounded-xl overflow-hidden flex flex-col max-h-[calc(100vh-190px)]">
+                    <div class="px-3.5 py-2 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                            <h2 id="hdr-ctrl" class="text-xs font-bold uppercase tracking-wider text-slate-700">Пульт управления</h2>
+                        </div>
+                        <button id="toggle-ctrl-btn" class="text-[11px] text-slate-500 hover:text-slate-900 px-1.5 py-0.5 rounded bg-slate-200/70">Свернуть</button>
+                    </div>
+
+                    <div id="ctrl-body" class="p-3.5 overflow-y-auto custom-scroll space-y-3">
+
+                        <!-- Slider 1: Primary Capacitance C1 (10-60 nF) -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span id="lbl-c1" class="text-slate-700 font-semibold">Ёмкость C₁</span>
+                                <span class="font-mono font-bold text-violet-600"><span id="val-c1">28.0</span> <span id="unit-nf">нФ</span></span>
+                            </div>
+                            <input type="range" id="slider-c1" min="10" max="60" step="0.5" value="28">
+                        </div>
+
+                        <!-- Slider 2: Primary Inductance L1 (15-65 µH) -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span id="lbl-l1" class="text-slate-700 font-semibold">Индуктивность L₁</span>
+                                <span class="font-mono font-bold text-sky-600"><span id="val-l1">40.0</span> <span id="unit-uh">мкГн</span></span>
+                            </div>
+                            <input type="range" id="slider-l1" class="sky-slider" min="15" max="65" step="0.5" value="40">
+                        </div>
+
+                        <!-- Slider 3: Input Power / Voltage (0-100%) -->
+                        <div class="pt-2 border-t border-slate-200">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span id="lbl-power" class="text-slate-700 font-semibold">Мощность накачки</span>
+                                <span class="font-mono font-bold text-amber-600"><span id="val-power">75</span>%</span>
+                            </div>
+                            <input type="range" id="slider-power" class="amber-slider" min="0" max="100" step="1" value="75">
+                        </div>
+
+                        <!-- Slider 4: Wireless Lamp Distance r (0.5-4.0 m) -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span id="lbl-dist" class="text-slate-700 font-semibold">Расстояние лампы (r)</span>
+                                <span class="font-mono font-bold text-teal-600"><span id="val-dist">1.5</span> <span id="unit-m">м</span></span>
+                            </div>
+                            <input type="range" id="slider-dist" class="teal-slider" min="0.5" max="4.0" step="0.1" value="1.5">
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200">
+                            <button id="btn-autotune" class="py-2 px-2 rounded-lg bg-violet-600 hover:bg-violet-700 active:scale-95 text-xs font-bold text-white shadow-sm transition">
+                                ⚡ Авторезонанс
+                            </button>
+                            <button id="btn-stop" class="py-2 px-2 rounded-lg bg-rose-600 hover:bg-rose-700 active:scale-95 text-xs font-bold text-white shadow-sm transition">
+                                🛑 Стоп
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- BOTTOM-CENTER: Interactive Guided Tour Bar (7 Stations) -->
+        <section id="tour-bar" class="pointer-events-auto glass-panel rounded-xl p-3 w-full max-w-3xl mx-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-2">
+                    <span id="tour-step-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-violet-100 text-violet-800 border border-violet-300">Станция 1 из 7</span>
+                    <h3 id="tour-title" class="text-xs sm:text-sm font-bold text-slate-900">1. Высоковольтный источник и конденсатор (C₁)</h3>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-tour-prev" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-semibold text-slate-700 transition">← Назад</button>
+                    <button id="btn-tour-next" class="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 text-xs font-semibold text-white shadow-sm transition">Далее →</button>
+                    <button id="btn-tour-close" title="Close" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 hover:text-rose-700 border border-slate-300 text-xs font-bold text-slate-500 transition">✕</button>
+                </div>
+            </div>
+            <p id="tour-desc" class="text-xs text-slate-600 leading-relaxed"></p>
+        </section>
+    </div>
+
+    <!-- MODAL WINDOW: "🛡️ Безопасность и экология" -->
+    <div id="eco-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 backdrop-blur-sm">
+        <div class="glass-panel rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-emerald-400/60 shadow-2xl">
+            <!-- Modal Header -->
+            <div class="px-5 py-3.5 border-b border-slate-200 bg-emerald-50/90 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-100 border border-emerald-300 flex items-center justify-center text-lg">🛡️</div>
+                    <div>
+                        <h2 id="eco-title" class="text-sm sm:text-base font-bold text-slate-900 leading-tight">Безопасность и экология трансформатора Тесла</h2>
+                        <p id="eco-subtitle" class="text-[11px] text-emerald-700 font-medium">Высоковольтные дуги, озон (O₃), ЭМП и КПД беспроводной передачи</p>
+                    </div>
+                </div>
+                <button id="btn-eco-close" aria-label="Close" class="w-8 h-8 rounded-lg bg-white hover:bg-rose-100 hover:text-rose-700 text-slate-600 border border-slate-300 transition flex items-center justify-center text-sm font-bold">✕</button>
+            </div>
+
+            <!-- Modal Scrollable Content -->
+            <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4">
+                <!-- Live Safety & Ozone Telemetry -->
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span id="eco-live-title" class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Живой мониторинг безопасности</span>
+                        <span id="eco-ozone-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">Повышенный озон</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                        <div class="p-2.5 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="eco-lbl-o3" class="text-[10px] uppercase text-slate-500 font-semibold">Озон (O₃) и NOₓ</div>
+                            <div id="eco-val-o3" class="text-sm font-extrabold text-violet-600 mt-0.5">0.135 ppm</div>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="eco-lbl-emf" class="text-[10px] uppercase text-slate-500 font-semibold">ВЧ ЭМП / Помехи</div>
+                            <div id="eco-val-emf" class="text-sm font-extrabold text-amber-600 mt-0.5">Высокие (150 кГц)</div>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="eco-lbl-safe-d" class="text-[10px] uppercase text-slate-500 font-semibold">Безопасная дистанция</div>
+                            <div id="eco-val-safe-d" class="text-sm font-extrabold text-rose-600 mt-0.5">&gt; 2.2 м</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Two Columns: Safety Rules & Ecology/Efficiency -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="rounded-xl bg-rose-50/75 border border-rose-200 p-3.5">
+                        <h3 id="eco-rules-title" class="text-xs font-bold uppercase tracking-wider text-rose-800 mb-2">⚠️ Правила безопасности</h3>
+                        <ul id="eco-rules-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                    </div>
+                    <div class="rounded-xl bg-emerald-50/75 border border-emerald-200 p-3.5">
+                        <h3 id="eco-eff-title" class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2">🌿 Экология и КПД</h3>
+                        <ul id="eco-eff-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 0. CONSTANTS & TRILINGUAL LOCALIZATION (РУС | ҚАЗ | ENG)
+        // =========================================================================
+        const F2_KHZ = 150.0; // Fixed secondary natural frequency (kHz)
+        const Q_FACTOR = 12.0; // Resonance sharpness
+
+        const i18n = {
+            ru: {
+                pageTitle: "Трансформатор Тесла 3D — Резонанс и беспроводная энергия",
+                appTitle: "Трансформатор Тесла 3D",
+                appSubtitle: "Резонанс и беспроводная энергия",
+                tourBtn: "Экскурсия",
+                xrayBtn: "Разрез",
+                fieldBtn: "Поле",
+                darkOn: "Светлый зал",
+                darkOff: "Тёмный зал",
+                ecoBtn: "Безопасность",
+                soundBtn: "Звук",
+                resetBtn: "Сброс",
+                hdrTel: "Телеметрия",
+                lblF1: "Контур 1 (f₁)",
+                lblF2: "Контур 2 (f₂)",
+                unitKhz: "кГц",
+                lblVout: "Напряжение",
+                unitKv: "кВ",
+                lblSpark: "Длина искры",
+                unitCm: "см",
+                lblLamp: "Свечение лампы:",
+                stRes: "Резонанс!",
+                stDetune: "Расстройка",
+                stOff: "Выключен",
+                hdrCtrl: "Пульт управления",
+                collapse: "Свернуть",
+                expand: "Развернуть",
+                lblC1: "Ёмкость C₁",
+                unitNf: "нФ",
+                lblL1: "Индуктивность L₁",
+                unitUh: "мкГн",
+                lblPower: "Мощность накачки",
+                lblDist: "Расстояние лампы (r)",
+                unitM: "м",
+                btnAuto: "⚡ Авторезонанс",
+                btnStop: "🛑 Стоп",
+                prev: "← Назад",
+                next: "Далее →",
+                stepOf: (a, b) => `Станция ${a} из ${b}`,
+                eco: {
+                    title: "Безопасность и экология трансформатора Тесла",
+                    subtitle: "Высоковольтные дуги, озон (O₃), ЭМП и КПД беспроводной передачи",
+                    liveTitle: "Живой мониторинг безопасности",
+                    lblO3: "Озон (O₃) и NOₓ",
+                    lblEmf: "ВЧ ЭМП / Помехи",
+                    lblSafeD: "Безопасная дистанция",
+                    o3Safe: "Безопасно",
+                    o3Elev: "Повышенный озон",
+                    o3Vent: "Нужна вентиляция!",
+                    emfLow: "Низкие",
+                    emfMed: "Умеренные",
+                    emfHigh: "Высокие (150 кГц)",
+                    rulesTitle: "⚠️ Правила безопасности",
+                    rules: [
+                        "Высоковольтные дуги вызывают глубокие ВЧ-ожоги (скин-эффект защищает от фибрилляции лишь частично!).",
+                        "Клетка Фарадея (кольчуга) отводит ток по поверхности, не пропуская его внутрь тела.",
+                        "Сильное ВЧ-поле выводит из строя смартфоны, ноутбуки и смертельно опасно для кардиостимуляторов."
+                    ],
+                    effTitle: "🌿 Экология и КПД",
+                    eff: [
+                        "Коронные разряды и молнии расщепляют O₂ и N₂, образуя токсичный приземный озон (O₃) и оксиды азота (NOₓ).",
+                        "Открытая передача энергии катушкой Тесла теряет >90% мощности на излучение и нагрев воздуха.",
+                        "Современная беспроводная зарядка (Qi, зарядка электромобилей) использует ближний магнитный резонанс с КПД до 90%."
+                    ]
+                },
+                stations: [
+                    { short: "Конденсатор C₁", title: "1. Высоковольтный источник и конденсатор (C₁)", desc: "Сетевой высоковольтный трансформатор заряжает батарею конденсаторов C₁ до нескольких киловольт. Вместе с первичной катушкой L₁ они образуют колебательный контур с частотой f₁ = 1 / (2π√(L₁C₁))." },
+                    { short: "Разрядник", title: "2. Искровой разрядник (Spark Gap)", desc: "Когда напряжение на C₁ достигает порога пробоя воздуха, между электродами проскакивает яркая искра. Она действует как сверхбыстрый ключ, замыкая первичный колебательный контур." },
+                    { short: "Катушка L₁", title: "3. Первичная катушка (L₁)", desc: "Несколько витков толстой медной трубки выдерживают импульсные токи в сотни ампер. Переменный ток в L₁ создаёт мощное высокочастотное магнитное поле, индуцирующее ток во вторичной катушке." },
+                    { short: "Катушка L₂", title: "4. Вторичная резонансная катушка (L₂)", desc: "Тысячи витков тонкого медного провода образуют контур с собственной частотой f₂ = 150 кГц. При совпадении f₁ = f₂ наступает резонанс, и напряжение вырастает до сотен киловольт!" },
+                    { short: "Тороид и молнии", title: "5. Тороид и стримеры (Молнии)", desc: "Гладкий металлический тороид наверху накапливает заряд и сглаживает поле. Когда напряжённость у поверхности превышает пробой воздуха (~30 кВ/см), в воздух вырываются ветвящиеся молнии-стримеры." },
+                    { short: "Беспроводная лампа", title: "6. Беспроводная газоразрядная лампа", desc: "Переменное электрическое поле вокруг катушки ионизирует газ внутри стеклянной трубки без единого провода! Подвигайте ползунок «Расстояние r», чтобы увидеть закон обратных квадратов." },
+                    { short: "ЭМ-поле", title: "7. Электромагнитное поле и заземление", desc: "Нижний конец вторичной катушки надёжно заземлён. Включите кнопку «📡 Поле», чтобы увидеть пульсирующие волны электромагнитного поля, а заземлённый стержень слева притягивает мощные дуги." }
+                ]
+            },
+            kk: {
+                pageTitle: "Тесла трансформаторы 3D — Резонанс және сымсыз энергия",
+                appTitle: "Тесла трансформаторы 3D",
+                appSubtitle: "Резонанс және сымсыз энергия",
+                tourBtn: "Экскурсия",
+                xrayBtn: "Қима",
+                fieldBtn: "Өріс",
+                darkOn: "Жарық зал",
+                darkOff: "Қараңғы зал",
+                ecoBtn: "Қауіпсіздік",
+                soundBtn: "Дыбыс",
+                resetBtn: "Қалпына",
+                hdrTel: "Телеметрия",
+                lblF1: "1-контур (f₁)",
+                lblF2: "2-контур (f₂)",
+                unitKhz: "кГц",
+                lblVout: "Кернеу",
+                unitKv: "кВ",
+                lblSpark: "Ұшқын ұзынд.",
+                unitCm: "см",
+                lblLamp: "Шам жарығы:",
+                stRes: "Резонанс!",
+                stDetune: "Сәйкессіздік",
+                stOff: "Өшірулі",
+                hdrCtrl: "Басқару пульті",
+                collapse: "Жию",
+                expand: "Ашу",
+                lblC1: "Сыйымдылық C₁",
+                unitNf: "нФ",
+                lblL1: "Индуктивтілік L₁",
+                unitUh: "мкГн",
+                lblPower: "Қорек қуаты",
+                lblDist: "Шам қашықтығы (r)",
+                unitM: "м",
+                btnAuto: "⚡ Авторезонанс",
+                btnStop: "🛑 Тоқтату",
+                prev: "← Артқа",
+                next: "Келесі →",
+                stepOf: (a, b) => `${b} ішінен ${a}-станция`,
+                eco: {
+                    title: "Тесла трансформаторының қауіпсіздігі мен экологиясы",
+                    subtitle: "Жоғары вольтты доғалар, озон (O₃), ЭМӨ және сымсыз беру ПӘК-і",
+                    liveTitle: "Тікелей қауіпсіздік мониторингі",
+                    lblO3: "Озон (O₃) және NOₓ",
+                    lblEmf: "ЖЖ ЭМӨ / Кедергі",
+                    lblSafeD: "Қауіпсіз қашықтық",
+                    o3Safe: "Қауіпсіз",
+                    o3Elev: "Озон жоғарылады",
+                    o3Vent: "Желдету қажет!",
+                    emfLow: "Төмен",
+                    emfMed: "Орташа",
+                    emfHigh: "Жоғары (150 кГц)",
+                    rulesTitle: "⚠️ Қауіпсіздік ережелері",
+                    rules: [
+                        "Жоғары вольтты доғалар терең ЖЖ-күйіктер тудырады.",
+                        "Фарадей торы токты дененің сыртқы бетімен өткізіп, ішке жібермейді.",
+                        "Күшті ЖЖ-өріс электрониканы істен шығарады және кардиостимуляторларға өте қауіпті."
+                    ],
+                    effTitle: "🌿 Экология және ПӘК",
+                    eff: [
+                        "Тәж разрядтары ауада улы озон (O₃) мен азот оксидтерін (NOₓ) түзеді.",
+                        "Тесла катушкасымен ашық энергия тарату қуаттың >90%-ын жоғалтады.",
+                        "Заманауи сымсыз зарядтау (Qi, электромобильдер) 90%-ға дейін ПӘК-пен жұмыс істейді."
+                    ]
+                },
+                stations: [
+                    { short: "Конденсатор C₁", title: "1. Жоғары вольтты көз және конденсатор (C₁)", desc: "Трансформатор C₁ конденсаторын бірнеше киловольтқа дейін зарядтайды. L₁ катушкасымен бірге f₁ = 1 / (2π√(L₁C₁)) тербелмелі контурын құрайды." },
+                    { short: "Разрядтағыш", title: "2. Ұшқын разрядтағыш (Spark Gap)", desc: "C₁ кернеуі ауа тесілу шегіне жеткенде электродтар арасында жарқын ұшқын өтіп, бастапқы контурды тұйықтайды." },
+                    { short: "L₁ катушкасы", title: "3. Бастапқы катушка (L₁)", desc: "Қалың мыс түтіктің бірнеше орамы жүздеген ампер импульстік токты өткізіп, екінші катушкада ток тудыратын өріс жасайды." },
+                    { short: "L₂ катушкасы", title: "4. Екінші резонанстық катушка (L₂)", desc: "Жіңішке мыс сымның мыңдаған орамы f₂ = 150 кГц жиілігіне бапталған. f₁ = f₂ болғанда резонанс туып, кернеу жүздеген киловольтқа жетеді!" },
+                    { short: "Тороид және найзағай", title: "5. Тороид және стримерлер (Найзағай)", desc: "Жоғарғы металл тороид заряд жинайды. Өріс кернеулігі ~30 кВ/см асқанда ауаға тармақталған найзағайлар атылады." },
+                    { short: "Сымсыз шам", title: "6. Сымсыз газразрядты шам", desc: "Айнымалы электр өрісі шыны түтік ішіндегі газды сымсыз иондап, жарқыратады! «Қашықтық r» сырғытпасын жылжытып көріңіз." },
+                    { short: "ЭМ-өріс", title: "7. Электрмагниттік өріс және жерге тұйықтау", desc: "Екінші катушканың төменгі ұшы жерге тұйықталған. «📡 Өріс» батырмасын қосып, таралатын электромагниттік толқындарды бақылаңыз." }
+                ]
+            },
+            en: {
+                pageTitle: "Tesla Coil 3D — Resonance & Wireless Power Simulator",
+                appTitle: "Tesla Coil 3D",
+                appSubtitle: "Resonance & Wireless Energy Transfer",
+                tourBtn: "Tour",
+                xrayBtn: "Cutaway",
+                fieldBtn: "EM Field",
+                darkOn: "Light Lab",
+                darkOff: "Dark Lab",
+                ecoBtn: "Safety",
+                soundBtn: "Sound",
+                resetBtn: "Reset",
+                hdrTel: "Telemetry",
+                lblF1: "Primary (f₁)",
+                lblF2: "Secondary (f₂)",
+                unitKhz: "kHz",
+                lblVout: "Output Voltage",
+                unitKv: "kV",
+                lblSpark: "Spark Length",
+                unitCm: "cm",
+                lblLamp: "Lamp Glow:",
+                stRes: "Resonance!",
+                stDetune: "Detuned",
+                stOff: "Off",
+                hdrCtrl: "Control Panel",
+                collapse: "Hide",
+                expand: "Show",
+                lblC1: "Capacitance C₁",
+                unitNf: "nF",
+                lblL1: "Inductance L₁",
+                unitUh: "µH",
+                lblPower: "Input Power",
+                lblDist: "Lamp Distance (r)",
+                unitM: "m",
+                btnAuto: "⚡ Auto-Resonance",
+                btnStop: "🛑 Stop",
+                prev: "← Prev",
+                next: "Next →",
+                stepOf: (a, b) => `Station ${a} of ${b}`,
+                eco: {
+                    title: "Tesla Coil Safety & Ecology",
+                    subtitle: "High-voltage arcs, ozone (O₃), EMF interference, and wireless efficiency",
+                    liveTitle: "Live Safety Monitoring",
+                    lblO3: "Ozone (O₃) & NOₓ",
+                    lblEmf: "HF EMF / RF Noise",
+                    lblSafeD: "Safe Distance",
+                    o3Safe: "Safe",
+                    o3Elev: "Elevated Ozone",
+                    o3Vent: "Ventilation Needed!",
+                    emfLow: "Low",
+                    emfMed: "Moderate",
+                    emfHigh: "High (150 kHz)",
+                    rulesTitle: "⚠️ Safety Rules",
+                    rules: [
+                        "High-voltage HF arcs cause deep RF burns (skin effect does not make Tesla arcs harmless!).",
+                        "A Faraday cage suit safely routes high-voltage current around the outside of the body.",
+                        "Strong RF fields can destroy electronics and are hazardous to pacemakers."
+                    ],
+                    effTitle: "🌿 Ecology & Efficiency",
+                    eff: [
+                        "Corona discharges split O₂ and N₂, generating toxic ground-level ozone (O₃) and nitrogen oxides (NOₓ).",
+                        "Open-air Tesla wireless power loses >90% of its energy to radiation and air heating.",
+                        "Modern wireless charging (Qi, EV pads) uses tightly coupled magnetic resonance at up to 90% efficiency."
+                    ]
+                },
+                stations: [
+                    { short: "Capacitor C₁", title: "1. HV Power Supply & Capacitor (C₁)", desc: "The high-voltage transformer charges capacitor bank C₁ to several kilovolts. Together with primary coil L₁, it forms an LC tank oscillating at f₁ = 1 / (2π√(L₁C₁))." },
+                    { short: "Spark Gap", title: "2. Spark Gap Switch", desc: "When voltage across C₁ exceeds air breakdown, a bright arc jumps between the electrodes, acting as an ultra-fast switch that rings the primary LC circuit." },
+                    { short: "Primary L₁", title: "3. Primary Coil (L₁)", desc: "A conical helix of thick copper tubing carries hundreds of amps of pulsed current, generating a strong oscillating magnetic field that couples into the secondary." },
+                    { short: "Secondary L₂", title: "4. Secondary Resonant Coil (L₂)", desc: "Thousands of fine copper turns resonate at f₂ = 150.0 kHz. When f₁ matches f₂, resonant voltage multiplication boosts the output to hundreds of kilovolts!" },
+                    { short: "Toroid & Arcs", title: "5. Top-Load Toroid & Streamers", desc: "The polished aluminum toroid stores charge and shapes the electric field. Once field strength exceeds ~30 kV/cm, jagged plasma streamers erupt into the air." },
+                    { short: "Wireless Lamp", title: "6. Wireless Gas-Discharge Lamp", desc: "The alternating electric field ionizes gas inside the glass fluorescent tube with zero wires! Move the 'Lamp Distance r' slider to observe the inverse-square drop-off." },
+                    { short: "EM Field", title: "7. Electromagnetic Field & Grounding", desc: "The bottom of L₂ is tied to earth ground. Toggle '📡 EM Field' to visualize expanding electromagnetic waves, while the grounded sphere on the left attracts strong arcs." }
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 1. STATE & TOUR STATIONS
+        // =========================================================================
+        const defaultCam = { pos: [7.6, 5.2, 10.6], target: [0.6, 2.2, 0] };
+
+        const state = {
+            lang: 'ru',
+            c1: 28.0,           // nF (10 - 60)
+            l1: 40.0,           // µH (15 - 65)
+            power: 75,          // 0 - 100%
+            lampDist: 1.5,      // 0.5 - 4.0 m
+            xray: true,
+            showField: true,
+            darkMode: false,
+            soundOn: false,
+            activeStation: 0,
+
+            // Computed physics
+            f1: 150.4,          // kHz
+            resFactor: 0.99,    // 0..1
+            vOut: 360,          // kV
+            sparkCm: 90,        // cm
+            lampGlow: 40,       // 0..100%
+            isResonant: true
+        };
+
+        const tourStations = [
+            { id: 0, camPos: [3.2, 1.8, 4.6],  target: [-0.4, 0.6, 0.3], labelPos: [-0.7, 0.7, 0.5] },
+            { id: 1, camPos: [2.6, 1.5, 3.8],  target: [0.6, 0.65, 0.7], labelPos: [0.7, 0.85, 0.8] },
+            { id: 2, camPos: [3.8, 2.5, 4.4],  target: [0, 1.5, 0],      labelPos: [1.1, 1.6, 0.5] },
+            { id: 3, camPos: [4.6, 3.4, 5.2],  target: [0, 3.0, 0],      labelPos: [0, 3.2, 0.7] },
+            { id: 4, camPos: [5.4, 5.4, 6.2],  target: [0, 4.8, 0],      labelPos: [0, 5.4, 0] },
+            { id: 5, camPos: [5.8, 3.2, 6.5],  target: [3.2, 2.0, 0.4],  labelPos: [3.2, 3.5, 0.4] },
+            { id: 6, camPos: [-4.8, 4.2, 7.6], target: [-1.5, 2.6, 0],   labelPos: [-3.4, 3.6, 0] }
+        ];
+
+        // =========================================================================
+        // 2. THREE.JS SCENE SETUP
+        // =========================================================================
+        let scene, camera, renderer, controls;
+        let hemiLight, dirLight, arcLight, sparkLight, lampLight;
+        let baseHousingMesh, sparkArcMesh;
+        let lightningCoreLines, lightningGlowLines;
+        let emRings = [];
+        let wirelessStationGroup, tubePlasmaMat, miniBulbMat;
+
+        const camTransition = {
+            active: false,
+            targetPos: new THREE.Vector3(),
+            targetLook: new THREE.Vector3()
+        };
+
+        function createCopperCoilTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            for (let y = 0; y < 256; y += 2) {
+                ctx.fillStyle = (y % 4 === 0) ? '#b45309' : '#d97706';
+                ctx.fillRect(0, y, 64, 2);
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(1, 5);
+            return tex;
+        }
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xeef2f7);
+            scene.fog = new THREE.FogExp2(0xeef2f7, 0.015);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 180);
+            camera.position.set(...defaultCam.pos);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.maxPolarAngle = Math.PI / 2 - 0.02;
+            controls.minDistance = 2.5;
+            controls.maxDistance = 36;
+            controls.target.set(...defaultCam.target);
+
+            controls.addEventListener('start', () => {
+                camTransition.active = false;
+            });
+
+            setupLights();
+            buildLabFloor();
+            buildTeslaCoil();
+            buildGroundRod();
+            buildWirelessStation();
+            buildLightningAndEMField();
+            createHotspotsUI();
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function setupLights() {
+            hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.9);
+            scene.add(hemiLight);
+
+            dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+            dirLight.position.set(10, 18, 12);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            scene.add(dirLight);
+
+            // Flickering High-Voltage Arc Light at Toroid
+            arcLight = new THREE.PointLight(0x818cf8, 0, 16);
+            arcLight.position.set(0, 5.2, 0);
+            scene.add(arcLight);
+
+            // Spark Gap Flicker Light
+            sparkLight = new THREE.PointLight(0x38bdf8, 0, 5);
+            sparkLight.position.set(0.65, 0.65, 0.7);
+            scene.add(sparkLight);
+        }
+
+        function buildLabFloor() {
+            const floor = new THREE.Mesh(
+                new THREE.PlaneGeometry(50, 50),
+                new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.85 })
+            );
+            floor.rotation.x = -Math.PI / 2;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            const grid = new THREE.GridHelper(32, 32, 0x94a3b8, 0xcbd5e1);
+            grid.position.y = 0.01;
+            scene.add(grid);
+        }
+
+        function buildTeslaCoil() {
+            // 1. Insulated Base Cabinet (Semi-transparent in X-Ray Cutaway mode)
+            const baseMat = new THREE.MeshStandardMaterial({
+                color: 0x78350f,
+                roughness: 0.7,
+                transparent: true,
+                opacity: 0.24,
+                side: THREE.DoubleSide
+            });
+            baseHousingMesh = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.15, 2.4), baseMat);
+            baseHousingMesh.position.set(0, 0.58, 0);
+            scene.add(baseHousingMesh);
+
+            // Top Insulated Deck
+            const deck = new THREE.Mesh(
+                new THREE.BoxGeometry(2.9, 0.12, 2.5),
+                new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 })
+            );
+            deck.position.set(0, 1.18, 0);
+            deck.receiveShadow = true;
+            scene.add(deck);
+
+            // Internal Component A: HV Supply Transformer Block
+            const hvTrans = new THREE.Mesh(
+                new THREE.BoxGeometry(0.95, 0.75, 0.85),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.55, roughness: 0.45 })
+            );
+            hvTrans.position.set(-0.75, 0.42, -0.4);
+            scene.add(hvTrans);
+
+            // Internal Component B: Primary Capacitor Bank (C1)
+            const capMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.4, roughness: 0.35 });
+            for (let i = 0; i < 3; i++) {
+                const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.65, 14), capMat);
+                cap.position.set(-0.65 + i * 0.36, 0.38, 0.55);
+                scene.add(cap);
+            }
+
+            // Internal Component C: Spark Gap Electrodes + Animated Flickering Spark
+            const elecMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.2 });
+            const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), elecMat);
+            e1.position.set(0.45, 0.62, 0.7);
+            const e2 = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), elecMat);
+            e2.position.set(0.85, 0.62, 0.7);
+            scene.add(e1, e2);
+
+            sparkArcMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.035, 0.035, 0.36, 8),
+                new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.95 })
+            );
+            sparkArcMesh.rotation.z = Math.PI / 2;
+            sparkArcMesh.position.set(0.65, 0.62, 0.7);
+            scene.add(sparkArcMesh);
+
+            // 2. Primary Coil (L1): Conical Helix of Thick Shiny Copper Tubing (6 turns)
+            const helixPts = [];
+            const turns = 6;
+            for (let i = 0; i <= 140; i++) {
+                const t = i / 140;
+                const a = t * turns * Math.PI * 2;
+                const r = 0.68 + t * 0.62;
+                const y = 1.32 + t * 0.68;
+                helixPts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+            }
+            const primaryCurve = new THREE.CatmullRomCurve3(helixPts);
+            const copperMat = new THREE.MeshStandardMaterial({ color: 0xea580c, metalness: 0.88, roughness: 0.22 });
+            const primaryCoil = new THREE.Mesh(new THREE.TubeGeometry(primaryCurve, 140, 0.042, 10, false), copperMat);
+            primaryCoil.castShadow = true;
+            scene.add(primaryCoil);
+
+            // 3. Secondary Coil (L2): Tall Vertical Cylinder wound with fine copper wire
+            const secCoil = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.42, 0.42, 3.25, 32),
+                new THREE.MeshStandardMaterial({
+                    map: createCopperCoilTexture(),
+                    metalness: 0.72,
+                    roughness: 0.32
+                })
+            );
+            secCoil.position.set(0, 2.88, 0);
+            secCoil.castShadow = true;
+            scene.add(secCoil);
+
+            // 4. Top-Load Toroid: Sleek Polished Silver/Aluminum Torus
+            const toroidMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.14 });
+            const toroid = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.28, 22, 48), toroidMat);
+            toroid.rotation.x = Math.PI / 2;
+            toroid.position.set(0, 4.75, 0);
+            toroid.castShadow = true;
+            scene.add(toroid);
+
+            const capDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.16, 24), toroidMat);
+            capDisc.position.set(0, 4.75, 0);
+            scene.add(capDisc);
+
+            // Breakout Point needle on Toroid
+            const breakout = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.28, 8), toroidMat);
+            breakout.rotation.z = Math.PI / 2;
+            breakout.position.set(-1.26, 4.75, 0);
+            scene.add(breakout);
+        }
+
+        function buildGroundRod() {
+            const metalMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8, roughness: 0.25 });
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.4, 0.15, 16), metalMat);
+            base.position.set(-3.4, 0.08, 0);
+            const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 3.2, 12), metalMat);
+            rod.position.set(-3.4, 1.65, 0);
+            const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 18), metalMat);
+            sphere.position.set(-3.4, 3.3, 0);
+            scene.add(base, rod, sphere);
+        }
+
+        function buildWirelessStation() {
+            wirelessStationGroup = new THREE.Group();
+            wirelessStationGroup.position.set(3.2, 0, 0.4);
+
+            // Insulated stand
+            const standMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 });
+            const base = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.14, 1.3), standMat);
+            base.position.y = 0.07;
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.4, 10), standMat);
+            post.position.set(0, 0.75, -0.25);
+            wirelessStationGroup.add(base, post);
+
+            // Fluorescent / Neon Gas-Discharge Glass Tube
+            tubePlasmaMat = new THREE.MeshStandardMaterial({
+                color: 0xe2e8f0,
+                emissive: 0x22d3ee,
+                emissiveIntensity: 0.0,
+                roughness: 0.15,
+                transparent: true,
+                opacity: 0.9
+            });
+            const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 2.2, 16), tubePlasmaMat);
+            tube.position.set(0, 2.3, -0.25);
+            wirelessStationGroup.add(tube);
+
+            const capMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7 });
+            const cTop = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 14), capMat);
+            cTop.position.set(0, 3.42, -0.25);
+            const cBot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 14), capMat);
+            cBot.position.set(0, 1.18, -0.25);
+            wirelessStationGroup.add(cTop, cBot);
+
+            lampLight = new THREE.PointLight(0x22d3ee, 0, 6);
+            lampLight.position.set(0, 2.3, -0.25);
+            wirelessStationGroup.add(lampLight);
+
+            // Mini Receiving Coil + Small Bulb on same stand
+            const miniCoil = new THREE.Mesh(
+                new THREE.TorusGeometry(0.28, 0.04, 10, 24),
+                new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.8, roughness: 0.25 })
+            );
+            miniCoil.position.set(0, 0.65, 0.35);
+            wirelessStationGroup.add(miniCoil);
+
+            miniBulbMat = new THREE.MeshStandardMaterial({
+                color: 0xfef9c3,
+                emissive: 0xfbbf24,
+                emissiveIntensity: 0
+            });
+            const miniBulb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 14), miniBulbMat);
+            miniBulb.position.set(0, 1.05, 0.35);
+            wirelessStationGroup.add(miniBulb);
+
+            scene.add(wirelessStationGroup);
+        }
+
+        function buildLightningAndEMField() {
+            // Dynamic 3D Lightning Buffer (up to 160 segments)
+            const maxVerts = 320;
+            const coreGeo = new THREE.BufferGeometry();
+            coreGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(maxVerts * 3), 3));
+            lightningCoreLines = new THREE.LineSegments(coreGeo, new THREE.LineBasicMaterial({ color: 0xe0f2fe }));
+            scene.add(lightningCoreLines);
+
+            const glowGeo = new THREE.BufferGeometry();
+            glowGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(maxVerts * 3), 3));
+            lightningGlowLines = new THREE.LineSegments(glowGeo, new THREE.LineBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.75 }));
+            scene.add(lightningGlowLines);
+
+            // 4 Expanding 3D Electromagnetic Field Toroidal Rings
+            for (let i = 0; i < 4; i++) {
+                const rMat = new THREE.MeshBasicMaterial({
+                    color: 0x38bdf8,
+                    transparent: true,
+                    opacity: 0,
+                    side: THREE.DoubleSide
+                });
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.035, 8, 48), rMat);
+                ring.rotation.x = Math.PI / 2;
+                ring.position.set(0, 3.2, 0);
+                scene.add(ring);
+                emRings.push({ mesh: ring, mat: rMat, life: i / 4 });
+            }
+        }
+
+        // Procedural Jagged 3D Lightning Generator
+        function updateLightningArcs() {
+            const active = state.vOut > 40;
+            lightningCoreLines.visible = active;
+            lightningGlowLines.visible = active;
+
+            if (!active) {
+                arcLight.intensity = 0;
+                return;
+            }
+
+            const coreAttr = lightningCoreLines.geometry.attributes.position;
+            const glowAttr = lightningGlowLines.geometry.attributes.position;
+            let vIdx = 0;
+
+            const addJaggedBolt = (pStart, pEnd, segments, jitter) => {
+                let prev = pStart.clone();
+                for (let s = 1; s <= segments; s++) {
+                    if (vIdx + 2 >= 320) return;
+                    const t = s / segments;
+                    const next = new THREE.Vector3().lerpVectors(pStart, pEnd, t);
+                    if (s < segments) {
+                        next.x += (Math.random() - 0.5) * jitter;
+                        next.y += (Math.random() - 0.5) * jitter;
+                        next.z += (Math.random() - 0.5) * jitter;
+                    }
+                    coreAttr.setXYZ(vIdx, prev.x, prev.y, prev.z);
+                    coreAttr.setXYZ(vIdx + 1, next.x, next.y, next.z);
+                    glowAttr.setXYZ(vIdx, prev.x + 0.03, prev.y + 0.03, prev.z);
+                    glowAttr.setXYZ(vIdx + 1, next.x + 0.03, next.y + 0.03, next.z);
+                    vIdx += 2;
+                    prev = next;
+                }
+            };
+
+            const intensity = state.vOut / 480;
+            const numStreamers = Math.max(2, Math.round(intensity * 6));
+            const maxLen = 0.8 + intensity * 2.4;
+
+            for (let b = 0; b < numStreamers; b++) {
+                const angle = Math.random() * Math.PI * 2;
+                const start = new THREE.Vector3(Math.cos(angle) * 1.12, 4.75, Math.sin(angle) * 1.12);
+
+                // Snap strong arc toward Grounding Sphere (-3.4, 3.3, 0) on bolt 0 if voltage is high
+                if (b === 0 && state.vOut > 240 && Math.random() < 0.72) {
+                    const gStart = new THREE.Vector3(-1.2, 4.75, 0);
+                    const gEnd = new THREE.Vector3(-3.4, 3.3, 0);
+                    addJaggedBolt(gStart, gEnd, 10, 0.42);
+                } else if (b === 1 && state.vOut > 260 && state.lampDist < 1.3 && Math.random() < 0.65) {
+                    // Snap arc toward nearby wireless lamp!
+                    const lStart = new THREE.Vector3(1.12, 4.75, 0.2);
+                    const lEnd = new THREE.Vector3(wirelessStationGroup.position.x, 3.4, 0.15);
+                    addJaggedBolt(lStart, lEnd, 9, 0.35);
+                } else {
+                    const end = start.clone().add(new THREE.Vector3(
+                        Math.cos(angle) * maxLen + (Math.random() - 0.5) * 0.8,
+                        (Math.random() - 0.2) * maxLen * 0.75,
+                        Math.sin(angle) * maxLen + (Math.random() - 0.5) * 0.8
+                    ));
+                    addJaggedBolt(start, end, 7, 0.32);
+                }
+            }
+
+            coreAttr.needsUpdate = true;
+            glowAttr.needsUpdate = true;
+            lightningCoreLines.geometry.setDrawRange(0, vIdx);
+            lightningGlowLines.geometry.setDrawRange(0, vIdx);
+
+            arcLight.intensity = intensity * (1.8 + Math.random() * 2.5);
+        }
+
+        // =========================================================================
+        // 3. 3D HOTSPOTS
+        // =========================================================================
+        const hotspotElements = [];
+
+        function createHotspotsUI() {
+            const layer = document.getElementById('hotspots-layer');
+            layer.innerHTML = '';
+            hotspotElements.length = 0;
+            const t = i18n[state.lang];
+
+            tourStations.forEach((st, idx) => {
+                const el = document.createElement('div');
+                el.className = 'hotspot-label flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/90 border border-slate-300 text-[11px] font-semibold text-slate-800 shadow-md backdrop-blur-sm';
+                el.innerHTML = `<span class="hotspot-num">${idx + 1}</span><span class="hs-txt">${t.stations[idx].short}</span>`;
+                el.addEventListener('click', () => {
+                    document.getElementById('tour-bar').classList.remove('hidden');
+                    goToStation(idx);
+                });
+                layer.appendChild(el);
+                hotspotElements.push({ el, pos: new THREE.Vector3(...st.labelPos), idx });
+            });
+        }
+
+        function updateHotspots() {
+            const w = window.innerWidth, h = window.innerHeight;
+            hotspotElements.forEach(item => {
+                // Keep Lamp hotspot synced with movable wireless station
+                if (item.idx === 5) item.pos.x = wirelessStationGroup.position.x;
+                const proj = item.pos.clone().project(camera);
+                if (proj.z > 1) {
+                    item.el.style.opacity = '0';
+                    item.el.style.pointerEvents = 'none';
+                } else {
+                    item.el.style.left = `${(proj.x * 0.5 + 0.5) * w}px`;
+                    item.el.style.top = `${(-proj.y * 0.5 + 0.5) * h}px`;
+                    item.el.style.opacity = '1';
+                    item.el.style.pointerEvents = 'auto';
+                    if (item.idx === state.activeStation) item.el.classList.add('hotspot-active');
+                    else item.el.classList.remove('hotspot-active');
+                }
+            });
+        }
+
+        // =========================================================================
+        // 4. PHYSICS MODEL, RESONANCE GRAPH & TELEMETRY
+        // =========================================================================
+        function computeResonanceFactor(f1Khz) {
+            const x = Q_FACTOR * ((f1Khz - F2_KHZ) / F2_KHZ);
+            return 1 / (1 + x * x);
+        }
+
+        function updatePhysics() {
+            const t = i18n[state.lang];
+
+            // f1 = 1 / (2π√(L1 * C1)) in kHz
+            const L_H = state.l1 * 1e-6;
+            const C_F = state.c1 * 1e-9;
+            state.f1 = (1 / (2 * Math.PI * Math.sqrt(L_H * C_F))) / 1000;
+
+            state.resFactor = computeResonanceFactor(state.f1);
+            state.isResonant = Math.abs(state.f1 - F2_KHZ) <= 4.5 && state.power > 0;
+
+            // Output Peak Voltage V_out (kV) up to 480 kV
+            state.vOut = Math.round(480 * (state.power / 100) * (0.10 + 0.90 * state.resFactor));
+
+            // Spark Length (cm)
+            state.sparkCm = state.vOut > 35 ? Math.round((state.vOut / 480) * 120) : 0;
+
+            // Wireless Lamp Brightness (%) ~ (V_out / 400) / r^2
+            const rawGlow = ((state.vOut / 400) / (state.lampDist * state.lampDist)) * 100;
+            state.lampGlow = Math.min(100, Math.round(rawGlow));
+
+            // Update DOM Telemetry
+            document.getElementById('tel-f1').textContent = state.f1.toFixed(1);
+            document.getElementById('tel-vout').textContent = state.vOut;
+            document.getElementById('tel-spark').textContent = state.sparkCm;
+            document.getElementById('tel-lamp').textContent = state.lampGlow;
+
+            document.getElementById('val-c1').textContent = state.c1.toFixed(1);
+            document.getElementById('val-l1').textContent = state.l1.toFixed(1);
+            document.getElementById('val-power').textContent = state.power;
+            document.getElementById('val-dist').textContent = state.lampDist.toFixed(1);
+
+            const stEl = document.getElementById('tel-status');
+            const ledEl = document.getElementById('tel-led');
+            if (state.power === 0) {
+                stEl.textContent = t.stOff;
+                stEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 border border-slate-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-slate-400';
+            } else if (state.isResonant) {
+                stEl.textContent = t.stRes;
+                stEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-ping';
+            } else {
+                stEl.textContent = t.stDetune;
+                stEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-amber-500';
+            }
+
+            // Update 3D Wireless Lamp Glow & Mini Bulb
+            const glowNorm = state.lampGlow / 100;
+            tubePlasmaMat.emissiveIntensity = glowNorm * (state.darkMode ? 2.6 : 1.5);
+            lampLight.intensity = glowNorm * 2.4;
+            miniBulbMat.emissiveIntensity = glowNorm * 2.2;
+
+            // Update Safety & Ecology Modal Live Values
+            const o3 = state.vOut > 40 ? (state.vOut / 480) * 0.18 : 0;
+            document.getElementById('eco-val-o3').textContent = `${o3.toFixed(3)} ppm`;
+            const o3Badge = document.getElementById('eco-ozone-badge');
+            if (o3 < 0.05) {
+                o3Badge.textContent = t.eco.o3Safe;
+                o3Badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+            } else if (o3 < 0.11) {
+                o3Badge.textContent = t.eco.o3Elev;
+                o3Badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
+            } else {
+                o3Badge.textContent = t.eco.o3Vent;
+                o3Badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300';
+            }
+
+            document.getElementById('eco-val-emf').textContent = state.vOut < 60 ? t.eco.emfLow : (state.vOut < 220 ? t.eco.emfMed : t.eco.emfHigh);
+            const safeDist = (0.6 + (state.sparkCm / 100) * 1.8).toFixed(1);
+            document.getElementById('eco-val-safe-d').textContent = `> ${safeDist} ${t.unitM}`;
+
+            drawResonanceGraph();
+            updateAudio();
+        }
+
+        function drawResonanceGraph() {
+            const canvas = document.getElementById('res-canvas');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+
+            ctx.fillStyle = '#020617';
+            ctx.fillRect(0, 0, w, h);
+
+            // f1 range: 80 kHz to 220 kHz
+            const fMin = 80, fMax = 220;
+            const toX = (f) => ((f - fMin) / (fMax - fMin)) * (w - 16) + 8;
+
+            // Vertical dashed line at f2 = 150 kHz
+            const xPeak = toX(F2_KHZ);
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(xPeak, 6);
+            ctx.lineTo(xPeak, h - 14);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Resonance Lorentzian Curve
+            ctx.strokeStyle = '#8b5cf6';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for (let f = fMin; f <= fMax; f += 2) {
+                const rf = computeResonanceFactor(f);
+                const y = (h - 16) - rf * (h - 26);
+                if (f === fMin) ctx.moveTo(toX(f), y);
+                else ctx.lineTo(toX(f), y);
+            }
+            ctx.stroke();
+
+            // Live Operating Point Dot
+            const clampedF = Math.max(fMin, Math.min(fMax, state.f1));
+            const curX = toX(clampedF);
+            const curY = (h - 16) - state.resFactor * (h - 26);
+            ctx.beginPath();
+            ctx.arc(curX, curY, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = state.isResonant ? '#10b981' : '#f59e0b';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Axis labels
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '9px Inter, monospace';
+            ctx.fillText('80', 6, h - 4);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillText('150 kHz', xPeak - 18, h - 4);
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillText('220', w - 22, h - 4);
+        }
+
+        // =========================================================================
+        // 5. PROCEDURAL WEB AUDIO API (BUZZ + CRACKLE, SAFE TRY/CATCH)
+        // =========================================================================
+        let audioCtx, buzzOsc, buzzGain, crackleGain;
+
+        function ensureAudio() {
+            if (audioCtx) return true;
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return false;
+                audioCtx = new AudioContext();
+
+                // 100 Hz Spark-Gap / Transformer Buzz
+                buzzOsc = audioCtx.createOscillator();
+                buzzOsc.type = 'sawtooth';
+                buzzOsc.frequency.value = 100;
+                const bFilter = audioCtx.createBiquadFilter();
+                bFilter.type = 'lowpass';
+                bFilter.frequency.value = 420;
+                buzzGain = audioCtx.createGain();
+                buzzGain.gain.value = 0;
+                buzzOsc.connect(bFilter);
+                bFilter.connect(buzzGain);
+                buzzGain.connect(audioCtx.destination);
+                buzzOsc.start();
+
+                // High-Frequency Arc Crackle Noise
+                const bufferSize = audioCtx.sampleRate * 2;
+                const buf = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (Math.random() > 0.85 ? 1 : 0.15);
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buf;
+                noise.loop = true;
+                const cFilter = audioCtx.createBiquadFilter();
+                cFilter.type = 'highpass';
+                cFilter.frequency.value = 1600;
+                crackleGain = audioCtx.createGain();
+                crackleGain.gain.value = 0;
+                noise.connect(cFilter);
+                cFilter.connect(crackleGain);
+                crackleGain.connect(audioCtx.destination);
+                noise.start();
+                return true;
+            } catch (e) {
+                audioCtx = null;
+                return false;
+            }
+        }
+
+        function updateAudio() {
+            if (!audioCtx || !buzzGain || !crackleGain) return;
+            try {
+                const now = audioCtx.currentTime;
+                const norm = state.vOut / 480;
+                const bVol = state.soundOn && state.power > 0 ? 0.02 + norm * 0.06 : 0;
+                const cVol = state.soundOn && state.vOut > 40 ? norm * 0.09 : 0;
+                buzzGain.gain.setTargetAtTime(bVol, now, 0.06);
+                crackleGain.gain.setTargetAtTime(cVol, now, 0.06);
+            } catch (e) {}
+        }
+
+        // =========================================================================
+        // 6. LANGUAGE, TOUR & UI BINDINGS
+        // =========================================================================
+        function setLanguage(lang) {
+            state.lang = lang;
+            const t = i18n[lang];
+            document.documentElement.lang = lang;
+            document.title = t.pageTitle;
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.className = btn.dataset.lang === lang
+                    ? 'lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-violet-600 text-white shadow-sm transition'
+                    : 'lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition';
+            });
+
+            document.getElementById('app-title').textContent = t.appTitle;
+            document.getElementById('app-subtitle').textContent = t.appSubtitle;
+            document.getElementById('label-tour-top').textContent = t.tourBtn;
+            document.getElementById('label-xray').textContent = t.xrayBtn;
+            document.getElementById('label-field').textContent = t.fieldBtn;
+            document.getElementById('label-darkmode').textContent = state.darkMode ? t.darkOn : t.darkOff;
+            document.getElementById('label-eco').textContent = t.ecoBtn;
+            document.getElementById('label-sound').textContent = t.soundBtn;
+            document.getElementById('label-reset').textContent = t.resetBtn;
+
+            document.getElementById('hdr-tel').textContent = t.hdrTel;
+            document.getElementById('lbl-f1').textContent = t.lblF1;
+            document.getElementById('lbl-f2').textContent = t.lblF2;
+            document.getElementById('unit-khz-1').textContent = t.unitKhz;
+            document.getElementById('unit-khz-2').textContent = t.unitKhz;
+            document.getElementById('lbl-vout').textContent = t.lblVout;
+            document.getElementById('unit-kv').textContent = t.unitKv;
+            document.getElementById('lbl-spark').textContent = t.lblSpark;
+            document.getElementById('unit-cm').textContent = t.unitCm;
+            document.getElementById('lbl-lamp').textContent = t.lblLamp;
+
+            document.getElementById('hdr-ctrl').textContent = t.hdrCtrl;
+            const ctrlHidden = document.getElementById('ctrl-body').classList.contains('hidden');
+            document.getElementById('toggle-ctrl-btn').textContent = ctrlHidden ? t.expand : t.collapse;
+
+            document.getElementById('lbl-c1').textContent = t.lblC1;
+            document.getElementById('unit-nf').textContent = t.unitNf;
+            document.getElementById('lbl-l1').textContent = t.lblL1;
+            document.getElementById('unit-uh').textContent = t.unitUh;
+            document.getElementById('lbl-power').textContent = t.lblPower;
+            document.getElementById('lbl-dist').textContent = t.lblDist;
+            document.getElementById('unit-m').textContent = t.unitM;
+            document.getElementById('btn-autotune').textContent = t.btnAuto;
+            document.getElementById('btn-stop').textContent = t.btnStop;
+
+            document.getElementById('btn-tour-prev').textContent = t.prev;
+            document.getElementById('btn-tour-next').textContent = t.next;
+
+            hotspotElements.forEach(item => {
+                const span = item.el.querySelector('.hs-txt');
+                if (span) span.textContent = t.stations[item.idx].short;
+            });
+
+            // Ecology Modal text
+            const e = t.eco;
+            document.getElementById('eco-title').textContent = e.title;
+            document.getElementById('eco-subtitle').textContent = e.subtitle;
+            document.getElementById('eco-live-title').textContent = e.liveTitle;
+            document.getElementById('eco-lbl-o3').textContent = e.lblO3;
+            document.getElementById('eco-lbl-emf').textContent = e.lblEmf;
+            document.getElementById('eco-lbl-safe-d').textContent = e.lblSafeD;
+            document.getElementById('eco-rules-title').textContent = e.rulesTitle;
+            document.getElementById('eco-eff-title').textContent = e.effTitle;
+            document.getElementById('eco-rules-list').innerHTML = e.rules.map(x => `<li>${x}</li>`).join('');
+            document.getElementById('eco-eff-list').innerHTML = e.eff.map(x => `<li>${x}</li>`).join('');
+
+            renderActiveStation();
+            updatePhysics();
+        }
+
+        function renderActiveStation() {
+            const t = i18n[state.lang];
+            const st = t.stations[state.activeStation];
+            document.getElementById('tour-step-badge').textContent = t.stepOf(state.activeStation + 1, tourStations.length);
+            document.getElementById('tour-title').textContent = st.title;
+            document.getElementById('tour-desc').textContent = st.desc;
+        }
+
+        function goToStation(index) {
+            state.activeStation = (index + tourStations.length) % tourStations.length;
+            const st = tourStations[state.activeStation];
+            renderActiveStation();
+            camTransition.targetPos.set(...st.camPos);
+            camTransition.targetLook.set(...st.target);
+            camTransition.active = true;
+        }
+
+        function toggleDarkMode() {
+            state.darkMode = !state.darkMode;
+            document.body.classList.toggle('dark-mode', state.darkMode);
+            const t = i18n[state.lang];
+            if (state.darkMode) {
+                scene.background.setHex(0x070b14);
+                scene.fog.color.setHex(0x070b14);
+                hemiLight.intensity = 0.22;
+                dirLight.intensity = 0.35;
+                document.getElementById('icon-darkmode').textContent = '☀️';
+                document.getElementById('label-darkmode').textContent = t.darkOn;
+            } else {
+                scene.background.setHex(0xeef2f7);
+                scene.fog.color.setHex(0xeef2f7);
+                hemiLight.intensity = 0.9;
+                dirLight.intensity = 0.9;
+                document.getElementById('icon-darkmode').textContent = '🌙';
+                document.getElementById('label-darkmode').textContent = t.darkOff;
+            }
+            updatePhysics();
+        }
+
+        function bindUI() {
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+            });
+
+            document.getElementById('btn-tour-top').addEventListener('click', () => document.getElementById('tour-bar').classList.toggle('hidden'));
+            document.getElementById('btn-tour-close').addEventListener('click', () => document.getElementById('tour-bar').classList.add('hidden'));
+            document.getElementById('btn-tour-prev').addEventListener('click', () => goToStation(state.activeStation - 1));
+            document.getElementById('btn-tour-next').addEventListener('click', () => goToStation(state.activeStation + 1));
+
+            // Safety Modal
+            const modal = document.getElementById('eco-modal');
+            document.getElementById('btn-eco').addEventListener('click', () => modal.classList.remove('hidden'));
+            document.getElementById('btn-eco-close').addEventListener('click', () => modal.classList.add('hidden'));
+            modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
+            window.addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.add('hidden'); });
+
+            // Top toggles
+            document.getElementById('btn-xray-top').addEventListener('click', () => {
+                state.xray = !state.xray;
+                baseHousingMesh.material.opacity = state.xray ? 0.24 : 0.96;
+            });
+            document.getElementById('btn-field-top').addEventListener('click', () => {
+                state.showField = !state.showField;
+            });
+            document.getElementById('btn-darkmode').addEventListener('click', toggleDarkMode);
+            document.getElementById('btn-sound').addEventListener('click', () => {
+                ensureAudio();
+                state.soundOn = !state.soundOn;
+                if (state.soundOn && audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                document.getElementById('icon-sound').textContent = state.soundOn ? '🔊' : '🔇';
+                updateAudio();
+            });
+            document.getElementById('btn-reset-view').addEventListener('click', () => {
+                camTransition.targetPos.set(...defaultCam.pos);
+                camTransition.targetLook.set(...defaultCam.target);
+                camTransition.active = true;
+            });
+
+            // Sliders
+            document.getElementById('slider-c1').addEventListener('input', e => { state.c1 = Number(e.target.value); updatePhysics(); });
+            document.getElementById('slider-l1').addEventListener('input', e => { state.l1 = Number(e.target.value); updatePhysics(); });
+            document.getElementById('slider-power').addEventListener('input', e => { state.power = Number(e.target.value); updatePhysics(); });
+            document.getElementById('slider-dist').addEventListener('input', e => { state.lampDist = Number(e.target.value); updatePhysics(); });
+
+            // Auto-Resonance (sets C1 = 28.15 nF, L1 = 40.0 µH -> f1 = 150.0 kHz)
+            document.getElementById('btn-autotune').addEventListener('click', () => {
+                state.c1 = 28.0;
+                state.l1 = 40.0;
+                if (state.power < 50) state.power = 85;
+                document.getElementById('slider-c1').value = state.c1;
+                document.getElementById('slider-l1').value = state.l1;
+                document.getElementById('slider-power').value = state.power;
+                updatePhysics();
+            });
+            document.getElementById('btn-stop').addEventListener('click', () => {
+                state.power = 0;
+                document.getElementById('slider-power').value = 0;
+                updatePhysics();
+            });
+
+            document.getElementById('toggle-ctrl-btn').addEventListener('click', e => {
+                const hidden = document.getElementById('ctrl-body').classList.toggle('hidden');
+                const t = i18n[state.lang];
+                e.target.textContent = hidden ? t.expand : t.collapse;
+            });
+        }
+
+        // =========================================================================
+        // 7. ANIMATION LOOP (60 FPS)
+        // =========================================================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+
+            if (camTransition.active) {
+                camera.position.lerp(camTransition.targetPos, 0.06);
+                controls.target.lerp(camTransition.targetLook, 0.06);
+                if (camera.position.distanceTo(camTransition.targetPos) < 0.15) {
+                    camTransition.active = false;
+                }
+            }
+            controls.update();
+
+            // 1. Smoothly slide Wireless Lamp Stand based on Distance r (0.5m -> x=1.9, 4.0m -> x=6.8)
+            const targetLampX = 1.9 + ((state.lampDist - 0.5) / 3.5) * 4.9;
+            wirelessStationGroup.position.x += (targetLampX - wirelessStationGroup.position.x) * Math.min(1, dt * 8);
+
+            // 2. Spark Gap Flicker
+            const sparkActive = state.power > 5;
+            sparkArcMesh.visible = sparkActive && Math.random() > 0.15;
+            sparkLight.intensity = sparkActive ? (state.power / 100) * (1.2 + Math.random() * 2.0) : 0;
+
+            // 3. Dynamic 3D Lightning Streamers
+            updateLightningArcs();
+
+            // 4. Expanding 3D EM Field Rings
+            const emActive = state.showField && state.vOut > 20;
+            const emStrength = state.vOut / 480;
+            emRings.forEach(r => {
+                r.mesh.visible = emActive;
+                if (emActive) {
+                    r.life = (r.life + dt * 0.55) % 1;
+                    const s = 0.8 + r.life * 5.2;
+                    r.mesh.scale.set(s, s, 1);
+                    r.mat.opacity = (1 - r.life) * emStrength * (state.darkMode ? 0.65 : 0.45);
+                }
+            });
+
+            updateHotspots();
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        window.onload = function () {
+            initThree();
+            bindUI();
+            setLanguage('ru');
+            updatePhysics();
+            goToStation(0);
+            animate();
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сейсмостойкий небоскрёб 3D — Маятник-демпфер (TMD)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Three.js r128 & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #dbeafe;
+            color: #0f172a;
+            user-select: none;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        body.night-mode {
+            background-color: #060b18;
+            color: #f8fafc;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        /* Light Daytime & Dark Night Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.42);
+            box-shadow: 0 8px 28px -6px rgba(15, 23, 42, 0.14);
+            transition: background-color 0.25s ease, border-color 0.25s ease;
+        }
+        body.night-mode .glass-panel {
+            background: rgba(11, 18, 34, 0.86);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.72);
+        }
+        body.night-mode .text-slate-900 { color: #f8fafc; }
+        body.night-mode .text-slate-800 { color: #e2e8f0; }
+        body.night-mode .text-slate-700 { color: #cbd5e1; }
+        body.night-mode .text-slate-600 { color: #94a3b8; }
+        body.night-mode .text-slate-500 { color: #94a3b8; }
+        body.night-mode .bg-slate-50 { background-color: rgba(30, 41, 59, 0.7); }
+        body.night-mode .bg-slate-50\/80 { background-color: rgba(30, 41, 59, 0.6); }
+        body.night-mode .bg-slate-100 { background-color: rgba(30, 41, 59, 0.85); }
+        body.night-mode .bg-white\/90 { background-color: rgba(15, 23, 42, 0.88); }
+        body.night-mode .border-slate-200 { border-color: rgba(71, 85, 105, 0.55); }
+        body.night-mode .border-slate-300 { border-color: rgba(71, 85, 105, 0.65); }
+
+        /* Custom Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #cbd5e1;
+            border-radius: 999px;
+            outline: none;
+        }
+        body.night-mode input[type="range"] {
+            background: #334155;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #d97706;
+            border: 2px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(217, 119, 6, 0.45);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type="range"].rose-slider::-webkit-slider-thumb {
+            background: #e11d48;
+            box-shadow: 0 2px 6px rgba(225, 29, 72, 0.45);
+        }
+        input[type="range"].sky-slider::-webkit-slider-thumb {
+            background: #0284c7;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45);
+        }
+        input[type="range"].emerald-slider::-webkit-slider-thumb {
+            background: #059669;
+            box-shadow: 0 2px 6px rgba(5, 150, 105, 0.45);
+        }
+
+        /* 3D Hotspot Markers */
+        .hotspot-label {
+            position: absolute;
+            z-index: 10;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            transition: transform 0.18s ease, opacity 0.2s ease;
+        }
+        .hotspot-label:hover {
+            transform: translate(-50%, -50%) scale(1.08);
+            z-index: 20;
+        }
+        .hotspot-num {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #d97706;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.24);
+        }
+        .hotspot-active .hotspot-num {
+            background: #0284c7;
+            box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.28);
+        }
+
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar { width: 5px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(148, 163, 184, 0.2); }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.65); border-radius: 999px; }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- 3D Projected Hotspots Layer -->
+    <div id="hotspots-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- UI Overlay -->
+    <div class="fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-2.5 sm:p-3.5">
+
+        <!-- TOP BAR: Title, Language Switcher & Quick Actions -->
+        <header class="flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+            <!-- Brand / Title -->
+            <div class="glass-panel rounded-xl px-3 py-2 flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-700 shrink-0">
+                    <!-- Skyscraper + Pendulum Icon -->
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2v3m-3 3h6l1 13H8L9 8z"/>
+                        <circle cx="12" cy="12" r="1.8" fill="currentColor"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="app-title" class="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-tight">Сейсмостойкий небоскрёб 3D</h1>
+                    <p id="app-subtitle" class="text-[11px] text-slate-500 hidden sm:block">Маятник-демпфер (TMD) и резонанс • Тайбэй 101</p>
+                </div>
+            </div>
+
+            <!-- Language Switcher & Quick Toggles -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <!-- Segmented Language Switcher [РУС | ҚАЗ | ENG] -->
+                <div class="glass-panel rounded-xl p-1 flex items-center gap-0.5" role="group" aria-label="Language switcher">
+                    <button data-lang="ru" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white shadow-sm transition">РУС</button>
+                    <button data-lang="kk" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition">ҚАЗ</button>
+                    <button data-lang="en" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition">ENG</button>
+                </div>
+
+                <!-- Quick Toggles -->
+                <div class="glass-panel rounded-xl p-1 flex flex-wrap items-center gap-1">
+                    <button id="btn-tour-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 transition flex items-center gap-1">
+                        <span>🎥</span>
+                        <span class="hidden md:inline" id="label-tour-top">Экскурсия</span>
+                    </button>
+                    <button id="btn-xray-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-sky-100 hover:bg-sky-200 text-sky-800 border border-sky-300 transition flex items-center gap-1">
+                        <span>🔍</span>
+                        <span class="hidden sm:inline" id="label-xray">Разрез</span>
+                    </button>
+                    <button id="btn-daynight" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span id="icon-daynight">🌙</span>
+                        <span class="hidden sm:inline" id="label-daynight">Ночь</span>
+                    </button>
+                    <button id="btn-eco" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 transition flex items-center gap-1">
+                        <span>🛡️</span>
+                        <span class="hidden sm:inline" id="label-eco">Безопасность</span>
+                    </button>
+                    <button id="btn-sound" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span id="icon-sound">🔇</span>
+                        <span class="hidden lg:inline" id="label-sound">Звук</span>
+                    </button>
+                    <button id="btn-reset-view" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span>↺</span>
+                        <span class="hidden xl:inline" id="label-reset">Сброс вида</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- MIDDLE ROW: Left Telemetry + Live 2D Oscilloscope & Right Control Panel -->
+        <div class="flex-1 flex items-start justify-between gap-3 my-2 overflow-hidden">
+
+            <!-- LEFT COLUMN: Compact Telemetry + Live 2D Oscilloscope -->
+            <div class="pointer-events-auto flex flex-col gap-2 w-64 sm:w-72">
+                <!-- Telemetry Panel -->
+                <aside class="glass-panel rounded-xl overflow-hidden">
+                    <div class="px-3 py-1.5 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                        <div class="flex items-center gap-2">
+                            <span id="tel-led" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <h2 id="hdr-tel" class="text-[11px] font-bold uppercase tracking-wider text-slate-700">Телеметрия</h2>
+                        </div>
+                        <span id="tel-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">Норма</span>
+                    </div>
+
+                    <div class="p-2.5 space-y-2 text-xs">
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-sway" class="text-[9.5px] uppercase text-slate-500 font-semibold">Отклонение x₁</div>
+                                <div class="font-mono font-extrabold text-sky-600 text-sm"><span id="tel-sway">0.0</span> <span id="unit-cm" class="text-[10px] font-normal">см</span></div>
+                            </div>
+                            <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-stress" class="text-[9.5px] uppercase text-slate-500 font-semibold">Напряжение</div>
+                                <div class="font-mono font-extrabold text-emerald-600 text-sm"><span id="tel-stress">0</span>%</div>
+                            </div>
+                            <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-phase" class="text-[9.5px] uppercase text-slate-500 font-semibold">Сдвиг фаз TMD</div>
+                                <div id="tel-phase" class="font-mono font-bold text-amber-600 text-xs">~180°</div>
+                            </div>
+                            <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-diss" class="text-[9.5px] uppercase text-slate-500 font-semibold">Гашение (P)</div>
+                                <div class="font-mono font-bold text-rose-600 text-xs"><span id="tel-diss">0</span> <span id="unit-kw" class="text-[10px] font-normal">кВт</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Clean Unicode Physics Formulas -->
+                        <div class="pt-1.5 border-t border-slate-200 font-mono text-[10px] text-slate-700 space-y-0.5">
+                            <div>f₀ = (1 / 2π)·√(k / M) = <b>0.50 Гц</b></div>
+                            <div>F_демпф = −c · v_отн</div>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Live 2D Oscilloscope: x1(t) Tower vs x2(t) TMD Pendulum -->
+                <section class="glass-panel rounded-xl overflow-hidden">
+                    <div class="px-3 py-1.5 bg-slate-900 text-white flex items-center justify-between text-[10.5px]">
+                        <span id="hdr-scope" class="font-bold uppercase tracking-wider">Осциллограф колебаний</span>
+                        <span class="flex items-center gap-2 font-mono text-[9.5px]">
+                            <span class="text-sky-400">● x₁</span>
+                            <span class="text-amber-400">● x₂(TMD)</span>
+                        </span>
+                    </div>
+                    <div class="p-2 bg-slate-950">
+                        <canvas id="scope-canvas" width="260" height="92" class="block w-full h-[92px] rounded border border-slate-800 bg-black"></canvas>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN: Collapsible Control Panel -->
+            <aside class="pointer-events-auto flex flex-col max-h-full w-72 sm:w-80 ml-auto">
+                <div class="glass-panel rounded-xl overflow-hidden flex flex-col max-h-[calc(100vh-190px)]">
+                    <div class="px-3.5 py-2 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-rose-600"></span>
+                            <h2 id="hdr-ctrl" class="text-xs font-bold uppercase tracking-wider text-slate-700">Пульт управления</h2>
+                        </div>
+                        <button id="toggle-ctrl-btn" class="text-[11px] text-slate-500 hover:text-slate-900 px-1.5 py-0.5 rounded bg-slate-200/70">Свернуть</button>
+                    </div>
+
+                    <div id="ctrl-body" class="p-3 overflow-y-auto custom-scroll space-y-3">
+
+                        <!-- Quick Scenario Presets -->
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button id="btn-p-res" class="py-1.5 px-2 rounded-lg bg-rose-600 hover:bg-rose-700 active:scale-95 text-[11px] font-bold text-white shadow-sm transition">
+                                🌊 Резонанс
+                            </button>
+                            <button id="btn-p-typhoon" class="py-1.5 px-2 rounded-lg bg-sky-600 hover:bg-sky-700 active:scale-95 text-[11px] font-bold text-white shadow-sm transition">
+                                🌪️ Тайфун 210
+                            </button>
+                            <button id="btn-p-auto" class="py-1.5 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-[11px] font-bold text-white shadow-sm transition">
+                                🎯 Автонастройка
+                            </button>
+                            <button id="btn-p-calm" class="py-1.5 px-2 rounded-lg bg-slate-200 hover:bg-slate-300 active:scale-95 text-[11px] font-bold text-slate-800 transition">
+                                ⏹️ Штиль
+                            </button>
+                        </div>
+
+                        <!-- External Loads: Earthquake & Wind -->
+                        <div class="space-y-2 pt-2 border-t border-slate-200">
+                            <div>
+                                <div class="flex justify-between text-xs mb-0.5">
+                                    <span id="lbl-mag" class="text-slate-700 font-semibold">Землетрясение (баллы)</span>
+                                    <span class="font-mono font-bold text-rose-600"><span id="val-mag">0.0</span></span>
+                                </div>
+                                <input type="range" id="slider-mag" class="rose-slider" min="0" max="9" step="0.5" value="0">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs mb-0.5">
+                                    <span id="lbl-fseis" class="text-slate-700 font-semibold">Частота волн (f_сейсм)</span>
+                                    <span class="font-mono font-bold text-rose-600"><span id="val-fseis">0.50</span> <span id="unit-hz-1">Гц</span></span>
+                                </div>
+                                <input type="range" id="slider-fseis" class="rose-slider" min="0.15" max="1.00" step="0.01" value="0.50">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs mb-0.5">
+                                    <span id="lbl-wind" class="text-slate-700 font-semibold">Скорость ветра</span>
+                                    <span class="font-mono font-bold text-sky-600"><span id="val-wind">40</span> <span id="unit-kmh">км/ч</span></span>
+                                </div>
+                                <input type="range" id="slider-wind" class="sky-slider" min="0" max="250" step="5" value="40">
+                            </div>
+                        </div>
+
+                        <!-- TMD Pendulum Controls -->
+                        <div class="space-y-2 pt-2 border-t border-slate-200">
+                            <!-- Lock / Unlock Toggle -->
+                            <button id="btn-tmd-toggle" class="w-full py-2 px-3 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 text-xs font-extrabold transition flex items-center justify-between">
+                                <span id="lbl-tmd-state">Маятник-демпфер (TMD):</span>
+                                <span id="val-tmd-state" class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px]">ВКЛ</span>
+                            </button>
+
+                            <div>
+                                <div class="flex justify-between text-xs mb-0.5">
+                                    <span id="lbl-tmd-mass" class="text-slate-700 font-semibold">Масса маятника (m)</span>
+                                    <span class="font-mono font-bold text-amber-600"><span id="val-tmd-mass">660</span> <span id="unit-t">т</span></span>
+                                </div>
+                                <input type="range" id="slider-tmd-mass" min="200" max="1200" step="20" value="660">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs mb-0.5">
+                                    <span id="lbl-tmd-freq" class="text-slate-700 font-semibold">Частота маятника (f_TMD)</span>
+                                    <span class="font-mono font-bold text-amber-600"><span id="val-tmd-freq">0.48</span> <span id="unit-hz-2">Гц</span></span>
+                                </div>
+                                <input type="range" id="slider-tmd-freq" min="0.30" max="0.75" step="0.01" value="0.48">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs mb-0.5">
+                                    <span id="lbl-tmd-damp" class="text-slate-700 font-semibold">Вязкость амортизаторов (ζ)</span>
+                                    <span class="font-mono font-bold text-emerald-600"><span id="val-tmd-damp">14</span>%</span>
+                                </div>
+                                <input type="range" id="slider-tmd-damp" class="emerald-slider" min="2" max="35" step="1" value="14">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- BOTTOM-CENTER: Interactive Guided Tour Bar (7 Stations) -->
+        <section id="tour-bar" class="pointer-events-auto glass-panel rounded-xl p-3 w-full max-w-3xl mx-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-2">
+                    <span id="tour-step-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300">Станция 1 из 7</span>
+                    <h3 id="tour-title" class="text-xs sm:text-sm font-bold text-slate-900">1. Архитектура небоскрёба</h3>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-tour-prev" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-semibold text-slate-700 transition">← Назад</button>
+                    <button id="btn-tour-next" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-xs font-semibold text-white shadow-sm transition">Далее →</button>
+                    <button id="btn-tour-close" title="Close" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 hover:text-rose-700 border border-slate-300 text-xs font-bold text-slate-500 transition">✕</button>
+                </div>
+            </div>
+            <p id="tour-desc" class="text-xs text-slate-600 leading-relaxed"></p>
+        </section>
+    </div>
+
+    <!-- MODAL WINDOW: "🛡️ Безопасность и экология" -->
+    <div id="eco-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 backdrop-blur-sm">
+        <div class="glass-panel rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-emerald-400/60 shadow-2xl">
+            <!-- Modal Header -->
+            <div class="px-5 py-3.5 border-b border-slate-200 bg-emerald-50/90 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-100 border border-emerald-300 flex items-center justify-center text-lg">🛡️</div>
+                    <div>
+                        <h2 id="eco-title" class="text-sm sm:text-base font-bold text-slate-900 leading-tight">Сейсмобезопасность и экология строительства</h2>
+                        <p id="eco-subtitle" class="text-[11px] text-emerald-700 font-medium">Экономия стали и CO₂, регенеративные демпферы и сейсмозоны</p>
+                    </div>
+                </div>
+                <button id="btn-eco-close" aria-label="Close" class="w-8 h-8 rounded-lg bg-white hover:bg-rose-100 hover:text-rose-700 text-slate-600 border border-slate-300 transition flex items-center justify-center text-sm font-bold">✕</button>
+            </div>
+
+            <!-- Modal Scrollable Content -->
+            <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4">
+                <!-- Live Building Safety Status -->
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span id="eco-live-title" class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Живой статус конструкции</span>
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                        <div class="p-2 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="eco-lbl-sway" class="text-[10px] uppercase text-slate-500 font-semibold">Отклонение</div>
+                            <div id="eco-val-sway" class="text-sm font-extrabold text-sky-600 mt-0.5">0.0 см</div>
+                        </div>
+                        <div class="p-2 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="eco-lbl-margin" class="text-[10px] uppercase text-slate-500 font-semibold">Запас прочности</div>
+                            <div id="eco-val-margin" class="text-sm font-extrabold text-emerald-600 mt-0.5">100%</div>
+                        </div>
+                        <div class="p-2 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="eco-lbl-eff" class="text-[10px] uppercase text-slate-500 font-semibold">Эффективность TMD</div>
+                            <div id="eco-val-eff" class="text-xs font-bold text-amber-700 mt-1">Активен (~40%)</div>
+                        </div>
+                        <div class="p-2 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="eco-lbl-heat" class="text-[10px] uppercase text-slate-500 font-semibold">Тепловая мощн.</div>
+                            <div id="eco-val-heat" class="text-sm font-extrabold text-rose-600 mt-0.5">0 кВт</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Two Columns: Ecology & Seismic Regions -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="rounded-xl bg-emerald-50/75 border border-emerald-200 p-3.5">
+                        <h3 id="eco-green-title" class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2">🌿 Экология и экономия материалов</h3>
+                        <ul id="eco-green-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                    </div>
+                    <div class="rounded-xl bg-amber-50/75 border border-amber-200 p-3.5">
+                        <h3 id="eco-reg-title" class="text-xs font-bold uppercase tracking-wider text-amber-800 mb-2">🌏 Сейсмоопасные регионы мира</h3>
+                        <ul id="eco-reg-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 0. CONSTANTS & TRILINGUAL LOCALIZATION (РУС | ҚАЗ | ENG)
+        // =========================================================================
+        const F0_TOWER = 0.50;              // Natural frequency of skyscraper (Hz)
+        const OMEGA_0 = 2 * Math.PI * F0_TOWER;
+        const ZETA_1 = 0.015;               // Inherent structural damping (1.5%)
+        const M_TOWER_EFF = 13200;          // Effective modal mass of tower (tons)
+
+        const i18n = {
+            ru: {
+                pageTitle: "Сейсмостойкий небоскрёб 3D — Маятник-демпфер (TMD)",
+                appTitle: "Сейсмостойкий небоскрёб 3D",
+                appSubtitle: "Маятник-демпфер (TMD) и резонанс • Тайбэй 101",
+                tourBtn: "Экскурсия",
+                xrayBtn: "Разрез",
+                dayLabel: "День",
+                nightLabel: "Ночь",
+                ecoBtn: "Безопасность",
+                soundBtn: "Звук",
+                resetBtn: "Сброс вида",
+                hdrTel: "Телеметрия",
+                lblSway: "Отклонение x₁",
+                unitCm: "см",
+                lblStress: "Напряжение",
+                lblPhase: "Сдвиг фаз TMD",
+                lblDiss: "Гашение (P)",
+                unitKw: "кВт",
+                stNorm: "Норма",
+                stWarn: "Повыш. нагрузка",
+                stDanger: "ОПАСНЫЙ РЕЗОНАНС!",
+                hdrScope: "Осциллограф колебаний",
+                hdrCtrl: "Пульт управления",
+                collapse: "Свернуть",
+                expand: "Развернуть",
+                pRes: "🌊 Резонанс",
+                pTyphoon: "🌪️ Тайфун 210",
+                pAuto: "🎯 Автонастройка",
+                pCalm: "⏹️ Штиль",
+                lblMag: "Землетрясение (баллы)",
+                lblFseis: "Частота волн (f_сейсм)",
+                unitHz: "Гц",
+                lblWind: "Скорость ветра",
+                unitKmh: "км/ч",
+                lblTmdState: "Маятник-демпфер (TMD):",
+                tmdOn: "ВКЛ",
+                tmdLocked: "ЗАБЛОКИРОВАН",
+                lblTmdMass: "Масса маятника (m)",
+                unitT: "т",
+                lblTmdFreq: "Частота маятника (f_TMD)",
+                lblTmdDamp: "Вязкость амортизаторов (ζ)",
+                prev: "← Назад",
+                next: "Далее →",
+                stepOf: (a, b) => `Станция ${a} из ${b}`,
+                eco: {
+                    title: "Сейсмобезопасность и экология строительства",
+                    subtitle: "Экономия стали и CO₂, регенеративные демпферы и сейсмозоны",
+                    liveTitle: "Живой статус конструкции",
+                    lblSway: "Отклонение",
+                    lblMargin: "Запас прочности",
+                    lblEff: "Эффективность TMD",
+                    lblHeat: "Тепловая мощн.",
+                    effOn: "Активен (~40%)",
+                    effOff: "Заблокирован (0%)",
+                    greenTitle: "🌿 Экология и экономия материалов",
+                    greenList: [
+                        "Установка TMD позволяет сэкономить 20–30% конструкционной стали и бетона при строительстве небоскрёба.",
+                        "Это снижает углеродный след здания на тысячи тонн CO₂ уже на этапе возведения.",
+                        "Новейшие регенеративные демпферы преобразуют кинетическую энергию колебаний в электричество для питания здания."
+                    ],
+                    regTitle: "🌏 Сейсмоопасные регионы мира",
+                    regList: [
+                        "Тайвань (башня Тайбэй 101, 508 м) и Япония — мировые лидеры по применению инерционных демпферов.",
+                        "Технологии сейсмоизоляции и TMD критически актуальны для юга и юго-востока Казахстана (Алматы, Шымкент, Туркестанская область).",
+                        "Гашение ветровых колебаний также повышает комфорт людей на верхних этажах во время ураганов."
+                    ]
+                },
+                stations: [
+                    { short: "Архитектура", title: "1. Архитектура небоскрёба", desc: "Ступенчатый силуэт (вдохновлённый башней Тайбэй 101) со скошенными углами снижает ветровую нагрузку на 30–40%, разрушая вихри Кармана ещё до того, как они раскачают здание." },
+                    { short: "Фундамент", title: "2. Сейсмоплатформа и фундамент", desc: "Небоскрёб опирается на глубокие сваи. При землетрясении грунт совершает горизонтальные колебания, передавая инерционную нагрузку на всю высоту башни." },
+                    { short: "Каркас", title: "3. Стальной каркас и напряжения", desc: "Гибкий стальной каркас допускает упругий изгиб вершины до метра. Цвет балок наглядно показывает механическое напряжение: от сине-зелёного (норма) до красного (опасный резонанс)." },
+                    { short: "Маятник 660 т", title: "4. Золотой маятник-демпфер (TMD, 660 т)", desc: "На верхних этажах на 8 стальных тросах подвешен 660-тонный золотой стальной шар. Когда башня качается вправо, инерция маятника тянет её обратно влево — работа в противофазе (~180°)." },
+                    { short: "Амортизаторы", title: "5. Гидравлические амортизаторы", desc: "8 вязких гидроамортизаторов под шаром преобразуют механическую энергию раскачки в тепло (F_демпф = −c·v_отн), быстро успокаивая здание и не давая маятнику раскачаться слишком сильно." },
+                    { short: "Резонанс", title: "6. Механический резонанс и противофаза", desc: "Нажмите «🌊 Резонанс» (f_сейсм = f₀ = 0.50 Гц) и попробуйте заблокировать маятник — амплитуда резко вырастет! Включите TMD и посмотрите на 2D-осциллограф: колебания гасятся в противофазе." },
+                    { short: "Ветер", title: "7. Ветровая нагрузка и аэродинамика", desc: "Сильный тайфун (210 км/ч) создаёт статический наклон и пульсации. Анимированные потоки воздуха показывают обтекание башни, а TMD снижает раскачку и дискомфорт на верхних этажах." }
+                ]
+            },
+            kk: {
+                pageTitle: "Сейсмотөзімді зәулім ғимарат 3D — Маятник-демпфер (TMD)",
+                appTitle: "Сейсмотөзімді ғимарат 3D",
+                appSubtitle: "Маятник-демпфер (TMD) және резонанс • Тайбэй 101",
+                tourBtn: "Экскурсия",
+                xrayBtn: "Қима",
+                dayLabel: "Күн",
+                nightLabel: "Түн",
+                ecoBtn: "Қауіпсіздік",
+                soundBtn: "Дыбыс",
+                resetBtn: "Көріністі қалпына",
+                hdrTel: "Телеметрия",
+                lblSway: "Ауытқу x₁",
+                unitCm: "см",
+                lblStress: "Кернеу",
+                lblPhase: "TMD фаза ығысуы",
+                lblDiss: "Сөндіру (P)",
+                unitKw: "кВт",
+                stNorm: "Қалыпты",
+                stWarn: "Жоғары жүктеме",
+                stDanger: "ҚАУІПТІ РЕЗОНАНС!",
+                hdrScope: "Тербеліс осциллографы",
+                hdrCtrl: "Басқару пульті",
+                collapse: "Жию",
+                expand: "Ашу",
+                pRes: "🌊 Резонанс",
+                pTyphoon: "🌪️ Тайфун 210",
+                pAuto: "🎯 Автобаптау",
+                pCalm: "⏹️ Тыныштық",
+                lblMag: "Жер сілкінісі (балл)",
+                lblFseis: "Толқын жиілігі (f_сейсм)",
+                unitHz: "Гц",
+                lblWind: "Жел жылдамдығы",
+                unitKmh: "км/сағ",
+                lblTmdState: "Маятник-демпфер (TMD):",
+                tmdOn: "ҚОСУЛЫ",
+                tmdLocked: "БҰҒАТТАЛҒАН",
+                lblTmdMass: "Маятник массасы (m)",
+                unitT: "т",
+                lblTmdFreq: "Маятник жиілігі (f_TMD)",
+                lblTmdDamp: "Амортизатор тұтқырл. (ζ)",
+                prev: "← Артқа",
+                next: "Келесі →",
+                stepOf: (a, b) => `${b} ішінен ${a}-станция`,
+                eco: {
+                    title: "Сейсмоқауіпсіздік және құрылыс экологиясы",
+                    subtitle: "Болат пен CO₂ үнемдеу, регенеративті демпферлер және сейсмоаймақтар",
+                    liveTitle: "Құрылымның тікелей күйі",
+                    lblSway: "Ауытқу",
+                    lblMargin: "Беріктік қоры",
+                    lblEff: "TMD тиімділігі",
+                    lblHeat: "Жылу қуаты",
+                    effOn: "Белсенді (~40%)",
+                    effOff: "Бұғатталған (0%)",
+                    greenTitle: "🌿 Экология және материал үнемдеу",
+                    greenList: [
+                        "TMD орнату зәулім ғимарат құрылысында болат пен бетонды 20–30% үнемдеуге мүмкіндік береді.",
+                        "Бұл ғимараттың көміртек ізін мыңдаған тонна CO₂-ге азайтады.",
+                        "Жаңа регенеративті демпферлер тербеліс энергиясын ғимаратты қоректендіретін электрге айналдырады."
+                    ],
+                    regTitle: "🌏 Әлемнің сейсмоқауіпті өңірлері",
+                    regList: [
+                        "Тайвань (Тайбэй 101, 508 м) және Жапония — инерциялық демпферлерді қолдануда көшбасшылар.",
+                        "Сейсмооқшаулау және TMD технологиялары Қазақстанның оңтүстігі мен оңтүстік-шығысы (Алматы, Шымкент) үшін өте өзекті.",
+                        "Жел тербелістерін басу дауыл кезінде жоғарғы қабаттардағы жайлылықты арттырады."
+                    ]
+                },
+                stations: [
+                    { short: "Сәулет", title: "1. Зәулім ғимарат сәулеті", desc: "Тайбэй 101 үлгісіндегі сатылы силуэт жел жүктемесін 30–40%-ға азайтып, аэродинамикалық құйындарды бұзады." },
+                    { short: "Іргетас", title: "2. Сейсмоплатформа және іргетас", desc: "Ғимарат терең қадаларға сүйенеді. Жер сілкінісі кезінде топырақ көлденең жылжып, мұнараға инерциялық жүктеме береді." },
+                    { short: "Қаңқа", title: "3. Болат қаңқа және кернеулер", desc: "Икемді болат қаңқа серпімді иілуге шыдайды. Қаңқа түсі механикалық кернеуді көрсетеді: көк-жасылдан (қалыпты) қызылға (резонанс) дейін." },
+                    { short: "Маятник 660 т", title: "4. Алтын маятник-демпфер (TMD, 660 т)", desc: "Жоғарғы қабаттарда 8 болат арқанға ілінген 660 тонналық алтын шар ғимаратқа қарсы фазада (~180°) тербеліп, шайқалуды басады." },
+                    { short: "Амортизатор", title: "5. Гидравликалық амортизаторлар", desc: "Шар астындағы 8 гидроамортизатор тербеліс энергиясын жылуға айналдырып (F_демпф = −c·v_отн), ғимаратты тез тыныштандырады." },
+                    { short: "Резонанс", title: "6. Механикалық резонанс және қарсы фаза", desc: "«🌊 Резонанс» (f_сейсм = 0.50 Гц) батырмасын басып, маятникті бұғаттап көріңіз — амплитуда күрт өседі! TMD-ны қосқанда тербеліс басылады." },
+                    { short: "Жел", title: "7. Жел жүктемесі және аэродинамика", desc: "Қатты тайфун (210 км/сағ) мұнараны еңкейтіп шайқайды. Ауа ағындары мен TMD жұмысын бақылаңыз." }
+                ]
+            },
+            en: {
+                pageTitle: "Seismic Skyscraper 3D — Tuned Mass Damper (TMD)",
+                appTitle: "Seismic Skyscraper 3D",
+                appSubtitle: "Tuned Mass Damper (TMD) & Resonance • Taipei 101",
+                tourBtn: "Tour",
+                xrayBtn: "Cutaway",
+                dayLabel: "Day",
+                nightLabel: "Night",
+                ecoBtn: "Safety & Eco",
+                soundBtn: "Sound",
+                resetBtn: "Reset View",
+                hdrTel: "Telemetry",
+                lblSway: "Top Sway x₁",
+                unitCm: "cm",
+                lblStress: "Frame Stress",
+                lblPhase: "TMD Phase Shift",
+                lblDiss: "Damping (P)",
+                unitKw: "kW",
+                stNorm: "Normal",
+                stWarn: "Elevated Load",
+                stDanger: "RESONANCE ALERT!",
+                hdrScope: "Oscillation Scope",
+                hdrCtrl: "Control Panel",
+                collapse: "Hide",
+                expand: "Show",
+                pRes: "🌊 Resonance",
+                pTyphoon: "🌪️ Typhoon 210",
+                pAuto: "🎯 Auto-Tune TMD",
+                pCalm: "⏹️ Calm",
+                lblMag: "Earthquake (Mag)",
+                lblFseis: "Seismic Freq (f_seis)",
+                unitHz: "Hz",
+                lblWind: "Wind Speed",
+                unitKmh: "km/h",
+                lblTmdState: "Mass Damper (TMD):",
+                tmdOn: "ACTIVE",
+                tmdLocked: "LOCKED",
+                lblTmdMass: "Pendulum Mass (m)",
+                unitT: "t",
+                lblTmdFreq: "TMD Frequency (f_TMD)",
+                lblTmdDamp: "Damper Viscosity (ζ)",
+                prev: "← Prev",
+                next: "Next →",
+                stepOf: (a, b) => `Station ${a} of ${b}`,
+                eco: {
+                    title: "Seismic Safety & Green Construction",
+                    subtitle: "Steel & CO₂ savings, regenerative dampers, and seismic zones",
+                    liveTitle: "Live Structural Status",
+                    lblSway: "Top Sway",
+                    lblMargin: "Safety Margin",
+                    lblEff: "TMD Efficiency",
+                    lblHeat: "Dissipated Heat",
+                    effOn: "Active (~40%)",
+                    effOff: "Locked (0%)",
+                    greenTitle: "🌿 Ecology & Material Savings",
+                    greenList: [
+                        "A Tuned Mass Damper saves 20–30% of structural steel and concrete in supertall skyscrapers.",
+                        "This avoids thousands of tons of embodied CO₂ emissions during construction.",
+                        "Next-gen regenerative dampers convert building sway kinetic energy into usable electricity."
+                    ],
+                    regTitle: "🌏 Global Seismic Regions",
+                    regList: [
+                        "Taiwan (Taipei 101, 508 m) and Japan lead the world in tuned mass damper engineering.",
+                        "Seismic isolation and TMDs are vital for high-risk zones including Southern & Southeastern Kazakhstan (Almaty, Shymkent).",
+                        "Wind-sway damping also dramatically improves occupant comfort on top floors during typhoons."
+                    ]
+                },
+                stations: [
+                    { short: "Architecture", title: "1. Skyscraper Architecture", desc: "The stepped pagoda-like silhouette (inspired by Taipei 101) with chamfered corners reduces wind loads by 30–40% by breaking up vortex shedding." },
+                    { short: "Foundation", title: "2. Seismic Platform & Foundation", desc: "The tower rests on deep foundation piles. During an earthquake, horizontal ground motion transmits powerful inertial forces up the entire structure." },
+                    { short: "Steel Frame", title: "3. Steel Frame & Stress Map", desc: "The flexible steel frame bends elastically. Frame beams shift color from calm cyan-green (safe) to yellow, orange, and red (dangerous resonance)." },
+                    { short: "660t TMD", title: "4. Golden Mass Damper (TMD, 660 t)", desc: "Suspended on 8 steel cables near the top, the 660-ton golden sphere swings out of phase (~180°) with the tower, counteracting its motion via inertia." },
+                    { short: "Dampers", title: "5. Hydraulic Viscous Dampers", desc: "8 hydraulic pistons beneath the sphere convert oscillation energy into heat (F_damp = −c·v_rel), rapidly calming both the tower and pendulum." },
+                    { short: "Resonance", title: "6. Mechanical Resonance & Counter-Phase", desc: "Click '🌊 Resonance' (f_seis = f₀ = 0.50 Hz) and lock the TMD to watch sway skyrocket! Unlock it and watch the 2D oscilloscope show counter-phase damping." },
+                    { short: "Wind Flow", title: "7. Wind Load & Aerodynamics", desc: "A 210 km/h typhoon creates static tilt and gusting sway. Animated 3D wind streamlines visualize airflow while the TMD keeps the upper floors steady." }
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 1. STATE & 2-DOF COUPLED OSCILLATOR PHYSICS (RK4)
+        // =========================================================================
+        const defaultCam = { pos: [26, 20, 32], target: [0, 12.5, 0] };
+
+        const state = {
+            lang: 'ru',
+            magnitude: 0.0,     // 0 - 9
+            fSeis: 0.50,        // 0.15 - 1.00 Hz
+            windKmh: 40,        // 0 - 250 km/h
+            tmdEnabled: true,   // Active vs Locked
+            tmdMass: 660,       // 200 - 1200 tons
+            tmdFreq: 0.48,      // 0.30 - 0.75 Hz
+            tmdDampPct: 14,     // 2 - 35%
+            xray: true,
+            isNight: false,
+            soundOn: false,
+            activeStation: 0,
+
+            // 2-DOF State variables (meters)
+            x1: 0, v1: 0,       // Tower top displacement & velocity relative to ground
+            x2: 0, v2: 0,       // TMD displacement & velocity relative to tower top
+            xg: 0,              // Ground displacement (m)
+            simTime: 0,
+
+            // Live telemetry
+            swayCm: 0,
+            stressPct: 0,
+            dissKw: 0,
+            phaseText: '~180°'
+        };
+
+        const tourStations = [
+            { id: 0, camPos: [26, 20, 32],  target: [0, 12.5, 0], labelPos: [0, 26.5, 0] },
+            { id: 1, camPos: [14, 4.5, 16], target: [0, 0.5, 0],  labelPos: [0, 1.2, 5.2] },
+            { id: 2, camPos: [12, 13, 14],  target: [0, 11.0, 0], labelPos: [-2.8, 12.0, 2.8] },
+            { id: 3, camPos: [7.5, 19.5, 8.5], target: [0, 18.2, 0], labelPos: [0, 19.5, 2.2] },
+            { id: 4, camPos: [6.8, 16.8, 7.2], target: [0, 16.8, 0], labelPos: [1.8, 16.5, 1.8] },
+            { id: 5, camPos: [16, 18, 18],  target: [0, 16.0, 0], labelPos: [0, 22.8, 2.0] },
+            { id: 6, camPos: [20, 22, 20],  target: [0, 18.0, 0], labelPos: [-5.5, 19.0, 0] }
+        ];
+
+        function computeExternalForces(t) {
+            // 1. Earthquake Ground Motion & Acceleration
+            let ag = 0, xg = 0;
+            if (state.magnitude > 0.1) {
+                const amp = Math.pow(state.magnitude / 7.5, 2.2) * 0.42; // scaled ground acc (m/s^2)
+                const wS = 2 * Math.PI * state.fSeis;
+                const noise = Math.sin(t * 7.3) * 0.12 + Math.cos(t * 11.7) * 0.08;
+                ag = amp * (Math.sin(wS * t) + noise);
+                xg = -(amp / Math.max(wS * wS, 1.0)) * Math.sin(wS * t);
+            }
+
+            // 2. Wind Load (Static push + vortex shedding gusts near f0)
+            let fWind = 0;
+            if (state.windKmh > 1) {
+                const vNorm = state.windKmh / 210;
+                const staticAcc = 0.28 * vNorm * vNorm;
+                const gustAcc = 0.22 * vNorm * vNorm * (0.6 * Math.sin(OMEGA_0 * 0.96 * t) + 0.4 * Math.cos(OMEGA_0 * 1.15 * t));
+                fWind = staticAcc + gustAcc;
+            }
+            return { ag, xg, fWind };
+        }
+
+        function stepPhysicsRK4(dt) {
+            const mu = state.tmdMass / M_TOWER_EFF;
+            const w1 = OMEGA_0;
+            const w2 = 2 * Math.PI * state.tmdFreq;
+            const z2 = state.tmdDampPct / 100;
+
+            const deriv = (x1, v1, x2, v2, t) => {
+                const { ag, fWind } = computeExternalForces(t);
+                if (!state.tmdEnabled) {
+                    const a1 = -ag + fWind - 2 * ZETA_1 * w1 * v1 - w1 * w1 * x1;
+                    return { dx1: v1, dv1: a1, dx2: 0, dv2: 0 };
+                }
+                const fTmdPerM = 2 * z2 * w2 * v2 + w2 * w2 * x2;
+                const a1 = -ag + fWind - 2 * ZETA_1 * w1 * v1 - w1 * w1 * x1 + mu * fTmdPerM;
+                const a2 = -a1 - ag - fTmdPerM;
+                return { dx1: v1, dv1: a1, dx2: v2, dv2: a2 };
+            };
+
+            const t0 = state.simTime;
+            const k1 = deriv(state.x1, state.v1, state.x2, state.v2, t0);
+            const k2 = deriv(state.x1 + k1.dx1 * dt / 2, state.v1 + k1.dv1 * dt / 2, state.x2 + k1.dx2 * dt / 2, state.v2 + k1.dv2 * dt / 2, t0 + dt / 2);
+            const k3 = deriv(state.x1 + k2.dx1 * dt / 2, state.v1 + k2.dv1 * dt / 2, state.x2 + k2.dx2 * dt / 2, state.v2 + k2.dv2 * dt / 2, t0 + dt / 2);
+            const k4 = deriv(state.x1 + k3.dx1 * dt, state.v1 + k3.dv1 * dt, state.x2 + k3.dx2 * dt, state.v2 + k3.dv2 * dt, t0 + dt);
+
+            state.x1 += (dt / 6) * (k1.dx1 + 2 * k2.dx1 + 2 * k3.dx1 + k4.dx1);
+            state.v1 += (dt / 6) * (k1.dv1 + 2 * k2.dv1 + 2 * k3.dv1 + k4.dv1);
+
+            if (state.tmdEnabled) {
+                state.x2 += (dt / 6) * (k1.dx2 + 2 * k2.dx2 + 2 * k3.dx2 + k4.dx2);
+                state.v2 += (dt / 6) * (k1.dv2 + 2 * k2.dv2 + 2 * k3.dv2 + k4.dv2);
+                // Physical bumper stop on pendulum (±1.5 m)
+                if (Math.abs(state.x2) > 1.5) {
+                    state.x2 = Math.sign(state.x2) * 1.5;
+                    state.v2 *= -0.3;
+                }
+            } else {
+                state.x2 = 0;
+                state.v2 = 0;
+            }
+
+            state.simTime += dt;
+            state.xg = computeExternalForces(state.simTime).xg;
+
+            // Live Telemetry Metrics
+            state.swayCm = Math.abs(state.x1) * 100;
+            state.stressPct = Math.min(100, Math.round((state.swayCm / 120) * 100));
+
+            // Dissipated Power: P = c2 * v2^2 (in kW)
+            const c2 = 2 * z2 * (state.tmdMass * 1000) * w2; // N·s/m
+            state.dissKw = state.tmdEnabled ? Math.round((c2 * state.v2 * state.v2) / 1000) : 0;
+        }
+
+        // =========================================================================
+        // 2. THREE.JS SCENE SETUP
+        // =========================================================================
+        let scene, camera, renderer, controls;
+        let hemiLight, dirLight, tmdSpotLight, starsPoints;
+        let seismicPlatformGroup, seismicRings = [];
+        let tierGroups = [], facadeMats = [], frameStressMats = [], towerWindowMats = [];
+        let tmdSphereGroup, tmdCables = [], tmdDampers = [], tmdLockClamps = [];
+        let cityWindowMats = [], streetLights = [];
+        let windParticles;
+
+        const TOWER_HEIGHT = 24.0;
+        const TMD_PIVOT_Y = 20.6;
+        const TMD_REST_Y = 18.0;
+
+        const camTransition = {
+            active: false,
+            targetPos: new THREE.Vector3(),
+            targetLook: new THREE.Vector3()
+        };
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xbae6fd);
+            scene.fog = new THREE.FogExp2(0xbae6fd, 0.0065);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.2, 320);
+            camera.position.set(...defaultCam.pos);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.maxPolarAngle = Math.PI / 2 - 0.02;
+            controls.minDistance = 5;
+            controls.maxDistance = 85;
+            controls.target.set(...defaultCam.target);
+
+            controls.addEventListener('start', () => {
+                camTransition.active = false;
+            });
+
+            setupLights();
+            buildStars();
+            buildSurroundingCity();
+            buildSeismicPlatform();
+            buildSkyscraperAndTMD();
+            buildWindParticles();
+            createHotspotsUI();
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function setupLights() {
+            hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x475569, 0.78);
+            scene.add(hemiLight);
+
+            dirLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+            dirLight.position.set(28, 45, 25);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 2048;
+            dirLight.shadow.mapSize.height = 2048;
+            dirLight.shadow.camera.near = 5;
+            dirLight.shadow.camera.far = 140;
+            const d = 40;
+            dirLight.shadow.camera.left = -d;
+            dirLight.shadow.camera.right = d;
+            dirLight.shadow.camera.top = d;
+            dirLight.shadow.camera.bottom = -d;
+            dirLight.shadow.bias = -0.0005;
+            scene.add(dirLight);
+
+            // Warm accent light on Golden TMD Sphere (boosted at night)
+            tmdSpotLight = new THREE.PointLight(0xfbbf24, 1.2, 12);
+            tmdSpotLight.position.set(0, TMD_REST_Y, 2.2);
+            scene.add(tmdSpotLight);
+        }
+
+        function buildStars() {
+            const count = 400;
+            const pos = new Float32Array(count * 3);
+            for (let i = 0; i < count; i++) {
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.random() * Math.PI * 0.42;
+                const r = 130 + Math.random() * 45;
+                pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+                pos[i * 3 + 1] = r * Math.cos(phi) + 15;
+                pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            starsPoints = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xf8fafc, size: 0.9, transparent: true, opacity: 0.85 }));
+            starsPoints.visible = false;
+            scene.add(starsPoints);
+        }
+
+        function buildSurroundingCity() {
+            const ground = new THREE.Mesh(
+                new THREE.PlaneGeometry(220, 220),
+                new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.92 })
+            );
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.y = -0.05;
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            // City buildings around the seismic platform for scale
+            const buildings = [
+                { x: -16, z: -12, w: 5.5, h: 9.0,  d: 5.0, col: 0x475569 },
+                { x: -18, z: 4,   w: 4.8, h: 6.5,  d: 6.0, col: 0x64748b },
+                { x: -14, z: 16,  w: 6.0, h: 11.0, d: 5.2, col: 0x334155 },
+                { x: 16,  z: -14, w: 6.2, h: 10.5, d: 5.5, col: 0x475569 },
+                { x: 18,  z: 2,   w: 5.0, h: 7.5,  d: 5.5, col: 0x64748b },
+                { x: 15,  z: 15,  w: 5.5, h: 8.5,  d: 5.0, col: 0x334155 },
+                { x: 0,   z: -18, w: 7.0, h: 12.0, d: 5.0, col: 0x475569 }
+            ];
+            buildings.forEach(b => {
+                const mesh = new THREE.Mesh(
+                    new THREE.BoxGeometry(b.w, b.h, b.d),
+                    new THREE.MeshStandardMaterial({ color: b.col, roughness: 0.78 })
+                );
+                mesh.position.set(b.x, b.h / 2, b.z);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                scene.add(mesh);
+
+                const rows = Math.floor(b.h / 1.8);
+                for (let r = 0; r < rows; r++) {
+                    for (let c = -1; c <= 1; c += 2) {
+                        const wMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0xfef08a, emissiveIntensity: 0 });
+                        const win = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.9), wMat);
+                        win.position.set(b.x + c * 1.2, 1.5 + r * 1.7, b.z + b.d / 2 + 0.04);
+                        scene.add(win);
+                        cityWindowMats.push(wMat);
+                    }
+                }
+            });
+
+            // Street Lights
+            const poleMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6 });
+            [[-10, 10], [10, 10], [-10, -10], [10, -10]].forEach(([sx, sz]) => {
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 3.2, 6), poleMat);
+                pole.position.set(sx, 1.6, sz);
+                scene.add(pole);
+
+                const bMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, emissive: 0xfef08a, emissiveIntensity: 0 });
+                const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), bMat);
+                bulb.position.set(sx, 3.25, sz);
+                scene.add(bulb);
+
+                const pt = new THREE.PointLight(0xfef08a, 0, 12);
+                pt.position.set(sx, 3.1, sz);
+                scene.add(pt);
+                streetLights.push({ bMat, pt });
+            });
+        }
+
+        function buildSeismicPlatform() {
+            seismicPlatformGroup = new THREE.Group();
+
+            // Earth Crust Cutaway Slab
+            const slab = new THREE.Mesh(
+                new THREE.BoxGeometry(11.5, 1.4, 11.5),
+                new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 })
+            );
+            slab.position.y = -0.7;
+            slab.receiveShadow = true;
+            seismicPlatformGroup.add(slab);
+
+            const concreteTop = new THREE.Mesh(
+                new THREE.BoxGeometry(11.8, 0.35, 11.8),
+                new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 })
+            );
+            concreteTop.position.y = 0.18;
+            concreteTop.receiveShadow = true;
+            seismicPlatformGroup.add(concreteTop);
+
+            // Deep Foundation Piles & Hydraulic Seismic Actuators underneath
+            const pileMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5 });
+            const actMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, metalness: 0.6, roughness: 0.35 });
+            [[-3.5, -3.5], [3.5, -3.5], [-3.5, 3.5], [3.5, 3.5]].forEach(([px, pz]) => {
+                const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 2.2, 12), pileMat);
+                pile.position.set(px, -1.8, pz);
+                seismicPlatformGroup.add(pile);
+            });
+            [-4.2, 4.2].forEach(az => {
+                const act = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 2.4, 10), actMat);
+                act.rotation.z = Math.PI / 2;
+                act.position.set(-6.8, -0.7, az);
+                seismicPlatformGroup.add(act);
+            });
+
+            scene.add(seismicPlatformGroup);
+
+            // Expanding Seismic Wave Rings on Ground
+            for (let i = 0; i < 4; i++) {
+                const rMat = new THREE.MeshBasicMaterial({ color: 0xe11d48, transparent: true, opacity: 0, side: THREE.DoubleSide });
+                const ring = new THREE.Mesh(new THREE.RingGeometry(5.5, 5.95, 48), rMat);
+                ring.rotation.x = -Math.PI / 2;
+                ring.position.y = 0.08;
+                scene.add(ring);
+                seismicRings.push({ mesh: ring, mat: rMat, life: i / 4 });
+            }
+        }
+
+        function buildSkyscraperAndTMD() {
+            // Taipei 101-inspired 8 Stepped Pagoda Tiers + Spire (Total height ~24 units)
+            const numTiers = 8;
+            const tierH = 2.6;
+
+            for (let i = 0; i < numTiers; i++) {
+                const tierGroup = new THREE.Group();
+                const baseY = 0.35 + i * tierH;
+                tierGroup.position.y = baseY;
+                tierGroup.userData = { baseY, midY: baseY + tierH * 0.5, tierIndex: i };
+
+                const topW = 5.4 - i * 0.26;
+                const botW = topW * 0.88;
+                const isUpperTMD = i >= 5; // Tiers 5, 6, 7 house the TMD and become X-Ray transparent
+
+                // Outer Glass Facade (Inverted truncated pyramid pagoda tier)
+                const fMat = new THREE.MeshStandardMaterial({
+                    color: 0x0284c7,
+                    emissive: 0x0369a1,
+                    emissiveIntensity: 0.1,
+                    roughness: 0.18,
+                    metalness: 0.45,
+                    transparent: true,
+                    opacity: isUpperTMD ? 0.22 : 0.78,
+                    side: THREE.DoubleSide
+                });
+                facadeMats.push({ mat: fMat, isUpperTMD });
+
+                const facade = new THREE.Mesh(
+                    new THREE.CylinderGeometry(topW * 0.72, botW * 0.72, tierH, 4, 1, true),
+                    fMat
+                );
+                facade.rotation.y = Math.PI / 4;
+                facade.position.y = tierH / 2;
+                facade.castShadow = !isUpperTMD;
+                tierGroup.add(facade);
+
+                // Internal Steel Structural Columns (Color-mapped to Mechanical Stress!)
+                const stressMat = new THREE.MeshStandardMaterial({
+                    color: 0x10b981,
+                    emissive: 0x059669,
+                    emissiveIntensity: 0.18,
+                    metalness: 0.65,
+                    roughness: 0.3
+                });
+                frameStressMats.push(stressMat);
+
+                const colOff = botW * 0.42;
+                [[-colOff, -colOff], [colOff, -colOff], [-colOff, colOff], [colOff, colOff]].forEach(([cx, cz]) => {
+                    const col = new THREE.Mesh(new THREE.BoxGeometry(0.24, tierH, 0.24), stressMat);
+                    col.position.set(cx, tierH / 2, cz);
+                    tierGroup.add(col);
+                });
+
+                // Floor Slab Deck
+                const slab = new THREE.Mesh(
+                    new THREE.BoxGeometry(topW * 0.94, 0.16, topW * 0.94),
+                    new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.7 })
+                );
+                slab.position.y = tierH;
+                tierGroup.add(slab);
+
+                // Illuminated Window Strips for Night Mode
+                if (!isUpperTMD) {
+                    const winMat = new THREE.MeshStandardMaterial({ color: 0xbae6fd, emissive: 0xfef08a, emissiveIntensity: 0 });
+                    const winBand = new THREE.Mesh(new THREE.BoxGeometry(topW * 0.98, 0.32, topW * 0.98), winMat);
+                    winBand.position.y = tierH * 0.55;
+                    tierGroup.add(winBand);
+                    towerWindowMats.push(winMat);
+                }
+
+                // Spire on top of Tier 7
+                if (i === numTiers - 1) {
+                    const spire = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.08, 0.45, 5.2, 12),
+                        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8, roughness: 0.2 })
+                    );
+                    spire.position.y = tierH + 2.6;
+                    tierGroup.add(spire);
+                }
+
+                seismicPlatformGroup.add(tierGroup);
+                tierGroups.push(tierGroup);
+            }
+
+            // --- TUNED MASS DAMPER (TMD — 660-Ton Golden Steel Sphere) ---
+            tmdSphereGroup = new THREE.Group();
+            tmdSphereGroup.position.set(0, TMD_REST_Y, 0);
+
+            // Layered Golden Steel Sphere
+            const goldMat = new THREE.MeshStandardMaterial({
+                color: 0xf59e0b,
+                emissive: 0xd97706,
+                emissiveIntensity: 0.25,
+                metalness: 0.88,
+                roughness: 0.2
+            });
+            const sphere = new THREE.Mesh(new THREE.SphereGeometry(1.15, 32, 24), goldMat);
+            sphere.castShadow = true;
+            tmdSphereGroup.add(sphere);
+
+            // Visible Layered Steel Plate Rings around Sphere
+            const ringMat = new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.85, roughness: 0.25 });
+            [-0.55, 0, 0.55].forEach(ry => {
+                const r = Math.sqrt(Math.max(0.1, 1.15 * 1.15 - ry * ry)) + 0.03;
+                const band = new THREE.Mesh(new THREE.TorusGeometry(r, 0.045, 8, 32), ringMat);
+                band.rotation.x = Math.PI / 2;
+                band.position.y = ry;
+                tmdSphereGroup.add(band);
+            });
+
+            // Red Locking Clamps (visible when TMD is LOCKED)
+            const lockMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0xbe123c, emissiveIntensity: 0.4 });
+            [-1.35, 1.35].forEach(lx => {
+                const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), lockMat);
+                clamp.position.set(lx, 0, 0);
+                clamp.visible = false;
+                tmdSphereGroup.add(clamp);
+                tmdLockClamps.push(clamp);
+            });
+
+            seismicPlatformGroup.add(tmdSphereGroup);
+
+            // 8 Suspension Steel Cables (from Pivot Frame at y=20.6 down to Sphere)
+            const cableMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.25 });
+            for (let i = 0; i < 8; i++) {
+                const a = (i / 8) * Math.PI * 2;
+                const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 6), cableMat);
+                seismicPlatformGroup.add(cable);
+                tmdCables.push({ mesh: cable, angle: a });
+            }
+
+            // 8 Hydraulic Viscous Dampers (Pistons at bottom of sphere, glow orange when dissipating!)
+            for (let i = 0; i < 8; i++) {
+                const a = (i / 8) * Math.PI * 2;
+                const dMat = new THREE.MeshStandardMaterial({
+                    color: 0x334155,
+                    emissive: 0xf97316,
+                    emissiveIntensity: 0.0,
+                    metalness: 0.7,
+                    roughness: 0.3
+                });
+                const piston = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.0, 8), dMat);
+                seismicPlatformGroup.add(piston);
+                tmdDampers.push({ mesh: piston, mat: dMat, angle: a });
+            }
+        }
+
+        function buildWindParticles() {
+            const count = 120;
+            const pos = new Float32Array(count * 3);
+            const life = new Float32Array(count);
+            for (let i = 0; i < count; i++) life[i] = Math.random();
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xe0f2fe, size: 0.45, transparent: true, opacity: 0.6 }));
+            scene.add(pts);
+            windParticles = { points: pts, life };
+        }
+
+        function alignCylinder(mesh, pA, pB) {
+            const dir = new THREE.Vector3().subVectors(pB, pA);
+            const len = dir.length();
+            if (len < 0.001) return;
+            mesh.position.copy(pA).addScaledVector(dir, 0.5);
+            mesh.scale.set(1, len, 1);
+            mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+        }
+
+        // =========================================================================
+        // 3. 3D HOTSPOTS
+        // =========================================================================
+        const hotspotElements = [];
+
+        function createHotspotsUI() {
+            const layer = document.getElementById('hotspots-layer');
+            layer.innerHTML = '';
+            hotspotElements.length = 0;
+            const t = i18n[state.lang];
+
+            tourStations.forEach((st, idx) => {
+                const el = document.createElement('div');
+                el.className = 'hotspot-label flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/90 border border-slate-300 text-[11px] font-semibold text-slate-800 shadow-md backdrop-blur-sm';
+                el.innerHTML = `<span class="hotspot-num">${idx + 1}</span><span class="hs-txt">${t.stations[idx].short}</span>`;
+                el.addEventListener('click', () => {
+                    document.getElementById('tour-bar').classList.remove('hidden');
+                    goToStation(idx);
+                });
+                layer.appendChild(el);
+                hotspotElements.push({ el, pos: new THREE.Vector3(...st.labelPos), idx });
+            });
+        }
+
+        function updateHotspots() {
+            const w = window.innerWidth, h = window.innerHeight;
+            hotspotElements.forEach(item => {
+                const proj = item.pos.clone().project(camera);
+                if (proj.z > 1) {
+                    item.el.style.opacity = '0';
+                    item.el.style.pointerEvents = 'none';
+                } else {
+                    item.el.style.left = `${(proj.x * 0.5 + 0.5) * w}px`;
+                    item.el.style.top = `${(-proj.y * 0.5 + 0.5) * h}px`;
+                    item.el.style.opacity = '1';
+                    item.el.style.pointerEvents = 'auto';
+                    if (item.idx === state.activeStation) item.el.classList.add('hotspot-active');
+                    else item.el.classList.remove('hotspot-active');
+                }
+            });
+        }
+
+        // =========================================================================
+        // 4. LIVE 2D OSCILLOSCOPE & TELEMETRY
+        // =========================================================================
+        const histX1 = new Array(130).fill(0);
+        const histX2 = new Array(130).fill(0);
+
+        function drawOscilloscope() {
+            const canvas = document.getElementById('scope-canvas');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+
+            ctx.fillStyle = '#020617';
+            ctx.fillRect(0, 0, w, h);
+
+            // Center zero line
+            ctx.strokeStyle = 'rgba(71, 85, 105, 0.5)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, h / 2);
+            ctx.lineTo(w, h / 2);
+            ctx.stroke();
+
+            const drawCurve = (arr, color, scaleM) => {
+                ctx.beginPath();
+                const step = w / (arr.length - 1);
+                for (let i = 0; i < arr.length; i++) {
+                    const x = i * step;
+                    const y = h / 2 - Math.max(-1, Math.min(1, arr[i] / scaleM)) * (h * 0.42);
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            };
+
+            // Tower top x1(t) in sky-blue (or red if high stress)
+            drawCurve(histX1, state.stressPct > 70 ? '#f43f5e' : '#38bdf8', 1.1);
+            // TMD Pendulum x2(t) in gold
+            if (state.tmdEnabled) {
+                drawCurve(histX2, '#fbbf24', 1.4);
+            }
+        }
+
+        function updateTelemetryDOM() {
+            const t = i18n[state.lang];
+
+            document.getElementById('tel-sway').textContent = state.swayCm.toFixed(1);
+            document.getElementById('tel-stress').textContent = state.stressPct;
+            document.getElementById('tel-diss').textContent = state.dissKw;
+            document.getElementById('tel-phase').textContent = state.tmdEnabled ? '~180°' : '0° (Lock)';
+
+            const stEl = document.getElementById('tel-status');
+            const ledEl = document.getElementById('tel-led');
+            if (state.stressPct >= 72) {
+                stEl.textContent = t.stDanger;
+                stEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-rose-500 animate-ping';
+            } else if (state.stressPct >= 35) {
+                stEl.textContent = t.stWarn;
+                stEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-amber-500';
+            } else {
+                stEl.textContent = t.stNorm;
+                stEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-emerald-500';
+            }
+
+            // Ecology Modal Live Status
+            document.getElementById('eco-val-sway').textContent = `${state.swayCm.toFixed(1)} ${t.unitCm}`;
+            document.getElementById('eco-val-margin').textContent = `${Math.max(0, 100 - state.stressPct)}%`;
+            document.getElementById('eco-val-eff').textContent = state.tmdEnabled ? t.eco.effOn : t.eco.effOff;
+            document.getElementById('eco-val-heat').textContent = `${state.dissKw} ${t.unitKw}`;
+        }
+
+        // =========================================================================
+        // 5. PROCEDURAL WEB AUDIO API (EARTHQUAKE RUMBLE + WIND HOWL, TRY/CATCH)
+        // =========================================================================
+        let audioCtx, quakeGain, windGain, windFilter;
+
+        function ensureAudio() {
+            if (audioCtx) return true;
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return false;
+                audioCtx = new AudioContext();
+
+                const bufferSize = audioCtx.sampleRate * 2;
+                const buf = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+                // Low-frequency Earthquake Rumble
+                const qNoise = audioCtx.createBufferSource();
+                qNoise.buffer = buf; qNoise.loop = true;
+                const qFilter = audioCtx.createBiquadFilter();
+                qFilter.type = 'lowpass'; qFilter.frequency.value = 85;
+                quakeGain = audioCtx.createGain(); quakeGain.gain.value = 0;
+                qNoise.connect(qFilter); qFilter.connect(quakeGain); quakeGain.connect(audioCtx.destination);
+                qNoise.start();
+
+                // Bandpass Wind Howl
+                const wNoise = audioCtx.createBufferSource();
+                wNoise.buffer = buf; wNoise.loop = true;
+                windFilter = audioCtx.createBiquadFilter();
+                windFilter.type = 'bandpass'; windFilter.frequency.value = 320; windFilter.Q.value = 2.5;
+                windGain = audioCtx.createGain(); windGain.gain.value = 0;
+                wNoise.connect(windFilter); windFilter.connect(windGain); windGain.connect(audioCtx.destination);
+                wNoise.start();
+                return true;
+            } catch (e) {
+                audioCtx = null;
+                return false;
+            }
+        }
+
+        function updateAudio() {
+            if (!audioCtx || !quakeGain || !windGain) return;
+            try {
+                const now = audioCtx.currentTime;
+                const qVol = state.soundOn ? (state.magnitude / 9) * 0.22 : 0;
+                const wNorm = state.windKmh / 250;
+                const wVol = state.soundOn ? wNorm * 0.14 : 0;
+                quakeGain.gain.setTargetAtTime(qVol, now, 0.1);
+                windGain.gain.setTargetAtTime(wVol, now, 0.1);
+                windFilter.frequency.setTargetAtTime(180 + wNorm * 520, now, 0.1);
+            } catch (e) {}
+        }
+
+        // =========================================================================
+        // 6. LANGUAGE, TOUR & UI BINDINGS
+        // =========================================================================
+        function updateTMDButtonUI() {
+            const t = i18n[state.lang];
+            const btn = document.getElementById('btn-tmd-toggle');
+            const badge = document.getElementById('val-tmd-state');
+            badge.textContent = state.tmdEnabled ? t.tmdOn : t.tmdLocked;
+            if (state.tmdEnabled) {
+                btn.className = 'w-full py-2 px-3 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 text-xs font-extrabold transition flex items-center justify-between';
+                badge.className = 'px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px]';
+            } else {
+                btn.className = 'w-full py-2 px-3 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 text-xs font-extrabold transition flex items-center justify-between';
+                badge.className = 'px-2 py-0.5 rounded bg-rose-600 text-white text-[10px]';
+            }
+            tmdLockClamps.forEach(c => { c.visible = !state.tmdEnabled; });
+        }
+
+        function setLanguage(lang) {
+            state.lang = lang;
+            const t = i18n[lang];
+            document.documentElement.lang = lang;
+            document.title = t.pageTitle;
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.className = btn.dataset.lang === lang
+                    ? 'lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white shadow-sm transition'
+                    : 'lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition';
+            });
+
+            document.getElementById('app-title').textContent = t.appTitle;
+            document.getElementById('app-subtitle').textContent = t.appSubtitle;
+            document.getElementById('label-tour-top').textContent = t.tourBtn;
+            document.getElementById('label-xray').textContent = t.xrayBtn;
+            document.getElementById('label-daynight').textContent = state.isNight ? t.dayLabel : t.nightLabel;
+            document.getElementById('label-eco').textContent = t.ecoBtn;
+            document.getElementById('label-sound').textContent = t.soundBtn;
+            document.getElementById('label-reset').textContent = t.resetBtn;
+
+            document.getElementById('hdr-tel').textContent = t.hdrTel;
+            document.getElementById('lbl-sway').textContent = t.lblSway;
+            document.getElementById('unit-cm').textContent = t.unitCm;
+            document.getElementById('lbl-stress').textContent = t.lblStress;
+            document.getElementById('lbl-phase').textContent = t.lblPhase;
+            document.getElementById('lbl-diss').textContent = t.lblDiss;
+            document.getElementById('unit-kw').textContent = t.unitKw;
+            document.getElementById('hdr-scope').textContent = t.hdrScope;
+
+            document.getElementById('hdr-ctrl').textContent = t.hdrCtrl;
+            const ctrlHidden = document.getElementById('ctrl-body').classList.contains('hidden');
+            document.getElementById('toggle-ctrl-btn').textContent = ctrlHidden ? t.expand : t.collapse;
+
+            document.getElementById('btn-p-res').textContent = t.pRes;
+            document.getElementById('btn-p-typhoon').textContent = t.pTyphoon;
+            document.getElementById('btn-p-auto').textContent = t.pAuto;
+            document.getElementById('btn-p-calm').textContent = t.pCalm;
+
+            document.getElementById('lbl-mag').textContent = t.lblMag;
+            document.getElementById('lbl-fseis').textContent = t.lblFseis;
+            document.getElementById('unit-hz-1').textContent = t.unitHz;
+            document.getElementById('unit-hz-2').textContent = t.unitHz;
+            document.getElementById('lbl-wind').textContent = t.lblWind;
+            document.getElementById('unit-kmh').textContent = t.unitKmh;
+            document.getElementById('lbl-tmd-state').textContent = t.lblTmdState;
+            document.getElementById('lbl-tmd-mass').textContent = t.lblTmdMass;
+            document.getElementById('unit-t').textContent = t.unitT;
+            document.getElementById('lbl-tmd-freq').textContent = t.lblTmdFreq;
+            document.getElementById('lbl-tmd-damp').textContent = t.lblTmdDamp;
+
+            document.getElementById('btn-tour-prev').textContent = t.prev;
+            document.getElementById('btn-tour-next').textContent = t.next;
+
+            hotspotElements.forEach(item => {
+                const span = item.el.querySelector('.hs-txt');
+                if (span) span.textContent = t.stations[item.idx].short;
+            });
+
+            // Ecology Modal text
+            const e = t.eco;
+            document.getElementById('eco-title').textContent = e.title;
+            document.getElementById('eco-subtitle').textContent = e.subtitle;
+            document.getElementById('eco-live-title').textContent = e.liveTitle;
+            document.getElementById('eco-lbl-sway').textContent = e.lblSway;
+            document.getElementById('eco-lbl-margin').textContent = e.lblMargin;
+            document.getElementById('eco-lbl-eff').textContent = e.lblEff;
+            document.getElementById('eco-lbl-heat').textContent = e.lblHeat;
+            document.getElementById('eco-green-title').textContent = e.greenTitle;
+            document.getElementById('eco-reg-title').textContent = e.regTitle;
+            document.getElementById('eco-green-list').innerHTML = e.greenList.map(x => `<li>${x}</li>`).join('');
+            document.getElementById('eco-reg-list').innerHTML = e.regList.map(x => `<li>${x}</li>`).join('');
+
+            updateTMDButtonUI();
+            renderActiveStation();
+            updateTelemetryDOM();
+        }
+
+        function renderActiveStation() {
+            const t = i18n[state.lang];
+            const st = t.stations[state.activeStation];
+            document.getElementById('tour-step-badge').textContent = t.stepOf(state.activeStation + 1, tourStations.length);
+            document.getElementById('tour-title').textContent = st.title;
+            document.getElementById('tour-desc').textContent = st.desc;
+        }
+
+        function goToStation(index) {
+            state.activeStation = (index + tourStations.length) % tourStations.length;
+            const st = tourStations[state.activeStation];
+            renderActiveStation();
+            camTransition.targetPos.set(...st.camPos);
+            camTransition.targetLook.set(...st.target);
+            camTransition.active = true;
+        }
+
+        function toggleDayNight() {
+            state.isNight = !state.isNight;
+            document.body.classList.toggle('night-mode', state.isNight);
+            const t = i18n[state.lang];
+            if (state.isNight) {
+                scene.background.setHex(0x060b18);
+                scene.fog.color.setHex(0x060b18);
+                hemiLight.intensity = 0.22;
+                dirLight.intensity = 0.25;
+                tmdSpotLight.intensity = 2.8;
+                starsPoints.visible = true;
+                cityWindowMats.forEach(m => { m.emissiveIntensity = 1.6; });
+                towerWindowMats.forEach(m => { m.emissiveIntensity = 1.4; });
+                streetLights.forEach(s => { s.bMat.emissiveIntensity = 2.0; s.pt.intensity = 1.5; });
+                document.getElementById('icon-daynight').textContent = '☀️';
+                document.getElementById('label-daynight').textContent = t.dayLabel;
+            } else {
+                scene.background.setHex(0xbae6fd);
+                scene.fog.color.setHex(0xbae6fd);
+                hemiLight.intensity = 0.78;
+                dirLight.intensity = 1.15;
+                tmdSpotLight.intensity = 1.2;
+                starsPoints.visible = false;
+                cityWindowMats.forEach(m => { m.emissiveIntensity = 0; });
+                towerWindowMats.forEach(m => { m.emissiveIntensity = 0; });
+                streetLights.forEach(s => { s.bMat.emissiveIntensity = 0; s.pt.intensity = 0; });
+                document.getElementById('icon-daynight').textContent = '🌙';
+                document.getElementById('label-daynight').textContent = t.nightLabel;
+            }
+        }
+
+        function syncSlidersDOM() {
+            document.getElementById('slider-mag').value = state.magnitude;
+            document.getElementById('val-mag').textContent = state.magnitude.toFixed(1);
+            document.getElementById('slider-fseis').value = state.fSeis;
+            document.getElementById('val-fseis').textContent = state.fSeis.toFixed(2);
+            document.getElementById('slider-wind').value = state.windKmh;
+            document.getElementById('val-wind').textContent = state.windKmh;
+            document.getElementById('slider-tmd-mass').value = state.tmdMass;
+            document.getElementById('val-tmd-mass').textContent = state.tmdMass;
+            document.getElementById('slider-tmd-freq').value = state.tmdFreq;
+            document.getElementById('val-tmd-freq').textContent = state.tmdFreq.toFixed(2);
+            document.getElementById('slider-tmd-damp').value = state.tmdDampPct;
+            document.getElementById('val-tmd-damp').textContent = state.tmdDampPct;
+            updateTMDButtonUI();
+            updateAudio();
+        }
+
+        function bindUI() {
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+            });
+
+            document.getElementById('btn-tour-top').addEventListener('click', () => document.getElementById('tour-bar').classList.toggle('hidden'));
+            document.getElementById('btn-tour-close').addEventListener('click', () => document.getElementById('tour-bar').classList.add('hidden'));
+            document.getElementById('btn-tour-prev').addEventListener('click', () => goToStation(state.activeStation - 1));
+            document.getElementById('btn-tour-next').addEventListener('click', () => goToStation(state.activeStation + 1));
+
+            // Safety Modal
+            const modal = document.getElementById('eco-modal');
+            document.getElementById('btn-eco').addEventListener('click', () => modal.classList.remove('hidden'));
+            document.getElementById('btn-eco-close').addEventListener('click', () => modal.classList.add('hidden'));
+            modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
+            window.addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.add('hidden'); });
+
+            // Top toggles
+            document.getElementById('btn-xray-top').addEventListener('click', () => {
+                state.xray = !state.xray;
+                facadeMats.forEach(item => {
+                    item.mat.opacity = state.xray ? (item.isUpperTMD ? 0.22 : 0.78) : 0.92;
+                });
+            });
+            document.getElementById('btn-daynight').addEventListener('click', toggleDayNight);
+            document.getElementById('btn-sound').addEventListener('click', () => {
+                ensureAudio();
+                state.soundOn = !state.soundOn;
+                if (state.soundOn && audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                document.getElementById('icon-sound').textContent = state.soundOn ? '🔊' : '🔇';
+                updateAudio();
+            });
+            document.getElementById('btn-reset-view').addEventListener('click', () => {
+                camTransition.targetPos.set(...defaultCam.pos);
+                camTransition.targetLook.set(...defaultCam.target);
+                camTransition.active = true;
+            });
+
+            // Scenario Presets
+            document.getElementById('btn-p-res').addEventListener('click', () => {
+                state.magnitude = 7.5;
+                state.fSeis = 0.50;
+                state.windKmh = 30;
+                syncSlidersDOM();
+            });
+            document.getElementById('btn-p-typhoon').addEventListener('click', () => {
+                state.magnitude = 0.0;
+                state.windKmh = 210;
+                syncSlidersDOM();
+            });
+            document.getElementById('btn-p-auto').addEventListener('click', () => {
+                state.tmdEnabled = true;
+                const mu = state.tmdMass / M_TOWER_EFF;
+                state.tmdFreq = Math.round((F0_TOWER / (1 + mu)) * 100) / 100;
+                state.tmdDampPct = Math.round(Math.sqrt((3 * mu) / (8 * (1 + mu))) * 100);
+                syncSlidersDOM();
+            });
+            document.getElementById('btn-p-calm').addEventListener('click', () => {
+                state.magnitude = 0.0;
+                state.windKmh = 0;
+                syncSlidersDOM();
+            });
+
+            // TMD Lock/Unlock Toggle
+            document.getElementById('btn-tmd-toggle').addEventListener('click', () => {
+                state.tmdEnabled = !state.tmdEnabled;
+                updateTMDButtonUI();
+            });
+
+            // Sliders
+            document.getElementById('slider-mag').addEventListener('input', e => { state.magnitude = Number(e.target.value); syncSlidersDOM(); });
+            document.getElementById('slider-fseis').addEventListener('input', e => { state.fSeis = Number(e.target.value); syncSlidersDOM(); });
+            document.getElementById('slider-wind').addEventListener('input', e => { state.windKmh = Number(e.target.value); syncSlidersDOM(); });
+            document.getElementById('slider-tmd-mass').addEventListener('input', e => { state.tmdMass = Number(e.target.value); syncSlidersDOM(); });
+            document.getElementById('slider-tmd-freq').addEventListener('input', e => { state.tmdFreq = Number(e.target.value); syncSlidersDOM(); });
+            document.getElementById('slider-tmd-damp').addEventListener('input', e => { state.tmdDampPct = Number(e.target.value); syncSlidersDOM(); });
+
+            document.getElementById('toggle-ctrl-btn').addEventListener('click', e => {
+                const hidden = document.getElementById('ctrl-body').classList.toggle('hidden');
+                const t = i18n[state.lang];
+                e.target.textContent = hidden ? t.expand : t.collapse;
+            });
+        }
+
+        // =========================================================================
+        // 7. ANIMATION LOOP (60 FPS)
+        // =========================================================================
+        const clock = new THREE.Clock();
+        const stressColor = new THREE.Color();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+
+            // Step 2-DOF Physics with 4 substeps for RK4 stability
+            const subSteps = 4;
+            for (let s = 0; s < subSteps; s++) {
+                stepPhysicsRK4(dt / subSteps);
+            }
+
+            if (camTransition.active) {
+                camera.position.lerp(camTransition.targetPos, 0.06);
+                controls.target.lerp(camTransition.targetLook, 0.06);
+                if (camera.position.distanceTo(camTransition.targetPos) < 0.2) {
+                    camTransition.active = false;
+                }
+            }
+            controls.update();
+
+            // 1. Horizontal Seismic Platform Shift & Expanding Seismic Wave Rings
+            seismicPlatformGroup.position.x = state.xg * 4.5;
+            const quakeActive = state.magnitude > 0.2;
+            seismicRings.forEach(r => {
+                r.mesh.visible = quakeActive;
+                if (quakeActive) {
+                    r.life = (r.life + dt * (0.4 + state.fSeis * 0.5)) % 1;
+                    const s = 1 + r.life * 3.8;
+                    r.mesh.scale.set(s, s, 1);
+                    r.mat.opacity = (1 - r.life) * (state.magnitude / 9) * 0.65;
+                }
+            });
+
+            // 2. Cantilever Elastic Bending of Skyscraper Tiers + Stress Color Map
+            const visualScale = 2.4; // Exaggerate meters for dramatic 3D visibility
+            const stressNorm = Math.min(1, state.stressPct / 100);
+            // Smooth Hue shift: Emerald/Cyan (0.42) -> Yellow (0.14) -> Red (0.0)
+            stressColor.setHSL((1 - stressNorm) * 0.42, 0.85, 0.48);
+
+            tierGroups.forEach((tg, idx) => {
+                const hFrac = tg.userData.midY / TOWER_HEIGHT;
+                const modeShape = Math.pow(hFrac, 1.55);
+                const xDisp = state.x1 * visualScale * modeShape;
+                tg.position.x = xDisp;
+                tg.rotation.z = -(state.x1 * visualScale * 0.065 * Math.pow(hFrac, 0.65));
+
+                frameStressMats[idx].color.copy(stressColor);
+                frameStressMats[idx].emissive.copy(stressColor);
+                frameStressMats[idx].emissiveIntensity = 0.15 + stressNorm * 0.65;
+            });
+
+            // 3. TMD Golden Sphere, 8 Suspension Cables & 8 Hydraulic Dampers
+            const towerAtTmdX = state.x1 * visualScale * Math.pow(TMD_REST_Y / TOWER_HEIGHT, 1.55);
+            const towerAtPivotX = state.x1 * visualScale * Math.pow(TMD_PIVOT_Y / TOWER_HEIGHT, 1.55);
+            const tmdX = towerAtTmdX + state.x2 * visualScale * 0.85;
+            const sphereScale = 0.82 + ((state.tmdMass - 200) / 1000) * 0.36;
+
+            tmdSphereGroup.position.set(tmdX, TMD_REST_Y, 0);
+            tmdSphereGroup.scale.set(sphereScale, sphereScale, sphereScale);
+            tmdSpotLight.position.set(seismicPlatformGroup.position.x + tmdX, TMD_REST_Y, 2.2);
+
+            const dissGlow = Math.min(1.8, (state.dissKw / 250) * 1.5);
+            tmdCables.forEach(c => {
+                const pTop = new THREE.Vector3(towerAtPivotX + Math.cos(c.angle) * 1.35, TMD_PIVOT_Y, Math.sin(c.angle) * 1.35);
+                const pBot = new THREE.Vector3(tmdX + Math.cos(c.angle) * 0.55 * sphereScale, TMD_REST_Y + 0.85 * sphereScale, Math.sin(c.angle) * 0.55 * sphereScale);
+                alignCylinder(c.mesh, pTop, pBot);
+            });
+            tmdDampers.forEach(d => {
+                const pWall = new THREE.Vector3(towerAtTmdX + Math.cos(d.angle) * 1.65, TMD_REST_Y - 1.35, Math.sin(d.angle) * 1.65);
+                const pBall = new THREE.Vector3(tmdX + Math.cos(d.angle) * 0.55 * sphereScale, TMD_REST_Y - 0.85 * sphereScale, Math.sin(d.angle) * 0.55 * sphereScale);
+                alignCylinder(d.mesh, pWall, pBall);
+                d.mat.emissiveIntensity = state.tmdEnabled ? dissGlow : 0;
+            });
+
+            // 4. 3D Wind Streamlines around Upper Tower
+            const wPos = windParticles.points.geometry.attributes.position;
+            windParticles.points.visible = state.windKmh > 5;
+            if (windParticles.points.visible) {
+                const wSpeed = 0.15 + (state.windKmh / 250) * 0.85;
+                windParticles.points.material.opacity = 0.25 + (state.windKmh / 250) * 0.55;
+                for (let i = 0; i < windParticles.life.length; i++) {
+                    windParticles.life[i] = (windParticles.life[i] + dt * wSpeed) % 1;
+                    const l = windParticles.life[i];
+                    const x = -16 + l * 32;
+                    const y = 8 + ((i * 23) % 18);
+                    const z = -6 + ((i * 17) % 12);
+                    wPos.setXYZ(i, x, y + Math.sin(l * 8 + i) * 0.35, z);
+                }
+                wPos.needsUpdate = true;
+            }
+
+            // 5. Update 2D Oscilloscope & Telemetry
+            histX1.push(state.x1); if (histX1.length > 130) histX1.shift();
+            histX2.push(state.x2); if (histX2.length > 130) histX2.shift();
+            drawOscilloscope();
+            updateTelemetryDOM();
+
+            updateHotspots();
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        window.onload = function () {
+            initThree();
+            bindUI();
+            setLanguage('ru');
+            syncSlidersDOM();
+            goToStation(0);
+            animate();
+        };
+    </script>
+</body>
+</html>

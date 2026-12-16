@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Детектор гравитационных волн LIGO 3D</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Three.js r128 & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #eaf0f6;
+            color: #1e293b;
+            user-select: none;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        body.dark-mode {
+            background-color: #090d16;
+            color: #f8fafc;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        /* Light & Dark Observatory Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.42);
+            box-shadow: 0 8px 28px -6px rgba(15, 23, 42, 0.14);
+            transition: background-color 0.25s ease, border-color 0.25s ease;
+        }
+        body.dark-mode .glass-panel {
+            background: rgba(13, 19, 34, 0.86);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.7);
+        }
+        body.dark-mode .text-slate-900 { color: #f8fafc; }
+        body.dark-mode .text-slate-800 { color: #e2e8f0; }
+        body.dark-mode .text-slate-700 { color: #cbd5e1; }
+        body.dark-mode .text-slate-600 { color: #94a3b8; }
+        body.dark-mode .text-slate-500 { color: #94a3b8; }
+        body.dark-mode .bg-slate-50 { background-color: rgba(30, 41, 59, 0.7); }
+        body.dark-mode .bg-slate-50\/80 { background-color: rgba(30, 41, 59, 0.6); }
+        body.dark-mode .bg-slate-100 { background-color: rgba(30, 41, 59, 0.85); }
+        body.dark-mode .bg-white\/90 { background-color: rgba(15, 23, 42, 0.88); }
+        body.dark-mode .border-slate-200 { border-color: rgba(71, 85, 105, 0.55); }
+        body.dark-mode .border-slate-300 { border-color: rgba(71, 85, 105, 0.65); }
+
+        /* Custom Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #cbd5e1;
+            border-radius: 999px;
+            outline: none;
+        }
+        body.dark-mode input[type="range"] {
+            background: #334155;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #2563eb;
+            border: 2px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.45);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type="range"].rose-slider::-webkit-slider-thumb {
+            background: #e11d48;
+            box-shadow: 0 2px 6px rgba(225, 29, 72, 0.45);
+        }
+        input[type="range"].amber-slider::-webkit-slider-thumb {
+            background: #d97706;
+            box-shadow: 0 2px 6px rgba(217, 119, 6, 0.45);
+        }
+
+        /* 3D Hotspot Markers */
+        .hotspot-label {
+            position: absolute;
+            z-index: 10;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            transition: transform 0.18s ease, opacity 0.2s ease;
+        }
+        .hotspot-label:hover {
+            transform: translate(-50%, -50%) scale(1.08);
+            z-index: 20;
+        }
+        .hotspot-num {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #2563eb;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
+        }
+        .hotspot-active .hotspot-num {
+            background: #e11d48;
+            box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.28);
+        }
+
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar { width: 5px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(148, 163, 184, 0.2); }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.65); border-radius: 999px; }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- 3D Projected Hotspots Layer -->
+    <div id="hotspots-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- UI Overlay -->
+    <div class="fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-2.5 sm:p-3.5">
+
+        <!-- TOP BAR: Title, Language Switcher & Quick Actions -->
+        <header class="flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+            <!-- Brand / Title -->
+            <div class="glass-panel rounded-xl px-3 py-2 flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-blue-100 border border-blue-300 flex items-center justify-center text-blue-700 shrink-0">
+                    <!-- L-shaped Interferometer Icon -->
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 4v15h15"/>
+                        <circle cx="5" cy="19" r="2" fill="currentColor"/>
+                        <path stroke-linecap="round" stroke-width="1.6" d="M11 8c2-2 5-2 7 0M13 11c1.2-1.2 3-1.2 4.2 0"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="app-title" class="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-tight">Детектор LIGO 3D</h1>
+                    <p id="app-subtitle" class="text-[11px] text-slate-500 hidden sm:block">Лазерная обсерватория гравитационных волн</p>
+                </div>
+            </div>
+
+            <!-- Language Switcher & Quick Toggles -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <!-- Segmented Language Switcher [РУС | ҚАЗ | ENG] -->
+                <div class="glass-panel rounded-xl p-1 flex items-center gap-0.5" role="group" aria-label="Language switcher">
+                    <button data-lang="ru" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-sm transition">РУС</button>
+                    <button data-lang="kk" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition">ҚАЗ</button>
+                    <button data-lang="en" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition">ENG</button>
+                </div>
+
+                <!-- Quick Toggles -->
+                <div class="glass-panel rounded-xl p-1 flex flex-wrap items-center gap-1">
+                    <button id="btn-tour-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-blue-100 hover:bg-blue-200 text-blue-800 border border-blue-300 transition flex items-center gap-1">
+                        <span>🧭</span>
+                        <span class="hidden md:inline" id="label-tour-top">Экскурсия</span>
+                    </button>
+                    <button id="btn-xray-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-indigo-100 hover:bg-indigo-200 text-indigo-800 border border-indigo-300 transition flex items-center gap-1">
+                        <span>🔍</span>
+                        <span class="hidden sm:inline" id="label-xray">Разрез</span>
+                    </button>
+                    <button id="btn-darkmode" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span id="icon-darkmode">🌙</span>
+                        <span class="hidden sm:inline" id="label-darkmode">Тёмный режим</span>
+                    </button>
+                    <button id="btn-sound" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span id="icon-sound">🔇</span>
+                        <span class="hidden lg:inline" id="label-sound">Звук</span>
+                    </button>
+                    <button id="btn-reset-view" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span>🔄</span>
+                        <span class="hidden xl:inline" id="label-reset">Сброс вида</span>
+                    </button>
+                    <button id="btn-eco" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 transition flex items-center gap-1">
+                        <span>🌿</span>
+                        <span class="hidden sm:inline" id="label-eco">Экология и наука</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- MIDDLE ROW: Left Telemetry + Right Control Panel -->
+        <div class="flex-1 flex items-start justify-between gap-3 my-2 overflow-hidden">
+
+            <!-- LEFT COLUMN: Compact Telemetry Panel -->
+            <aside class="pointer-events-auto flex flex-col gap-2.5 w-64 sm:w-72">
+                <div class="glass-panel rounded-xl overflow-hidden">
+                    <div class="px-3 py-2 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                        <div class="flex items-center gap-2">
+                            <span id="tel-led" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <h2 id="hdr-tel" class="text-[11px] font-bold uppercase tracking-wider text-slate-700">Телеметрия LIGO</h2>
+                        </div>
+                        <span id="tel-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 border border-slate-300">Ожидание</span>
+                    </div>
+
+                    <div class="p-3 space-y-2.5 text-xs">
+                        <!-- Strain h -->
+                        <div class="flex items-baseline justify-between">
+                            <span id="lbl-strain" class="text-slate-600 font-medium">Деформация (h):</span>
+                            <span class="font-mono font-extrabold text-blue-600 text-sm"><span id="tel-strain">0.00</span> ×10⁻²¹</span>
+                        </div>
+
+                        <!-- Mirror Displacement ΔL -->
+                        <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                            <div class="flex items-baseline justify-between">
+                                <span id="lbl-dl" class="text-slate-600 font-medium">Смещение (ΔL):</span>
+                                <span class="font-mono font-bold text-rose-600"><span id="tel-dl">0.00</span> <span id="unit-am">ам</span></span>
+                            </div>
+                            <div id="tel-proton-cmp" class="text-[10px] text-slate-500 mt-0.5">≈ 0.00% радиуса протона (840 ам)</div>
+                        </div>
+
+                        <!-- GW Frequency & SNR -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-freq" class="text-[10px] uppercase text-slate-500 font-semibold">Частота f</div>
+                                <div class="font-mono font-bold text-indigo-600 text-sm"><span id="tel-freq">0</span> <span id="unit-hz" class="text-[11px] font-normal">Гц</span></div>
+                            </div>
+                            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-snr" class="text-[10px] uppercase text-slate-500 font-semibold">Сигнал/Шум</div>
+                                <div class="font-mono font-bold text-emerald-600 text-sm">SNR <span id="tel-snr">0.0</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Clean Formulas -->
+                        <div class="pt-2 border-t border-slate-200 font-mono text-[11px] text-slate-700 space-y-0.5">
+                            <div>h = ΔL / L <span class="text-slate-400">(L = 4 км)</span></div>
+                            <div>Δφ = 4π·ΔL / λ <span class="text-slate-400">(λ = 1064 нм)</span></div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- RIGHT COLUMN: Collapsible Control Panel -->
+            <aside class="pointer-events-auto flex flex-col max-h-full w-72 sm:w-80 ml-auto">
+                <div class="glass-panel rounded-xl overflow-hidden flex flex-col max-h-[calc(100vh-190px)]">
+                    <div class="px-3.5 py-2 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-rose-600"></span>
+                            <h2 id="hdr-ctrl" class="text-xs font-bold uppercase tracking-wider text-slate-700">Пульт управления</h2>
+                        </div>
+                        <button id="toggle-ctrl-btn" class="text-[11px] text-slate-500 hover:text-slate-900 px-1.5 py-0.5 rounded bg-slate-200/70">Свернуть</button>
+                    </div>
+
+                    <div id="ctrl-body" class="p-3.5 overflow-y-auto custom-scroll space-y-3">
+
+                        <!-- Cosmic Event Presets -->
+                        <div>
+                            <div id="lbl-presets" class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Космические события</div>
+                            <div class="grid grid-cols-1 gap-1.5">
+                                <button data-preset="gw150914" id="btn-p1" class="preset-btn text-left px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white border border-blue-500 transition">
+                                    1. GW150914 (Чёрные дыры 36 + 29 M☉)
+                                </button>
+                                <button data-preset="gw170817" id="btn-p2" class="preset-btn text-left px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition">
+                                    2. GW170817 (Нейтронные звёзды 1.4 + 1.4 M☉)
+                                </button>
+                                <button data-preset="supermassive" id="btn-p3" class="preset-btn text-left px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition">
+                                    3. Сверхмассивное слияние (60 + 50 M☉)
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Prominent Launch Merger Button -->
+                        <button id="btn-launch" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-rose-600 to-orange-500 hover:from-rose-500 hover:to-orange-400 active:scale-[0.98] text-xs sm:text-sm font-extrabold text-white shadow-lg shadow-rose-900/25 transition flex items-center justify-center gap-1.5">
+                            <span>⚡</span>
+                            <span id="lbl-launch">Запустить слияние (Chirp)</span>
+                        </button>
+
+                        <!-- Sliders -->
+                        <div class="space-y-2.5 pt-2 border-t border-slate-200">
+                            <!-- Total Mass M -->
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span id="lbl-mass" class="text-slate-700 font-semibold">Суммарная масса (M)</span>
+                                    <span class="font-bold text-blue-600"><span id="val-mass">65</span> M☉</span>
+                                </div>
+                                <input type="range" id="slider-mass" min="3" max="120" step="1" value="65">
+                            </div>
+
+                            <!-- Distance D -->
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span id="lbl-dist" class="text-slate-700 font-semibold">Расстояние (D)</span>
+                                    <span class="font-bold text-blue-600"><span id="val-dist">410</span> <span id="unit-mpc">Мпк</span></span>
+                                </div>
+                                <input type="range" id="slider-dist" min="40" max="1000" step="10" value="410">
+                            </div>
+
+                            <!-- Laser Phase / Dark Port -->
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span id="lbl-phase" class="text-slate-700 font-semibold">Фаза лазера / Тёмный порт</span>
+                                    <span class="font-bold text-rose-600"><span id="val-phase">180</span>°</span>
+                                </div>
+                                <input type="range" id="slider-phase" class="rose-slider" min="0" max="360" step="1" value="180">
+                            </div>
+
+                            <!-- Seismic Noise -->
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span id="lbl-seismic" class="text-slate-700 font-semibold">Сейсмический шум</span>
+                                    <span class="font-bold text-amber-600"><span id="val-seismic">15</span>%</span>
+                                </div>
+                                <input type="range" id="slider-seismic" class="amber-slider" min="0" max="100" step="1" value="15">
+                            </div>
+                        </div>
+
+                        <!-- Active Seismic Isolation Toggle -->
+                        <label class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
+                            <span id="lbl-isolation" class="text-xs font-semibold text-slate-700">🛡️ Активное гашение сейсмики</span>
+                            <input type="checkbox" id="chk-isolation" checked class="w-4 h-4 accent-emerald-600 rounded cursor-pointer">
+                        </label>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- BOTTOM ROW: Left Live 2D Monitor + Center Tour Bar -->
+        <div class="flex flex-wrap lg:flex-nowrap items-end justify-between gap-2.5 pointer-events-none">
+
+            <!-- BOTTOM-LEFT: Live 2D Monitor (Interference Rings + Strain Oscilloscope) -->
+            <section class="pointer-events-auto glass-panel rounded-xl overflow-hidden w-full sm:w-[390px] shrink-0">
+                <div class="px-3 py-1.5 bg-slate-900 text-white flex items-center justify-between text-[11px]">
+                    <span id="hdr-monitor" class="font-bold uppercase tracking-wider">Фотодетектор и осциллограф h(t)</span>
+                    <span id="mon-mode" class="font-mono text-[10px] text-rose-300">λ = 1064 нм</span>
+                </div>
+                <div class="p-2 bg-slate-950 flex items-center gap-2.5">
+                    <!-- (a) Interference Rings -->
+                    <div class="shrink-0 text-center">
+                        <canvas id="rings-canvas" width="96" height="96" class="block w-[88px] h-[88px] sm:w-[96px] sm:h-[96px] rounded-lg border border-slate-800 bg-black"></canvas>
+                        <div id="lbl-rings" class="text-[9px] text-slate-400 mt-0.5 uppercase">Интерференция</div>
+                    </div>
+                    <!-- (b) Strain Oscilloscope h(t) -->
+                    <div class="flex-1 min-w-0">
+                        <canvas id="scope-canvas" width="260" height="96" class="block w-full h-[88px] sm:h-[96px] rounded-lg border border-slate-800 bg-black"></canvas>
+                        <div class="flex justify-between text-[9px] text-slate-400 mt-0.5 font-mono">
+                            <span id="lbl-scope">h(t) ×10⁻²¹</span>
+                            <span id="lbl-scope-time">t (сек)</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BOTTOM-CENTER: Interactive Tour Bar (7 Stations) -->
+            <section id="tour-bar" class="pointer-events-auto glass-panel rounded-xl p-3 flex-1 max-w-2xl mx-auto">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <div class="flex items-center gap-2">
+                        <span id="tour-step-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-100 text-blue-800 border border-blue-300">Станция 1 из 7</span>
+                        <h3 id="tour-title" class="text-xs sm:text-sm font-bold text-slate-900">1. Обсерватория LIGO</h3>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button id="btn-tour-prev" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-semibold text-slate-700 transition">← Назад</button>
+                        <button id="btn-tour-next" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white shadow-sm transition">Далее →</button>
+                        <button id="btn-tour-close" title="Close" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 hover:text-rose-700 border border-slate-300 text-xs font-bold text-slate-500 transition">✕</button>
+                    </div>
+                </div>
+                <p id="tour-desc" class="text-xs text-slate-600 leading-relaxed"></p>
+            </section>
+        </div>
+    </div>
+
+    <!-- MODAL WINDOW: "🌿 Экология и наука" -->
+    <div id="eco-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 backdrop-blur-sm">
+        <div class="glass-panel rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-emerald-400/60 shadow-2xl">
+            <!-- Modal Header -->
+            <div class="px-5 py-3.5 border-b border-slate-200 bg-emerald-50/90 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-100 border border-emerald-300 flex items-center justify-center text-lg">🌿</div>
+                    <div>
+                        <h2 id="eco-title" class="text-sm sm:text-base font-bold text-slate-900 leading-tight">Экология и наука: Обсерватория LIGO</h2>
+                        <p id="eco-subtitle" class="text-[11px] text-emerald-700 font-medium">Чистая фундаментальная наука, сверхвысокий вакуум и геофизика</p>
+                    </div>
+                </div>
+                <button id="btn-eco-close" aria-label="Close" class="w-8 h-8 rounded-lg bg-white hover:bg-rose-100 hover:text-rose-700 text-slate-600 border border-slate-300 transition flex items-center justify-center text-sm font-bold">✕</button>
+            </div>
+
+            <!-- Modal Scrollable Content -->
+            <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4">
+                <!-- Live Status Card -->
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span id="eco-live-title" class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Живой статус обсерватории</span>
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                        <div class="p-2.5 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="eco-lbl-h" class="text-[10px] uppercase text-slate-500 font-semibold">Деформация h</div>
+                            <div id="eco-val-h" class="text-sm font-extrabold text-blue-600 mt-0.5">0.00×10⁻²¹</div>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="eco-lbl-iso" class="text-[10px] uppercase text-slate-500 font-semibold">Сейсмозащита</div>
+                            <div id="eco-val-iso" class="text-xs font-bold text-emerald-700 mt-1">Активна (ВКЛ)</div>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="eco-lbl-vac" class="text-[10px] uppercase text-slate-500 font-semibold">Вакуум</div>
+                            <div class="text-xs font-bold text-indigo-700 mt-1">10⁻⁹ Торр</div>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="eco-lbl-em" class="text-[10px] uppercase text-slate-500 font-semibold">Выбросы</div>
+                            <div id="eco-val-em" class="text-xs font-bold text-emerald-700 mt-1">0 г / 0 мЗв</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Clean Science & Ecological Footprint -->
+                <div class="rounded-xl bg-emerald-50/75 border border-emerald-200 p-3.5">
+                    <h3 id="eco-clean-title" class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2">🌍 Экологический след и чистая наука</h3>
+                    <ul id="eco-clean-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                </div>
+
+                <!-- Scientific Breakthroughs & Challenges -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="rounded-xl bg-blue-50/75 border border-blue-200 p-3.5">
+                        <h3 id="eco-sci-title" class="text-xs font-bold uppercase tracking-wider text-blue-800 mb-2">🔭 Научные прорывы</h3>
+                        <ul id="eco-sci-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                    </div>
+                    <div class="rounded-xl bg-amber-50/75 border border-amber-200 p-3.5">
+                        <h3 id="eco-chal-title" class="text-xs font-bold uppercase tracking-wider text-amber-800 mb-2">⚙️ Инженерные вызовы</h3>
+                        <ul id="eco-chal-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 0. PRESETS & TRILINGUAL LOCALIZATION (РУС | ҚАЗ | ENG)
+        // =========================================================================
+        const presets = {
+            gw150914: { mass: 65, dist: 410, type: 'bh', fStart: 35, fPeak: 250, duration: 4.5 },
+            gw170817: { mass: 3,  dist: 40,  type: 'ns', fStart: 50, fPeak: 420, duration: 6.0 },
+            supermassive: { mass: 110, dist: 650, type: 'bh', fStart: 25, fPeak: 160, duration: 4.0 }
+        };
+
+        const i18n = {
+            ru: {
+                pageTitle: "Детектор гравитационных волн LIGO 3D",
+                appTitle: "Детектор LIGO 3D",
+                appSubtitle: "Лазерная обсерватория гравитационных волн",
+                tourBtn: "Экскурсия",
+                xrayBtn: "Разрез",
+                darkOn: "Светлый режим",
+                darkOff: "Тёмный режим",
+                soundBtn: "Звук",
+                resetBtn: "Сброс вида",
+                ecoBtn: "Экология и наука",
+                hdrTel: "Телеметрия LIGO",
+                lblStrain: "Деформация (h):",
+                lblDl: "Смещение (ΔL):",
+                unitAm: "ам",
+                protonCmp: (pct) => `≈ ${pct}% радиуса протона (840 ам)`,
+                lblFreq: "Частота f",
+                unitHz: "Гц",
+                lblSnr: "Сигнал/Шум",
+                hdrCtrl: "Пульт управления",
+                collapse: "Свернуть",
+                expand: "Развернуть",
+                lblPresets: "Космические события",
+                p1: "1. GW150914 (Чёрные дыры 36 + 29 M☉)",
+                p2: "2. GW170817 (Нейтронные звёзды 1.4 + 1.4 M☉)",
+                p3: "3. Сверхмассивное слияние (60 + 50 M☉)",
+                lblLaunch: "Запустить слияние (Chirp)",
+                lblMass: "Суммарная масса (M)",
+                lblDist: "Расстояние (D)",
+                unitMpc: "Мпк",
+                lblPhase: "Фаза лазера / Тёмный порт",
+                lblSeismic: "Сейсмический шум",
+                lblIsolation: "🛡️ Активное гашение сейсмики",
+                hdrMonitor: "Фотодетектор и осциллограф h(t)",
+                lblRings: "Интерференция",
+                lblScope: "h(t) ×10⁻²¹",
+                lblScopeTime: "t (сек)",
+                prev: "← Назад",
+                next: "Далее →",
+                stepOf: (a, b) => `Станция ${a} из ${b}`,
+                stWait: "Ожидание",
+                stMerge: "Слияние!",
+                stDetect: "Обнаружено!",
+                stNoise: "Сейсмический шум!",
+                eco: {
+                    title: "Экология и наука: Обсерватория LIGO",
+                    subtitle: "Чистая фундаментальная наука, сверхвысокий вакуум и геофизика",
+                    liveTitle: "Живой статус обсерватории",
+                    lblH: "Деформация h",
+                    lblIso: "Сейсмозащита",
+                    isoOn: "Активна (ВКЛ)",
+                    isoOff: "Отключена (ВЫКЛ)",
+                    lblVac: "Вакуум",
+                    lblEm: "Выбросы",
+                    emVal: "0 г / 0 мЗв",
+                    cleanTitle: "🌍 Экологический след и чистая наука",
+                    cleanList: [
+                        "LIGO не производит радиоактивных, химических или токсичных отходов.",
+                        "Обсерватории расположены в тихих природных зонах (Хэнфорд и Ливингстон) вдали от мегаполисов.",
+                        "Потребление энергии (~2 МВт на вакуумные насосы и лазеры) всё активнее покрывается ВИЭ.",
+                        "Сверхчувствительные сейсмометры LIGO работают как датчики раннего предупреждения землетрясений и микросейсм океана."
+                    ],
+                    sciTitle: "🔭 Научные прорывы",
+                    sciList: [
+                        "Прямое подтверждение Общей теории относительности Эйнштейна (2015, Нобелевская премия 2017).",
+                        "Открытие многоканальной астрономии (GW170817 — слияние нейтронных звёзд, источник золота и платины).",
+                        "Изучение чёрных дыр, недоступных обычным оптическим телескопам."
+                    ],
+                    chalTitle: "⚙️ Инженерные вызовы",
+                    chalList: [
+                        "Измерение смещений в 10 000 раз меньше диаметра протона (аттометры).",
+                        "Поддержание одного из крупнейших сверхвысоковакуумных объёмов на Земле (10 000 м³).",
+                        "Подавление квантового дробового шума и микровибраций от проезжающих поездов и прибоя."
+                    ]
+                },
+                stations: [
+                    { short: "LIGO", title: "1. Обсерватория LIGO", desc: "Лазерно-интерферометрическая гравитационно-волновая обсерватория (LIGO) состоит из двух перпендикулярных плеч длиной по 4 км. Она регистрирует крошечную рябь пространства-времени от далёких космических катастроф." },
+                    { short: "Чёрные дыры", title: "2. Слияние чёрных дыр", desc: "Две массивные чёрные дыры (или нейтронные звёзды) вращаются друг вокруг друга, теряя энергию на гравитационные волны. В финале они стремительно сближаются и сливаются, излучая импульс «чирп»." },
+                    { short: "Светоделитель", title: "3. Лазер и светоделитель", desc: "Мощный инфракрасный лазер (λ = 1064 нм) посылает луч на полупрозрачный светоделитель под углом 45°, который делит свет точно пополам между плечами X и Y." },
+                    { short: "Тоннели 4 км", title: "4. Вакуумные тоннели 4 км", desc: "Внутри стальных труб поддерживается сверхвысокий вакуум (10⁻⁹ Торр), чтобы молекулы воздуха не рассеивали лазерный луч. Между входным и конечным зеркалами свет отражается ~280 раз." },
+                    { short: "Зеркала", title: "5. Зеркала и сейсмоизоляция", desc: "40-килограммовые зеркала из плавленого кварца подвешены на 4-ступенчатом маятнике с активным гашением сейсмики. Попробуйте выключить гашение и добавить сейсмошум, чтобы увидеть дрожание зеркал!" },
+                    { short: "Фотодетектор", title: "6. Фотодетектор и интерференция", desc: "В покое лучи из плеч X и Y возвращаются в противофазе (180°) и гасят друг друга — на фотодетекторе «тёмный порт». При прохождении гравитационной волны баланс нарушается, и возникает вспышка света!" },
+                    { short: "Пространство", title: "7. Деформация пространства-времени", desc: "Гравитационная волна обладает квадрупольной поляризацией: когда плечо X растягивается, плечо Y сжимается, и наоборот. Нажмите «Запустить слияние», чтобы увидеть волну на 3D-сетке!" }
+                ]
+            },
+            kk: {
+                pageTitle: "LIGO 3D гравитациялық толқындар детекторы",
+                appTitle: "LIGO 3D Детекторы",
+                appSubtitle: "Лазерлік гравитациялық толқын обсерваториясы",
+                tourBtn: "Экскурсия",
+                xrayBtn: "Қима",
+                darkOn: "Жарық режим",
+                darkOff: "Қараңғы режим",
+                soundBtn: "Дыбыс",
+                resetBtn: "Көріністі қалпына келтіру",
+                ecoBtn: "Экология және ғылым",
+                hdrTel: "LIGO телеметриясы",
+                lblStrain: "Деформация (h):",
+                lblDl: "Ығысу (ΔL):",
+                unitAm: "ам",
+                protonCmp: (pct) => `≈ протон радиусының ${pct}% (840 ам)`,
+                lblFreq: "Жиілік f",
+                unitHz: "Гц",
+                lblSnr: "Сигнал/Шу",
+                hdrCtrl: "Басқару пульті",
+                collapse: "Жию",
+                expand: "Ашу",
+                lblPresets: "Ғарыштық оқиғалар",
+                p1: "1. GW150914 (Қара құрдымдар 36 + 29 M☉)",
+                p2: "2. GW170817 (Нейтрондық жұлдыздар 1.4 + 1.4 M☉)",
+                p3: "3. Аса ауыр бірігу (60 + 50 M☉)",
+                lblLaunch: "Бірігуді бастау (Chirp)",
+                lblMass: "Жалпы масса (M)",
+                lblDist: "Қашықтық (D)",
+                unitMpc: "Мпк",
+                lblPhase: "Лазер фазасы / Қараңғы порт",
+                lblSeismic: "Сейсмикалық шу",
+                lblIsolation: "🛡️ Белсенді сейсмооқшаулау",
+                hdrMonitor: "Фотодетектор және осциллограф h(t)",
+                lblRings: "Интерференция",
+                lblScope: "h(t) ×10⁻²¹",
+                lblScopeTime: "t (сек)",
+                prev: "← Артқа",
+                next: "Келесі →",
+                stepOf: (a, b) => `${b} ішінен ${a}-станция`,
+                stWait: "Күту",
+                stMerge: "Бірігу!",
+                stDetect: "Анықталды!",
+                stNoise: "Сейсмикалық шу!",
+                eco: {
+                    title: "Экология және ғылым: LIGO обсерваториясы",
+                    subtitle: "Таза іргелі ғылым, аса жоғары вакуум және геофизика",
+                    liveTitle: "Обсерваторияның тікелей күйі",
+                    lblH: "Деформация h",
+                    lblIso: "Сейсмоқорғаныс",
+                    isoOn: "Белсенді (ҚОСУЛЫ)",
+                    isoOff: "Өшірулі (ӨШІР.)",
+                    lblVac: "Вакуум",
+                    lblEm: "Шығарындылар",
+                    emVal: "0 г / 0 мЗв",
+                    cleanTitle: "🌍 Экологиялық із және таза ғылым",
+                    cleanList: [
+                        "LIGO радиоактивті, химиялық немесе улы қалдықтар шығармайды.",
+                        "Обсерваториялар ірі қалалардан алыс тыныш табиғи аймақтарда орналасқан.",
+                        "Вакуум сорғылары мен лазерлерге кететін (~2 МВт) энергия жаңартылатын көздермен өтелуде.",
+                        "LIGO сейсмометрлері жер сілкінісін ерте анықтайтын геофизикалық датчик ретінде де қызмет етеді."
+                    ],
+                    sciTitle: "🔭 Ғылыми жаңалықтар",
+                    sciList: [
+                        "Эйнштейннің Жалпы салыстырмалылық теориясын тікелей растау (2015, Нобель сыйлығы 2017).",
+                        "Көпарналы астрономияның ашылуы (GW170817 — нейтрондық жұлдыздардың бірігуі).",
+                        "Кәдімгі телескоптарға көрінбейтін қара құрдымдарды зерттеу."
+                    ],
+                    chalTitle: "⚙️ Инженерлік міндеттер",
+                    chalList: [
+                        "Протон диаметрінен 10 000 есе кіші ығысуларды өлшеу (аттометрлер).",
+                        "Жердегі ең ірі аса жоғары вакуум көлемдерінің бірін ұстап тұру (10 000 м³).",
+                        "Кванттық шу мен жер тербелістерін басу."
+                    ]
+                },
+                stations: [
+                    { short: "LIGO", title: "1. LIGO обсерваториясы", desc: "Лазерлік интерферометрлік обсерватория (LIGO) ұзындығы 4 км болатын екі перпендикуляр иіннен тұрады. Ол алыс ғарыштағы апаттардан келетін кеңістік-уақыт толқындарын тіркейді." },
+                    { short: "Қара құрдым", title: "2. Қара құрдымдардың бірігуі", desc: "Екі алып қара құрдым бір-бірін айналып, гравитациялық толқындар шығарып жақындайды да, соңында «чирп» импульсімен бірігеді." },
+                    { short: "Сәуле бөлгіш", title: "3. Лазер және сәуле бөлгіш", desc: "Қуатты инфрақызыл лазер (λ = 1064 нм) сәулесін 45° бұрыштағы сәуле бөлгішке бағыттайды, ол жарықты X және Y иіндеріне тең бөледі." },
+                    { short: "4 км тоннель", title: "4. 4 км вакуумдық тоннельдер", desc: "Болат құбырлар ішінде ауа молекулалары сәулені шашыратпауы үшін аса жоғары вакуум (10⁻⁹ Торр) сақталады." },
+                    { short: "Айналар", title: "5. Айналар және сейсмооқшаулау", desc: "40 кг кварц айналар 4 сатылы маятникке ілінген. Айналардың дірілін көру үшін белсенді гашение жүйесін өшіріп көріңіз!" },
+                    { short: "Фотодетектор", title: "6. Фотодетектор және интерференция", desc: "Қалыпты күйде X және Y иіндерінен қайтқан сәулелер қарсы фазада (180°) бірін-бірі сөндіреді. Гравитациялық толқын өткенде тепе-теңдік бұзылып, жарық жарқылы пайда болады!" },
+                    { short: "Кеңістік", title: "7. Кеңістік-уақыт деформациясы", desc: "Гравитациялық толқын X иінін созғанда Y иінін сығады және керісінше. 3D-тордағы толқынды көру үшін «Бірігуді бастау» батырмасын басыңыз!" }
+                ]
+            },
+            en: {
+                pageTitle: "LIGO 3D Gravitational-Wave Observatory",
+                appTitle: "LIGO 3D Detector",
+                appSubtitle: "Laser Interferometer Gravitational-Wave Observatory",
+                tourBtn: "Tour",
+                xrayBtn: "Cutaway",
+                darkOn: "Light Mode",
+                darkOff: "Dark Mode",
+                soundBtn: "Sound",
+                resetBtn: "Reset View",
+                ecoBtn: "Ecology & Science",
+                hdrTel: "LIGO Telemetry",
+                lblStrain: "Strain (h):",
+                lblDl: "Displacement (ΔL):",
+                unitAm: "am",
+                protonCmp: (pct) => `≈ ${pct}% of proton radius (840 am)`,
+                lblFreq: "Frequency f",
+                unitHz: "Hz",
+                lblSnr: "Signal/Noise",
+                hdrCtrl: "Control Panel",
+                collapse: "Hide",
+                expand: "Show",
+                lblPresets: "Cosmic Events",
+                p1: "1. GW150914 (Black Holes 36 + 29 M☉)",
+                p2: "2. GW170817 (Neutron Stars 1.4 + 1.4 M☉)",
+                p3: "3. Supermassive Merger (60 + 50 M☉)",
+                lblLaunch: "Launch Merger (Chirp)",
+                lblMass: "Total Mass (M)",
+                lblDist: "Distance (D)",
+                unitMpc: "Mpc",
+                lblPhase: "Laser Phase / Dark Port",
+                lblSeismic: "Seismic Noise",
+                lblIsolation: "🛡️ Active Seismic Isolation",
+                hdrMonitor: "Photodetector & Strain h(t)",
+                lblRings: "Interference",
+                lblScope: "h(t) ×10⁻²¹",
+                lblScopeTime: "t (sec)",
+                prev: "← Prev",
+                next: "Next →",
+                stepOf: (a, b) => `Station ${a} of ${b}`,
+                stWait: "Standby",
+                stMerge: "Merging!",
+                stDetect: "Detected!",
+                stNoise: "Seismic Noise!",
+                eco: {
+                    title: "Ecology & Science: LIGO Observatory",
+                    subtitle: "Clean fundamental physics, ultra-high vacuum, and geophysics",
+                    liveTitle: "Live Observatory Status",
+                    lblH: "Strain h",
+                    lblIso: "Seismic Isolation",
+                    isoOn: "Active (ON)",
+                    isoOff: "Disabled (OFF)",
+                    lblVac: "Vacuum",
+                    lblEm: "Emissions",
+                    emVal: "0 g / 0 mSv",
+                    cleanTitle: "🌍 Ecological Footprint & Clean Science",
+                    cleanList: [
+                        "LIGO produces zero radioactive, chemical, or toxic waste.",
+                        "Observatories sit in quiet nature reserves (Hanford & Livingston) far from heavy urban noise.",
+                        "Power draw (~2 MW for vacuum pumps & lasers) is increasingly offset by renewable energy.",
+                        "LIGO's ultra-sensitive seismometers double as early-warning geophysical sensors for earthquakes and ocean microseisms."
+                    ],
+                    sciTitle: "🔭 Scientific Breakthroughs",
+                    sciList: [
+                        "First direct confirmation of Einstein's General Relativity (2015, 2017 Nobel Prize in Physics).",
+                        "Birth of multi-messenger astronomy (GW170817 neutron star merger forging heavy elements like gold).",
+                        "Observing black hole mergers invisible to optical or radio telescopes."
+                    ],
+                    chalTitle: "⚙️ Engineering Challenges",
+                    chalList: [
+                        "Measuring mirror displacements 10,000× smaller than a proton's diameter (attometers).",
+                        "Maintaining one of Earth's largest ultra-high vacuum volumes (10,000 m³ at 10⁻⁹ Torr).",
+                        "Suppressing quantum shot noise and micro-vibrations from distant traffic and ocean waves."
+                    ]
+                },
+                stations: [
+                    { short: "LIGO", title: "1. LIGO Observatory", desc: "The Laser Interferometer Gravitational-Wave Observatory (LIGO) uses two perpendicular 4 km vacuum arms to detect tiny ripples in spacetime from distant cosmic collisions." },
+                    { short: "Binary Source", title: "2. Black Hole Merger", desc: "Two massive black holes (or neutron stars) spiral inward, radiating gravitational waves. In the final moments they accelerate and merge, emitting the signature 'chirp' waveform." },
+                    { short: "Beam Splitter", title: "3. Laser & Beam Splitter", desc: "A high-power infrared laser (λ = 1064 nm) shines onto a 45° beam splitter, dividing the beam equally down the perpendicular X and Y arms." },
+                    { short: "4 km Arms", title: "4. 4 km Vacuum Tunnels", desc: "Ultra-high vacuum (10⁻⁹ Torr) inside stainless-steel tubes prevents air molecules from scattering the laser. Mirrors bounce the light ~280 times in Fabry-Pérot cavities." },
+                    { short: "Mirrors", title: "5. Mirrors & Seismic Isolation", desc: "40 kg fused-silica mirrors hang from 4-stage quadruple pendulums with active seismic damping. Try turning OFF seismic isolation and raising seismic noise to see them shake!" },
+                    { short: "Photodetector", title: "6. Photodetector & Interference", desc: "At rest, returning beams interfere destructively (180° phase) keeping the photodetector dark. A passing gravitational wave shifts the phase, flashing bright interference fringes!" },
+                    { short: "Spacetime", title: "7. Spacetime Deformation", desc: "Gravitational waves have quadrupole (+ polarization) distortion: as the X-arm stretches, the Y-arm compresses, and vice versa. Click 'Launch Merger' to watch the 3D grid ripple!" }
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 1. STATE & TOUR STATIONS
+        // =========================================================================
+        const defaultCam = { pos: [20, 17, 22], target: [6.5, 1.5, 6.5] };
+
+        const state = {
+            lang: 'ru',
+            preset: 'gw150914',
+            mass: 65,            // Total mass (3 - 120 M☉)
+            dist: 410,           // Distance (40 - 1000 Mpc)
+            phaseDeg: 180,       // 180° = dark port (destructive interference)
+            seismicNoise: 15,    // 0 - 100%
+            isolationOn: true,
+            xray: true,
+            darkMode: false,
+            soundOn: false,
+            activeStation: 0,
+
+            // Merger animation state
+            merging: false,
+            mergeTime: 0,
+            mergeDuration: 4.5,
+            detectedTimer: 0,
+
+            // Live physics outputs
+            strain: 0,           // in units of 10^-21
+            gwFreq: 0,           // Hz
+            snr: 0,
+            netSignal: 0,        // strain + seismic noise for oscilloscope
+            pdIntensity: 0       // 0..1 brightness at photodetector
+        };
+
+        const tourStations = [
+            { id: 0, camPos: [20, 17, 22],   target: [6.5, 1.5, 6.5], labelPos: [6.5, 5.5, 6.5] },
+            { id: 1, camPos: [14, 15, 16],   target: [7, 9.5, 7],     labelPos: [7, 11.8, 7] },
+            { id: 2, camPos: [5.5, 4.2, 6.2], target: [0, 1.2, 0],    labelPos: [0, 2.8, 0] },
+            { id: 3, camPos: [11, 5.5, 8.5], target: [8, 1.2, 0],     labelPos: [8, 2.6, 0] },
+            { id: 4, camPos: [20, 4.2, 4.5], target: [16, 1.4, 0],    labelPos: [16, 3.3, 0] },
+            { id: 5, camPos: [-4.5, 3.6, 5.2], target: [0, 1.2, -2.5], labelPos: [0, 2.4, -2.8] },
+            { id: 6, camPos: [24, 14, 24],   target: [8, 0.0, 8],     labelPos: [10, 0.5, 10] }
+        ];
+
+        // =========================================================================
+        // 2. THREE.JS SCENE SETUP
+        // =========================================================================
+        let scene, camera, renderer, controls;
+        let hemiLight, dirLight;
+        let cutawayMeshes = [];
+        let mirrorXGroup, mirrorYGroup;
+        let pdBeamMat, pdLensMat, armXPulses = [], armYPulses = [];
+        let spacetimeGridMesh, spacetimeGridGeo;
+        let binaryGroup, body1, body2, mergedBody, mergerFlash, gwRings = [];
+
+        const ARM_LEN = 16.0;
+        const camTransition = {
+            active: false,
+            targetPos: new THREE.Vector3(),
+            targetLook: new THREE.Vector3()
+        };
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xeaf0f6);
+            scene.fog = new THREE.FogExp2(0xeaf0f6, 0.011);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 220);
+            camera.position.set(...defaultCam.pos);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.maxPolarAngle = Math.PI / 2 - 0.02;
+            controls.minDistance = 3;
+            controls.maxDistance = 65;
+            controls.target.set(...defaultCam.target);
+
+            controls.addEventListener('start', () => {
+                camTransition.active = false;
+            });
+
+            setupLights();
+            buildSpacetimeGrid();
+            buildLIGOFacility();
+            buildLaserSystem();
+            buildCosmicBinary();
+            createHotspotsUI();
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function setupLights() {
+            hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.85);
+            scene.add(hemiLight);
+
+            dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+            dirLight.position.set(18, 28, 20);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            dirLight.shadow.bias = -0.0005;
+            scene.add(dirLight);
+        }
+
+        function buildSpacetimeGrid() {
+            spacetimeGridGeo = new THREE.PlaneGeometry(46, 46, 36, 36);
+            spacetimeGridGeo.rotateX(-Math.PI / 2);
+            spacetimeGridMesh = new THREE.Mesh(
+                spacetimeGridGeo,
+                new THREE.MeshBasicMaterial({ color: 0x3b82f6, wireframe: true, transparent: true, opacity: 0.22 })
+            );
+            spacetimeGridMesh.position.set(8, -0.35, 8);
+            scene.add(spacetimeGridMesh);
+        }
+
+        function buildLIGOFacility() {
+            const concreteMat = new THREE.MeshStandardMaterial({
+                color: 0xcbd5e1,
+                roughness: 0.75,
+                transparent: true,
+                opacity: 0.25,
+                side: THREE.DoubleSide
+            });
+            const tubeMat = new THREE.MeshStandardMaterial({
+                color: 0x94a3b8,
+                metalness: 0.65,
+                roughness: 0.3,
+                transparent: true,
+                opacity: 0.25,
+                side: THREE.DoubleSide
+            });
+            const floorMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 });
+
+            // 1. Corner Station (0, 0, 0)
+            const cornerFloor = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.25, 5.6), floorMat);
+            cornerFloor.position.set(0, 0.12, 0);
+            cornerFloor.receiveShadow = true;
+            scene.add(cornerFloor);
+
+            const cornerBox = new THREE.Mesh(new THREE.BoxGeometry(5.5, 2.8, 5.5), concreteMat.clone());
+            cornerBox.position.set(0, 1.55, 0);
+            scene.add(cornerBox);
+            cutawayMeshes.push(cornerBox);
+
+            // 2. Two 4 km Vacuum Arms (+X and +Z)
+            const armXTube = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, ARM_LEN - 3.0, 20, 1, true), tubeMat.clone());
+            armXTube.rotation.z = Math.PI / 2;
+            armXTube.position.set(ARM_LEN / 2, 1.2, 0);
+            scene.add(armXTube);
+            cutawayMeshes.push(armXTube);
+
+            const armZTube = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, ARM_LEN - 3.0, 20, 1, true), tubeMat.clone());
+            armZTube.rotation.x = Math.PI / 2;
+            armZTube.position.set(0, 1.2, ARM_LEN / 2);
+            scene.add(armZTube);
+            cutawayMeshes.push(armZTube);
+
+            // Support Piers along arms
+            const pierMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.8 });
+            for (let d = 4; d <= 13; d += 3) {
+                const px = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.8, 1.2), pierMat);
+                px.position.set(d, 0.4, 0);
+                scene.add(px);
+                const pz = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 0.4), pierMat);
+                pz.position.set(0, 0.4, d);
+                scene.add(pz);
+            }
+
+            // 3. End Stations (End-X at (16,0,0) and End-Y at (0,0,16))
+            const makeEndStation = (x, z, rotY) => {
+                const fl = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.25, 3.4), floorMat);
+                fl.position.set(x, 0.12, z);
+                scene.add(fl);
+
+                const box = new THREE.Mesh(new THREE.BoxGeometry(3.3, 2.8, 3.3), concreteMat.clone());
+                box.position.set(x, 1.55, z);
+                scene.add(box);
+                cutawayMeshes.push(box);
+
+                // Quadruple Pendulum Suspension Frame + Fused-Silica End Test Mass Mirror
+                const group = new THREE.Group();
+                group.position.set(x, 1.2, z);
+                group.rotation.y = rotY;
+
+                const frameMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.35 });
+                // Outer seismic frame
+                const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 1.5), frameMat);
+                topBar.position.y = 1.15;
+                const postL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.1, 0.14), frameMat);
+                postL.position.set(0, 0.1, -0.7);
+                const postR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.1, 0.14), frameMat);
+                postR.position.set(0, 0.1, 0.7);
+                group.add(topBar, postL, postR);
+
+                // 4-stage suspension wires & intermediate masses
+                const wireMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8 });
+                [-0.25, 0.25].forEach(wz => {
+                    const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.1, 6), wireMat);
+                    wire.position.set(0, 0.55, wz);
+                    group.add(wire);
+                });
+
+                // Fused-Silica Mirror (ETM)
+                const mirror = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.45, 0.45, 0.22, 24),
+                    new THREE.MeshStandardMaterial({ color: 0xe0f2fe, metalness: 0.85, roughness: 0.08 })
+                );
+                mirror.rotation.z = Math.PI / 2;
+                group.add(mirror);
+
+                scene.add(group);
+                return group;
+            };
+
+            mirrorXGroup = makeEndStation(ARM_LEN, 0, 0);
+            mirrorYGroup = makeEndStation(0, ARM_LEN, -Math.PI / 2);
+        }
+
+        function buildLaserSystem() {
+            // 1. High-Power Nd:YAG Laser Source at (-2.2, 1.2, 0)
+            const laserBox = new THREE.Mesh(
+                new THREE.BoxGeometry(1.1, 0.55, 0.6),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.35 })
+            );
+            laserBox.position.set(-2.1, 1.2, 0);
+            scene.add(laserBox);
+
+            // 2. 45° Beam Splitter at (0, 1.2, 0)
+            const bsMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(0.12, 0.95, 1.2),
+                new THREE.MeshStandardMaterial({
+                    color: 0x38bdf8,
+                    emissive: 0x0284c7,
+                    emissiveIntensity: 0.25,
+                    transparent: true,
+                    opacity: 0.55,
+                    roughness: 0.1
+                })
+            );
+            bsMesh.position.set(0, 1.2, 0);
+            bsMesh.rotation.y = Math.PI / 4;
+            scene.add(bsMesh);
+
+            // Input Test Masses (ITM-X and ITM-Y)
+            const itmMat = new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.65, metalness: 0.5, roughness: 0.1 });
+            const itmX = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.12, 20), itmMat);
+            itmX.rotation.z = Math.PI / 2;
+            itmX.position.set(2.2, 1.2, 0);
+            scene.add(itmX);
+
+            const itmY = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.12, 20), itmMat);
+            itmY.rotation.x = Math.PI / 2;
+            itmY.position.set(0, 1.2, 2.2);
+            scene.add(itmY);
+
+            // 3. Photodetector (Dark Port) at (0, 1.2, -2.3)
+            const pdBox = new THREE.Mesh(
+                new THREE.BoxGeometry(0.75, 0.75, 0.75),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.4 })
+            );
+            pdBox.position.set(0, 1.2, -2.3);
+            scene.add(pdBox);
+
+            pdLensMat = new THREE.MeshStandardMaterial({
+                color: 0xe11d48,
+                emissive: 0xff1744,
+                emissiveIntensity: 0.05
+            });
+            const pdLens = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.12, 18), pdLensMat);
+            pdLens.rotation.x = Math.PI / 2;
+            pdLens.position.set(0, 1.2, -1.9);
+            scene.add(pdLens);
+
+            // 4. Laser Beams (Vivid Crimson-Red)
+            const beamMat = new THREE.MeshBasicMaterial({ color: 0xe11d48 });
+            const glowMat = new THREE.MeshBasicMaterial({ color: 0xff2a55, transparent: true, opacity: 0.32 });
+
+            // Input beam: Laser -> Beam Splitter
+            const inBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.1, 10), beamMat);
+            inBeam.rotation.z = Math.PI / 2;
+            inBeam.position.set(-1.05, 1.2, 0);
+            scene.add(inBeam);
+
+            // Arm X beam
+            const armXBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, ARM_LEN, 10), beamMat);
+            armXBeam.rotation.z = Math.PI / 2;
+            armXBeam.position.set(ARM_LEN / 2, 1.2, 0);
+            const armXGlow = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, ARM_LEN, 10), glowMat);
+            armXGlow.rotation.z = Math.PI / 2;
+            armXGlow.position.set(ARM_LEN / 2, 1.2, 0);
+            scene.add(armXBeam, armXGlow);
+
+            // Arm Y beam (+Z)
+            const armZBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, ARM_LEN, 10), beamMat);
+            armZBeam.rotation.x = Math.PI / 2;
+            armZBeam.position.set(0, 1.2, ARM_LEN / 2);
+            const armZGlow = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, ARM_LEN, 10), glowMat);
+            armZGlow.rotation.x = Math.PI / 2;
+            armZGlow.position.set(0, 1.2, ARM_LEN / 2);
+            scene.add(armZBeam, armZGlow);
+
+            // Output beam to Photodetector (brightness changes dynamically!)
+            pdBeamMat = new THREE.MeshBasicMaterial({ color: 0xff1744, transparent: true, opacity: 0.05 });
+            const pdBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 2.0, 10), pdBeamMat);
+            pdBeam.rotation.x = Math.PI / 2;
+            pdBeam.position.set(0, 1.2, -1.0);
+            scene.add(pdBeam);
+
+            // Fabry-Pérot Photon Pulses bouncing back and forth in both arms
+            const pGeo = new THREE.SphereGeometry(0.11, 8, 8);
+            const pMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+            for (let i = 0; i < 6; i++) {
+                const mx = new THREE.Mesh(pGeo, pMat);
+                mx.position.set(2 + i * 2.2, 1.2, 0);
+                scene.add(mx);
+                armXPulses.push({ mesh: mx, dir: i % 2 === 0 ? 1 : -1 });
+
+                const mz = new THREE.Mesh(pGeo, pMat);
+                mz.position.set(0, 1.2, 2 + i * 2.2);
+                scene.add(mz);
+                armYPulses.push({ mesh: mz, dir: i % 2 === 0 ? 1 : -1 });
+            }
+        }
+
+        function buildCosmicBinary() {
+            binaryGroup = new THREE.Group();
+            binaryGroup.position.set(7, 9.5, 7);
+
+            const makeBody = (r, coreCol, haloCol) => {
+                const g = new THREE.Group();
+                const core = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 20), new THREE.MeshBasicMaterial({ color: coreCol }));
+                const halo = new THREE.Mesh(
+                    new THREE.TorusGeometry(r * 1.45, r * 0.18, 10, 28),
+                    new THREE.MeshBasicMaterial({ color: haloCol, transparent: true, opacity: 0.85 })
+                );
+                halo.rotation.x = Math.PI / 2.3;
+                g.add(core, halo);
+                g.userData = { coreMat: core.material, haloMat: halo.material };
+                return g;
+            };
+
+            body1 = makeBody(0.55, 0x020617, 0xf97316);
+            body2 = makeBody(0.45, 0x020617, 0x38bdf8);
+            mergedBody = makeBody(0.75, 0x020617, 0xa855f7);
+            mergedBody.visible = false;
+
+            mergerFlash = new THREE.Mesh(
+                new THREE.SphereGeometry(1.4, 20, 20),
+                new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 })
+            );
+
+            binaryGroup.add(body1, body2, mergedBody, mergerFlash);
+
+            // Expanding 3D Gravitational Wave Rings traveling down to LIGO
+            for (let i = 0; i < 4; i++) {
+                const rMat = new THREE.MeshBasicMaterial({
+                    color: 0x38bdf8,
+                    transparent: true,
+                    opacity: 0,
+                    side: THREE.DoubleSide
+                });
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.06, 8, 40), rMat);
+                ring.rotation.x = Math.PI / 2;
+                binaryGroup.add(ring);
+                gwRings.push({ mesh: ring, mat: rMat, life: i / 4 });
+            }
+
+            scene.add(binaryGroup);
+        }
+
+        // =========================================================================
+        // 3. 3D HOTSPOTS
+        // =========================================================================
+        const hotspotElements = [];
+
+        function createHotspotsUI() {
+            const layer = document.getElementById('hotspots-layer');
+            layer.innerHTML = '';
+            hotspotElements.length = 0;
+            const t = i18n[state.lang];
+
+            tourStations.forEach((st, idx) => {
+                const el = document.createElement('div');
+                el.className = 'hotspot-label flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/90 border border-slate-300 text-[11px] font-semibold text-slate-800 shadow-md backdrop-blur-sm';
+                el.innerHTML = `<span class="hotspot-num">${idx + 1}</span><span class="hs-txt">${t.stations[idx].short}</span>`;
+                el.addEventListener('click', () => {
+                    document.getElementById('tour-bar').classList.remove('hidden');
+                    goToStation(idx);
+                });
+                layer.appendChild(el);
+                hotspotElements.push({ el, pos: new THREE.Vector3(...st.labelPos), idx });
+            });
+        }
+
+        function updateHotspots() {
+            const w = window.innerWidth, h = window.innerHeight;
+            hotspotElements.forEach(item => {
+                const proj = item.pos.clone().project(camera);
+                if (proj.z > 1) {
+                    item.el.style.opacity = '0';
+                    item.el.style.pointerEvents = 'none';
+                } else {
+                    item.el.style.left = `${(proj.x * 0.5 + 0.5) * w}px`;
+                    item.el.style.top = `${(-proj.y * 0.5 + 0.5) * h}px`;
+                    item.el.style.opacity = '1';
+                    item.el.style.pointerEvents = 'auto';
+                    if (item.idx === state.activeStation) {
+                        item.el.classList.add('hotspot-active', 'border-rose-400');
+                    } else {
+                        item.el.classList.remove('hotspot-active', 'border-rose-400');
+                    }
+                }
+            });
+        }
+
+        // =========================================================================
+        // 4. LIVE 2D MONITOR (INTERFERENCE RINGS + STRAIN OSCILLOSCOPE)
+        // =========================================================================
+        const scopeHistory = new Array(130).fill(0);
+
+        function drawMonitors() {
+            // (a) Interference Rings Canvas
+            const rCanvas = document.getElementById('rings-canvas');
+            const rCtx = rCanvas.getContext('2d');
+            const rw = rCanvas.width, rh = rCanvas.height;
+            const cx = rw / 2, cy = rh / 2;
+
+            rCtx.fillStyle = '#020617';
+            rCtx.fillRect(0, 0, rw, rh);
+
+            const phaseRad = (state.phaseDeg * Math.PI) / 180 + state.netSignal * 1.15;
+            const brightness = 0.5 * (1 + Math.cos(phaseRad)); // 0 at 180 deg (dark port), 1 at 0 deg
+            state.pdIntensity = brightness;
+
+            for (let r = 44; r >= 4; r -= 7) {
+                const ringVal = 0.5 * (1 + Math.cos(phaseRad + r * 0.32));
+                const alpha = Math.max(0.06, ringVal * (0.35 + brightness * 0.65));
+                rCtx.beginPath();
+                rCtx.arc(cx, cy, r, 0, Math.PI * 2);
+                rCtx.strokeStyle = `rgba(244, 63, 94, ${alpha.toFixed(2)})`;
+                rCtx.lineWidth = 4;
+                rCtx.stroke();
+            }
+
+            // Center spot
+            rCtx.beginPath();
+            rCtx.arc(cx, cy, 5, 0, Math.PI * 2);
+            rCtx.fillStyle = `rgba(255, 80, 110, ${(0.1 + brightness * 0.9).toFixed(2)})`;
+            rCtx.fill();
+
+            // (b) Strain Oscilloscope h(t)
+            const sCanvas = document.getElementById('scope-canvas');
+            const sCtx = sCanvas.getContext('2d');
+            const sw = sCanvas.width, sh = sCanvas.height;
+
+            sCtx.fillStyle = '#020617';
+            sCtx.fillRect(0, 0, sw, sh);
+
+            // Grid lines
+            sCtx.strokeStyle = 'rgba(51, 65, 85, 0.5)';
+            sCtx.lineWidth = 1;
+            sCtx.beginPath();
+            sCtx.moveTo(0, sh / 2);
+            sCtx.lineTo(sw, sh / 2);
+            sCtx.stroke();
+
+            // Waveform path
+            sCtx.beginPath();
+            const stepX = sw / (scopeHistory.length - 1);
+            for (let i = 0; i < scopeHistory.length; i++) {
+                const x = i * stepX;
+                const y = sh / 2 - Math.max(-1, Math.min(1, scopeHistory[i] / 2.2)) * (sh * 0.42);
+                if (i === 0) sCtx.moveTo(x, y);
+                else sCtx.lineTo(x, y);
+            }
+            const noisy = !state.isolationOn && state.seismicNoise > 20;
+            sCtx.strokeStyle = noisy ? '#f59e0b' : (state.merging ? '#38bdf8' : '#10b981');
+            sCtx.lineWidth = 1.8;
+            sCtx.stroke();
+        }
+
+        // =========================================================================
+        // 5. PROCEDURAL WEB AUDIO API (AMBIENT HUM + AUTHENTIC LIGO CHIRP)
+        // =========================================================================
+        let audioCtx, humOsc, humGain;
+
+        function ensureAudio() {
+            if (audioCtx) return true;
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return false;
+                audioCtx = new AudioContext();
+
+                humOsc = audioCtx.createOscillator();
+                humOsc.type = 'sine';
+                humOsc.frequency.value = 55;
+                humGain = audioCtx.createGain();
+                humGain.gain.value = 0;
+                humOsc.connect(humGain);
+                humGain.connect(audioCtx.destination);
+                humOsc.start();
+                return true;
+            } catch (e) {
+                audioCtx = null;
+                return false;
+            }
+        }
+
+        function updateAmbientAudio() {
+            if (!audioCtx || !humGain) return;
+            try {
+                humGain.gain.setTargetAtTime(state.soundOn ? 0.025 : 0, audioCtx.currentTime, 0.1);
+            } catch (e) {}
+        }
+
+        function playChirpSound() {
+            if (!state.soundOn || !ensureAudio()) return;
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const now = audioCtx.currentTime;
+                const p = presets[state.preset];
+                const dur = state.mergeDuration * 0.72;
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+
+                // Exponential frequency sweep (characteristic LIGO chirp!)
+                osc.frequency.setValueAtTime(p.fStart, now);
+                osc.frequency.exponentialRampToValueAtTime(p.fPeak, now + dur * 0.85);
+                osc.frequency.exponentialRampToValueAtTime(p.fPeak * 0.75, now + dur);
+
+                // Amplitude envelope: builds up to merger peak, then rings down
+                gain.gain.setValueAtTime(0.005, now);
+                gain.gain.exponentialRampToValueAtTime(0.22, now + dur * 0.84);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + dur + 0.05);
+            } catch (e) {}
+        }
+
+        // =========================================================================
+        // 6. MERGER TRIGGER, PRESETS & TELEMETRY
+        // =========================================================================
+        function applyPreset(key) {
+            state.preset = key;
+            const p = presets[key];
+            state.mass = p.mass;
+            state.dist = p.dist;
+            state.mergeDuration = p.duration;
+
+            document.getElementById('slider-mass').value = state.mass;
+            document.getElementById('slider-dist').value = state.dist;
+            document.getElementById('val-mass').textContent = state.mass;
+            document.getElementById('val-dist').textContent = state.dist;
+
+            // Update celestial body visuals (Black Holes vs Neutron Stars)
+            if (p.type === 'ns') {
+                body1.userData.coreMat.color.setHex(0xe0f2fe);
+                body1.userData.haloMat.color.setHex(0x38bdf8);
+                body2.userData.coreMat.color.setHex(0xe0f2fe);
+                body2.userData.haloMat.color.setHex(0x818cf8);
+            } else {
+                body1.userData.coreMat.color.setHex(0x020617);
+                body1.userData.haloMat.color.setHex(0xf97316);
+                body2.userData.coreMat.color.setHex(0x020617);
+                body2.userData.haloMat.color.setHex(0x38bdf8);
+            }
+
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.className = btn.dataset.preset === key
+                    ? 'preset-btn text-left px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white border border-blue-500 transition'
+                    : 'preset-btn text-left px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition';
+            });
+        }
+
+        function launchMerger() {
+            state.merging = true;
+            state.mergeTime = 0;
+            state.detectedTimer = 0;
+            body1.visible = true;
+            body2.visible = true;
+            mergedBody.visible = false;
+            playChirpSound();
+        }
+
+        function updateTelemetryDOM() {
+            const t = i18n[state.lang];
+            const absH = Math.abs(state.strain);
+            // ΔL = h * L = (h * 10^-21) * (4000 m) = h * 4 * 10^-18 m = 4 * h attometers!
+            const dlAm = absH * 4.0;
+            const protonPct = ((dlAm / 840) * 100).toFixed(3);
+
+            document.getElementById('tel-strain').textContent = absH.toFixed(2);
+            document.getElementById('tel-dl').textContent = dlAm.toFixed(2);
+            document.getElementById('tel-proton-cmp').textContent = t.protonCmp(protonPct);
+            document.getElementById('tel-freq').textContent = Math.round(state.gwFreq);
+            document.getElementById('tel-snr').textContent = state.snr.toFixed(1);
+
+            const statusEl = document.getElementById('tel-status');
+            const ledEl = document.getElementById('tel-led');
+            const heavyNoise = !state.isolationOn && state.seismicNoise > 20;
+
+            if (heavyNoise) {
+                statusEl.textContent = t.stNoise;
+                statusEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-amber-500 animate-ping';
+            } else if (state.merging) {
+                statusEl.textContent = t.stMerge;
+                statusEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-rose-500 animate-ping';
+            } else if (state.detectedTimer > 0) {
+                statusEl.textContent = t.stDetect;
+                statusEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-emerald-500';
+            } else {
+                statusEl.textContent = t.stWait;
+                statusEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 border border-slate-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-blue-500';
+            }
+
+            // Ecology Modal live values
+            document.getElementById('eco-val-h').textContent = `${absH.toFixed(2)}×10⁻²¹`;
+            document.getElementById('eco-val-iso').textContent = state.isolationOn ? t.eco.isoOn : t.eco.isoOff;
+            document.getElementById('eco-val-iso').className = state.isolationOn
+                ? 'text-xs font-bold text-emerald-700 mt-1'
+                : 'text-xs font-bold text-rose-600 mt-1';
+        }
+
+        // =========================================================================
+        // 7. LANGUAGE, TOUR & UI BINDINGS
+        // =========================================================================
+        function setLanguage(lang) {
+            state.lang = lang;
+            const t = i18n[lang];
+            document.documentElement.lang = lang;
+            document.title = t.pageTitle;
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.className = btn.dataset.lang === lang
+                    ? 'lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-sm transition'
+                    : 'lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition';
+            });
+
+            document.getElementById('app-title').textContent = t.appTitle;
+            document.getElementById('app-subtitle').textContent = t.appSubtitle;
+            document.getElementById('label-tour-top').textContent = t.tourBtn;
+            document.getElementById('label-xray').textContent = t.xrayBtn;
+            document.getElementById('label-darkmode').textContent = state.darkMode ? t.darkOn : t.darkOff;
+            document.getElementById('label-sound').textContent = t.soundBtn;
+            document.getElementById('label-reset').textContent = t.resetBtn;
+            document.getElementById('label-eco').textContent = t.ecoBtn;
+
+            document.getElementById('hdr-tel').textContent = t.hdrTel;
+            document.getElementById('lbl-strain').textContent = t.lblStrain;
+            document.getElementById('lbl-dl').textContent = t.lblDl;
+            document.getElementById('unit-am').textContent = t.unitAm;
+            document.getElementById('lbl-freq').textContent = t.lblFreq;
+            document.getElementById('unit-hz').textContent = t.unitHz;
+            document.getElementById('lbl-snr').textContent = t.lblSnr;
+
+            document.getElementById('hdr-ctrl').textContent = t.hdrCtrl;
+            const ctrlHidden = document.getElementById('ctrl-body').classList.contains('hidden');
+            document.getElementById('toggle-ctrl-btn').textContent = ctrlHidden ? t.expand : t.collapse;
+
+            document.getElementById('lbl-presets').textContent = t.lblPresets;
+            document.getElementById('btn-p1').textContent = t.p1;
+            document.getElementById('btn-p2').textContent = t.p2;
+            document.getElementById('btn-p3').textContent = t.p3;
+            document.getElementById('lbl-launch').textContent = t.lblLaunch;
+            document.getElementById('lbl-mass').textContent = t.lblMass;
+            document.getElementById('lbl-dist').textContent = t.lblDist;
+            document.getElementById('unit-mpc').textContent = t.unitMpc;
+            document.getElementById('lbl-phase').textContent = t.lblPhase;
+            document.getElementById('lbl-seismic').textContent = t.lblSeismic;
+            document.getElementById('lbl-isolation').textContent = t.lblIsolation;
+
+            document.getElementById('hdr-monitor').textContent = t.hdrMonitor;
+            document.getElementById('lbl-rings').textContent = t.lblRings;
+            document.getElementById('lbl-scope').textContent = t.lblScope;
+            document.getElementById('lbl-scope-time').textContent = t.lblScopeTime;
+            document.getElementById('btn-tour-prev').textContent = t.prev;
+            document.getElementById('btn-tour-next').textContent = t.next;
+
+            hotspotElements.forEach(item => {
+                const span = item.el.querySelector('.hs-txt');
+                if (span) span.textContent = t.stations[item.idx].short;
+            });
+
+            // Ecology Modal text
+            const e = t.eco;
+            document.getElementById('eco-title').textContent = e.title;
+            document.getElementById('eco-subtitle').textContent = e.subtitle;
+            document.getElementById('eco-live-title').textContent = e.liveTitle;
+            document.getElementById('eco-lbl-h').textContent = e.lblH;
+            document.getElementById('eco-lbl-iso').textContent = e.lblIso;
+            document.getElementById('eco-lbl-vac').textContent = e.lblVac;
+            document.getElementById('eco-lbl-em').textContent = e.lblEm;
+            document.getElementById('eco-val-em').textContent = e.emVal;
+            document.getElementById('eco-clean-title').textContent = e.cleanTitle;
+            document.getElementById('eco-sci-title').textContent = e.sciTitle;
+            document.getElementById('eco-chal-title').textContent = e.chalTitle;
+            document.getElementById('eco-clean-list').innerHTML = e.cleanList.map(x => `<li>${x}</li>`).join('');
+            document.getElementById('eco-sci-list').innerHTML = e.sciList.map(x => `<li>${x}</li>`).join('');
+            document.getElementById('eco-chal-list').innerHTML = e.chalList.map(x => `<li>${x}</li>`).join('');
+
+            renderActiveStation();
+            updateTelemetryDOM();
+        }
+
+        function renderActiveStation() {
+            const t = i18n[state.lang];
+            const st = t.stations[state.activeStation];
+            document.getElementById('tour-step-badge').textContent = t.stepOf(state.activeStation + 1, tourStations.length);
+            document.getElementById('tour-title').textContent = st.title;
+            document.getElementById('tour-desc').textContent = st.desc;
+        }
+
+        function goToStation(index) {
+            state.activeStation = (index + tourStations.length) % tourStations.length;
+            const st = tourStations[state.activeStation];
+            renderActiveStation();
+            camTransition.targetPos.set(...st.camPos);
+            camTransition.targetLook.set(...st.target);
+            camTransition.active = true;
+        }
+
+        function toggleDarkMode() {
+            state.darkMode = !state.darkMode;
+            document.body.classList.toggle('dark-mode', state.darkMode);
+            const t = i18n[state.lang];
+            if (state.darkMode) {
+                scene.background.setHex(0x090d16);
+                scene.fog.color.setHex(0x090d16);
+                hemiLight.intensity = 0.3;
+                dirLight.intensity = 0.45;
+                spacetimeGridMesh.material.opacity = 0.38;
+                document.getElementById('icon-darkmode').textContent = '☀️';
+                document.getElementById('label-darkmode').textContent = t.darkOn;
+            } else {
+                scene.background.setHex(0xeaf0f6);
+                scene.fog.color.setHex(0xeaf0f6);
+                hemiLight.intensity = 0.85;
+                dirLight.intensity = 0.85;
+                spacetimeGridMesh.material.opacity = 0.22;
+                document.getElementById('icon-darkmode').textContent = '🌙';
+                document.getElementById('label-darkmode').textContent = t.darkOff;
+            }
+        }
+
+        function bindUI() {
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+            });
+
+            document.getElementById('btn-tour-top').addEventListener('click', () => document.getElementById('tour-bar').classList.toggle('hidden'));
+            document.getElementById('btn-tour-close').addEventListener('click', () => document.getElementById('tour-bar').classList.add('hidden'));
+            document.getElementById('btn-tour-prev').addEventListener('click', () => goToStation(state.activeStation - 1));
+            document.getElementById('btn-tour-next').addEventListener('click', () => goToStation(state.activeStation + 1));
+
+            // Ecology Modal
+            const modal = document.getElementById('eco-modal');
+            document.getElementById('btn-eco').addEventListener('click', () => modal.classList.remove('hidden'));
+            document.getElementById('btn-eco-close').addEventListener('click', () => modal.classList.add('hidden'));
+            modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
+            window.addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.add('hidden'); });
+
+            // Top toggles
+            document.getElementById('btn-xray-top').addEventListener('click', () => {
+                state.xray = !state.xray;
+                cutawayMeshes.forEach(m => { m.material.opacity = state.xray ? 0.25 : 0.94; });
+            });
+            document.getElementById('btn-darkmode').addEventListener('click', toggleDarkMode);
+            document.getElementById('btn-sound').addEventListener('click', () => {
+                ensureAudio();
+                state.soundOn = !state.soundOn;
+                if (state.soundOn && audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                document.getElementById('icon-sound').textContent = state.soundOn ? '🔊' : '🔇';
+                updateAmbientAudio();
+            });
+            document.getElementById('btn-reset-view').addEventListener('click', () => {
+                camTransition.targetPos.set(...defaultCam.pos);
+                camTransition.targetLook.set(...defaultCam.target);
+                camTransition.active = true;
+            });
+
+            // Presets & Launch Merger
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+            });
+            document.getElementById('btn-launch').addEventListener('click', launchMerger);
+
+            // Sliders
+            document.getElementById('slider-mass').addEventListener('input', e => {
+                state.mass = Number(e.target.value);
+                document.getElementById('val-mass').textContent = state.mass;
+            });
+            document.getElementById('slider-dist').addEventListener('input', e => {
+                state.dist = Number(e.target.value);
+                document.getElementById('val-dist').textContent = state.dist;
+            });
+            document.getElementById('slider-phase').addEventListener('input', e => {
+                state.phaseDeg = Number(e.target.value);
+                document.getElementById('val-phase').textContent = state.phaseDeg;
+            });
+            document.getElementById('slider-seismic').addEventListener('input', e => {
+                state.seismicNoise = Number(e.target.value);
+                document.getElementById('val-seismic').textContent = state.seismicNoise;
+            });
+            document.getElementById('chk-isolation').addEventListener('change', e => {
+                state.isolationOn = e.target.checked;
+            });
+
+            document.getElementById('toggle-ctrl-btn').addEventListener('click', e => {
+                const hidden = document.getElementById('ctrl-body').classList.toggle('hidden');
+                const t = i18n[state.lang];
+                e.target.textContent = hidden ? t.expand : t.collapse;
+            });
+        }
+
+        // =========================================================================
+        // 8. ANIMATION LOOP (60 FPS)
+        // =========================================================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+
+            if (camTransition.active) {
+                camera.position.lerp(camTransition.targetPos, 0.06);
+                controls.target.lerp(camTransition.targetLook, 0.06);
+                if (camera.position.distanceTo(camTransition.targetPos) < 0.2) {
+                    camTransition.active = false;
+                }
+            }
+            controls.update();
+
+            // 1. Gravitational-Wave Physics (Inspiral -> Merger -> Ringdown)
+            const p = presets[state.preset];
+            const peakStrain = (state.mass / 65) * (410 / Math.max(40, state.dist)) * 1.25; // ~1.25e-21 for GW150914
+
+            if (state.merging) {
+                state.mergeTime += dt;
+                const u = state.mergeTime / state.mergeDuration; // 0 -> 1
+
+                if (u < 0.72) {
+                    // Inspiral phase: frequency & amplitude rise rapidly
+                    const prog = u / 0.72;
+                    const freq = p.fStart + Math.pow(prog, 2.4) * (p.fPeak - p.fStart);
+                    state.gwFreq = freq;
+                    const env = Math.pow(prog, 1.6);
+                    state.strain = peakStrain * env * Math.sin(prog * prog * 45);
+
+                    // Orbiting binary spirals inward
+                    const sep = 2.0 * (1 - prog * 0.85);
+                    const angle = elapsed * (2.5 + prog * 14);
+                    body1.position.set(Math.cos(angle) * sep, 0, Math.sin(angle) * sep);
+                    body2.position.set(-Math.cos(angle) * sep, 0, -Math.sin(angle) * sep);
+                    mergerFlash.material.opacity = 0;
+                } else if (u < 1.0) {
+                    // Ringdown phase: single merged black hole + decaying wave
+                    const rd = (u - 0.72) / 0.28;
+                    body1.visible = false;
+                    body2.visible = false;
+                    mergedBody.visible = true;
+                    const s = 1 + Math.sin(rd * 20) * 0.12 * (1 - rd);
+                    mergedBody.scale.set(s, s, s);
+                    mergerFlash.material.opacity = Math.max(0, (1 - rd * 3) * 0.85);
+
+                    state.gwFreq = p.fPeak * (1 - rd * 0.3);
+                    state.strain = peakStrain * Math.exp(-rd * 5.0) * Math.sin(rd * 32);
+                } else {
+                    // Merger complete
+                    state.merging = false;
+                    state.detectedTimer = 4.0;
+                    state.strain = 0;
+                    state.gwFreq = 0;
+                    mergerFlash.material.opacity = 0;
+                    body1.visible = true;
+                    body2.visible = true;
+                    mergedBody.visible = false;
+                }
+            } else {
+                // Idle binary orbit above observatory
+                const a = elapsed * 1.4;
+                body1.position.set(Math.cos(a) * 1.8, 0, Math.sin(a) * 1.8);
+                body2.position.set(-Math.cos(a) * 1.8, 0, -Math.sin(a) * 1.8);
+                state.strain = 0;
+                state.gwFreq = 0;
+                if (state.detectedTimer > 0) state.detectedTimer = Math.max(0, state.detectedTimer - dt);
+            }
+
+            // Expanding 3D GW Rings during merger
+            gwRings.forEach(r => {
+                if (state.merging) {
+                    r.life = (r.life + dt * 0.55) % 1;
+                    const s = 1 + r.life * 10;
+                    r.mesh.scale.set(s, s, 1);
+                    r.mesh.position.y = -r.life * 9.0;
+                    r.mat.opacity = (1 - r.life) * 0.65;
+                } else {
+                    r.mat.opacity = 0;
+                }
+            });
+
+            // 2. Seismic Noise & Active Isolation
+            const noiseAmp = (state.seismicNoise / 100) * (state.isolationOn ? 0.06 : 1.45);
+            const seismicWave = (Math.sin(elapsed * 19) * 0.5 + Math.cos(elapsed * 31) * 0.5 + (Math.random() - 0.5)) * noiseAmp;
+            state.netSignal = state.strain + seismicWave;
+
+            // SNR calculation
+            const noiseFloor = Math.max(0.05, noiseAmp);
+            state.snr = state.merging ? Math.min(45, (Math.abs(state.strain) / noiseFloor) * 8.5) : 0;
+
+            scopeHistory.push(state.netSignal);
+            if (scopeHistory.length > 130) scopeHistory.shift();
+
+            // 3. Quadrupole (+ polarization) Spacetime Grid Deformation & Mirror Motion
+            const gPos = spacetimeGridGeo.attributes.position;
+            const visualH = state.strain * 0.35; // Exaggerated for clear 3D visual
+            for (let i = 0; i < gPos.count; i++) {
+                const gx = gPos.getX(i);
+                const gz = gPos.getZ(i);
+                const r = Math.sqrt(gx * gx + gz * gz);
+                const quad = Math.cos(2 * Math.atan2(gz, gx)); // + polarization: +1 along X, -1 along Z
+                const wave = Math.sin(r * 0.45 - elapsed * 6.0) * visualH * quad;
+                gPos.setY(i, wave);
+            }
+            gPos.needsUpdate = true;
+
+            // Mirror X stretches while Mirror Y compresses (+ seismic shake if unisolated)
+            const shakeX = (!state.isolationOn ? seismicWave * 0.14 : 0);
+            const shakeY = (!state.isolationOn ? seismicWave * 0.14 : 0);
+            mirrorXGroup.position.x = ARM_LEN + visualH * 0.9 + shakeX;
+            mirrorYGroup.position.z = ARM_LEN - visualH * 0.9 + shakeY;
+
+            // 4. Fabry-Pérot Photon Pulses & Photodetector Brightness
+            armXPulses.forEach(p => {
+                p.mesh.position.x += p.dir * 18 * dt;
+                if (p.mesh.position.x > ARM_LEN - 0.3) { p.mesh.position.x = ARM_LEN - 0.3; p.dir = -1; }
+                if (p.mesh.position.x < 0.2) { p.mesh.position.x = 0.2; p.dir = 1; }
+            });
+            armYPulses.forEach(p => {
+                p.mesh.position.z += p.dir * 18 * dt;
+                if (p.mesh.position.z > ARM_LEN - 0.3) { p.mesh.position.z = ARM_LEN - 0.3; p.dir = -1; }
+                if (p.mesh.position.z < 0.2) { p.mesh.position.z = 0.2; p.dir = 1; }
+            });
+
+            drawMonitors();
+            pdBeamMat.opacity = 0.04 + state.pdIntensity * 0.92;
+            pdLensMat.emissiveIntensity = 0.08 + state.pdIntensity * 2.4;
+
+            updateTelemetryDOM();
+            updateHotspots();
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        window.onload = function () {
+            initThree();
+            bindUI();
+            setLanguage('ru');
+            applyPreset('gw150914');
+            goToStation(0);
+            animate();
+        };
+    </script>
+</body>
+</html>

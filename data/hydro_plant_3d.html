@@ -1,0 +1,1967 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Симулятор ГЭС — Интерактивная экскурсия и пульт управления</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #0f172a;
+            color: #f8fafc;
+            user-select: none;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        /* Glassmorphism HUD */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.82);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.55);
+        }
+
+        /* Custom Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: rgba(51, 65, 85, 0.9);
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 2px solid #f8fafc;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type="range"].amber-slider::-webkit-slider-thumb {
+            background: #f59e0b;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
+        }
+        input[type="range"].cyan-slider::-webkit-slider-thumb {
+            background: #22d3ee;
+            box-shadow: 0 0 10px rgba(34, 211, 238, 0.65);
+        }
+
+        /* 3D Hotspot Labels */
+        .hotspot-label {
+            position: absolute;
+            z-index: 10;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+        .hotspot-label:hover {
+            transform: translate(-50%, -50%) scale(1.08);
+            z-index: 20;
+        }
+        .hotspot-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 2px solid #ffffff;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.9);
+            animation: pulse-ring 2s infinite;
+        }
+        .hotspot-active .hotspot-dot {
+            background: #f59e0b;
+            box-shadow: 0 0 14px rgba(245, 158, 11, 1);
+        }
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7); }
+            70% { box-shadow: 0 0 0 8px rgba(56, 189, 248, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+        }
+
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.6);
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- 3D Projected Hotspots Layer -->
+    <div id="hotspots-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- UI Overlay -->
+    <div class="fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-2.5 sm:p-4">
+
+        <!-- TOP BAR: Title, Live Telemetry, Language Switcher & Quick Actions -->
+        <header class="flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+            <!-- Brand / Title -->
+            <div class="glass-panel rounded-xl px-3 py-2 flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400 shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="app-title" class="text-sm sm:text-base font-bold tracking-tight text-white leading-tight">3D Симулятор ГЭС</h1>
+                    <p id="app-subtitle" class="text-[11px] text-slate-400 hidden sm:block">Гидроэлектростанция • Интерактивный тур</p>
+                </div>
+            </div>
+
+            <!-- Live Telemetry Strip -->
+            <div class="glass-panel rounded-xl px-3 py-1.5 flex items-center gap-3 sm:gap-4 overflow-x-auto max-w-full">
+                <div class="flex flex-col">
+                    <span id="lbl-power" class="text-[10px] uppercase tracking-wider text-slate-400">Мощность</span>
+                    <span class="text-sm sm:text-base font-bold text-amber-400"><span id="tel-power">0.0</span> <span id="unit-mw" class="text-xs font-normal text-slate-300">МВт</span></span>
+                </div>
+                <div class="h-6 w-px bg-slate-700/80"></div>
+                <div class="flex flex-col">
+                    <span id="lbl-flow" class="text-[10px] uppercase tracking-wider text-slate-400">Расход (Q)</span>
+                    <span class="text-xs sm:text-sm font-semibold text-sky-400"><span id="tel-flow">120</span> <span id="unit-m3s" class="text-xs font-normal text-slate-300">м³/с</span></span>
+                </div>
+                <div class="h-6 w-px bg-slate-700/80 hidden sm:block"></div>
+                <div class="flex-col hidden sm:flex">
+                    <span id="lbl-head" class="text-[10px] uppercase tracking-wider text-slate-400">Напор (H)</span>
+                    <span class="text-xs sm:text-sm font-semibold text-sky-300"><span id="tel-head">65</span> <span id="unit-m" class="text-xs font-normal text-slate-300">м</span></span>
+                </div>
+                <div class="h-6 w-px bg-slate-700/80 hidden md:block"></div>
+                <div class="flex-col hidden md:flex">
+                    <span id="lbl-eff" class="text-[10px] uppercase tracking-wider text-slate-400">КПД (η)</span>
+                    <span class="text-xs sm:text-sm font-semibold text-slate-100"><span id="tel-eff">90</span>%</span>
+                </div>
+                <div class="h-6 w-px bg-slate-700/80 hidden lg:block"></div>
+                <div class="flex-col hidden lg:flex">
+                    <span id="lbl-spill-tel" class="text-[10px] uppercase tracking-wider text-slate-400">Сброс</span>
+                    <span class="text-xs sm:text-sm font-semibold text-cyan-300"><span id="tel-spill">0</span> <span id="unit-m3s-2" class="text-xs font-normal text-slate-300">м³/с</span></span>
+                </div>
+                <div class="h-6 w-px bg-slate-700/80"></div>
+                <div class="flex flex-col">
+                    <span id="lbl-grid" class="text-[10px] uppercase tracking-wider text-slate-400">Сеть</span>
+                    <div class="flex items-center gap-1.5">
+                        <span id="tel-freq" class="text-sm sm:text-base font-bold text-emerald-400">50.0</span>
+                        <span id="unit-hz" class="text-xs text-slate-400">Гц</span>
+                        <span id="tel-status" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Оптимально</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Language Switcher & Quick Toggles -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <!-- Segmented Language Switcher [РУС | ҚАЗ | ENG] -->
+                <div class="glass-panel rounded-xl p-1 flex items-center gap-0.5" role="group" aria-label="Language switcher">
+                    <button data-lang="ru" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white shadow transition">РУС</button>
+                    <button data-lang="kk" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-700/80 transition">ҚАЗ</button>
+                    <button data-lang="en" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-700/80 transition">ENG</button>
+                </div>
+
+                <!-- Quick Toggles -->
+                <div class="glass-panel rounded-xl p-1 flex items-center gap-1">
+                    <button id="btn-tour-top" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-400/40 transition flex items-center gap-1">
+                        <span>🧭</span>
+                        <span class="hidden xl:inline" id="label-tour-top">Экскурсия</span>
+                    </button>
+                    <button id="btn-eco" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-400/50 transition flex items-center gap-1">
+                        <span>🌿</span>
+                        <span class="hidden sm:inline" id="label-eco">Экология</span>
+                    </button>
+                    <button id="btn-daynight" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-amber-300 border border-slate-600/50 transition flex items-center gap-1">
+                        <span id="icon-daynight">☀️</span>
+                        <span class="hidden sm:inline" id="label-daynight">День</span>
+                    </button>
+                    <button id="btn-xray-top" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-sky-500/25 hover:bg-sky-500/35 text-sky-300 border border-sky-400/50 transition flex items-center gap-1">
+                        <span>🔍</span>
+                        <span class="hidden sm:inline" id="label-xray">Разрез</span>
+                    </button>
+                    <button id="btn-sound" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-600/50 transition flex items-center gap-1">
+                        <span id="icon-sound">🔇</span>
+                        <span class="hidden md:inline" id="label-sound">Звук</span>
+                    </button>
+                    <button id="btn-reset-view" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-600/50 transition flex items-center gap-1">
+                        <span>↺</span>
+                        <span class="hidden xl:inline" id="label-reset">Сброс вида</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- MIDDLE ROW: Left Tour Panel & Right Control Panel -->
+        <div class="flex-1 flex items-start justify-between gap-3 my-2.5 overflow-hidden">
+
+            <!-- LEFT PANEL: Virtual Tour / Excursion -->
+            <aside id="tour-panel" class="pointer-events-auto flex flex-col max-h-full w-72 sm:w-80 transition-all duration-300">
+                <div class="glass-panel rounded-xl overflow-hidden flex flex-col max-h-[calc(100vh-175px)]">
+                    <!-- Panel Header -->
+                    <div class="px-3.5 py-2.5 border-b border-slate-700/60 flex items-center justify-between bg-slate-800/40">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                            <h2 id="hdr-tour" class="text-xs font-semibold uppercase tracking-wider text-slate-200">Экскурсия по ГЭС</h2>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button id="toggle-tour-btn" class="text-xs text-slate-400 hover:text-white px-1.5 py-0.5 rounded bg-slate-700/50">Свернуть</button>
+                            <button id="btn-tour-close" title="Закрыть" class="text-xs text-slate-400 hover:text-rose-300 px-1.5 py-0.5 rounded bg-slate-700/50">✕</button>
+                        </div>
+                    </div>
+
+                    <!-- Tour Body -->
+                    <div id="tour-body" class="p-3.5 overflow-y-auto custom-scroll space-y-3">
+                        <!-- Station Pills -->
+                        <div id="station-pills" class="flex flex-wrap gap-1"></div>
+
+                        <!-- Active Station Card -->
+                        <div class="bg-slate-800/60 rounded-lg p-3 border border-slate-700/60">
+                            <div class="flex items-center justify-between mb-1">
+                                <span id="tour-step-badge" class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Станция 1 из 7</span>
+                                <span id="tour-energy-tag" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">Потенциальная</span>
+                            </div>
+                            <h3 id="tour-title" class="text-sm font-bold text-white mb-1.5">1. Верхний бьеф и плотина</h3>
+                            <p id="tour-desc" class="text-xs text-slate-300 leading-relaxed"></p>
+                        </div>
+
+                        <!-- Navigation Buttons -->
+                        <div class="flex items-center justify-between gap-2">
+                            <button id="btn-tour-prev" class="flex-1 py-1.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/50 text-xs font-medium text-slate-200 transition">← Назад</button>
+                            <button id="btn-tour-next" class="flex-1 py-1.5 px-3 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-medium text-white shadow-lg shadow-sky-900/40 transition">Далее →</button>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- RIGHT PANEL: Control Desk -->
+            <aside class="pointer-events-auto flex flex-col max-h-full w-72 sm:w-80 transition-all duration-300 ml-auto">
+                <div class="glass-panel rounded-xl overflow-hidden flex flex-col max-h-[calc(100vh-175px)]">
+                    <!-- Panel Header -->
+                    <div class="px-3.5 py-2.5 border-b border-slate-700/60 flex items-center justify-between bg-slate-800/40">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                            <h2 id="hdr-ctrl" class="text-xs font-semibold uppercase tracking-wider text-slate-200">Пульт управления</h2>
+                        </div>
+                        <button id="toggle-ctrl-btn" class="text-xs text-slate-400 hover:text-white px-1.5 py-0.5 rounded bg-slate-700/50">Свернуть</button>
+                    </div>
+
+                    <!-- Controls Body -->
+                    <div id="ctrl-body" class="p-3.5 overflow-y-auto custom-scroll space-y-3.5">
+
+                        <!-- Slider 1: Hydraulic Head (H) -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span id="lbl-ctrl-head" class="text-slate-300 font-medium">Напор / Уровень (H)</span>
+                                <span class="font-bold text-sky-400"><span id="val-head">65</span> <span id="unit-m-ctrl">м</span></span>
+                            </div>
+                            <input type="range" id="slider-head" min="20" max="100" step="1" value="65">
+                        </div>
+
+                        <!-- Slider 2: Turbine Gate (Q) -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span id="lbl-ctrl-gate" class="text-slate-300 font-medium">Затвор турбины (Q)</span>
+                                <span class="font-bold text-sky-400"><span id="val-gate">60</span>% (<span id="val-flow-ctrl">120</span> <span id="unit-m3s-ctrl">м³/с</span>)</span>
+                            </div>
+                            <input type="range" id="slider-gate" min="0" max="100" step="1" value="60">
+                        </div>
+
+                        <!-- Slider 3: Spillway Gate -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span id="lbl-ctrl-spillway" class="text-slate-300 font-medium">Водосброс плотины</span>
+                                <span class="font-bold text-cyan-300"><span id="val-spillway">0</span>%</span>
+                            </div>
+                            <input type="range" id="slider-spillway" class="cyan-slider" min="0" max="100" step="1" value="0">
+                        </div>
+
+                        <!-- Slider 4: City Demand -->
+                        <div class="pt-1 border-t border-slate-700/60">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span id="lbl-ctrl-load" class="text-slate-300 font-medium">Потребление города</span>
+                                <span class="font-bold text-amber-400"><span id="val-load">69</span> <span id="unit-mw-load">МВт</span></span>
+                            </div>
+                            <input type="range" id="slider-load" class="amber-slider" min="10" max="160" step="1" value="69">
+                            <div class="mt-1.5 flex items-center justify-between text-[11px] text-slate-400">
+                                <span id="lbl-city-lit">Освещение города:</span>
+                                <span id="val-city-lit" class="font-semibold text-amber-300">100%</span>
+                            </div>
+                        </div>
+
+                        <!-- X-Ray Checkbox -->
+                        <label class="flex items-center justify-between p-2 rounded-lg bg-slate-800/60 border border-slate-700/60 cursor-pointer">
+                            <span id="lbl-xray-chk" class="text-xs font-medium text-slate-200">Разрез здания (Рентген)</span>
+                            <input type="checkbox" id="chk-xray" checked class="w-4 h-4 accent-sky-500 rounded cursor-pointer">
+                        </label>
+
+                        <!-- Action Buttons -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="btn-autobalance" class="py-2 px-2 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-xs font-semibold text-white shadow transition">
+                                ⚡ Автобаланс 50 Гц
+                            </button>
+                            <button id="btn-estop" class="py-2 px-2 rounded-lg bg-rose-600/90 hover:bg-rose-500 text-xs font-semibold text-white shadow transition">
+                                🛑 Авар. стоп
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- BOTTOM BAR: Physics Formula & Energy Conversion Chain -->
+        <footer class="pointer-events-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="glass-panel rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-3 w-full">
+                <!-- Physics Formula -->
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span id="lbl-physics" class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-semibold border border-sky-500/30">Физика</span>
+                    <span class="font-mono text-slate-200">
+                        P = η·ρ·g·Q·H =
+                        <span class="text-slate-400">0.90 × 1000 × 9.81 ×</span>
+                        <span id="f-q" class="text-sky-400 font-bold">120</span> ×
+                        <span id="f-h" class="text-sky-300 font-bold">65</span> =
+                        <span id="f-p" class="text-amber-400 font-bold">68.9 МВт</span>
+                    </span>
+                    <span id="lbl-formula-note" class="text-[11px] text-slate-400 hidden xl:inline">(ρ = 1000 кг/м³, g = 9.81 м/с²)</span>
+                </div>
+
+                <!-- Energy Chain -->
+                <div class="hidden lg:flex items-center gap-1.5 text-[11px] font-medium">
+                    <div id="chain-1" class="px-2 py-1 rounded bg-sky-500/20 border border-sky-400/40 text-sky-200">Потенциальная</div>
+                    <span class="text-slate-500">→</span>
+                    <div id="chain-2" class="px-2 py-1 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200">Кинетическая</div>
+                    <span class="text-slate-500">→</span>
+                    <div id="chain-3" class="px-2 py-1 rounded bg-indigo-500/20 border border-indigo-400/40 text-indigo-200">Механическая</div>
+                    <span class="text-slate-500">→</span>
+                    <div id="chain-4" class="px-2 py-1 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200">Электрическая</div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ECOLOGY MODAL WINDOW -->
+    <div id="eco-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-md">
+        <div class="glass-panel rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-emerald-500/30 shadow-2xl">
+            <!-- Modal Header -->
+            <div class="px-5 py-3.5 border-b border-slate-700/70 bg-emerald-950/30 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-lg">🌿</div>
+                    <div>
+                        <h2 id="eco-title" class="text-sm sm:text-base font-bold text-white leading-tight">Экология гидроэнергетики (ГЭС)</h2>
+                        <p id="eco-subtitle" class="text-[11px] text-emerald-300/90">Влияние на окружающую среду и меры защиты</p>
+                    </div>
+                </div>
+                <button id="btn-eco-close" aria-label="Close" class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-rose-500/25 hover:text-rose-300 text-slate-300 border border-slate-600/50 transition flex items-center justify-center text-sm font-bold">✕</button>
+            </div>
+
+            <!-- Modal Scrollable Content -->
+            <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4">
+                <!-- Live Station Eco-Status -->
+                <div class="rounded-xl bg-slate-800/70 border border-emerald-500/30 p-3.5">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <span id="eco-live-title" class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Живой эко-статус станции</span>
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div class="rounded-lg bg-slate-900/70 p-2.5 border border-slate-700/60">
+                            <div id="eco-lbl-power" class="text-[10px] text-slate-400 uppercase">Чистая выработка</div>
+                            <div id="eco-live-power" class="text-base font-bold text-amber-400 mt-0.5">68.9 МВт</div>
+                        </div>
+                        <div class="rounded-lg bg-slate-900/70 p-2.5 border border-slate-700/60">
+                            <div id="eco-lbl-co2" class="text-[10px] text-slate-400 uppercase">Экономия CO₂ (vs ТЭС)</div>
+                            <div id="eco-live-co2" class="text-base font-bold text-emerald-400 mt-0.5">~56.5 т/ч</div>
+                        </div>
+                        <div class="rounded-lg bg-slate-900/70 p-2.5 border border-slate-700/60">
+                            <div id="eco-lbl-flow" class="text-[10px] text-slate-400 uppercase">Экологический попуск</div>
+                            <div id="eco-live-flow" class="text-xs font-semibold text-sky-300 mt-1">Норма (120 м³/с)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lifecycle Carbon Footprint -->
+                <div class="rounded-xl bg-slate-800/60 border border-slate-700/60 p-3.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                        <span id="eco-fp-label" class="text-xs font-semibold text-slate-200">Углеродный след жизненного цикла</span>
+                        <span id="eco-fp-val" class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">~24 г CO₂/кВт·ч</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700/80">
+                        <div class="h-full bg-gradient-to-r from-emerald-400 to-teal-400 rounded-full" style="width: 12%"></div>
+                    </div>
+                    <p id="eco-fp-note" class="text-[11px] text-slate-400 mt-1.5">Один из самых низких показателей в энергетике (для сравнения: угольная ТЭС — ~820 г CO₂/кВт·ч).</p>
+                </div>
+
+                <!-- Pros & Risks Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="rounded-xl bg-emerald-950/25 border border-emerald-500/30 p-3.5">
+                        <h3 id="eco-pros-title" class="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2">✅ Экологические плюсы</h3>
+                        <ul id="eco-pros-list" class="space-y-1.5 text-xs text-slate-200 list-disc list-inside leading-relaxed"></ul>
+                    </div>
+                    <div class="rounded-xl bg-rose-950/25 border border-rose-500/30 p-3.5">
+                        <h3 id="eco-risks-title" class="text-xs font-bold uppercase tracking-wider text-rose-400 mb-2">⚠️ Экологические риски</h3>
+                        <ul id="eco-risks-list" class="space-y-1.5 text-xs text-slate-200 list-disc list-inside leading-relaxed"></ul>
+                    </div>
+                </div>
+
+                <!-- Modern Protection Measures -->
+                <div class="rounded-xl bg-sky-950/25 border border-sky-500/30 p-3.5">
+                    <h3 id="eco-measures-title" class="text-xs font-bold uppercase tracking-wider text-sky-400 mb-2">🛡️ Современные меры защиты</h3>
+                    <ul id="eco-measures-list" class="space-y-1.5 text-xs text-slate-200 list-disc list-inside leading-relaxed"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 0. TRILINGUAL LOCALIZATION DICTIONARY (РУС | ҚАЗ | ENG)
+        // =========================================================================
+        const i18n = {
+            ru: {
+                pageTitle: "3D Симулятор ГЭС — Интерактивная экскурсия и пульт управления",
+                appTitle: "3D Симулятор ГЭС",
+                appSubtitle: "Гидроэлектростанция • Интерактивный тур",
+                lblPower: "Мощность",
+                lblFlow: "Расход (Q)",
+                lblHead: "Напор (H)",
+                lblEff: "КПД (η)",
+                lblSpillTel: "Сброс",
+                lblGrid: "Сеть",
+                unitMW: "МВт",
+                unitM3S: "м³/с",
+                unitM: "м",
+                unitHz: "Гц",
+                unitTH: "т/ч",
+                tourBtn: "Экскурсия",
+                ecoBtn: "Экология",
+                day: "День",
+                night: "Ночь",
+                xray: "Разрез",
+                sound: "Звук",
+                resetView: "Сброс вида",
+                hdrTour: "Экскурсия по ГЭС",
+                hdrCtrl: "Пульт управления",
+                collapse: "Свернуть",
+                expand: "Развернуть",
+                prev: "← Назад",
+                next: "Далее →",
+                stepOf: (a, b) => `Станция ${a} из ${b}`,
+                lblCtrlHead: "Напор / Уровень (H)",
+                lblCtrlGate: "Затвор турбины (Q)",
+                lblCtrlSpillway: "Водосброс плотины",
+                lblCtrlLoad: "Потребление города",
+                lblCityLit: "Освещение города:",
+                lblXrayChk: "Разрез здания (Рентген)",
+                btnAuto: "⚡ Автобаланс 50 Гц",
+                btnStop: "🛑 Аварийный стоп",
+                lblPhysics: "Физика",
+                formulaNote: "(ρ = 1000 кг/м³, g = 9.81 м/с²)",
+                chain: ["Потенциальная", "Кинетическая", "Механическая", "Электрическая"],
+                statusOptimal: "Оптимально",
+                statusDeficit: "Дефицит",
+                statusOverload: "Перегрузка",
+                statusBlackout: "Блэкаут",
+                statusEstop: "Авар. стоп",
+                eco: {
+                    title: "Экология гидроэнергетики (ГЭС)",
+                    subtitle: "Влияние на окружающую среду и современные меры защиты",
+                    liveTitle: "Живой эко-статус станции",
+                    lblPower: "Чистая выработка",
+                    lblCo2: "Экономия CO₂ (vs уголь)",
+                    lblFlow: "Экологический попуск",
+                    flowNormal: (q) => `Норма (${q} м³/с)`,
+                    flowFlood: (q) => `Водосброс активен (${q} м³/с)`,
+                    flowLow: "Низкий сток (откройте затвор)",
+                    fpLabel: "Углеродный след жизненного цикла",
+                    fpVal: "~24 г CO₂/кВт·ч",
+                    fpNote: "Один из самых низких показателей в мире (для сравнения: угольная ТЭС — ~820 г CO₂/кВт·ч).",
+                    prosTitle: "✅ Экологические плюсы",
+                    pros: [
+                        "Возобновляемый природный ресурс — энергия течения рек.",
+                        "Отсутствие выбросов дыма, золы, сажи и CO₂ при выработке тока.",
+                        "Защита территорий от паводков, регулирование стока и водоснабжение."
+                    ],
+                    risksTitle: "⚠️ Экологические риски",
+                    risks: [
+                        "Затопление плодородных земель, лесов и населённых пунктов.",
+                        "Плотина создаёт преграду для нереста и сезонной миграции рыб.",
+                        "Изменение микроклимата, влажности и температурного режима реки.",
+                        "Выделение метана при разложении органики на дне водохранилищ."
+                    ],
+                    measuresTitle: "🛡️ Современные меры защиты",
+                    measures: [
+                        "Строительство рыбопропускных каналов, лестниц и рыбоподъёмников.",
+                        "Обязательный экологический попуск воды для сохранения экосистемы реки.",
+                        "Бережное проектирование с минимизацией площади затопления.",
+                        "Развитие малых и бесплотинных (деривационных) ГЭС."
+                    ]
+                },
+                stations: [
+                    {
+                        short: "Плотина",
+                        tag: "Потенциальная энергия",
+                        title: "1. Верхний бьеф и плотина",
+                        desc: "Массивная бетонная гравитационная плотина удерживает реку, создавая водохранилище (верхний бьеф). Перепад уровней воды формирует гидравлический напор H — чем он выше, тем больше запас потенциальной энергии."
+                    },
+                    {
+                        short: "Водовод",
+                        tag: "Кинетическая энергия",
+                        title: "2. Водоприёмник и напорный водовод",
+                        desc: "Через водоприёмник с подвижным затвором вода поступает в напорный водовод. Изменяя открытие затвора, оператор регулирует расход воды Q (м³/с), преобразуя давление в мощный скоростной поток."
+                    },
+                    {
+                        short: "Турбина",
+                        tag: "Механическая энергия",
+                        title: "3. Гидротурбина",
+                        desc: "Напорный поток воды ударяет в лопасти рабочего колеса гидротурбины, раскручивая её вертикальный вал. Отработанная вода отводится через отсасывающую трубу в нижний бьеф."
+                    },
+                    {
+                        short: "Генератор",
+                        tag: "Электромагнитная индукция",
+                        title: "4. Гидрогенератор",
+                        desc: "Вертикальный вал турбины вращает ротор-электромагнит внутри неподвижного статора с медными обмотками. Благодаря электромагнитной индукции вырабатывается переменный ток частотой 50 Гц."
+                    },
+                    {
+                        short: "Водосброс",
+                        tag: "Безопасность",
+                        title: "5. Водосброс и нижний бьеф",
+                        desc: "Во время паводка или избытка притока открываются затворы водосброса на гребне плотины. Лишняя вода безопасно сбрасывается по водосливу в нижний бьеф, защищая сооружение от перелива."
+                    },
+                    {
+                        short: "ЛЭП",
+                        tag: "Передача энергии",
+                        title: "6. Трансформатор и ЛЭП",
+                        desc: "Повышающий трансформатор увеличивает напряжение до сотен киловольт, чтобы свести к минимуму потери при передаче электроэнергии по высоковольтным линиям электропередачи (ЛЭП)."
+                    },
+                    {
+                        short: "Город",
+                        tag: "Потребление",
+                        title: "7. Городская энергосеть",
+                        desc: "Электричество поступает в город и питает дома и уличное освещение. Попробуйте изменить нагрузку города и удержать частоту сети ровно на 50.0 Гц с помощью затвора или автобаланса!"
+                    }
+                ]
+            },
+            kk: {
+                pageTitle: "3D СЭС Симуляторы — Интерактивті экскурсия және басқару пульті",
+                appTitle: "3D СЭС Симуляторы",
+                appSubtitle: "Су электр станциясы • Интерактивті тур",
+                lblPower: "Қуат",
+                lblFlow: "Шығын (Q)",
+                lblHead: "Арын (H)",
+                lblEff: "ПӘК (η)",
+                lblSpillTel: "Су тастау",
+                lblGrid: "Желі",
+                unitMW: "МВт",
+                unitM3S: "м³/с",
+                unitM: "м",
+                unitHz: "Гц",
+                unitTH: "т/сағ",
+                tourBtn: "Экскурсия",
+                ecoBtn: "Экология",
+                day: "Күн",
+                night: "Түн",
+                xray: "Қима",
+                sound: "Дыбыс",
+                resetView: "Көріністі бастапқы күйге келтіру",
+                hdrTour: "СЭС экскурсиясы",
+                hdrCtrl: "Басқару пульті",
+                collapse: "Жию",
+                expand: "Ашу",
+                prev: "← Артқа",
+                next: "Келесі →",
+                stepOf: (a, b) => `${b} ішінен ${a}-станция`,
+                lblCtrlHead: "Арын / Су деңгейі (H)",
+                lblCtrlGate: "Турбина қақпағы (Q)",
+                lblCtrlSpillway: "Су тастағыш",
+                lblCtrlLoad: "Қала тұтынуы",
+                lblCityLit: "Қаланы жарықтандыру:",
+                lblXrayChk: "Ғимарат қимасы (Рентген)",
+                btnAuto: "⚡ Автобаланс 50 Гц",
+                btnStop: "🛑 Апаттық тоқтату",
+                lblPhysics: "Физика",
+                formulaNote: "(ρ = 1000 кг/м³, g = 9.81 м/с²)",
+                chain: ["Потенциалдық", "Кинетикалық", "Механикалық", "Электрлік"],
+                statusOptimal: "Оңтайлы",
+                statusDeficit: "Тапшылық",
+                statusOverload: "Асқын жүктеме",
+                statusBlackout: "Блэкаут",
+                statusEstop: "Апаттық тоқтату",
+                eco: {
+                    title: "Гидроэнергетика экологиясы (СЭС)",
+                    subtitle: "Қоршаған ортаға әсері және заманауи қорғау шаралары",
+                    liveTitle: "Станцияның тікелей эко-күйі",
+                    lblPower: "Таза өндіру",
+                    lblCo2: "CO₂ үнемдеу (көмірмен салыст.)",
+                    lblFlow: "Экологиялық су жіберу",
+                    flowNormal: (q) => `Қалыпты (${q} м³/с)`,
+                    flowFlood: (q) => `Су тастау белсенді (${q} м³/с)`,
+                    flowLow: "Ағын төмен (қақпақты ашыңыз)",
+                    fpLabel: "Өмірлік циклдегі көміртек ізі",
+                    fpVal: "~24 г CO₂/кВт·сағ",
+                    fpNote: "Энергетикадағы ең төменгі көрсеткіштердің бірі (көмірлі ЖЭС — ~820 г CO₂/кВт·сағ).",
+                    prosTitle: "✅ Экологиялық артықшылықтар",
+                    pros: [
+                        "Жаңартылатын табиғи ресурс — өзен ағысының энергиясы.",
+                        "Жұмыс кезінде түтін, күл және CO₂ шығарындылары болмайды.",
+                        "Су тасқынынан қорғау және өңірді сумен қамтамасыз ету."
+                    ],
+                    risksTitle: "⚠️ Экологиялық тәуекелдер",
+                    risks: [
+                        "Құнарлы жерлер мен ормандардың су астында қалуы.",
+                        "Бөгет балықтардың уылдырық шашуы мен көші-қонына кедергі келтіреді.",
+                        "Өзен режимі мен жергілікті микроклиматтың өзгеруі.",
+                        "Су қоймасы түбінде органиканың ыдырауынан метан бөлінуі."
+                    ],
+                    measuresTitle: "🛡️ Заманауи қорғау шаралары",
+                    measures: [
+                        "Балық өткізу арналары мен балық көтергіштерді салу.",
+                        "Өзен экожүйесін сақтау үшін міндетті экологиялық су жіберу.",
+                        "Су басу аумағын азайтатын ұқыпты жобалау.",
+                        "Шағын және бөгетсіз (деривациялық) СЭС-терді дамыту."
+                    ]
+                },
+                stations: [
+                    {
+                        short: "Бөгет",
+                        tag: "Потенциалдық энергия",
+                        title: "1. Жоғарғы бьеф және бөгет",
+                        desc: "Алып бетон бөгет өзен суын бөгеп, су қоймасын (жоғарғы бьеф) түзеді. Су деңгейлерінің айырмасы H гидравликалық арынын жасайды — деңгей биік болған сайын потенциалдық энергия қоры артады."
+                    },
+                    {
+                        short: "Суағар",
+                        tag: "Кинетикалық энергия",
+                        title: "2. Су қабылдағыш және арынды суағар",
+                        desc: "Жылжымалы қақпағы бар су қабылдағыш арқылы су арынды суағарға түседі. Қақпақты ашып-жабу арқылы оператор Q су шығынын (м³/с) реттеп, ағын жылдамдығын басқарады."
+                    },
+                    {
+                        short: "Турбина",
+                        tag: "Механикалық энергия",
+                        title: "3. Гидротурбина",
+                        desc: "Қуатты су ағыны гидротурбинаның жұмыс дөңгелегінің қалақшаларына соғылып, тік білікті айналдырады. Пайдаланылған су сору құбыры арқылы төменгі бьефке шығарылады."
+                    },
+                    {
+                        short: "Генератор",
+                        tag: "Электрмагниттік индукция",
+                        title: "4. Гидрогенератор",
+                        desc: "Турбина білігі қозғалмайтын мыс орамды статор ішіндегі ротор-электромагнитті айналдырады. Электрмагниттік индукция нәтижесінде жиілігі 50 Гц айнымалы ток өндіріледі."
+                    },
+                    {
+                        short: "Су тастағыш",
+                        tag: "Қауіпсіздік",
+                        title: "5. Су тастағыш және төменгі бьеф",
+                        desc: "Су тасқыны немесе артық су жиналған кезде бөгет үстіндегі су тастағыш қақпақтар ашылады. Артық су бөгетті қорғау үшін төменгі бьефке қауіпсіз ағызылады."
+                    },
+                    {
+                        short: "ЭБЖ",
+                        tag: "Энергия тасымалдау",
+                        title: "6. Трансформатор және ЭБЖ",
+                        desc: "Жоғарылатқыш трансформатор электр беру желілері (ЭБЖ) арқылы энергияны аз шығынмен алысқа жеткізу үшін кернеуді жүздеген киловольтқа дейін арттырады."
+                    },
+                    {
+                        short: "Қала желісі",
+                        tag: "Тұтыну",
+                        title: "7. Қалалық энергия желісі",
+                        desc: "Электр энергиясы қалаға жетіп, үйлер мен көшелерді жарықтандырады. Қала тұтынуын өзгертіп, турбина қақпағы немесе автобаланс арқылы желі жиілігін 50.0 Гц деңгейінде ұстап көріңіз!"
+                    }
+                ]
+            },
+            en: {
+                pageTitle: "3D Hydro Plant Simulator — Interactive Tour & Control Desk",
+                appTitle: "3D Hydro Plant Simulator",
+                appSubtitle: "Hydroelectric Power Plant • Interactive Tour",
+                lblPower: "Power",
+                lblFlow: "Flow (Q)",
+                lblHead: "Head (H)",
+                lblEff: "Efficiency (η)",
+                lblSpillTel: "Spillway",
+                lblGrid: "Grid",
+                unitMW: "MW",
+                unitM3S: "m³/s",
+                unitM: "m",
+                unitHz: "Hz",
+                unitTH: "t/h",
+                tourBtn: "Tour",
+                ecoBtn: "Ecology",
+                day: "Day",
+                night: "Night",
+                xray: "Cutaway",
+                sound: "Sound",
+                resetView: "Reset View",
+                hdrTour: "Hydro Plant Tour",
+                hdrCtrl: "Control Panel",
+                collapse: "Hide",
+                expand: "Show",
+                prev: "← Prev",
+                next: "Next →",
+                stepOf: (a, b) => `Station ${a} of ${b}`,
+                lblCtrlHead: "Hydraulic Head (H)",
+                lblCtrlGate: "Turbine Gate (Q)",
+                lblCtrlSpillway: "Spillway Gate",
+                lblCtrlLoad: "City Demand",
+                lblCityLit: "City Lighting:",
+                lblXrayChk: "Cutaway X-Ray View",
+                btnAuto: "⚡ Auto-Balance 50 Hz",
+                btnStop: "🛑 Emergency Stop",
+                lblPhysics: "Physics",
+                formulaNote: "(ρ = 1000 kg/m³, g = 9.81 m/s²)",
+                chain: ["Potential", "Kinetic", "Mechanical", "Electrical"],
+                statusOptimal: "Optimal",
+                statusDeficit: "Deficit",
+                statusOverload: "Overload",
+                statusBlackout: "Blackout",
+                statusEstop: "Emergency Stop",
+                eco: {
+                    title: "Hydropower Ecology (HPP)",
+                    subtitle: "Environmental impact and modern mitigation measures",
+                    liveTitle: "Live Station Eco-Status",
+                    lblPower: "Clean Generation",
+                    lblCo2: "CO₂ Avoided (vs Coal)",
+                    lblFlow: "Environmental Flow",
+                    flowNormal: (q) => `Normal (${q} m³/s)`,
+                    flowFlood: (q) => `Spillway Active (${q} m³/s)`,
+                    flowLow: "Low flow (open gate)",
+                    fpLabel: "Lifecycle Carbon Footprint",
+                    fpVal: "~24 g CO₂/kWh",
+                    fpNote: "Among the lowest in power generation (compared to ~820 g CO₂/kWh for coal plants).",
+                    prosTitle: "✅ Environmental Benefits",
+                    pros: [
+                        "Renewable natural resource powered by river flow.",
+                        "Zero smoke, ash, or direct CO₂ emissions during operation.",
+                        "Flood control, flow regulation, and regional water supply."
+                    ],
+                    risksTitle: "⚠️ Environmental Risks",
+                    risks: [
+                        "Flooding of fertile farmland, forests, and local habitats.",
+                        "Dams create barriers to fish spawning and seasonal migration.",
+                        "Changes to local microclimate and river thermal regimes.",
+                        "Methane release from decomposing organic matter in reservoirs."
+                    ],
+                    measuresTitle: "🛡️ Modern Mitigation Measures",
+                    measures: [
+                        "Fish ladders, bypass channels, and fish lifts for safe migration.",
+                        "Mandatory environmental water releases to sustain downstream ecosystems.",
+                        "Careful siting and design to minimize reservoir flooding area.",
+                        "Deployment of small run-of-river (damless) hydro plants."
+                    ]
+                },
+                stations: [
+                    {
+                        short: "Dam",
+                        tag: "Potential Energy",
+                        title: "1. Upper Reservoir & Dam",
+                        desc: "A massive concrete gravity dam holds back the river to form the upper reservoir. The elevation difference creates hydraulic head (H) — the higher the water level, the greater the stored potential energy."
+                    },
+                    {
+                        short: "Penstock",
+                        tag: "Kinetic Energy",
+                        title: "2. Water Intake & Penstock",
+                        desc: "Water enters the penstock pipe through an intake fitted with a movable control gate. Adjusting the gate controls water flow Q (m³/s), converting water pressure into a high-velocity jet."
+                    },
+                    {
+                        short: "Turbine",
+                        tag: "Mechanical Energy",
+                        title: "3. Hydro Turbine",
+                        desc: "Pressurized water strikes the blades of the Francis/Kaplan runner, spinning the vertical shaft. Spent water exits through the draft tube into the lower tailrace river."
+                    },
+                    {
+                        short: "Generator",
+                        tag: "Electromagnetic Induction",
+                        title: "4. Generator",
+                        desc: "Connected directly to the turbine shaft, the spinning magnetic rotor induces alternating current (AC) at 50 Hz inside the stationary copper stator windings."
+                    },
+                    {
+                        short: "Spillway",
+                        tag: "Flood Safety",
+                        title: "5. Spillway & Lower Reservoir",
+                        desc: "During floods or excess inflow, spillway gates on the dam crest open to safely cascade surplus water down the chute into the lower reservoir, protecting the dam structure."
+                    },
+                    {
+                        short: "Grid / Pylons",
+                        tag: "Transmission",
+                        title: "6. Transformer & Power Lines",
+                        desc: "The step-up transformer boosts voltage to hundreds of kilovolts, minimizing resistive losses as electrical energy travels along high-voltage transmission towers to the city."
+                    },
+                    {
+                        short: "City Grid",
+                        tag: "Consumption",
+                        title: "7. City Power Grid",
+                        desc: "Electricity powers city buildings and street lights. Try adjusting City Demand and balancing generation to hold the grid frequency steady at 50.0 Hz!"
+                    }
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 1. STATE & TOUR STATIONS
+        // =========================================================================
+        const defaultCam = { pos: [38, 24, 42], target: [2, 4, 2] };
+
+        const state = {
+            lang: 'ru',
+            head: 65,          // Hydraulic Head H (20 - 100 m)
+            gate: 60,          // Turbine Gate Opening (0 - 100%)
+            spillway: 0,       // Spillway Gate (0 - 100%)
+            load: 69,          // City Demand (MW)
+            xray: true,        // Cutaway mode
+            isNight: false,    // Day / Night mode
+            soundOn: false,    // Web Audio API toggle
+            estopActive: false,// Emergency Stop flag
+            activeStation: 0,  // 0..6
+
+            // Computed telemetry
+            flow: 120,         // Turbine flow Q (m3/s)
+            spillFlow: 0,      // Spillway flow (m3/s)
+            power: 68.9,       // Power output (MW)
+            rpm: 150,          // Turbine RPM
+            freq: 50.0,        // Grid Frequency (Hz)
+            efficiency: 0.90   // η = 90%
+        };
+
+        // 7 interactive 3D tour stations
+        const tourStations = [
+            { id: 0, camPos: [-22, 20, 26], target: [-10, 10, -2], labelPos: [-12, 13.5, 0] },
+            { id: 1, camPos: [-5, 13, 22],  target: [-2, 7, 4.5],  labelPos: [-3, 9.2, 4.5] },
+            { id: 2, camPos: [14, 7, 15],   target: [4.5, 3.2, 4.5], labelPos: [4.5, 3.5, 4.5] },
+            { id: 3, camPos: [15, 11, 14],  target: [4.5, 7.5, 4.5], labelPos: [4.5, 8.4, 4.5] },
+            { id: 4, camPos: [14, 18, -22], target: [0, 7, -7],    labelPos: [0, 13.5, -7] },
+            { id: 5, camPos: [22, 15, 22],  target: [18, 6, 8],    labelPos: [18, 10.5, 9] },
+            { id: 6, camPos: [44, 16, 26],  target: [34, 4, 12],   labelPos: [35, 9.5, 12] }
+        ];
+
+        // =========================================================================
+        // 2. THREE.JS SCENE SETUP
+        // =========================================================================
+        let scene, camera, renderer, controls;
+        let sunLight, hemiLight, ambientLight, powerhouseLight;
+        let starsPoints;
+        let upperWaterMesh, lowerWaterMesh;
+        let intakeGateMesh, spillwayGates = [];
+        let turbineGroup, rotorGroup, generatorGlowMat;
+        let powerhouseWalls = [];
+        let penstockParticles, tailraceParticles, spillwayParticles, spillwaySheet;
+        let powerPulses = [];
+        let cityWindows = [], streetLights = [];
+        let penstockCurve;
+
+        const camTransition = {
+            active: false,
+            targetPos: new THREE.Vector3(),
+            targetLook: new THREE.Vector3()
+        };
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x87ceeb);
+            scene.fog = new THREE.FogExp2(0x87ceeb, 0.0075);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.5, 320);
+            camera.position.set(...defaultCam.pos);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.maxPolarAngle = Math.PI / 2 - 0.03;
+            controls.minDistance = 8;
+            controls.maxDistance = 120;
+            controls.target.set(...defaultCam.target);
+
+            controls.addEventListener('start', () => {
+                camTransition.active = false;
+            });
+
+            setupLights();
+            buildStars();
+            buildEnvironment();
+            buildDamAndWater();
+            buildPenstockAndPowerhouse();
+            buildTransformerAndGrid();
+            buildTown();
+            buildParticles();
+            createHotspotsUI();
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function setupLights() {
+            hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x334155, 0.65);
+            scene.add(hemiLight);
+
+            ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
+            scene.add(ambientLight);
+
+            sunLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+            sunLight.position.set(35, 50, 25);
+            sunLight.castShadow = true;
+            sunLight.shadow.mapSize.width = 2048;
+            sunLight.shadow.mapSize.height = 2048;
+            sunLight.shadow.camera.near = 5;
+            sunLight.shadow.camera.far = 140;
+            const d = 50;
+            sunLight.shadow.camera.left = -d;
+            sunLight.shadow.camera.right = d;
+            sunLight.shadow.camera.top = d;
+            sunLight.shadow.camera.bottom = -d;
+            sunLight.shadow.bias = -0.0005;
+            scene.add(sunLight);
+
+            powerhouseLight = new THREE.PointLight(0x38bdf8, 1.2, 20);
+            powerhouseLight.position.set(4.5, 9, 4.5);
+            scene.add(powerhouseLight);
+        }
+
+        function buildStars() {
+            const starCount = 350;
+            const pos = new Float32Array(starCount * 3);
+            for (let i = 0; i < starCount; i++) {
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.random() * Math.PI * 0.42;
+                const r = 130 + Math.random() * 40;
+                pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+                pos[i * 3 + 1] = r * Math.cos(phi) + 15;
+                pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            const mat = new THREE.PointsMaterial({ color: 0xf8fafc, size: 0.9, transparent: true, opacity: 0.85 });
+            starsPoints = new THREE.Points(geo, mat);
+            starsPoints.visible = false;
+            scene.add(starsPoints);
+        }
+
+        // =========================================================================
+        // 3. BUILD 3D MODELS
+        // =========================================================================
+        function buildEnvironment() {
+            const ground = new THREE.Mesh(
+                new THREE.PlaneGeometry(200, 200),
+                new THREE.MeshStandardMaterial({ color: 0x3f6212, roughness: 0.95 })
+            );
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.y = -0.2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            const bed = new THREE.Mesh(
+                new THREE.BoxGeometry(100, 0.6, 26),
+                new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 })
+            );
+            bed.position.set(0, -0.3, 0);
+            bed.receiveShadow = true;
+            scene.add(bed);
+
+            const rockMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9, flatShading: true });
+            const grassMat = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.9, flatShading: true });
+
+            [
+                { x: -16, z: -26, r: 18, h: 28, mat: rockMat },
+                { x: -34, z: -22, r: 22, h: 34, mat: rockMat },
+                { x: 4,   z: -28, r: 16, h: 24, mat: grassMat },
+                { x: -18, z: 26,  r: 19, h: 26, mat: rockMat },
+                { x: -35, z: 24,  r: 21, h: 32, mat: rockMat },
+                { x: 4,   z: 27,  r: 15, h: 19, mat: grassMat }
+            ].forEach(m => {
+                const cone = new THREE.Mesh(new THREE.ConeGeometry(m.r, m.h, 7), m.mat);
+                cone.position.set(m.x, m.h / 2 - 0.5, m.z);
+                cone.castShadow = true;
+                cone.receiveShadow = true;
+                scene.add(cone);
+            });
+
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f });
+            const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, flatShading: true });
+            [[14, -15], [18, -17], [22, -14], [12, 16], [16, 18], [26, -16], [30, 15], [19, 14]].forEach(([tx, tz]) => {
+                const tree = new THREE.Group();
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 1.5, 6), trunkMat);
+                trunk.position.y = 0.75;
+                const leaves = new THREE.Mesh(new THREE.ConeGeometry(1.4, 3.2, 6), leafMat);
+                leaves.position.y = 2.6;
+                leaves.castShadow = true;
+                tree.add(trunk, leaves);
+                tree.position.set(tx, 0, tz);
+                scene.add(tree);
+            });
+        }
+
+        function buildDamAndWater() {
+            const concreteMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 });
+            const darkConcreteMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 });
+
+            const damShape = new THREE.Shape();
+            damShape.moveTo(-6, 0);
+            damShape.lineTo(3, 0);
+            damShape.lineTo(0, 15);
+            damShape.lineTo(-5, 15);
+            damShape.closePath();
+
+            const damMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(damShape, { depth: 28, bevelEnabled: false }), concreteMat);
+            damMesh.position.set(0, 0, -14);
+            damMesh.castShadow = true;
+            damMesh.receiveShadow = true;
+            scene.add(damMesh);
+
+            const road = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.4, 28.4), darkConcreteMat);
+            road.position.set(-2.5, 15.2, 0);
+            road.receiveShadow = true;
+            scene.add(road);
+
+            // Spillway Chute & Gates
+            const chute = new THREE.Mesh(new THREE.BoxGeometry(5.5, 13.5, 8), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.6 }));
+            chute.position.set(1.2, 6.2, -7);
+            chute.rotation.z = 0.25;
+            scene.add(chute);
+
+            const gateMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.5, roughness: 0.4 });
+            for (let i = 0; i < 3; i++) {
+                const zPos = -10.5 + i * 3.5;
+                const pier = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.2, 0.6), darkConcreteMat);
+                pier.position.set(-2.2, 15.8, zPos);
+                scene.add(pier);
+
+                if (i < 2) {
+                    const gate = new THREE.Mesh(new THREE.BoxGeometry(0.4, 2.6, 2.9), gateMat);
+                    gate.position.set(0.2, 13.8, zPos + 1.75);
+                    scene.add(gate);
+                    spillwayGates.push(gate);
+                }
+            }
+
+            // Spillway Water Sheet
+            spillwaySheet = new THREE.Mesh(
+                new THREE.PlaneGeometry(7.2, 14.5),
+                new THREE.MeshStandardMaterial({
+                    color: 0xe0f2fe,
+                    emissive: 0x38bdf8,
+                    emissiveIntensity: 0.25,
+                    transparent: true,
+                    opacity: 0.0,
+                    side: THREE.DoubleSide
+                })
+            );
+            spillwaySheet.position.set(2.3, 6.8, -7);
+            spillwaySheet.rotation.y = Math.PI / 2;
+            spillwaySheet.rotation.x = -0.25;
+            scene.add(spillwaySheet);
+
+            // Upper Reservoir Water
+            const upperGeo = new THREE.PlaneGeometry(42, 28, 24, 16);
+            upperGeo.rotateX(-Math.PI / 2);
+            upperWaterMesh = new THREE.Mesh(upperGeo, new THREE.MeshStandardMaterial({
+                color: 0x0284c7, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.88
+            }));
+            upperWaterMesh.position.set(-25, 10, 0);
+            upperWaterMesh.receiveShadow = true;
+            scene.add(upperWaterMesh);
+
+            // Lower Reservoir / Tailrace Water
+            const lowerGeo = new THREE.PlaneGeometry(46, 24, 24, 16);
+            lowerGeo.rotateX(-Math.PI / 2);
+            lowerWaterMesh = new THREE.Mesh(lowerGeo, new THREE.MeshStandardMaterial({
+                color: 0x0369a1, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.85
+            }));
+            lowerWaterMesh.position.set(25, 0.8, 0);
+            lowerWaterMesh.receiveShadow = true;
+            scene.add(lowerWaterMesh);
+        }
+
+        function buildPenstockAndPowerhouse() {
+            penstockCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-5.2, 8.5, 4.5),
+                new THREE.Vector3(-2.5, 8.2, 4.5),
+                new THREE.Vector3(1.0, 5.2, 4.5),
+                new THREE.Vector3(4.2, 3.0, 4.5)
+            ]);
+
+            const penstockMesh = new THREE.Mesh(
+                new THREE.TubeGeometry(penstockCurve, 28, 1.15, 16, false),
+                new THREE.MeshStandardMaterial({
+                    color: 0x475569, metalness: 0.6, roughness: 0.3, transparent: true, opacity: 0.42, side: THREE.DoubleSide
+                })
+            );
+            scene.add(penstockMesh);
+
+            const gateFrame = new THREE.Mesh(new THREE.BoxGeometry(0.6, 5.5, 3.0), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+            gateFrame.position.set(-5.4, 9.5, 4.5);
+            scene.add(gateFrame);
+
+            intakeGateMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(0.35, 2.6, 2.3),
+                new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.5, roughness: 0.35 })
+            );
+            intakeGateMesh.position.set(-5.6, 8.5, 4.5);
+            scene.add(intakeGateMesh);
+
+            const draftTube = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.1, 1.3, 6.5, 16),
+                new THREE.MeshStandardMaterial({ color: 0x334155, transparent: true, opacity: 0.5 })
+            );
+            draftTube.rotation.z = Math.PI / 2;
+            draftTube.position.set(7.5, 1.3, 4.5);
+            scene.add(draftTube);
+
+            // Hydro Turbine
+            turbineGroup = new THREE.Group();
+            turbineGroup.position.set(4.5, 3.0, 4.5);
+            const hubMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.25 });
+            const bladeMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.6, roughness: 0.25 });
+
+            turbineGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.45, 1.4, 16), hubMat));
+            for (let i = 0; i < 8; i++) {
+                const angle = (i / 8) * Math.PI * 2;
+                const blade = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.85, 0.14), bladeMat);
+                blade.position.set(Math.cos(angle) * 0.9, 0, Math.sin(angle) * 0.9);
+                blade.rotation.y = -angle;
+                blade.rotation.x = 0.45;
+                turbineGroup.add(blade);
+            }
+            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 5.2, 16), hubMat);
+            shaft.position.y = 2.6;
+            turbineGroup.add(shaft);
+            scene.add(turbineGroup);
+
+            const spiralRing = new THREE.Mesh(
+                new THREE.TorusGeometry(1.85, 0.32, 12, 24),
+                new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.4 })
+            );
+            spiralRing.rotation.x = Math.PI / 2;
+            spiralRing.position.set(4.5, 3.0, 4.5);
+            scene.add(spiralRing);
+
+            // Generator
+            const genY = 7.4;
+            const stator = new THREE.Mesh(
+                new THREE.CylinderGeometry(2.3, 2.3, 2.2, 24, 1, true, 0, Math.PI * 1.45),
+                new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.7, roughness: 0.3, side: THREE.DoubleSide })
+            );
+            stator.position.set(4.5, genY, 4.5);
+            stator.rotation.y = 0.8;
+            scene.add(stator);
+
+            rotorGroup = new THREE.Group();
+            rotorGroup.position.set(4.5, genY, 4.5);
+            generatorGlowMat = new THREE.MeshStandardMaterial({
+                color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0.5, metalness: 0.5, roughness: 0.3
+            });
+            rotorGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 1.9, 16), generatorGlowMat));
+
+            const poleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.2 });
+            for (let i = 0; i < 6; i++) {
+                const a = (i / 6) * Math.PI * 2;
+                const pole = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.85, 0.5), poleMat);
+                pole.position.set(Math.cos(a) * 1.55, 0, Math.sin(a) * 1.55);
+                pole.rotation.y = -a;
+                rotorGroup.add(pole);
+            }
+            scene.add(rotorGroup);
+
+            // Powerhouse Cutaway Building
+            const midFloor = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.4, 8.2), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+            midFloor.position.set(4.5, 5.4, 4.5);
+            scene.add(midFloor);
+
+            const wallMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.7, transparent: true, opacity: 0.2 });
+            [
+                { pos: [4.5, 10.6, 4.5], size: [8.6, 0.5, 8.6] },
+                { pos: [4.5, 5.5, 8.7],  size: [8.4, 10.0, 0.3] },
+                { pos: [4.5, 5.5, 0.3],  size: [8.4, 10.0, 0.3] },
+                { pos: [8.7, 5.5, 4.5],  size: [0.3, 10.0, 8.4] }
+            ].forEach(w => {
+                const mesh = new THREE.Mesh(new THREE.BoxGeometry(...w.size), wallMat);
+                mesh.position.set(...w.pos);
+                scene.add(mesh);
+                powerhouseWalls.push(mesh);
+            });
+        }
+
+        function buildTransformerAndGrid() {
+            const transGroup = new THREE.Group();
+            transGroup.position.set(11.5, 2.2, 7.5);
+            const body = new THREE.Mesh(
+                new THREE.BoxGeometry(2.6, 2.4, 2.0),
+                new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5, roughness: 0.5 })
+            );
+            body.castShadow = true;
+            transGroup.add(body);
+
+            const insMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.3 });
+            for (let i = -1; i <= 1; i++) {
+                const ins = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 1.3, 8), insMat);
+                ins.position.set(i * 0.7, 1.8, 0);
+                transGroup.add(ins);
+            }
+            scene.add(transGroup);
+
+            const steelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.4 });
+            [new THREE.Vector3(18, 0, 9), new THREE.Vector3(28, 0, 11)].forEach(pos => {
+                const tower = new THREE.Group();
+                tower.position.copy(pos);
+                const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.65, 11, 4), steelMat);
+                mast.position.y = 5.5;
+                mast.castShadow = true;
+                tower.add(mast);
+                const arm1 = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 4.2), steelMat);
+                arm1.position.y = 9.8;
+                tower.add(arm1);
+                const arm2 = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 3.2), steelMat);
+                arm2.position.y = 7.8;
+                tower.add(arm2);
+                scene.add(tower);
+            });
+
+            const linePoints = [
+                new THREE.Vector3(11.5, 4.5, 7.5),
+                new THREE.Vector3(18, 9.8, 9),
+                new THREE.Vector3(28, 9.8, 11),
+                new THREE.Vector3(34, 4.5, 12)
+            ];
+            const lineCurve = new THREE.CatmullRomCurve3(linePoints);
+            const lineCurve2 = new THREE.CatmullRomCurve3(linePoints.map(p => new THREE.Vector3(p.x, p.y, p.z + 1.2)));
+            const lineMat = new THREE.LineBasicMaterial({ color: 0x38bdf8 });
+            scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(lineCurve.getPoints(40)), lineMat));
+            scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(lineCurve2.getPoints(40)), lineMat));
+
+            const pulseGeo = new THREE.SphereGeometry(0.28, 8, 8);
+            const pulseMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+            for (let i = 0; i < 8; i++) {
+                const mesh = new THREE.Mesh(pulseGeo, pulseMat);
+                scene.add(mesh);
+                powerPulses.push({ mesh, curve: i % 2 === 0 ? lineCurve : lineCurve2, t: i / 8 });
+            }
+        }
+
+        function buildTown() {
+            const townGroup = new THREE.Group();
+            townGroup.position.set(34, 0, 12);
+
+            [
+                { x: 0,  z: 0,   w: 3.5, h: 6.0, d: 3.5, color: 0x475569 },
+                { x: 5,  z: -2,  w: 4.0, h: 8.5, d: 3.5, color: 0x334155 },
+                { x: -3, z: 5,   w: 3.2, h: 4.5, d: 3.2, color: 0x64748b },
+                { x: 4,  z: 4.5, w: 3.8, h: 5.5, d: 3.8, color: 0x475569 },
+                { x: 9,  z: 2.5, w: 3.2, h: 7.0, d: 3.2, color: 0x334155 }
+            ].forEach(b => {
+                const mesh = new THREE.Mesh(
+                    new THREE.BoxGeometry(b.w, b.h, b.d),
+                    new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.8 })
+                );
+                mesh.position.set(b.x, b.h / 2, b.z);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                townGroup.add(mesh);
+
+                const rows = Math.floor(b.h / 1.5);
+                for (let r = 0; r < rows; r++) {
+                    for (let c = -1; c <= 1; c += 2) {
+                        const winMat = new THREE.MeshStandardMaterial({
+                            color: 0x1e293b, emissive: 0xfbbf24, emissiveIntensity: 0
+                        });
+                        const win = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 0.75), winMat);
+                        win.position.set(b.x + c * 0.75, 1.3 + r * 1.4, b.z + b.d / 2 + 0.03);
+                        townGroup.add(win);
+                        cityWindows.push(winMat);
+                    }
+                }
+            });
+
+            // Street Lights (turn on at night when power > 0)
+            const poleMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.6 });
+            [[1, 3.2], [7, 1.5], [1, 7.2]].forEach(([sx, sz]) => {
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.8, 6), poleMat);
+                pole.position.set(sx, 1.4, sz);
+                townGroup.add(pole);
+
+                const bulbMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, emissive: 0xfef08a, emissiveIntensity: 0 });
+                const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), bulbMat);
+                bulb.position.set(sx, 2.85, sz);
+                townGroup.add(bulb);
+
+                const ptLight = new THREE.PointLight(0xfef08a, 0, 9);
+                ptLight.position.set(sx, 2.7, sz);
+                townGroup.add(ptLight);
+
+                streetLights.push({ bulbMat, ptLight });
+            });
+
+            scene.add(townGroup);
+        }
+
+        function buildParticles() {
+            // 1. Penstock Water Flow
+            const pCount = 140;
+            const pPos = new Float32Array(pCount * 3);
+            const pProgress = new Float32Array(pCount);
+            for (let i = 0; i < pCount; i++) pProgress[i] = Math.random();
+            const pGeo = new THREE.BufferGeometry();
+            pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+            penstockParticles = {
+                points: new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x7dd3fc, size: 0.48, transparent: true, opacity: 0.9 })),
+                progress: pProgress
+            };
+            scene.add(penstockParticles.points);
+
+            // 2. Tailrace Foam
+            const tCount = 80;
+            const tPos = new Float32Array(tCount * 3);
+            const tLife = new Float32Array(tCount);
+            for (let i = 0; i < tCount; i++) tLife[i] = Math.random();
+            const tGeo = new THREE.BufferGeometry();
+            tGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3));
+            tailraceParticles = {
+                points: new THREE.Points(tGeo, new THREE.PointsMaterial({ color: 0xe0f2fe, size: 0.65, transparent: true, opacity: 0.75 })),
+                life: tLife
+            };
+            scene.add(tailraceParticles.points);
+
+            // 3. Spillway Waterfall
+            const sCount = 180;
+            const sPos = new Float32Array(sCount * 3);
+            const sLife = new Float32Array(sCount);
+            for (let i = 0; i < sCount; i++) sLife[i] = Math.random();
+            const sGeo = new THREE.BufferGeometry();
+            sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+            spillwayParticles = {
+                points: new THREE.Points(sGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.75, transparent: true, opacity: 0.85 })),
+                life: sLife
+            };
+            scene.add(spillwayParticles.points);
+        }
+
+        // =========================================================================
+        // 4. 3D HOTSPOTS
+        // =========================================================================
+        const hotspotElements = [];
+
+        function createHotspotsUI() {
+            const layer = document.getElementById('hotspots-layer');
+            layer.innerHTML = '';
+            hotspotElements.length = 0;
+            const t = i18n[state.lang];
+
+            tourStations.forEach((st, idx) => {
+                const el = document.createElement('div');
+                el.className = 'hotspot-label flex items-center gap-1.5 px-2 py-1 rounded-full bg-slate-900/80 border border-slate-500/50 text-[11px] font-medium text-white shadow-lg backdrop-blur-sm';
+                el.innerHTML = `<span class="hotspot-dot"></span><span class="hotspot-text">${t.stations[idx].short}</span>`;
+                el.addEventListener('click', () => {
+                    document.getElementById('tour-panel').classList.remove('hidden');
+                    goToStation(idx);
+                });
+                layer.appendChild(el);
+                hotspotElements.push({ el, pos: new THREE.Vector3(...st.labelPos), idx });
+            });
+        }
+
+        function updateHotspots() {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            hotspotElements.forEach(h => {
+                const projected = h.pos.clone().project(camera);
+                if (projected.z > 1) {
+                    h.el.style.opacity = '0';
+                    h.el.style.pointerEvents = 'none';
+                } else {
+                    h.el.style.left = `${(projected.x * 0.5 + 0.5) * width}px`;
+                    h.el.style.top = `${(-projected.y * 0.5 + 0.5) * height}px`;
+                    h.el.style.opacity = '1';
+                    h.el.style.pointerEvents = 'auto';
+                    if (h.idx === state.activeStation) {
+                        h.el.classList.add('hotspot-active', 'border-amber-400/80');
+                    } else {
+                        h.el.classList.remove('hotspot-active', 'border-amber-400/80');
+                    }
+                }
+            });
+        }
+
+        // =========================================================================
+        // 5. PHYSICS MODEL & TELEMETRY
+        // =========================================================================
+        function updatePhysics() {
+            const t = i18n[state.lang];
+
+            state.flow = Math.round((state.gate / 100) * 200);
+            state.spillFlow = Math.round((state.spillway / 100) * 350);
+
+            const rawPowerMW = (state.efficiency * 1000 * 9.81 * state.flow * state.head) / 1e6;
+            state.power = Math.round(rawPowerMW * 10) / 10;
+
+            if (state.flow === 0) {
+                state.rpm = 0;
+            } else {
+                const factor = (state.flow / 120) * Math.sqrt(state.head / 65);
+                state.rpm = Math.min(260, Math.round(150 * factor));
+            }
+
+            // Grid Frequency & Status Badges
+            const statusEl = document.getElementById('tel-status');
+            const freqEl = document.getElementById('tel-freq');
+
+            if (state.estopActive && state.gate === 0) {
+                state.freq = 0.0;
+                statusEl.textContent = t.statusEstop;
+                statusEl.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-rose-600/30 text-rose-300 border border-rose-500/50';
+                freqEl.className = 'text-sm sm:text-base font-bold text-rose-400';
+            } else if (state.power < 0.5) {
+                state.freq = 0.0;
+                statusEl.textContent = t.statusBlackout;
+                statusEl.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 border border-slate-600';
+                freqEl.className = 'text-sm sm:text-base font-bold text-slate-400';
+            } else {
+                const diffRatio = (state.power - state.load) / Math.max(state.load, 10);
+                state.freq = Math.max(46.0, Math.min(54.0, 50.0 + diffRatio * 3.5));
+
+                if (Math.abs(state.freq - 50.0) <= 0.35) {
+                    statusEl.textContent = t.statusOptimal;
+                    statusEl.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                    freqEl.className = 'text-sm sm:text-base font-bold text-emerald-400';
+                } else if (state.freq < 50.0) {
+                    statusEl.textContent = t.statusDeficit;
+                    statusEl.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30';
+                    freqEl.className = 'text-sm sm:text-base font-bold text-rose-400';
+                } else {
+                    statusEl.textContent = t.statusOverload;
+                    statusEl.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                    freqEl.className = 'text-sm sm:text-base font-bold text-amber-400';
+                }
+            }
+
+            // Update DOM Telemetry
+            document.getElementById('tel-power').textContent = state.power.toFixed(1);
+            document.getElementById('tel-flow').textContent = state.flow;
+            document.getElementById('tel-head').textContent = state.head;
+            document.getElementById('tel-eff').textContent = Math.round(state.efficiency * 100);
+            document.getElementById('tel-spill').textContent = state.spillFlow;
+            freqEl.textContent = state.freq.toFixed(1);
+
+            document.getElementById('val-head').textContent = state.head;
+            document.getElementById('val-gate').textContent = state.gate;
+            document.getElementById('val-flow-ctrl').textContent = state.flow;
+            document.getElementById('val-spillway').textContent = state.spillway;
+            document.getElementById('val-load').textContent = state.load;
+
+            document.getElementById('f-q').textContent = state.flow;
+            document.getElementById('f-h').textContent = state.head;
+            document.getElementById('f-p').textContent = `${state.power.toFixed(1)} ${t.unitMW}`;
+
+            // City Lighting Ratio
+            const litRatio = Math.min(1, state.power / Math.max(state.load, 1));
+            document.getElementById('val-city-lit').textContent = `${Math.round(litRatio * 100)}%`;
+
+            const litCount = Math.round(litRatio * cityWindows.length);
+            const nightBoost = state.isNight ? 1.85 : 0.7;
+            cityWindows.forEach((mat, idx) => {
+                if (idx < litCount) {
+                    mat.emissiveIntensity = nightBoost;
+                    mat.color.setHex(0xfef08a);
+                } else {
+                    mat.emissiveIntensity = 0;
+                    mat.color.setHex(0x1e293b);
+                }
+            });
+
+            // Street Lights at Night
+            const streetOn = state.isNight && litRatio > 0.15;
+            streetLights.forEach(sl => {
+                sl.bulbMat.emissiveIntensity = streetOn ? 2.0 : 0;
+                sl.ptLight.intensity = streetOn ? 1.3 * litRatio : 0;
+            });
+
+            // 3D Mechanical Positions
+            upperWaterMesh.position.y = 7.5 + ((state.head - 20) / 80) * 6.0;
+            intakeGateMesh.position.y = 8.5 + (state.gate / 100) * 2.3;
+            spillwayGates.forEach(g => { g.position.y = 13.8 + (state.spillway / 100) * 2.0; });
+            spillwaySheet.material.opacity = (state.spillway / 100) * 0.78;
+            generatorGlowMat.emissiveIntensity = (state.power / 120) * (state.isNight ? 1.5 : 0.7);
+
+            // Live Eco-Modal Telemetry
+            const totalDischarge = state.flow + state.spillFlow;
+            const co2SavedTH = (state.power * 0.82).toFixed(1);
+            document.getElementById('eco-live-power').textContent = `${state.power.toFixed(1)} ${t.unitMW}`;
+            document.getElementById('eco-live-co2').textContent = `~${co2SavedTH} ${t.unitTH}`;
+            const ecoFlowEl = document.getElementById('eco-live-flow');
+            if (state.spillway > 0) {
+                ecoFlowEl.textContent = t.eco.flowFlood(totalDischarge);
+                ecoFlowEl.className = 'text-xs font-semibold text-cyan-300 mt-1';
+            } else if (totalDischarge >= 20) {
+                ecoFlowEl.textContent = t.eco.flowNormal(totalDischarge);
+                ecoFlowEl.className = 'text-xs font-semibold text-emerald-300 mt-1';
+            } else {
+                ecoFlowEl.textContent = t.eco.flowLow;
+                ecoFlowEl.className = 'text-xs font-semibold text-amber-300 mt-1';
+            }
+
+            updateAudio();
+        }
+
+        // =========================================================================
+        // 6. PROCEDURAL WEB AUDIO API
+        // =========================================================================
+        let audioCtx, waterGain, waterFilter, turbineOsc, turbineGain;
+
+        function initAudio() {
+            if (audioCtx) return;
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContext();
+
+            const bufferSize = audioCtx.sampleRate * 2;
+            const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
+
+            const whiteNoise = audioCtx.createBufferSource();
+            whiteNoise.buffer = noiseBuffer;
+            whiteNoise.loop = true;
+
+            waterFilter = audioCtx.createBiquadFilter();
+            waterFilter.type = 'lowpass';
+            waterFilter.frequency.value = 500;
+
+            waterGain = audioCtx.createGain();
+            waterGain.gain.value = 0;
+
+            whiteNoise.connect(waterFilter);
+            waterFilter.connect(waterGain);
+            waterGain.connect(audioCtx.destination);
+            whiteNoise.start();
+
+            turbineOsc = audioCtx.createOscillator();
+            turbineOsc.type = 'sawtooth';
+            turbineOsc.frequency.value = 60;
+
+            const turbFilter = audioCtx.createBiquadFilter();
+            turbFilter.type = 'lowpass';
+            turbFilter.frequency.value = 180;
+
+            turbineGain = audioCtx.createGain();
+            turbineGain.gain.value = 0;
+
+            turbineOsc.connect(turbFilter);
+            turbFilter.connect(turbineGain);
+            turbineGain.connect(audioCtx.destination);
+            turbineOsc.start();
+        }
+
+        function updateAudio() {
+            if (!audioCtx || !state.soundOn) return;
+            const now = audioCtx.currentTime;
+            const waterVol = Math.min(0.25, (state.gate / 100) * 0.08 + (state.spillway / 100) * 0.18);
+            waterGain.gain.setTargetAtTime(waterVol, now, 0.1);
+            waterFilter.frequency.setTargetAtTime(350 + (state.spillway * 6) + (state.gate * 2), now, 0.1);
+
+            const turbVol = (state.rpm > 0) ? Math.min(0.08, (state.rpm / 200) * 0.06) : 0;
+            turbineGain.gain.setTargetAtTime(turbVol, now, 0.1);
+            turbineOsc.frequency.setTargetAtTime(40 + (state.rpm / 150) * 55, now, 0.1);
+        }
+
+        // =========================================================================
+        // 7. LANGUAGE, TOUR & UI BINDINGS
+        // =========================================================================
+        function setLanguage(lang) {
+            state.lang = lang;
+            const t = i18n[lang];
+            document.documentElement.lang = lang;
+            document.title = t.pageTitle;
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.className = btn.dataset.lang === lang
+                    ? 'lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white shadow transition'
+                    : 'lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-700/80 transition';
+            });
+
+            document.getElementById('app-title').textContent = t.appTitle;
+            document.getElementById('app-subtitle').textContent = t.appSubtitle;
+            document.getElementById('lbl-power').textContent = t.lblPower;
+            document.getElementById('lbl-flow').textContent = t.lblFlow;
+            document.getElementById('lbl-head').textContent = t.lblHead;
+            document.getElementById('lbl-eff').textContent = t.lblEff;
+            document.getElementById('lbl-spill-tel').textContent = t.lblSpillTel;
+            document.getElementById('lbl-grid').textContent = t.lblGrid;
+
+            document.getElementById('unit-mw').textContent = t.unitMW;
+            document.getElementById('unit-mw-load').textContent = t.unitMW;
+            document.getElementById('unit-m3s').textContent = t.unitM3S;
+            document.getElementById('unit-m3s-2').textContent = t.unitM3S;
+            document.getElementById('unit-m3s-ctrl').textContent = t.unitM3S;
+            document.getElementById('unit-m').textContent = t.unitM;
+            document.getElementById('unit-m-ctrl').textContent = t.unitM;
+            document.getElementById('unit-hz').textContent = t.unitHz;
+
+            document.getElementById('label-tour-top').textContent = t.tourBtn;
+            document.getElementById('label-eco').textContent = t.ecoBtn;
+            document.getElementById('label-daynight').textContent = state.isNight ? t.night : t.day;
+            document.getElementById('label-xray').textContent = t.xray;
+            document.getElementById('label-sound').textContent = t.sound;
+            document.getElementById('label-reset').textContent = t.resetView;
+
+            document.getElementById('hdr-tour').textContent = t.hdrTour;
+            document.getElementById('hdr-ctrl').textContent = t.hdrCtrl;
+            const tourHidden = document.getElementById('tour-body').classList.contains('hidden');
+            const ctrlHidden = document.getElementById('ctrl-body').classList.contains('hidden');
+            document.getElementById('toggle-tour-btn').textContent = tourHidden ? t.expand : t.collapse;
+            document.getElementById('toggle-ctrl-btn').textContent = ctrlHidden ? t.expand : t.collapse;
+
+            document.getElementById('btn-tour-prev').textContent = t.prev;
+            document.getElementById('btn-tour-next').textContent = t.next;
+
+            document.getElementById('lbl-ctrl-head').textContent = t.lblCtrlHead;
+            document.getElementById('lbl-ctrl-gate').textContent = t.lblCtrlGate;
+            document.getElementById('lbl-ctrl-spillway').textContent = t.lblCtrlSpillway;
+            document.getElementById('lbl-ctrl-load').textContent = t.lblCtrlLoad;
+            document.getElementById('lbl-city-lit').textContent = t.lblCityLit;
+            document.getElementById('lbl-xray-chk').textContent = t.lblXrayChk;
+            document.getElementById('btn-autobalance').textContent = t.btnAuto;
+            document.getElementById('btn-estop').textContent = t.btnStop;
+
+            document.getElementById('lbl-physics').textContent = t.lblPhysics;
+            document.getElementById('lbl-formula-note').textContent = t.formulaNote;
+            for (let i = 0; i < 4; i++) {
+                document.getElementById(`chain-${i + 1}`).textContent = t.chain[i];
+            }
+
+            document.querySelectorAll('.station-pill').forEach((btn, idx) => {
+                btn.textContent = `${idx + 1}. ${t.stations[idx].short}`;
+            });
+            hotspotElements.forEach(h => {
+                const span = h.el.querySelector('.hotspot-text');
+                if (span) span.textContent = t.stations[h.idx].short;
+            });
+
+            renderActiveStationText();
+            renderEcoModal();
+            updatePhysics();
+        }
+
+        function renderEcoModal() {
+            const e = i18n[state.lang].eco;
+            document.getElementById('eco-title').textContent = e.title;
+            document.getElementById('eco-subtitle').textContent = e.subtitle;
+            document.getElementById('eco-live-title').textContent = e.liveTitle;
+            document.getElementById('eco-lbl-power').textContent = e.lblPower;
+            document.getElementById('eco-lbl-co2').textContent = e.lblCo2;
+            document.getElementById('eco-lbl-flow').textContent = e.lblFlow;
+            document.getElementById('eco-fp-label').textContent = e.fpLabel;
+            document.getElementById('eco-fp-val').textContent = e.fpVal;
+            document.getElementById('eco-fp-note').textContent = e.fpNote;
+            document.getElementById('eco-pros-title').textContent = e.prosTitle;
+            document.getElementById('eco-risks-title').textContent = e.risksTitle;
+            document.getElementById('eco-measures-title').textContent = e.measuresTitle;
+
+            const fillList = (id, items) => {
+                const ul = document.getElementById(id);
+                ul.innerHTML = items.map(text => `<li>${text}</li>`).join('');
+            };
+            fillList('eco-pros-list', e.pros);
+            fillList('eco-risks-list', e.risks);
+            fillList('eco-measures-list', e.measures);
+        }
+
+        function renderActiveStationText() {
+            const t = i18n[state.lang];
+            const stText = t.stations[state.activeStation];
+            document.getElementById('tour-step-badge').textContent = t.stepOf(state.activeStation + 1, tourStations.length);
+            document.getElementById('tour-energy-tag').textContent = stText.tag;
+            document.getElementById('tour-title').textContent = stText.title;
+            document.getElementById('tour-desc').textContent = stText.desc;
+        }
+
+        function goToStation(index) {
+            state.activeStation = (index + tourStations.length) % tourStations.length;
+            const st = tourStations[state.activeStation];
+            renderActiveStationText();
+
+            document.querySelectorAll('.station-pill').forEach((btn, i) => {
+                btn.className = i === state.activeStation
+                    ? 'station-pill px-2 py-1 rounded text-[11px] font-semibold bg-sky-500 text-white shadow'
+                    : 'station-pill px-2 py-1 rounded text-[11px] font-medium bg-slate-800/80 text-slate-300 hover:bg-slate-700 border border-slate-700/60';
+            });
+
+            camTransition.targetPos.set(...st.camPos);
+            camTransition.targetLook.set(...st.target);
+            camTransition.active = true;
+        }
+
+        function resetCameraView() {
+            camTransition.targetPos.set(...defaultCam.pos);
+            camTransition.targetLook.set(...defaultCam.target);
+            camTransition.active = true;
+        }
+
+        function setXRay(enabled) {
+            state.xray = enabled;
+            document.getElementById('chk-xray').checked = enabled;
+            powerhouseWalls.forEach(w => { w.material.opacity = enabled ? 0.18 : 0.95; });
+            const topBtn = document.getElementById('btn-xray-top');
+            topBtn.className = enabled
+                ? 'px-2 py-1.5 rounded-lg text-xs font-medium bg-sky-500/25 hover:bg-sky-500/35 text-sky-300 border border-sky-400/50 transition flex items-center gap-1'
+                : 'px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-600/50 transition flex items-center gap-1';
+        }
+
+        function toggleDayNight() {
+            state.isNight = !state.isNight;
+            const t = i18n[state.lang];
+            if (state.isNight) {
+                scene.background.setHex(0x0b1120);
+                scene.fog.color.setHex(0x0b1120);
+                sunLight.intensity = 0.25;
+                sunLight.color.setHex(0x93c5fd);
+                hemiLight.intensity = 0.2;
+                ambientLight.intensity = 0.15;
+                powerhouseLight.intensity = 2.2;
+                starsPoints.visible = true;
+                document.getElementById('icon-daynight').textContent = '🌙';
+                document.getElementById('label-daynight').textContent = t.night;
+            } else {
+                scene.background.setHex(0x87ceeb);
+                scene.fog.color.setHex(0x87ceeb);
+                sunLight.intensity = 1.15;
+                sunLight.color.setHex(0xfffbeb);
+                hemiLight.intensity = 0.65;
+                ambientLight.intensity = 0.3;
+                powerhouseLight.intensity = 1.2;
+                starsPoints.visible = false;
+                document.getElementById('icon-daynight').textContent = '☀️';
+                document.getElementById('label-daynight').textContent = t.day;
+            }
+            updatePhysics();
+        }
+
+        function bindUI() {
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+            });
+
+            const pillsContainer = document.getElementById('station-pills');
+            tourStations.forEach((st, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'station-pill';
+                btn.textContent = `${idx + 1}. ${i18n[state.lang].stations[idx].short}`;
+                btn.addEventListener('click', () => goToStation(idx));
+                pillsContainer.appendChild(btn);
+            });
+
+            document.getElementById('btn-tour-prev').addEventListener('click', () => goToStation(state.activeStation - 1));
+            document.getElementById('btn-tour-next').addEventListener('click', () => goToStation(state.activeStation + 1));
+            document.getElementById('btn-tour-close').addEventListener('click', () => {
+                document.getElementById('tour-panel').classList.add('hidden');
+            });
+            document.getElementById('btn-tour-top').addEventListener('click', () => {
+                document.getElementById('tour-panel').classList.toggle('hidden');
+            });
+
+            // Ecology Modal Open / Close
+            const ecoModal = document.getElementById('eco-modal');
+            document.getElementById('btn-eco').addEventListener('click', () => ecoModal.classList.remove('hidden'));
+            document.getElementById('btn-eco-close').addEventListener('click', () => ecoModal.classList.add('hidden'));
+            ecoModal.addEventListener('click', e => {
+                if (e.target === ecoModal) ecoModal.classList.add('hidden');
+            });
+            window.addEventListener('keydown', e => {
+                if (e.key === 'Escape' && !ecoModal.classList.contains('hidden')) {
+                    ecoModal.classList.add('hidden');
+                }
+            });
+
+            document.getElementById('btn-reset-view').addEventListener('click', resetCameraView);
+
+            document.getElementById('slider-head').addEventListener('input', e => {
+                state.head = Number(e.target.value);
+                updatePhysics();
+            });
+            document.getElementById('slider-gate').addEventListener('input', e => {
+                state.gate = Number(e.target.value);
+                if (state.gate > 0) state.estopActive = false;
+                updatePhysics();
+            });
+            document.getElementById('slider-spillway').addEventListener('input', e => {
+                state.spillway = Number(e.target.value);
+                updatePhysics();
+            });
+            document.getElementById('slider-load').addEventListener('input', e => {
+                state.load = Number(e.target.value);
+                updatePhysics();
+            });
+
+            document.getElementById('chk-xray').addEventListener('change', e => setXRay(e.target.checked));
+            document.getElementById('btn-xray-top').addEventListener('click', () => setXRay(!state.xray));
+            document.getElementById('btn-daynight').addEventListener('click', toggleDayNight);
+
+            document.getElementById('btn-sound').addEventListener('click', () => {
+                initAudio();
+                state.soundOn = !state.soundOn;
+                if (state.soundOn) {
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+                    document.getElementById('icon-sound').textContent = '🔊';
+                    updateAudio();
+                } else {
+                    document.getElementById('icon-sound').textContent = '🔇';
+                    if (waterGain) waterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
+                    if (turbineGain) turbineGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
+                }
+            });
+
+            document.getElementById('btn-autobalance').addEventListener('click', () => {
+                state.estopActive = false;
+                const neededQ = (state.load * 1e6) / (state.efficiency * 1000 * 9.81 * state.head);
+                const neededGate = Math.max(0, Math.min(100, Math.round((neededQ / 200) * 100)));
+                state.gate = neededGate;
+                document.getElementById('slider-gate').value = neededGate;
+                updatePhysics();
+            });
+
+            document.getElementById('btn-estop').addEventListener('click', () => {
+                state.estopActive = true;
+                state.gate = 0;
+                document.getElementById('slider-gate').value = 0;
+                updatePhysics();
+            });
+
+            document.getElementById('toggle-tour-btn').addEventListener('click', e => {
+                const hidden = document.getElementById('tour-body').classList.toggle('hidden');
+                const t = i18n[state.lang];
+                e.target.textContent = hidden ? t.expand : t.collapse;
+            });
+            document.getElementById('toggle-ctrl-btn').addEventListener('click', e => {
+                const hidden = document.getElementById('ctrl-body').classList.toggle('hidden');
+                const t = i18n[state.lang];
+                e.target.textContent = hidden ? t.expand : t.collapse;
+            });
+        }
+
+        // =========================================================================
+        // 8. ANIMATION LOOP (60 FPS)
+        // =========================================================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+
+            if (camTransition.active) {
+                camera.position.lerp(camTransition.targetPos, 0.06);
+                controls.target.lerp(camTransition.targetLook, 0.06);
+                if (camera.position.distanceTo(camTransition.targetPos) < 0.25) {
+                    camTransition.active = false;
+                }
+            }
+            controls.update();
+
+            // Rotate Turbine & Generator Rotor
+            const rotSpeed = (state.rpm / 60) * Math.PI * 0.45;
+            turbineGroup.rotation.y += rotSpeed * dt;
+            rotorGroup.rotation.y += rotSpeed * dt;
+
+            // Subtle Water Ripples
+            const lowerPos = lowerWaterMesh.geometry.attributes.position;
+            for (let i = 0; i < lowerPos.count; i++) {
+                const x = lowerPos.getX(i);
+                const z = lowerPos.getZ(i);
+                lowerPos.setY(i, Math.sin(x * 0.4 - elapsed * 2.5) * 0.08 + Math.cos(z * 0.3 + elapsed * 1.8) * 0.05);
+            }
+            lowerPos.needsUpdate = true;
+
+            // Penstock Water Particles
+            const pPos = penstockParticles.points.geometry.attributes.position;
+            const pSpeed = (state.gate / 100) * (0.4 + state.head / 120);
+            penstockParticles.points.visible = state.gate > 0;
+            if (state.gate > 0) {
+                for (let i = 0; i < penstockParticles.progress.length; i++) {
+                    penstockParticles.progress[i] = (penstockParticles.progress[i] + pSpeed * dt) % 1;
+                    const pt = penstockCurve.getPoint(penstockParticles.progress[i]);
+                    const jitter = (i % 5 - 2) * 0.18;
+                    pPos.setXYZ(i, pt.x, pt.y + jitter * 0.6, pt.z + jitter);
+                }
+                pPos.needsUpdate = true;
+            }
+
+            // Tailrace Turbulence Foam
+            const tPos = tailraceParticles.points.geometry.attributes.position;
+            tailraceParticles.points.visible = state.gate > 0;
+            if (state.gate > 0) {
+                for (let i = 0; i < tailraceParticles.life.length; i++) {
+                    tailraceParticles.life[i] = (tailraceParticles.life[i] + dt * (0.4 + state.gate / 150)) % 1;
+                    const l = tailraceParticles.life[i];
+                    tPos.setXYZ(i, 10.5 + l * 9.0, 0.85 + Math.sin(l * Math.PI) * 0.55, 4.5 + Math.sin(i * 1.7 + elapsed * 3) * (0.8 + l * 1.4));
+                }
+                tPos.needsUpdate = true;
+            }
+
+            // Spillway Waterfall Particles
+            const sPos = spillwayParticles.points.geometry.attributes.position;
+            spillwayParticles.points.visible = state.spillway > 0;
+            if (state.spillway > 0) {
+                const sSpeed = 0.55 + (state.spillway / 100) * 0.8;
+                for (let i = 0; i < spillwayParticles.life.length; i++) {
+                    spillwayParticles.life[i] = (spillwayParticles.life[i] + dt * sSpeed) % 1;
+                    const l = spillwayParticles.life[i];
+                    sPos.setXYZ(i, 0.4 + l * 5.2, Math.max(0.8, 13.6 - l * l * 12.8), -10.4 + ((i * 73) % 100) / 100 * 6.8);
+                }
+                sPos.needsUpdate = true;
+            }
+
+            // Power Line Electricity Pulses
+            const pulseSpeed = state.power > 0.5 ? 0.25 + (state.power / 140) * 0.85 : 0;
+            powerPulses.forEach(p => {
+                p.mesh.visible = state.power > 0.5;
+                if (state.power > 0.5) {
+                    p.t = (p.t + pulseSpeed * dt) % 1;
+                    p.mesh.position.copy(p.curve.getPoint(p.t));
+                }
+            });
+
+            updateHotspots();
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        window.onload = function () {
+            initThree();
+            bindUI();
+            setLanguage('ru');
+            setXRay(true);
+            updatePhysics();
+            animate();
+        };
+    </script>
+</body>
+</html>

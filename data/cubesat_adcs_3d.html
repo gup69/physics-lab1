@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Квантовый компьютер 3D — Криостат и кубиты</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Three.js r128 & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #eef3f9;
+            color: #0f172a;
+            user-select: none;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        body.dark-mode {
+            background-color: #080d1a;
+            color: #f8fafc;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        /* Light & Dark Quantum Lab Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.42);
+            box-shadow: 0 8px 28px -6px rgba(15, 23, 42, 0.14);
+            transition: background-color 0.25s ease, border-color 0.25s ease;
+        }
+        body.dark-mode .glass-panel {
+            background: rgba(13, 20, 38, 0.86);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.72);
+        }
+        body.dark-mode .text-slate-900 { color: #f8fafc; }
+        body.dark-mode .text-slate-800 { color: #e2e8f0; }
+        body.dark-mode .text-slate-700 { color: #cbd5e1; }
+        body.dark-mode .text-slate-600 { color: #94a3b8; }
+        body.dark-mode .text-slate-500 { color: #94a3b8; }
+        body.dark-mode .bg-slate-50 { background-color: rgba(30, 41, 59, 0.7); }
+        body.dark-mode .bg-slate-50\/80 { background-color: rgba(30, 41, 59, 0.6); }
+        body.dark-mode .bg-slate-100 { background-color: rgba(30, 41, 59, 0.85); }
+        body.dark-mode .bg-white\/90 { background-color: rgba(15, 23, 42, 0.88); }
+        body.dark-mode .border-slate-200 { border-color: rgba(71, 85, 105, 0.55); }
+        body.dark-mode .border-slate-300 { border-color: rgba(71, 85, 105, 0.65); }
+
+        /* Custom Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: linear-gradient(90deg, #06b6d4 0%, #3b82f6 35%, #f59e0b 70%, #ef4444 100%);
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 2.5px solid #0284c7;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.5);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        /* 3D Hotspot Markers */
+        .hotspot-label {
+            position: absolute;
+            z-index: 10;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            transition: transform 0.18s ease, opacity 0.2s ease;
+        }
+        .hotspot-label:hover {
+            transform: translate(-50%, -50%) scale(1.08);
+            z-index: 20;
+        }
+        .hotspot-num {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #d97706;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.24);
+        }
+        .hotspot-active .hotspot-num {
+            background: #2563eb;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.28);
+        }
+
+        /* 3D Bloch Pole Labels */
+        .pole-label {
+            position: absolute;
+            z-index: 9;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            font-family: 'Inter', monospace;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 1px 5px;
+            border-radius: 6px;
+            background: rgba(15, 23, 42, 0.78);
+            color: #f8fafc;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+        }
+
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar { width: 5px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(148, 163, 184, 0.2); }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.65); border-radius: 999px; }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- 3D Projected Hotspots & Bloch Pole Labels Layer -->
+    <div id="hotspots-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+    <div id="poles-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- UI Overlay -->
+    <div class="fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-2.5 sm:p-3.5">
+
+        <!-- TOP BAR: Title, Language Switcher & Quick Actions -->
+        <header class="flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+            <!-- Brand / Title -->
+            <div class="glass-panel rounded-xl px-3 py-2 flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-700 shrink-0">
+                    <!-- Quantum Chip / Bloch Icon -->
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="8" stroke-width="1.8"/>
+                        <ellipse cx="12" cy="12" rx="8" ry="3" stroke-width="1.4"/>
+                        <path stroke-linecap="round" stroke-width="2" d="M12 12l4-5"/>
+                        <circle cx="16" cy="7" r="1.5" fill="currentColor"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="app-title" class="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-tight">Квантовый компьютер 3D</h1>
+                    <p id="app-subtitle" class="text-[11px] text-slate-500 hidden sm:block">Криостат растворения (15 мК) и кубиты</p>
+                </div>
+            </div>
+
+            <!-- Language Switcher & Quick Toggles -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <!-- Segmented Language Switcher [РУС | ҚАЗ | ENG] -->
+                <div class="glass-panel rounded-xl p-1 flex items-center gap-0.5" role="group" aria-label="Language switcher">
+                    <button data-lang="ru" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white shadow-sm transition">РУС</button>
+                    <button data-lang="kk" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition">ҚАЗ</button>
+                    <button data-lang="en" class="lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition">ENG</button>
+                </div>
+
+                <!-- Quick Toggles -->
+                <div class="glass-panel rounded-xl p-1 flex flex-wrap items-center gap-1">
+                    <button id="btn-tour-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-blue-100 hover:bg-blue-200 text-blue-800 border border-blue-300 transition flex items-center gap-1">
+                        <span>🎓</span>
+                        <span class="hidden md:inline" id="label-tour-top">Экскурсия</span>
+                    </button>
+                    <button id="btn-xray-top" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 transition flex items-center gap-1">
+                        <span>🔍</span>
+                        <span class="hidden sm:inline" id="label-xray">Разрез</span>
+                    </button>
+                    <button id="btn-darkmode" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span id="icon-darkmode">🌙</span>
+                        <span class="hidden sm:inline" id="label-darkmode">Тёмный режим</span>
+                    </button>
+                    <button id="btn-eco" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 transition flex items-center gap-1">
+                        <span>🌿</span>
+                        <span class="hidden sm:inline" id="label-eco">Экология</span>
+                    </button>
+                    <button id="btn-sound" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span id="icon-sound">🔇</span>
+                        <span class="hidden lg:inline" id="label-sound">Звук</span>
+                    </button>
+                    <button id="btn-reset-view" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1">
+                        <span>🔄</span>
+                        <span class="hidden xl:inline" id="label-reset">Сброс вида</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- MIDDLE ROW: Left Telemetry & Right Control Panel -->
+        <div class="flex-1 flex items-start justify-between gap-3 my-2 overflow-hidden">
+
+            <!-- LEFT COLUMN: Compact Telemetry Panel -->
+            <aside class="pointer-events-auto flex flex-col gap-2.5 w-64 sm:w-72">
+                <div class="glass-panel rounded-xl overflow-hidden">
+                    <div class="px-3 py-2 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                        <div class="flex items-center gap-2">
+                            <span id="tel-led" class="w-2 h-2 rounded-full bg-cyan-500"></span>
+                            <h2 id="hdr-tel" class="text-[11px] font-bold uppercase tracking-wider text-slate-700">Криостат и когерентность</h2>
+                        </div>
+                    </div>
+
+                    <div class="p-3 space-y-2 text-xs">
+                        <!-- Status Badge -->
+                        <div id="tel-status" class="text-center text-[11px] font-bold px-2 py-1 rounded-lg bg-cyan-100 text-cyan-800 border border-cyan-300">
+                            Сверхпроводимость (15 мК)
+                        </div>
+
+                        <!-- Temperature & T2 -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-temp" class="text-[10px] uppercase text-slate-500 font-semibold">Камера смеш.</div>
+                                <div id="tel-temp" class="font-mono font-extrabold text-cyan-600 text-sm">15 мК</div>
+                            </div>
+                            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-t2" class="text-[10px] uppercase text-slate-500 font-semibold">Когерентн. T₂</div>
+                                <div class="font-mono font-extrabold text-indigo-600 text-sm"><span id="tel-t2">150</span> <span id="unit-us" class="text-[10px] font-normal">мкс</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Fidelity & kBT / hv -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-fid" class="text-[10px] uppercase text-slate-500 font-semibold">Точность</div>
+                                <div class="font-mono font-bold text-emerald-600 text-sm"><span id="tel-fid">99.6</span>%</div>
+                            </div>
+                            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                                <div id="lbl-kbt" class="text-[10px] uppercase text-slate-500 font-semibold">k_B·T / hν</div>
+                                <div id="tel-kbt" class="font-mono font-bold text-amber-600 text-sm">0.06</div>
+                            </div>
+                        </div>
+
+                        <!-- Clean Formulas -->
+                        <div class="pt-2 border-t border-slate-200 font-mono text-[10.5px] text-slate-700 space-y-0.5 leading-snug">
+                            <div>|ψ⟩ = α|0⟩ + β|1⟩</div>
+                            <div>|α|² + |β|² = 1  •  k_B·T ≪ hν</div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- RIGHT COLUMN: Collapsible Control Panel -->
+            <aside class="pointer-events-auto flex flex-col max-h-full w-72 sm:w-80 ml-auto">
+                <div class="glass-panel rounded-xl overflow-hidden flex flex-col max-h-[calc(100vh-190px)]">
+                    <div class="px-3.5 py-2 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                            <h2 id="hdr-ctrl" class="text-xs font-bold uppercase tracking-wider text-slate-700">Пульт управления</h2>
+                        </div>
+                        <button id="toggle-ctrl-btn" class="text-[11px] text-slate-500 hover:text-slate-900 px-1.5 py-0.5 rounded bg-slate-200/70">Свернуть</button>
+                    </div>
+
+                    <div id="ctrl-body" class="p-3.5 overflow-y-auto custom-scroll space-y-3">
+
+                        <!-- Temperature Control (Logarithmic 15 mK -> 300 K) -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span id="lbl-ctrl-temp" class="text-slate-700 font-semibold">Температура криостата</span>
+                                <span id="val-temp" class="font-mono font-bold text-cyan-600">15 мК</span>
+                            </div>
+                            <input type="range" id="slider-temp" min="0" max="100" step="0.5" value="0">
+                            <div class="flex justify-between text-[9px] text-slate-400 font-mono mt-0.5">
+                                <span>15 мК</span><span>100 мК</span><span>4 К</span><span>50 К</span><span>300 К</span>
+                            </div>
+                            <button id="btn-cool" class="w-full mt-1.5 py-1.5 px-2.5 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border border-cyan-300 text-xs font-semibold transition">
+                                ❄️ Охладить (15 мК)
+                            </button>
+                        </div>
+
+                        <!-- Quantum Gates -->
+                        <div class="pt-2 border-t border-slate-200">
+                            <div id="lbl-gates" class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Квантовые вентили (СВЧ 5 ГГц)</div>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button id="btn-gate-h0" class="py-1.5 px-2 rounded-lg bg-blue-600 hover:bg-blue-700 active:scale-95 text-xs font-bold text-white shadow-sm transition">H (Адамар Q₀)</button>
+                                <button id="btn-gate-x0" class="py-1.5 px-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-xs font-bold text-white shadow-sm transition">X (NOT Q₀)</button>
+                                <button id="btn-gate-z0" class="py-1.5 px-2 rounded-lg bg-violet-600 hover:bg-violet-700 active:scale-95 text-xs font-bold text-white shadow-sm transition">Z (Фаза Q₀)</button>
+                                <button id="btn-gate-x1" class="py-1.5 px-2 rounded-lg bg-sky-600 hover:bg-sky-700 active:scale-95 text-xs font-bold text-white shadow-sm transition">X (NOT Q₁)</button>
+                            </div>
+                            <button id="btn-gate-cnot" class="w-full mt-1.5 py-2 px-2.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-[0.98] text-xs font-extrabold text-white shadow transition">
+                                🔗 CNOT (Q₀ → Q₁)
+                            </button>
+                        </div>
+
+                        <!-- Presets & Measurement -->
+                        <div class="pt-2 border-t border-slate-200 space-y-1.5">
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button id="btn-bell" class="py-1.5 px-2 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-800 border border-purple-300 text-xs font-bold transition">
+                                    ✨ Состояние Белла
+                                </button>
+                                <button id="btn-reset-q" class="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold transition">
+                                    🔄 Сброс |00⟩
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button id="btn-measure" class="py-2 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-xs font-bold text-white shadow-sm transition">
+                                    🎲 Измерить
+                                </button>
+                                <button id="btn-measure-100" class="py-2 px-2 rounded-lg bg-teal-600 hover:bg-teal-700 active:scale-95 text-xs font-bold text-white shadow-sm transition">
+                                    📊 100 измерений
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- BOTTOM ROW: Left 2D Quantum Monitor + Center Tour Bar -->
+        <div class="flex flex-wrap lg:flex-nowrap items-end justify-between gap-2.5 pointer-events-none">
+
+            <!-- BOTTOM-LEFT: Compact 2D Quantum State Monitor -->
+            <section class="pointer-events-auto glass-panel rounded-xl overflow-hidden w-full sm:w-[375px] shrink-0">
+                <div class="px-3 py-1.5 bg-slate-900 text-white flex items-center justify-between text-[11px]">
+                    <span id="hdr-monitor" class="font-bold uppercase tracking-wider">Квантовый монитор |ψ⟩</span>
+                    <span id="mon-entangled" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-700 text-slate-300">Запутанность: НЕТ</span>
+                </div>
+                <div class="p-2.5 bg-slate-950 text-slate-200 space-y-2">
+                    <div id="mon-psi" class="font-mono text-xs text-cyan-300 truncate bg-slate-900/90 px-2 py-1 rounded border border-slate-800">
+                        |ψ⟩ = 1.00|00⟩
+                    </div>
+                    <canvas id="hist-canvas" width="340" height="74" class="block w-full h-[74px] rounded border border-slate-800 bg-black"></canvas>
+                </div>
+            </section>
+
+            <!-- BOTTOM-CENTER: Interactive Tour Bar (7 Stations) -->
+            <section id="tour-bar" class="pointer-events-auto glass-panel rounded-xl p-3 flex-1 max-w-2xl mx-auto">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <div class="flex items-center gap-2">
+                        <span id="tour-step-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300">Станция 1 из 7</span>
+                        <h3 id="tour-title" class="text-xs sm:text-sm font-bold text-slate-900">1. Рефрижератор растворения (300 К → 15 мК)</h3>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button id="btn-tour-prev" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-semibold text-slate-700 transition">← Назад</button>
+                        <button id="btn-tour-next" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-xs font-semibold text-white shadow-sm transition">Далее →</button>
+                        <button id="btn-tour-close" title="Close" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 hover:text-rose-700 border border-slate-300 text-xs font-bold text-slate-500 transition">✕</button>
+                    </div>
+                </div>
+                <p id="tour-desc" class="text-xs text-slate-600 leading-relaxed"></p>
+            </section>
+        </div>
+    </div>
+
+    <!-- MODAL WINDOW: "🌿 Экология и энергия" -->
+    <div id="eco-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 backdrop-blur-sm">
+        <div class="glass-panel rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-emerald-400/60 shadow-2xl">
+            <!-- Modal Header -->
+            <div class="px-5 py-3.5 border-b border-slate-200 bg-emerald-50/90 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-100 border border-emerald-300 flex items-center justify-center text-lg">🌿</div>
+                    <div>
+                        <h2 id="eco-title" class="text-sm sm:text-base font-bold text-slate-900 leading-tight">Экология и энергия квантовых вычислений</h2>
+                        <p id="eco-subtitle" class="text-[11px] text-emerald-700 font-medium">Энергоэффективность криостатов, замкнутый цикл гелия и зелёные технологии</p>
+                    </div>
+                </div>
+                <button id="btn-eco-close" aria-label="Close" class="w-8 h-8 rounded-lg bg-white hover:bg-rose-100 hover:text-rose-700 text-slate-600 border border-slate-300 transition flex items-center justify-center text-sm font-bold">✕</button>
+            </div>
+
+            <!-- Modal Scrollable Content -->
+            <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4">
+                <!-- Block 1: Live Eco-Telemetry -->
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span id="eco-live-title" class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Живая энерго-телеметрия криостата</span>
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                        <div class="p-2.5 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="eco-lbl-pwr" class="text-[10px] uppercase text-slate-500 font-semibold">Мощность криостата</div>
+                            <div id="eco-val-pwr" class="text-sm font-extrabold text-blue-600 mt-0.5">22 кВт</div>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="eco-lbl-sav" class="text-[10px] uppercase text-slate-500 font-semibold">Экономия vs СуперЭВМ</div>
+                            <div id="eco-val-sav" class="text-sm font-extrabold text-emerald-600 mt-0.5">~900× меньше</div>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-white/90 border border-slate-200">
+                            <div id="eco-lbl-he" class="text-[10px] uppercase text-slate-500 font-semibold">Цикл ³He/⁴He</div>
+                            <div id="eco-val-he" class="text-xs font-bold text-cyan-700 mt-1">Замкнутый (&lt;1% потерь)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Block 2: Comparative Power Consumption Scale -->
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
+                    <div id="eco-scale-title" class="text-xs font-bold text-slate-800 mb-1">⚡ Сравнение энергопотребления вычислительных систем</div>
+                    <div class="flex items-center gap-2 text-xs p-1.5 -mx-1.5 rounded-lg bg-emerald-100/70 border border-emerald-300">
+                        <span id="sc-qpu" class="w-36 font-bold text-emerald-800 shrink-0">❄️ Квантовый криостат</span>
+                        <div class="flex-1 h-2.5 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width: 2%"></div></div>
+                        <span class="w-20 text-right font-mono font-bold text-emerald-800">~20 кВт</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span id="sc-ai" class="w-36 text-slate-600 shrink-0">Серверная стойка ИИ</span>
+                        <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-sky-500 rounded-full" style="width: 6%"></div></div>
+                        <span class="w-20 text-right font-mono text-slate-600">~100 кВт</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span id="sc-hpc" class="w-36 text-slate-600 shrink-0">Суперкомпьютер</span>
+                        <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-amber-500 rounded-full" style="width: 35%"></div></div>
+                        <span class="w-20 text-right font-mono text-amber-700">~20 МВт</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span id="sc-dc" class="w-36 text-slate-600 shrink-0">Крупный дата-центр</span>
+                        <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-rose-500 rounded-full" style="width: 100%"></div></div>
+                        <span class="w-20 text-right font-mono text-rose-700">~100 МВт</span>
+                    </div>
+                </div>
+
+                <!-- Block 3: Pros & Risks -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="rounded-xl bg-emerald-50/75 border border-emerald-200 p-3.5">
+                        <h3 id="eco-pros-title" class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2">✅ Экологические плюсы</h3>
+                        <ul id="eco-pros-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                    </div>
+                    <div class="rounded-xl bg-rose-50/75 border border-rose-200 p-3.5">
+                        <h3 id="eco-risks-title" class="text-xs font-bold uppercase tracking-wider text-rose-800 mb-2">⚠️ Риски и вызовы</h3>
+                        <ul id="eco-risks-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                    </div>
+                </div>
+
+                <!-- Block 4: Modern Green Technologies -->
+                <div class="rounded-xl bg-sky-50/75 border border-sky-200 p-3.5">
+                    <h3 id="eco-tech-title" class="text-xs font-bold uppercase tracking-wider text-sky-800 mb-2">🛡️ Современные зелёные технологии</h3>
+                    <ul id="eco-tech-list" class="space-y-1.5 text-xs text-slate-700 list-disc list-inside leading-relaxed"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 0. TRILINGUAL LOCALIZATION DICTIONARY (РУС | ҚАЗ | ENG)
+        // =========================================================================
+        const i18n = {
+            ru: {
+                pageTitle: "Квантовый компьютер 3D — Криостат и кубиты",
+                appTitle: "Квантовый компьютер 3D",
+                appSubtitle: "Криостат растворения (15 мК) и кубиты",
+                tourBtn: "Экскурсия",
+                xrayBtn: "Разрез",
+                darkOn: "Светлый режим",
+                darkOff: "Тёмный режим",
+                ecoBtn: "Экология",
+                soundBtn: "Звук",
+                resetBtn: "Сброс вида",
+                hdrTel: "Криостат и когерентность",
+                lblTemp: "Камера смеш.",
+                lblT2: "Когерентн. T₂",
+                unitUs: "мкс",
+                lblFid: "Точность",
+                lblKbt: "k_B·T / hν",
+                stSuper: "Сверхпроводимость (15 мК)",
+                stDecoh: "Декогеренция (Шум)",
+                stFail: "Тепловой сбой (Норм. сост.)",
+                hdrCtrl: "Пульт управления",
+                collapse: "Свернуть",
+                expand: "Развернуть",
+                lblCtrlTemp: "Температура криостата",
+                btnCool: "❄️ Охладить (15 мК)",
+                lblGates: "Квантовые вентили (СВЧ 5 ГГц)",
+                btnH0: "H (Адамар Q₀)",
+                btnX0: "X (NOT Q₀)",
+                btnZ0: "Z (Фаза Q₀)",
+                btnX1: "X (NOT Q₁)",
+                btnCnot: "🔗 CNOT (Q₀ → Q₁)",
+                btnBell: "✨ Состояние Белла",
+                btnResetQ: "🔄 Сброс |00⟩",
+                btnMeasure: "🎲 Измерить",
+                btnMeasure100: "📊 100 измерений",
+                hdrMonitor: "Квантовый монитор |ψ⟩",
+                entYes: "Запутанность: ДА",
+                entNo: "Запутанность: НЕТ",
+                prev: "← Назад",
+                next: "Далее →",
+                stepOf: (a, b) => `Станция ${a} из ${b}`,
+                unitMK: "мК",
+                unitK: "К",
+                unitKW: "кВт",
+                eco: {
+                    title: "Экология и энергия квантовых вычислений",
+                    subtitle: "Энергоэффективность криостатов, замкнутый цикл гелия и зелёные технологии",
+                    liveTitle: "Живая энерго-телеметрия криостата",
+                    lblPwr: "Мощность криостата",
+                    lblSav: "Экономия vs СуперЭВМ",
+                    savFmt: (x) => `~${x}× меньше`,
+                    lblHe: "Цикл ³He/⁴He",
+                    heVal: "Замкнутый (<1% потерь)",
+                    scaleTitle: "⚡ Сравнение энергопотребления вычислительных систем",
+                    scQpu: "❄️ Квантовый криостат",
+                    scAi: "Серверная стойка ИИ",
+                    scHpc: "Суперкомпьютер",
+                    scDc: "Крупный дата-центр",
+                    prosTitle: "✅ Экологические плюсы",
+                    pros: [
+                        "Моделирование новых катализаторов для улавливания CO₂ и синтеза удобрений без выбросов.",
+                        "Открытие новых материалов для сверхъёмких аккумуляторов и солнечных батарей.",
+                        "Радикальное снижение энергозатрат (~20 кВт вместо 20 МВт) на сложнейшие квантовые расчёты."
+                    ],
+                    risksTitle: "⚠️ Риски и вызовы",
+                    risks: [
+                        "Дефицит и высокая стоимость редкого изотопа гелия-3 (³He).",
+                        "Необходимость круглосуточной работы криогенных компрессоров для поддержания 15 мК.",
+                        "Высокотехнологичное производство сверхчистых кремниевых и ниобиевых чипов."
+                    ],
+                    techTitle: "🛡️ Современные зелёные технологии",
+                    tech: [
+                        "Замкнутые системы рециркуляции гелия с потерями менее 1% в год.",
+                        "Разработка фотонных и кремниевых спиновых кубитов, работающих при 1–4 К.",
+                        "Питание квантовых дата-центров от возобновляемых источников энергии (ВИЭ)."
+                    ]
+                },
+                stations: [
+                    { short: "Криостат", title: "1. Рефрижератор растворения (300 К → 15 мК)", desc: "Золотая многоуровневая «люстра» охлаждает квантовый процессор от комнатной температуры (300 К) до 15 милликельвин — в 180 раз холоднее открытого космоса!" },
+                    { short: "50 К / 4 К", title: "2. Ступени охлаждения (50 К и 4 К)", desc: "Верхние медные и позолоченные пластины отводят основное тепло с помощью импульсных криокулеров, снижая температуру до 50 К и 4 К (температура жидкого гелия)." },
+                    { short: "15 мК", title: "3. Камера смешения ³He/⁴He (15 мК)", desc: "На самой нижней ступени растворение изотопа гелия-3 в гелии-4 поглощает тепло, достигая 15 мК. Здесь тепловой шум k_B·T становится намного меньше энергии кубита hν." },
+                    { short: "СВЧ-линии", title: "4. Коаксиальные СВЧ-линии (5 ГГц)", desc: "По пучку тонких золотых коаксиальных кабелей сверху вниз подаются микроволновые импульсы частотой ~5 ГГц, которые точно вращают состояния кубитов (вентили X, H, Z, CNOT)." },
+                    { short: "Чип QPU", title: "5. Сверхпроводящий процессор (QPU)", desc: "Под магнитным экраном расположен кремниевый чип со сверхпроводящими трансмон-кубитами и джозефсоновскими переходами. При нагреве сверхпроводимость разрушается." },
+                    { short: "Сфера Блоха", title: "6. Сфера Блоха и суперпозиция", desc: "Состояние кубита изображается вектором на сфере Блоха. Полюса — это |0⟩ и |1⟩, а экватор (после вентиля H — Адамара) — равная суперпозиция обоих состояний!" },
+                    { short: "Запутанность", title: "7. Квантовая запутанность (CNOT) и измерение", desc: "Примените H к Q₀, а затем CNOT (или нажмите «Состояние Белла»): между сферами загорится мост запутанности! При измерении оба кубита мгновенно сколлапсируют в 00 или 11." }
+                ]
+            },
+            kk: {
+                pageTitle: "Кванттық компьютер 3D — Криостат және кубиттер",
+                appTitle: "Кванттық компьютер 3D",
+                appSubtitle: "Еріту криостаты (15 мК) және кубиттер",
+                tourBtn: "Экскурсия",
+                xrayBtn: "Қима",
+                darkOn: "Жарық режим",
+                darkOff: "Қараңғы режим",
+                ecoBtn: "Экология",
+                soundBtn: "Дыбыс",
+                resetBtn: "Көріністі қалпына келтіру",
+                hdrTel: "Криостат және когеренттілік",
+                lblTemp: "Араластыру кам.",
+                lblT2: "Когерентт. T₂",
+                unitUs: "мкс",
+                lblFid: "Дәлдік",
+                lblKbt: "k_B·T / hν",
+                stSuper: "Асқын өткізгіштік (15 мК)",
+                stDecoh: "Декогеренция (Шу)",
+                stFail: "Жылу ақауы (Қалыпты күй)",
+                hdrCtrl: "Басқару пульті",
+                collapse: "Жию",
+                expand: "Ашу",
+                lblCtrlTemp: "Криостат температурасы",
+                btnCool: "❄️ Салқындату (15 мК)",
+                lblGates: "Кванттық вентильдер (АЖЖ 5 ГГц)",
+                btnH0: "H (Адамар Q₀)",
+                btnX0: "X (NOT Q₀)",
+                btnZ0: "Z (Фаза Q₀)",
+                btnX1: "X (NOT Q₁)",
+                btnCnot: "🔗 CNOT (Q₀ → Q₁)",
+                btnBell: "✨ Белл күйі",
+                btnResetQ: "🔄 Қалпына |00⟩",
+                btnMeasure: "🎲 Өлшеу",
+                btnMeasure100: "📊 100 өлшеу",
+                hdrMonitor: "Кванттық монитор |ψ⟩",
+                entYes: "Байланысқан: ИӘ",
+                entNo: "Байланысқан: ЖОҚ",
+                prev: "← Артқа",
+                next: "Келесі →",
+                stepOf: (a, b) => `${b} ішінен ${a}-станция`,
+                unitMK: "мК",
+                unitK: "К",
+                unitKW: "кВт",
+                eco: {
+                    title: "Кванттық есептеулердің экологиясы және энергиясы",
+                    subtitle: "Криостаттардың энергия тиімділігі, тұйық гелий циклі және жасыл технологиялар",
+                    liveTitle: "Криостаттың тікелей энергия телеметриясы",
+                    lblPwr: "Криостат қуаты",
+                    lblSav: "СуперЭЕМ-мен салыст.",
+                    savFmt: (x) => `~${x}× аз`,
+                    lblHe: "³He/⁴He циклі",
+                    heVal: "Тұйық (<1% шығын)",
+                    scaleTitle: "⚡ Есептеу жүйелерінің энергия тұтынуын салыстыру",
+                    scQpu: "❄️ Кванттық криостат",
+                    scAi: "ЖИ серверлік тірегі",
+                    scHpc: "Суперкомпьютер",
+                    scDc: "Ірі дата-орталық",
+                    prosTitle: "✅ Экологиялық артықшылықтар",
+                    pros: [
+                        "CO₂ ұстауға арналған жаңа катализаторлар мен тыңайтқыштарды модельдеу.",
+                        "Жоғары сыйымдылықты аккумуляторлар мен күн панельдеріне жаңа материалдар табу.",
+                        "Күрделі есептерге энергия шығынын күрт азайту (~20 кВт vs 20 МВт)."
+                    ],
+                    risksTitle: "⚠️ Тәуекелдер мен қиындықтар",
+                    risks: [
+                        "Сирек кездесетін гелий-3 (³He) изотопының тапшылығы мен жоғары бағасы.",
+                        "15 мК температураны ұстап тұру үшін компрессорлардың тәулік бойы жұмысы.",
+                        "Аса таза кремний мен ниобий чиптерін өндіру."
+                    ],
+                    techTitle: "🛡️ Заманауи жасыл технологиялар",
+                    tech: [
+                        "Жылына 1%-дан аз шығыны бар тұйық гелий рециркуляция жүйелері.",
+                        "1–4 К температурада жұмыс істейтін фотондық және кремний кубиттері.",
+                        "Кванттық орталықтарды жаңартылатын энергия көздерімен (ЖЭК) қоректендіру."
+                    ]
+                },
+                stations: [
+                    { short: "Криостат", title: "1. Еріту рефрижераторы (300 К → 15 мК)", desc: "Алтын көп деңгейлі «люстра» кванттық процессорды бөлме температурасынан (300 К) 15 милликельвинге дейін салқындатады — бұл ашық ғарыштан 180 есе суық!" },
+                    { short: "50 К / 4 К", title: "2. Салқындату сатылары (50 К және 4 К)", desc: "Жоғарғы алтын жалатылған дискілер негізгі жылуды әкетіп, температураны 50 К және 4 К-ге (сұйық гелий) дейін төмендетеді." },
+                    { short: "15 мК", title: "3. ³He/⁴He араластыру камерасы (15 мК)", desc: "Ең төменгі сатыда гелий-3 изотопының гелий-4-те еруі жылуды жұтып, 15 мК температураға жетеді." },
+                    { short: "АЖЖ желісі", title: "4. Коаксиалды АЖЖ кабельдері (5 ГГц)", desc: "Жіңішке алтын кабельдер арқылы кубиттердің күйін басқаратын 5 ГГц микротолқынды импульстар (X, H, Z, CNOT) беріледі." },
+                    { short: "QPU чипі", title: "5. Асқын өткізгіш процессор (QPU)", desc: "Магниттік экран астында трансмон-кубиттері мен Джозефсон өткелдері бар кремний чип орналасқан." },
+                    { short: "Блох сферасы", title: "6. Блох сферасы және суперпозиция", desc: "Кубит күйі Блох сферасындағы вектормен бейнеленеді. Полюстер — |0⟩ және |1⟩, ал экватор (H вентилінен кейін) — тең суперпозиция!" },
+                    { short: "Байланысу", title: "7. Кванттық байланысу (CNOT) және өлшеу", desc: "Q₀-ге H, содан кейін CNOT қолданыңыз (немесе «Белл күйі»): екі сфера арасында байланысу көпірі жанады!" }
+                ]
+            },
+            en: {
+                pageTitle: "Quantum Computer 3D — Cryostat & Qubits Simulator",
+                appTitle: "Quantum Computer 3D",
+                appSubtitle: "Dilution Refrigerator (15 mK) & Qubits",
+                tourBtn: "Tour",
+                xrayBtn: "Cutaway",
+                darkOn: "Light Mode",
+                darkOff: "Dark Mode",
+                ecoBtn: "Ecology",
+                soundBtn: "Sound",
+                resetBtn: "Reset View",
+                hdrTel: "Cryostat & Coherence",
+                lblTemp: "Mixing Chamber",
+                lblT2: "Coherence T₂",
+                unitUs: "µs",
+                lblFid: "Fidelity",
+                lblKbt: "k_B·T / hν",
+                stSuper: "Superconducting (15 mK)",
+                stDecoh: "Decoherence (Noise)",
+                stFail: "Thermal Breakdown",
+                hdrCtrl: "Control Panel",
+                collapse: "Hide",
+                expand: "Show",
+                lblCtrlTemp: "Cryostat Temperature",
+                btnCool: "❄️ Cool Down (15 mK)",
+                lblGates: "Quantum Gates (MW 5 GHz)",
+                btnH0: "H (Hadamard Q₀)",
+                btnX0: "X (NOT Q₀)",
+                btnZ0: "Z (Phase Q₀)",
+                btnX1: "X (NOT Q₁)",
+                btnCnot: "🔗 CNOT (Q₀ → Q₁)",
+                btnBell: "✨ Bell State",
+                btnResetQ: "🔄 Reset |00⟩",
+                btnMeasure: "🎲 Measure",
+                btnMeasure100: "📊 100 Shots",
+                hdrMonitor: "Quantum Monitor |ψ⟩",
+                entYes: "Entangled: YES",
+                entNo: "Entangled: NO",
+                prev: "← Prev",
+                next: "Next →",
+                stepOf: (a, b) => `Station ${a} of ${b}`,
+                unitMK: "mK",
+                unitK: "K",
+                unitKW: "kW",
+                eco: {
+                    title: "Ecology & Energy of Quantum Computing",
+                    subtitle: "Cryostat efficiency, closed-loop helium recycling, and green tech",
+                    liveTitle: "Live Cryostat Energy Telemetry",
+                    lblPwr: "Cryostat Power",
+                    lblSav: "Savings vs Supercomputer",
+                    savFmt: (x) => `~${x}× less`,
+                    lblHe: "³He/⁴He Loop",
+                    heVal: "Closed (<1% loss)",
+                    scaleTitle: "⚡ Computing Power Consumption Comparison",
+                    scQpu: "❄️ Quantum Cryostat",
+                    scAi: "AI Server Rack",
+                    scHpc: "Supercomputer",
+                    scDc: "Hyperscale Data Center",
+                    prosTitle: "✅ Environmental Benefits",
+                    pros: [
+                        "Simulating novel catalysts for carbon capture (CO₂) and green fertilizer synthesis.",
+                        "Discovering next-gen materials for high-density batteries and solar cells.",
+                        "Orders-of-magnitude lower power (~20 kW vs 20 MW) for quantum-hard problems."
+                    ],
+                    risksTitle: "⚠️ Challenges & Risks",
+                    risks: [
+                        "Scarcity and high cost of the rare helium-3 (³He) isotope.",
+                        "Continuous 24/7 cryogenic compressor operation to maintain 15 mK.",
+                        "Resource-intensive fabrication of ultra-pure silicon/niobium chips."
+                    ],
+                    techTitle: "🛡️ Modern Green Technologies",
+                    tech: [
+                        "Closed-loop helium recirculation systems with <1% annual loss.",
+                        "Photonic and silicon spin qubits operating at warmer 1–4 K temperatures.",
+                        "Powering quantum data centers with 100% renewable energy."
+                    ]
+                },
+                stations: [
+                    { short: "Cryostat", title: "1. Dilution Refrigerator (300 K → 15 mK)", desc: "The iconic golden multi-tiered chandelier cools the quantum processor from room temperature (300 K) down to 15 millikelvin — 180× colder than deep space!" },
+                    { short: "50 K / 4 K", title: "2. Cooling Stages (50 K & 4 K)", desc: "Upper gold-plated copper flanges intercept thermal radiation using pulse-tube cryocoolers, stepping down from 300 K to 50 K and 4 K (liquid helium)." },
+                    { short: "15 mK", title: "3. ³He/⁴He Mixing Chamber (15 mK)", desc: "At the bottom stage, dissolving helium-3 into helium-4 absorbs heat down to 15 mK, making thermal noise k_B·T negligible compared to qubit energy hν." },
+                    { short: "MW Cables", title: "4. Coaxial Microwave Lines (5 GHz)", desc: "A bundle of golden coaxial cables carries precise 5 GHz microwave pulses from room-temperature electronics down to the chip to execute X, H, Z, and CNOT gates." },
+                    { short: "QPU Chip", title: "5. Superconducting QPU Processor", desc: "Housed inside a magnetic shield at the base, the silicon QPU holds superconducting transmon qubits and Josephson junctions. Warming breaks superconductivity." },
+                    { short: "Bloch Sphere", title: "6. Bloch Sphere & Superposition", desc: "A qubit state maps to a 3D vector on the Bloch sphere. Poles represent |0⟩ and |1⟩, while the equator (after Hadamard H) represents equal superposition!" },
+                    { short: "Entanglement", title: "7. Quantum Entanglement (CNOT) & Measurement", desc: "Apply H to Q₀ then CNOT (or click 'Bell State') to ignite the entanglement bridge! Measuring collapses both qubits instantaneously into |00⟩ or |11⟩." }
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 1. QUANTUM STATE ENGINE (EXACT 2-QUBIT COMPLEX STATEVECTOR)
+        // =========================================================================
+        const SQRT1_2 = Math.SQRT1_2;
+        const defaultCam = { pos: [7.5, 4.6, 13.8], target: [1.2, 0.2, 0] };
+
+        const state = {
+            lang: 'ru',
+            tempSlider: 0,       // 0..100 (logarithmic: 15 mK -> 300 K)
+            tempK: 0.015,        // Kelvin
+            xray: true,
+            darkMode: false,
+            soundOn: false,
+            activeStation: 0,
+
+            // 2-Qubit Statevector: [|00>, |01>, |10>, |11>]
+            psi: [
+                { re: 1, im: 0 },
+                { re: 0, im: 0 },
+                { re: 0, im: 0 },
+                { re: 0, im: 0 }
+            ],
+            counts: [0, 0, 0, 0],
+            totalShots: 0,
+
+            // Derived metrics
+            coherenceFactor: 1.0, // 1.0 at 15 mK -> 0.0 at high T
+            t2Us: 150,
+            fidelity: 99.6,
+            kbtRatio: 0.06,
+            isEntangled: false,
+            bloch0Target: new THREE.Vector3(0, 1, 0), // +Y is |0> in Three.js
+            bloch1Target: new THREE.Vector3(0, 1, 0),
+            bloch0Curr: new THREE.Vector3(0, 1, 0),
+            bloch1Curr: new THREE.Vector3(0, 1, 0)
+        };
+
+        const tourStations = [
+            { id: 0, camPos: [7.5, 4.6, 13.8], target: [1.2, 0.2, 0],   labelPos: [-2.8, 3.6, 0] },
+            { id: 1, camPos: [-0.2, 3.8, 5.5], target: [-2.8, 2.2, 0],  labelPos: [-2.8, 2.5, 1.3] },
+            { id: 2, camPos: [-0.4, 0.2, 4.8], target: [-2.8, -1.2, 0], labelPos: [-2.8, -1.1, 1.1] },
+            { id: 3, camPos: [-5.8, 1.8, 4.6], target: [-2.8, 0.8, 0],  labelPos: [-3.9, 1.0, 0.6] },
+            { id: 4, camPos: [-0.6, -1.2, 4.0],target: [-2.8, -2.3, 0], labelPos: [-2.8, -2.3, 0.8] },
+            { id: 5, camPos: [3.2, 1.6, 6.2],  target: [2.4, 0.3, 0],   labelPos: [2.4, 2.2, 0] },
+            { id: 6, camPos: [4.2, 1.8, 7.6],  target: [4.2, 0.3, 0],   labelPos: [4.2, 1.6, 0] }
+        ];
+
+        function cAdd(a, b) { return { re: a.re + b.re, im: a.im + b.im }; }
+        function cSub(a, b) { return { re: a.re - b.re, im: a.im - b.im }; }
+        function cMul(a, b) { return { re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re }; }
+        function cConj(a) { return { re: a.re, im: -a.im }; }
+        function cAbs2(a) { return a.re * a.re + a.im * a.im; }
+
+        function applyGate(gateName) {
+            const p = state.psi;
+            let n = [
+                { re: p[0].re, im: p[0].im },
+                { re: p[1].re, im: p[1].im },
+                { re: p[2].re, im: p[2].im },
+                { re: p[3].re, im: p[3].im }
+            ];
+
+            if (gateName === 'H0') {
+                // H on Q0 (MSB: |0x> <-> |1x>)
+                n[0] = { re: (p[0].re + p[2].re) * SQRT1_2, im: (p[0].im + p[2].im) * SQRT1_2 };
+                n[2] = { re: (p[0].re - p[2].re) * SQRT1_2, im: (p[0].im - p[2].im) * SQRT1_2 };
+                n[1] = { re: (p[1].re + p[3].re) * SQRT1_2, im: (p[1].im + p[3].im) * SQRT1_2 };
+                n[3] = { re: (p[1].re - p[3].re) * SQRT1_2, im: (p[1].im - p[3].im) * SQRT1_2 };
+            } else if (gateName === 'X0') {
+                n = [p[2], p[3], p[0], p[1]];
+            } else if (gateName === 'Z0') {
+                n[2] = { re: -p[2].re, im: -p[2].im };
+                n[3] = { re: -p[3].re, im: -p[3].im };
+            } else if (gateName === 'X1') {
+                n = [p[1], p[0], p[3], p[2]];
+            } else if (gateName === 'CNOT') {
+                // Control Q0, Target Q1: swap |10> and |11>
+                n = [p[0], p[1], p[3], p[2]];
+            }
+
+            state.psi = n;
+            triggerMWPulse();
+            updateQuantumDerived();
+            if (state.isEntangled && gateName === 'CNOT') {
+                playEntanglementChord();
+            } else {
+                playGatePing();
+            }
+        }
+
+        function resetQubits() {
+            state.psi = [
+                { re: 1, im: 0 },
+                { re: 0, im: 0 },
+                { re: 0, im: 0 },
+                { re: 0, im: 0 }
+            ];
+            state.counts = [0, 0, 0, 0];
+            state.totalShots = 0;
+            updateQuantumDerived();
+        }
+
+        function setBellState() {
+            resetQubits();
+            state.psi = [
+                { re: SQRT1_2, im: 0 },
+                { re: 0, im: 0 },
+                { re: 0, im: 0 },
+                { re: SQRT1_2, im: 0 }
+            ];
+            triggerMWPulse();
+            updateQuantumDerived();
+            playEntanglementChord();
+        }
+
+        function getNoisyProbs() {
+            const raw = state.psi.map(cAbs2);
+            const c = state.coherenceFactor;
+            // Depolarizing thermal noise mixes state toward uniform 0.25
+            return raw.map(prob => prob * c + 0.25 * (1 - c));
+        }
+
+        function sampleOutcome(probs) {
+            const r = Math.random();
+            let acc = 0;
+            for (let i = 0; i < 4; i++) {
+                acc += probs[i];
+                if (r <= acc) return i;
+            }
+            return 3;
+        }
+
+        function measureSingle() {
+            const probs = getNoisyProbs();
+            const out = sampleOutcome(probs);
+            state.counts[out]++;
+            state.totalShots++;
+
+            // Projective collapse
+            state.psi = [0, 1, 2, 3].map(i => ({ re: i === out ? 1 : 0, im: 0 }));
+            playMeasureClick();
+            updateQuantumDerived();
+        }
+
+        function measure100() {
+            const probs = getNoisyProbs();
+            for (let s = 0; s < 100; s++) {
+                state.counts[sampleOutcome(probs)]++;
+            }
+            state.totalShots += 100;
+            playMeasureClick();
+            updateQuantumDerived();
+        }
+
+        function updateQuantumDerived() {
+            // 1. Temperature & Decoherence Physics
+            // Logarithmic mapping 0..100 -> 0.015 K (15 mK) to 300 K
+            state.tempK = 0.015 * Math.pow(300 / 0.015, state.tempSlider / 100);
+            // h*nu / k_B for 5 GHz = 0.24 K
+            state.kbtRatio = state.tempK / 0.24;
+
+            // Coherence factor: ~1.0 at 15 mK, drops smoothly as T rises above 50 mK
+            if (state.tempK <= 0.025) {
+                state.coherenceFactor = 1.0;
+            } else {
+                state.coherenceFactor = Math.exp(-Math.pow((state.tempK - 0.025) / 0.45, 0.65));
+            }
+            state.coherenceFactor = Math.max(0.02, Math.min(1.0, state.coherenceFactor));
+            state.t2Us = Math.round(150 * state.coherenceFactor);
+            state.fidelity = Math.max(25.0, Math.round((25.0 + 74.6 * state.coherenceFactor) * 10) / 10);
+
+            // 2. Reduced Density Matrices -> Bloch Vectors (Three.js: Y = Z_bloch, X = X_bloch, Z = Y_bloch)
+            const [c00, c01, c10, c11] = state.psi;
+
+            // Q0 reduced density matrix:
+            const r0_00 = cAbs2(c00) + cAbs2(c01);
+            const r0_11 = cAbs2(c10) + cAbs2(c11);
+            const r0_01 = cAdd(cMul(c00, cConj(c10)), cMul(c01, cConj(c11)));
+            const bx0 = 2 * r0_01.re;
+            const by0 = -2 * r0_01.im;
+            const bz0 = r0_00 - r0_11;
+
+            // Q1 reduced density matrix:
+            const r1_00 = cAbs2(c00) + cAbs2(c10);
+            const r1_11 = cAbs2(c01) + cAbs2(c11);
+            const r1_01 = cAdd(cMul(c00, cConj(c01)), cMul(c10, cConj(c11)));
+            const bx1 = 2 * r1_01.re;
+            const by1 = -2 * r1_01.im;
+            const bz1 = r1_00 - r1_11;
+
+            // Concurrence for 2-qubit pure state: C = 2 |c00*c11 - c01*c10|
+            const det = cSub(cMul(c00, c11), cMul(c01, c10));
+            const concurrence = 2 * Math.sqrt(cAbs2(det));
+            state.isEntangled = concurrence > 0.15 && state.coherenceFactor > 0.35;
+
+            // Scale Bloch vectors by coherenceFactor (shrinks toward center on decoherence!)
+            const scale = state.coherenceFactor;
+            state.bloch0Target.set(bx0 * scale, bz0 * scale, by0 * scale);
+            state.bloch1Target.set(bx1 * scale, bz1 * scale, by1 * scale);
+
+            updateTelemetryUI();
+            drawHistogram();
+        }
+
+        // =========================================================================
+        // 2. THREE.JS SCENE SETUP
+        // =========================================================================
+        let scene, camera, renderer, controls;
+        let hemiLight, dirLight, cryoGlowLight;
+        let vacuumShellMesh, qpuGlowMat;
+        let mwPulses = [];
+        let bloch0Group, bloch1Group, vec0Arrow, vec1Arrow, core0Mesh, core1Mesh;
+        let entangleBridgeParticles, entangleCurve;
+
+        const camTransition = {
+            active: false,
+            targetPos: new THREE.Vector3(),
+            targetLook: new THREE.Vector3()
+        };
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xeef3f9);
+            scene.fog = new THREE.FogExp2(0xeef3f9, 0.015);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 180);
+            camera.position.set(...defaultCam.pos);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.minDistance = 3;
+            controls.maxDistance = 36;
+            controls.target.set(...defaultCam.target);
+
+            controls.addEventListener('start', () => {
+                camTransition.active = false;
+            });
+
+            setupLights();
+            buildLabFloor();
+            buildCryostat();
+            buildBlochSpheres();
+            createHotspotsUI();
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function setupLights() {
+            hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.9);
+            scene.add(hemiLight);
+
+            dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+            dirLight.position.set(10, 16, 12);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            scene.add(dirLight);
+
+            // Dynamic Cryogenic / Thermal Glow Light at 15 mK QPU base
+            cryoGlowLight = new THREE.PointLight(0x06b6d4, 2.0, 9);
+            cryoGlowLight.position.set(-2.8, -2.0, 0);
+            scene.add(cryoGlowLight);
+        }
+
+        function buildLabFloor() {
+            const floor = new THREE.Mesh(
+                new THREE.PlaneGeometry(50, 50),
+                new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.8 })
+            );
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = -3.4;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            const grid = new THREE.GridHelper(36, 36, 0x94a3b8, 0xcbd5e1);
+            grid.position.y = -3.39;
+            scene.add(grid);
+        }
+
+        function buildCryostat() {
+            const cryoGroup = new THREE.Group();
+            cryoGroup.position.set(-2.8, 0, 0);
+
+            const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.86, roughness: 0.22 });
+            const copperMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.82, roughness: 0.28 });
+
+            // 1. Outer Cylindrical Vacuum Can (Cutaway by default)
+            const shellMat = new THREE.MeshStandardMaterial({
+                color: 0xcbd5e1,
+                metalness: 0.55,
+                roughness: 0.3,
+                transparent: true,
+                opacity: 0.18,
+                side: THREE.DoubleSide
+            });
+            vacuumShellMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 6.4, 36, 1, true), shellMat);
+            vacuumShellMesh.position.y = 0.55;
+            cryoGroup.add(vacuumShellMesh);
+
+            // 2. Six Golden Cooling Plates (300 K -> 50 K -> 4 K -> 800 mK -> 100 mK -> 15 mK)
+            const plates = [
+                { y:  3.4, r: 1.78, h: 0.16, mat: goldMat },    // 300 K
+                { y:  2.4, r: 1.52, h: 0.12, mat: goldMat },    // 50 K
+                { y:  1.4, r: 1.32, h: 0.12, mat: copperMat },  // 4 K
+                { y:  0.4, r: 1.15, h: 0.11, mat: goldMat },    // 800 mK
+                { y: -0.5, r: 1.00, h: 0.10, mat: copperMat },  // 100 mK
+                { y: -1.4, r: 0.88, h: 0.12, mat: goldMat }     // 15 mK Mixing Chamber
+            ];
+            plates.forEach(pl => {
+                const disc = new THREE.Mesh(new THREE.CylinderGeometry(pl.r, pl.r, pl.h, 32), pl.mat);
+                disc.position.y = pl.y;
+                disc.castShadow = true;
+                cryoGroup.add(disc);
+            });
+
+            // 3. Vertical Golden Support Rods
+            for (let i = 0; i < 4; i++) {
+                const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+                const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 4.8, 10), goldMat);
+                rod.position.set(Math.cos(a) * 0.72, 1.0, Math.sin(a) * 0.72);
+                cryoGroup.add(rod);
+            }
+
+            // 4. Spiral Copper Heat Exchanger in Mixing Stage
+            const helixPts = [];
+            for (let i = 0; i <= 60; i++) {
+                const t = i / 60;
+                const a = t * 4 * Math.PI * 2;
+                helixPts.push(new THREE.Vector3(Math.cos(a) * 0.55, 0.3 - t * 1.6, Math.sin(a) * 0.55));
+            }
+            const helixCurve = new THREE.CatmullRomCurve3(helixPts);
+            const helixMesh = new THREE.Mesh(new THREE.TubeGeometry(helixCurve, 64, 0.035, 8, false), copperMat);
+            cryoGroup.add(helixMesh);
+
+            // 5. Bundle of Golden Coaxial Microwave (MW) Cables running 300 K -> QPU
+            const cableMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.9, roughness: 0.2 });
+            for (let c = 0; c < 6; c++) {
+                const a = (c / 6) * Math.PI * 2;
+                const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 5.4, 6), cableMat);
+                cable.position.set(Math.cos(a) * 0.38, 0.65, Math.sin(a) * 0.38);
+                cryoGroup.add(cable);
+            }
+
+            // Animated Microwave Pulses (glowing rings traveling down cables on gate trigger)
+            for (let i = 0; i < 4; i++) {
+                const pMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0 });
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.04, 8, 24), pMat);
+                ring.rotation.x = Math.PI / 2;
+                ring.position.y = 3.2;
+                cryoGroup.add(ring);
+                mwPulses.push({ mesh: ring, mat: pMat, active: false, y: 3.2 });
+            }
+
+            // 6. Magnetic Shield & Superconducting QPU Chip at bottom (-2.3)
+            const shield = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.55, 0.55, 0.65, 24, 1, true),
+                new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.7, roughness: 0.3, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+            );
+            shield.position.y = -2.15;
+            cryoGroup.add(shield);
+
+            // Dark Silicon QPU Die
+            const chipBase = new THREE.Mesh(
+                new THREE.BoxGeometry(0.62, 0.08, 0.62),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.2 })
+            );
+            chipBase.position.y = -2.25;
+            cryoGroup.add(chipBase);
+
+            // Glowing Transmon Qubit Pads & Resonators on QPU
+            qpuGlowMat = new THREE.MeshStandardMaterial({
+                color: 0x38bdf8,
+                emissive: 0x06b6d4,
+                emissiveIntensity: 1.5
+            });
+            [[-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14]].forEach(([qx, qz]) => {
+                const pad = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 0.14), qpuGlowMat);
+                pad.position.set(qx, -2.19, qz);
+                cryoGroup.add(pad);
+            });
+
+            scene.add(cryoGroup);
+        }
+
+        function buildBlochSpheres() {
+            const makeBloch = (xPos, accentColor) => {
+                const g = new THREE.Group();
+                g.position.set(xPos, 0.3, 0);
+
+                // Translucent Glass Sphere
+                const sphere = new THREE.Mesh(
+                    new THREE.SphereGeometry(1.45, 32, 24),
+                    new THREE.MeshStandardMaterial({
+                        color: 0x94a3b8,
+                        transparent: true,
+                        opacity: 0.16,
+                        roughness: 0.15,
+                        side: THREE.DoubleSide
+                    })
+                );
+                g.add(sphere);
+
+                // Equator & Two Meridians
+                const ringMat = new THREE.MeshBasicMaterial({ color: accentColor, transparent: true, opacity: 0.4 });
+                const eq = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.015, 8, 48), ringMat);
+                eq.rotation.x = Math.PI / 2;
+                const m1 = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.012, 8, 48), ringMat);
+                const m2 = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.012, 8, 48), ringMat);
+                m2.rotation.y = Math.PI / 2;
+                g.add(eq, m1, m2);
+
+                // X, Y, Z Axes
+                const axisMat = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.6 });
+                const mkAxis = (a, b) => new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), axisMat);
+                g.add(
+                    mkAxis(new THREE.Vector3(-1.55, 0, 0), new THREE.Vector3(1.55, 0, 0)),
+                    mkAxis(new THREE.Vector3(0, -1.65, 0), new THREE.Vector3(0, 1.65, 0)),
+                    mkAxis(new THREE.Vector3(0, 0, -1.55), new THREE.Vector3(0, 0, 1.55))
+                );
+
+                // Central Quantum Core (glows brightly when entangled / mixed)
+                const core = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.16, 16, 16),
+                    new THREE.MeshBasicMaterial({ color: accentColor })
+                );
+                g.add(core);
+
+                // 3D State Vector Arrow
+                const arrow = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0), 1.4, accentColor, 0.28, 0.16);
+                g.add(arrow);
+
+                scene.add(g);
+                return { group: g, arrow, core };
+            };
+
+            const b0 = makeBloch(2.2, 0x2563eb);
+            const b1 = makeBloch(6.0, 0x9333ea);
+            bloch0Group = b0.group; vec0Arrow = b0.arrow; core0Mesh = b0.core;
+            bloch1Group = b1.group; vec1Arrow = b1.arrow; core1Mesh = b1.core;
+
+            // Thin glowing readout lines connecting QPU (-2.8, -2.2, 0) to Bloch Spheres
+            const makeReadout = (targetX, color) => {
+                const curve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(-2.8, -2.2, 0),
+                    new THREE.Vector3(-0.2, -2.5, 0),
+                    new THREE.Vector3(targetX, -1.5, 0),
+                    new THREE.Vector3(targetX, -1.15, 0)
+                ]);
+                scene.add(new THREE.Line(
+                    new THREE.BufferGeometry().setFromPoints(curve.getPoints(32)),
+                    new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.45 })
+                ));
+            };
+            makeReadout(2.2, 0x2563eb);
+            makeReadout(6.0, 0x9333ea);
+
+            // Quantum Entanglement Bridge (Arc of glowing particles between Q0 and Q1)
+            entangleCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(2.2, 0.3, 0),
+                new THREE.Vector3(4.1, 1.55, 0),
+                new THREE.Vector3(6.0, 0.3, 0)
+            ]);
+            const eCount = 70;
+            const ePos = new Float32Array(eCount * 3);
+            const eProg = new Float32Array(eCount);
+            for (let i = 0; i < eCount; i++) eProg[i] = i / eCount;
+            const eGeo = new THREE.BufferGeometry();
+            eGeo.setAttribute('position', new THREE.BufferAttribute(ePos, 3));
+            const ePts = new THREE.Points(eGeo, new THREE.PointsMaterial({ color: 0xf59e0b, size: 0.16, transparent: true, opacity: 0.95 }));
+            ePts.visible = false;
+            scene.add(ePts);
+            entangleBridgeParticles = { points: ePts, prog: eProg };
+        }
+
+        function triggerMWPulse() {
+            const p = mwPulses.find(item => !item.active) || mwPulses[0];
+            p.active = true;
+            p.y = 3.3;
+            p.mat.opacity = 0.95;
+        }
+
+        // =========================================================================
+        // 3. 3D HOTSPOTS & BLOCH POLE LABELS
+        // =========================================================================
+        const hotspotElements = [];
+        const poleElements = [];
+
+        function createHotspotsUI() {
+            const layer = document.getElementById('hotspots-layer');
+            layer.innerHTML = '';
+            hotspotElements.length = 0;
+            const t = i18n[state.lang];
+
+            tourStations.forEach((st, idx) => {
+                const el = document.createElement('div');
+                el.className = 'hotspot-label flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/90 border border-slate-300 text-[11px] font-semibold text-slate-800 shadow-md backdrop-blur-sm';
+                el.innerHTML = `<span class="hotspot-num">${idx + 1}</span><span class="hs-txt">${t.stations[idx].short}</span>`;
+                el.addEventListener('click', () => {
+                    document.getElementById('tour-bar').classList.remove('hidden');
+                    goToStation(idx);
+                });
+                layer.appendChild(el);
+                hotspotElements.push({ el, pos: new THREE.Vector3(...st.labelPos), idx });
+            });
+
+            // Bloch Sphere |0> and |1> pole labels
+            const pLayer = document.getElementById('poles-layer');
+            pLayer.innerHTML = '';
+            poleElements.length = 0;
+            [
+                { text: 'Q₀ |0⟩', pos: new THREE.Vector3(2.2, 2.05, 0) },
+                { text: '|1⟩',    pos: new THREE.Vector3(2.2, -1.45, 0) },
+                { text: 'Q₁ |0⟩', pos: new THREE.Vector3(6.0, 2.05, 0) },
+                { text: '|1⟩',    pos: new THREE.Vector3(6.0, -1.45, 0) }
+            ].forEach(item => {
+                const el = document.createElement('div');
+                el.className = 'pole-label';
+                el.textContent = item.text;
+                pLayer.appendChild(el);
+                poleElements.push({ el, pos: item.pos });
+            });
+        }
+
+        function updateProjectedLabels() {
+            const w = window.innerWidth, h = window.innerHeight;
+            hotspotElements.forEach(item => {
+                const proj = item.pos.clone().project(camera);
+                if (proj.z > 1) {
+                    item.el.style.opacity = '0';
+                    item.el.style.pointerEvents = 'none';
+                } else {
+                    item.el.style.left = `${(proj.x * 0.5 + 0.5) * w}px`;
+                    item.el.style.top = `${(-proj.y * 0.5 + 0.5) * h}px`;
+                    item.el.style.opacity = '1';
+                    item.el.style.pointerEvents = 'auto';
+                    if (item.idx === state.activeStation) item.el.classList.add('hotspot-active');
+                    else item.el.classList.remove('hotspot-active');
+                }
+            });
+
+            poleElements.forEach(item => {
+                const proj = item.pos.clone().project(camera);
+                if (proj.z > 1) {
+                    item.el.style.opacity = '0';
+                } else {
+                    item.el.style.left = `${(proj.x * 0.5 + 0.5) * w}px`;
+                    item.el.style.top = `${(-proj.y * 0.5 + 0.5) * h}px`;
+                    item.el.style.opacity = '0.9';
+                }
+            });
+        }
+
+        // =========================================================================
+        // 4. TELEMETRY & 2D QUANTUM HISTOGRAM MONITOR
+        // =========================================================================
+        function formatTemp(tempK) {
+            const t = i18n[state.lang];
+            if (tempK < 1.0) return `${Math.round(tempK * 1000)} ${t.unitMK}`;
+            if (tempK < 10.0) return `${tempK.toFixed(1)} ${t.unitK}`;
+            return `${Math.round(tempK)} ${t.unitK}`;
+        }
+
+        function formatStateString() {
+            const basis = ['|00⟩', '|01⟩', '|10⟩', '|11⟩'];
+            const terms = [];
+            state.psi.forEach((c, i) => {
+                const mag = Math.sqrt(cAbs2(c));
+                if (mag > 0.02) {
+                    const sign = c.re < -0.01 ? '−' : (terms.length > 0 ? '+' : '');
+                    terms.push(`${sign}${mag.toFixed(2)}${basis[i]}`);
+                }
+            });
+            return `|ψ⟩ = ${terms.join(' ') || '0'}`;
+        }
+
+        function updateTelemetryUI() {
+            const t = i18n[state.lang];
+            const tStr = formatTemp(state.tempK);
+
+            document.getElementById('tel-temp').textContent = tStr;
+            document.getElementById('val-temp').textContent = tStr;
+            document.getElementById('tel-t2').textContent = state.t2Us;
+            document.getElementById('tel-fid').textContent = state.fidelity.toFixed(1);
+            document.getElementById('tel-kbt').textContent = state.kbtRatio < 10 ? state.kbtRatio.toFixed(2) : Math.round(state.kbtRatio);
+
+            const stEl = document.getElementById('tel-status');
+            const ledEl = document.getElementById('tel-led');
+            if (state.tempK <= 0.05) {
+                stEl.textContent = t.stSuper;
+                stEl.className = 'text-center text-[11px] font-bold px-2 py-1 rounded-lg bg-cyan-100 text-cyan-800 border border-cyan-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-cyan-500';
+            } else if (state.tempK <= 4.0) {
+                stEl.textContent = t.stDecoh;
+                stEl.className = 'text-center text-[11px] font-bold px-2 py-1 rounded-lg bg-amber-100 text-amber-800 border border-amber-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+            } else {
+                stEl.textContent = t.stFail;
+                stEl.className = 'text-center text-[11px] font-bold px-2 py-1 rounded-lg bg-rose-100 text-rose-800 border border-rose-300';
+                ledEl.className = 'w-2 h-2 rounded-full bg-rose-500 animate-ping';
+            }
+
+            // 2D Monitor header & statevector
+            document.getElementById('mon-psi').textContent = formatStateString();
+            const entEl = document.getElementById('mon-entangled');
+            entEl.textContent = state.isEntangled ? t.entYes : t.entNo;
+            entEl.className = state.isEntangled
+                ? 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/25 text-amber-300 border border-amber-400/50'
+                : 'text-[10px] font-bold px-2 py-0.5 rounded bg-slate-700 text-slate-300';
+
+            // Ecology Modal live power (cryo compressor draws ~22 kW at 15 mK, ~15 kW warmer)
+            const cryoKW = Math.round(23 - (state.tempSlider / 100) * 8);
+            const savings = Math.round(20000 / cryoKW);
+            document.getElementById('eco-val-pwr').textContent = `${cryoKW} ${t.unitKW}`;
+            document.getElementById('eco-val-sav').textContent = t.eco.savFmt(savings);
+
+            // 3D Cryogenic vs Thermal Glow Color
+            if (state.tempK <= 0.1) {
+                cryoGlowLight.color.setHex(0x06b6d4);
+                qpuGlowMat.color.setHex(0x38bdf8);
+                qpuGlowMat.emissive.setHex(0x06b6d4);
+            } else if (state.tempK <= 4.0) {
+                cryoGlowLight.color.setHex(0xf59e0b);
+                qpuGlowMat.color.setHex(0xfbbf24);
+                qpuGlowMat.emissive.setHex(0xd97706);
+            } else {
+                cryoGlowLight.color.setHex(0xef4444);
+                qpuGlowMat.color.setHex(0xf87171);
+                qpuGlowMat.emissive.setHex(0xdc2626);
+            }
+
+            updateAmbientAudio();
+        }
+
+        function drawHistogram() {
+            const canvas = document.getElementById('hist-canvas');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+
+            ctx.fillStyle = '#020617';
+            ctx.fillRect(0, 0, w, h);
+
+            const probs = getNoisyProbs();
+            const labels = ['|00⟩', '|01⟩', '|10⟩', '|11⟩'];
+            const colW = w / 4;
+
+            for (let i = 0; i < 4; i++) {
+                const cx = i * colW + colW / 2;
+                const barH = probs[i] * 42;
+
+                // Theoretical probability bar (blue/cyan)
+                ctx.fillStyle = '#0284c7';
+                ctx.fillRect(cx - 22, 54 - barH, 20, barH);
+
+                // Measured shots bar (emerald)
+                if (state.totalShots > 0) {
+                    const mFrac = state.counts[i] / state.totalShots;
+                    const mH = mFrac * 42;
+                    ctx.fillStyle = '#10b981';
+                    ctx.fillRect(cx + 2, 54 - mH, 20, mH);
+                }
+
+                // Basis label & %
+                ctx.fillStyle = '#cbd5e1';
+                ctx.font = 'bold 10px Inter, monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(labels[i], cx, 68);
+
+                ctx.fillStyle = '#38bdf8';
+                ctx.font = '9px Inter, monospace';
+                ctx.fillText(`${Math.round(probs[i] * 100)}%`, cx - 12, 50 - barH);
+            }
+        }
+
+        // =========================================================================
+        // 5. PROCEDURAL WEB AUDIO API
+        // =========================================================================
+        let audioCtx, compOsc, compGain;
+
+        function ensureAudio() {
+            if (audioCtx) return true;
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return false;
+                audioCtx = new AudioContext();
+
+                compOsc = audioCtx.createOscillator();
+                compOsc.type = 'sine';
+                compOsc.frequency.value = 48;
+                compGain = audioCtx.createGain();
+                compGain.gain.value = 0;
+                compOsc.connect(compGain);
+                compGain.connect(audioCtx.destination);
+                compOsc.start();
+                return true;
+            } catch (e) {
+                audioCtx = null;
+                return false;
+            }
+        }
+
+        function updateAmbientAudio() {
+            if (!audioCtx || !compGain) return;
+            try {
+                const vol = state.soundOn ? 0.035 : 0;
+                compGain.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.1);
+                compOsc.frequency.setTargetAtTime(48 + (state.tempSlider / 100) * 35, audioCtx.currentTime, 0.1);
+            } catch (e) {}
+        }
+
+        function playGatePing() {
+            if (!state.soundOn || !ensureAudio()) return;
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1100, now);
+                osc.frequency.exponentialRampToValueAtTime(1650, now + 0.08);
+                gain.gain.setValueAtTime(0.07, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.11);
+            } catch (e) {}
+        }
+
+        function playEntanglementChord() {
+            if (!state.soundOn || !ensureAudio()) return;
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const now = audioCtx.currentTime;
+                [523.25, 659.25, 783.99, 1046.5].forEach(freq => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.value = freq;
+                    gain.gain.setValueAtTime(0.035, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.46);
+                });
+            } catch (e) {}
+        }
+
+        function playMeasureClick() {
+            if (!state.soundOn || !ensureAudio()) return;
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(320, now);
+                osc.frequency.exponentialRampToValueAtTime(120, now + 0.04);
+                gain.gain.setValueAtTime(0.05, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.06);
+            } catch (e) {}
+        }
+
+        // =========================================================================
+        // 6. LANGUAGE, TOUR & UI BINDINGS
+        // =========================================================================
+        function setLanguage(lang) {
+            state.lang = lang;
+            const t = i18n[lang];
+            document.documentElement.lang = lang;
+            document.title = t.pageTitle;
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.className = btn.dataset.lang === lang
+                    ? 'lang-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white shadow-sm transition'
+                    : 'lang-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition';
+            });
+
+            document.getElementById('app-title').textContent = t.appTitle;
+            document.getElementById('app-subtitle').textContent = t.appSubtitle;
+            document.getElementById('label-tour-top').textContent = t.tourBtn;
+            document.getElementById('label-xray').textContent = t.xrayBtn;
+            document.getElementById('label-darkmode').textContent = state.darkMode ? t.darkOn : t.darkOff;
+            document.getElementById('label-eco').textContent = t.ecoBtn;
+            document.getElementById('label-sound').textContent = t.soundBtn;
+            document.getElementById('label-reset').textContent = t.resetBtn;
+
+            document.getElementById('hdr-tel').textContent = t.hdrTel;
+            document.getElementById('lbl-temp').textContent = t.lblTemp;
+            document.getElementById('lbl-t2').textContent = t.lblT2;
+            document.getElementById('unit-us').textContent = t.unitUs;
+            document.getElementById('lbl-fid').textContent = t.lblFid;
+            document.getElementById('lbl-kbt').textContent = t.lblKbt;
+
+            document.getElementById('hdr-ctrl').textContent = t.hdrCtrl;
+            const ctrlHidden = document.getElementById('ctrl-body').classList.contains('hidden');
+            document.getElementById('toggle-ctrl-btn').textContent = ctrlHidden ? t.expand : t.collapse;
+
+            document.getElementById('lbl-ctrl-temp').textContent = t.lblCtrlTemp;
+            document.getElementById('btn-cool').textContent = t.btnCool;
+            document.getElementById('lbl-gates').textContent = t.lblGates;
+            document.getElementById('btn-gate-h0').textContent = t.btnH0;
+            document.getElementById('btn-gate-x0').textContent = t.btnX0;
+            document.getElementById('btn-gate-z0').textContent = t.btnZ0;
+            document.getElementById('btn-gate-x1').textContent = t.btnX1;
+            document.getElementById('btn-gate-cnot').textContent = t.btnCnot;
+            document.getElementById('btn-bell').textContent = t.btnBell;
+            document.getElementById('btn-reset-q').textContent = t.btnResetQ;
+            document.getElementById('btn-measure').textContent = t.btnMeasure;
+            document.getElementById('btn-measure-100').textContent = t.btnMeasure100;
+
+            document.getElementById('hdr-monitor').textContent = t.hdrMonitor;
+            document.getElementById('btn-tour-prev').textContent = t.prev;
+            document.getElementById('btn-tour-next').textContent = t.next;
+
+            hotspotElements.forEach(item => {
+                const span = item.el.querySelector('.hs-txt');
+                if (span) span.textContent = t.stations[item.idx].short;
+            });
+
+            // Ecology Modal text
+            const e = t.eco;
+            document.getElementById('eco-title').textContent = e.title;
+            document.getElementById('eco-subtitle').textContent = e.subtitle;
+            document.getElementById('eco-live-title').textContent = e.liveTitle;
+            document.getElementById('eco-lbl-pwr').textContent = e.lblPwr;
+            document.getElementById('eco-lbl-sav').textContent = e.lblSav;
+            document.getElementById('eco-lbl-he').textContent = e.lblHe;
+            document.getElementById('eco-val-he').textContent = e.heVal;
+            document.getElementById('eco-scale-title').textContent = e.scaleTitle;
+            document.getElementById('sc-qpu').textContent = e.scQpu;
+            document.getElementById('sc-ai').textContent = e.scAi;
+            document.getElementById('sc-hpc').textContent = e.scHpc;
+            document.getElementById('sc-dc').textContent = e.scDc;
+            document.getElementById('eco-pros-title').textContent = e.prosTitle;
+            document.getElementById('eco-risks-title').textContent = e.risksTitle;
+            document.getElementById('eco-tech-title').textContent = e.techTitle;
+            document.getElementById('eco-pros-list').innerHTML = e.pros.map(x => `<li>${x}</li>`).join('');
+            document.getElementById('eco-risks-list').innerHTML = e.risks.map(x => `<li>${x}</li>`).join('');
+            document.getElementById('eco-tech-list').innerHTML = e.tech.map(x => `<li>${x}</li>`).join('');
+
+            renderActiveStation();
+            updateTelemetryUI();
+        }
+
+        function renderActiveStation() {
+            const t = i18n[state.lang];
+            const st = t.stations[state.activeStation];
+            document.getElementById('tour-step-badge').textContent = t.stepOf(state.activeStation + 1, tourStations.length);
+            document.getElementById('tour-title').textContent = st.title;
+            document.getElementById('tour-desc').textContent = st.desc;
+        }
+
+        function goToStation(index) {
+            state.activeStation = (index + tourStations.length) % tourStations.length;
+            const st = tourStations[state.activeStation];
+            renderActiveStation();
+            camTransition.targetPos.set(...st.camPos);
+            camTransition.targetLook.set(...st.target);
+            camTransition.active = true;
+        }
+
+        function toggleDarkMode() {
+            state.darkMode = !state.darkMode;
+            document.body.classList.toggle('dark-mode', state.darkMode);
+            const t = i18n[state.lang];
+            if (state.darkMode) {
+                scene.background.setHex(0x080d1a);
+                scene.fog.color.setHex(0x080d1a);
+                hemiLight.intensity = 0.35;
+                dirLight.intensity = 0.65;
+                document.getElementById('icon-darkmode').textContent = '☀️';
+                document.getElementById('label-darkmode').textContent = t.darkOn;
+            } else {
+                scene.background.setHex(0xeef3f9);
+                scene.fog.color.setHex(0xeef3f9);
+                hemiLight.intensity = 0.9;
+                dirLight.intensity = 0.95;
+                document.getElementById('icon-darkmode').textContent = '🌙';
+                document.getElementById('label-darkmode').textContent = t.darkOff;
+            }
+        }
+
+        function bindUI() {
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+            });
+
+            document.getElementById('btn-tour-top').addEventListener('click', () => document.getElementById('tour-bar').classList.toggle('hidden'));
+            document.getElementById('btn-tour-close').addEventListener('click', () => document.getElementById('tour-bar').classList.add('hidden'));
+            document.getElementById('btn-tour-prev').addEventListener('click', () => goToStation(state.activeStation - 1));
+            document.getElementById('btn-tour-next').addEventListener('click', () => goToStation(state.activeStation + 1));
+
+            // Ecology Modal
+            const modal = document.getElementById('eco-modal');
+            document.getElementById('btn-eco').addEventListener('click', () => modal.classList.remove('hidden'));
+            document.getElementById('btn-eco-close').addEventListener('click', () => modal.classList.add('hidden'));
+            modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
+            window.addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.add('hidden'); });
+
+            // Top toggles
+            document.getElementById('btn-xray-top').addEventListener('click', () => {
+                state.xray = !state.xray;
+                vacuumShellMesh.material.opacity = state.xray ? 0.18 : 0.95;
+            });
+            document.getElementById('btn-darkmode').addEventListener('click', toggleDarkMode);
+            document.getElementById('btn-sound').addEventListener('click', () => {
+                ensureAudio();
+                state.soundOn = !state.soundOn;
+                if (state.soundOn && audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                document.getElementById('icon-sound').textContent = state.soundOn ? '🔊' : '🔇';
+                updateAmbientAudio();
+            });
+            document.getElementById('btn-reset-view').addEventListener('click', () => {
+                camTransition.targetPos.set(...defaultCam.pos);
+                camTransition.targetLook.set(...defaultCam.target);
+                camTransition.active = true;
+            });
+
+            // Temperature slider & Cool button
+            document.getElementById('slider-temp').addEventListener('input', e => {
+                state.tempSlider = Number(e.target.value);
+                updateQuantumDerived();
+            });
+            document.getElementById('btn-cool').addEventListener('click', () => {
+                state.tempSlider = 0;
+                document.getElementById('slider-temp').value = 0;
+                updateQuantumDerived();
+            });
+
+            // Quantum Gates & Measurement
+            document.getElementById('btn-gate-h0').addEventListener('click', () => applyGate('H0'));
+            document.getElementById('btn-gate-x0').addEventListener('click', () => applyGate('X0'));
+            document.getElementById('btn-gate-z0').addEventListener('click', () => applyGate('Z0'));
+            document.getElementById('btn-gate-x1').addEventListener('click', () => applyGate('X1'));
+            document.getElementById('btn-gate-cnot').addEventListener('click', () => applyGate('CNOT'));
+            document.getElementById('btn-bell').addEventListener('click', setBellState);
+            document.getElementById('btn-reset-q').addEventListener('click', resetQubits);
+            document.getElementById('btn-measure').addEventListener('click', measureSingle);
+            document.getElementById('btn-measure-100').addEventListener('click', measure100);
+
+            document.getElementById('toggle-ctrl-btn').addEventListener('click', e => {
+                const hidden = document.getElementById('ctrl-body').classList.toggle('hidden');
+                const t = i18n[state.lang];
+                e.target.textContent = hidden ? t.expand : t.collapse;
+            });
+        }
+
+        // =========================================================================
+        // 7. ANIMATION LOOP (60 FPS)
+        // =========================================================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+
+            if (camTransition.active) {
+                camera.position.lerp(camTransition.targetPos, 0.06);
+                controls.target.lerp(camTransition.targetLook, 0.06);
+                if (camera.position.distanceTo(camTransition.targetPos) < 0.15) {
+                    camTransition.active = false;
+                }
+            }
+            controls.update();
+
+            // 1. Animate Microwave Pulses traveling down coaxial cables
+            mwPulses.forEach(p => {
+                if (p.active) {
+                    p.y -= dt * 7.5;
+                    p.mesh.position.y = p.y;
+                    if (p.y < -2.2) {
+                        p.active = false;
+                        p.mat.opacity = 0;
+                    }
+                }
+            });
+
+            // 2. Smoothly update 3D Bloch Vectors + Thermal Noise Jitter
+            const noiseAmp = (1 - state.coherenceFactor) * 0.25;
+            const jitter0 = new THREE.Vector3(
+                (Math.random() - 0.5) * noiseAmp,
+                (Math.random() - 0.5) * noiseAmp,
+                (Math.random() - 0.5) * noiseAmp
+            );
+            const jitter1 = new THREE.Vector3(
+                (Math.random() - 0.5) * noiseAmp,
+                (Math.random() - 0.5) * noiseAmp,
+                (Math.random() - 0.5) * noiseAmp
+            );
+
+            state.bloch0Curr.lerp(state.bloch0Target, Math.min(1, dt * 8));
+            state.bloch1Curr.lerp(state.bloch1Target, Math.min(1, dt * 8));
+
+            const updateArrow = (arrow, core, vec, jitter) => {
+                const v = vec.clone().add(jitter);
+                const len = v.length();
+                if (len > 0.08) {
+                    arrow.visible = true;
+                    arrow.setDirection(v.normalize());
+                    arrow.setLength(Math.min(1.42, len * 1.4), 0.26, 0.14);
+                } else {
+                    arrow.visible = false;
+                }
+                const pulse = state.isEntangled ? 1.2 + 0.35 * Math.sin(elapsed * 8) : 1.0;
+                core.scale.set(pulse, pulse, pulse);
+            };
+
+            updateArrow(vec0Arrow, core0Mesh, state.bloch0Curr, jitter0);
+            updateArrow(vec1Arrow, core1Mesh, state.bloch1Curr, jitter1);
+
+            // 3. Animate Entanglement Bridge Particles
+            entangleBridgeParticles.points.visible = state.isEntangled;
+            if (state.isEntangled) {
+                const pos = entangleBridgeParticles.points.geometry.attributes.position;
+                for (let i = 0; i < entangleBridgeParticles.prog.length; i++) {
+                    entangleBridgeParticles.prog[i] = (entangleBridgeParticles.prog[i] + dt * 0.45) % 1;
+                    const pt = entangleCurve.getPoint(entangleBridgeParticles.prog[i]);
+                    const wobble = Math.sin(elapsed * 6 + i) * 0.08;
+                    pos.setXYZ(i, pt.x, pt.y + wobble, pt.z + Math.cos(elapsed * 5 + i) * 0.08);
+                }
+                pos.needsUpdate = true;
+            }
+
+            updateProjectedLabels();
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        window.onload = function () {
+            initThree();
+            bindUI();
+            setLanguage('ru');
+            updateQuantumDerived();
+            goToStation(0);
+            animate();
+        };
+    </script>
+</body>
+</html>
